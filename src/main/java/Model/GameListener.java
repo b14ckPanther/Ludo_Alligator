@@ -30,6 +30,18 @@ public interface GameListener {
     /** The game is over. The list has every player in finishing order. */
     default void gameOver(java.util.List<Player> ranking) { }
 
+    /**
+     * A dice move ended on a question square and the player has to answer
+     * (P-QUE-1). The game waits in {@link TurnPhase#ANSWER_QUESTION}.
+     */
+    default void questionAsked(Player player, Piece piece, Question question) { }
+
+    /**
+     * The player answered (or the time ran out, then {@code chosen} is -1).
+     * A pieceMoved event for the question move follows if the piece moves.
+     */
+    default void questionAnswered(Player player, Question question, int chosen, boolean correct) { }
+
     /** The game now waits for something else (see {@link TurnPhase}). */
     default void phaseChanged(TurnPhase phase) { }
 

@@ -240,6 +240,7 @@ public final class GameScreen extends Screen implements GameListener {
         setHint(switch (game.phase()) {
             case ROLL -> "Roll the dice (Space)";
             case CHOOSE_MOVE -> "Pick a glowing piece (1-4)";
+            case ANSWER_QUESTION -> "Answer the question (1-4 or A-D)";
             case GAME_OVER -> "Game over";
         });
         turnCard.repaint();

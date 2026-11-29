@@ -6,6 +6,8 @@ public enum TurnPhase {
     ROLL,
     /** The current player has to pick one of the legal moves. */
     CHOOSE_MOVE,
+    /** The current player has to answer the question of the square their piece landed on. */
+    ANSWER_QUESTION,
     /** The game has ended. */
     GAME_OVER
 }
