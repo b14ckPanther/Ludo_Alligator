@@ -250,9 +250,10 @@ public final class SetupScreen extends Screen {
 
     // ------------------------------------------------------------------ difficulty card
 
-    /** One difficulty option. Medium and Hard are shown but can't be chosen yet. */
+    /** One difficulty option. Hard is shown but can't be chosen yet. */
     private final class DifficultyCard extends A11yComponent {
         private final Difficulty level;
+        private final String summary;
         private final String details;
         private float hover;
         private float on;
@@ -260,6 +261,11 @@ public final class SetupScreen extends Screen {
         DifficultyCard(Difficulty level) {
             super(AccessibleRole.RADIO_BUTTON);
             this.level = level;
+            this.summary = switch (level) {
+                case EASY -> "Classic board with one die.";
+                case MEDIUM -> "Bigger board, two dice and questions.";
+                case HARD -> "Not available yet, coming in a later version.";
+            };
             this.details = switch (level) {
                 case EASY -> "52-square track   4 safe squares   Step die";
                 case MEDIUM -> "Outer 64-square ring   Boost die   Questions";
@@ -360,8 +366,7 @@ public final class SetupScreen extends Screen {
             g.drawString(level.displayName(), 74, 36);
             g.setFont(Theme.ui(500, 13.5f));
             g.setColor(available ? Theme.CHALK_DIM : Theme.CHALK_FAINT);
-            g.drawString(available ? "Classic board with one die." : "Not available yet, coming in a later version.",
-                    74, 56);
+            g.drawString(summary, 74, 56);
             g.setFont(Theme.ui(600, 12f));
             g.setColor(Theme.CHALK_FAINT);
             g.drawString(details, 74, 74);

@@ -37,7 +37,8 @@ Or use the launch scripts, which build the jar first if it is missing:
 
 1. **Play** on the Home screen opens the setup.
 2. Choose 2, 3 or 4 players, then a name (1–16 characters, all different) and a color for each.
-   Only the Easy board can be chosen in this version.
+   Choose Easy or Medium. Medium has an outer ring of 64 squares, a Boost die next to the step die,
+   and question (?) and surprise (gift) squares. Hard comes in iteration 3.
 3. **Start game**. Turns go clockwise: Red, Green, Yellow, Blue.
 
 | Action | Mouse | Keyboard |

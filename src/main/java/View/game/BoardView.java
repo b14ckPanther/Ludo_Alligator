@@ -6,7 +6,9 @@ import Model.Move;
 import Model.Piece;
 import Model.Player;
 import Model.PlayerColor;
+import Model.QuestionLevel;
 import Model.Square;
+import Model.SquareType;
 import View.ui.Anim;
 import View.ui.Icons;
 import View.ui.Icons.Icon;
@@ -46,10 +48,13 @@ import java.util.function.Consumer;
  */
 public final class BoardView extends JComponent {
     private static final double PIECE_SIZE = 0.74;
+    static final Color SURPRISE_FILL = new Color(0x8B5CF6);
 
     private final Game game;
     private final Board board;
     private final int n;
+    /** Rings drawn around the classic cross: 0 on Easy, 1 on Medium. */
+    private final int off;
 
     private BufferedImage cache;
     private double cacheScale;
@@ -86,6 +91,7 @@ public final class BoardView extends JComponent {
         this.game = game;
         this.board = game.board();
         this.n = board.size();
+        this.off = (n - 15) / 2;
         setOpaque(false);
         for (Player p : game.players()) {
             for (Piece piece : p.pieces()) {
@@ -300,13 +306,13 @@ public final class BoardView extends JComponent {
     /** The 4 places for pieces inside a castle. Written for Red and turned for the others. */
     Point2D.Double castleSlot(PlayerColor color, int slot) {
         double[][] slots = {{1.9, 1.9}, {4.1, 1.9}, {1.9, 4.1}, {4.1, 4.1}};
-        return rot(slots[slot][0], slots[slot][1], color.quadrant());
+        return rot(off + slots[slot][0], off + slots[slot][1], color.quadrant());
     }
 
     /** Where finished pieces are drawn, inside the color's triangle in the middle. */
     Point2D.Double finishSpot(PlayerColor color, int slot) {
         double[][] spots = {{6.55, 7.05}, {6.55, 7.95}, {7.05, 7.5}, {6.95, 7.5}};
-        return rot(spots[slot][0], spots[slot][1], color.quadrant());
+        return rot(off + spots[slot][0], off + spots[slot][1], color.quadrant());
     }
 
     /**
@@ -448,10 +454,10 @@ public final class BoardView extends JComponent {
         g.draw(slab);
     }
 
-    /** A 6x6 castle in the player's corner with 4 round places for the pieces. */
+    /** A 6x6 castle in the player's corner (inside the outer rings) with 4 round places for the pieces. */
     private void paintCastle(Graphics2D g, PlayerColor color) {
-        Point2D.Double a = rot(0, 0, color.quadrant());
-        Point2D.Double b = rot(6, 6, color.quadrant());
+        Point2D.Double a = rot(off, off, color.quadrant());
+        Point2D.Double b = rot(off + 6, off + 6, color.quadrant());
         double inset = 0.1;
         double x = px(Math.min(a.x, b.x) + inset);
         double y = py(Math.min(a.y, b.y) + inset);
@@ -489,7 +495,8 @@ public final class BoardView extends JComponent {
     /**
      * One square. Special squares get a symbol and not only a color, so
      * color-blind players can tell them apart (P-BRD-6): # start, star safe,
-     * arrow for the turn into the home column.
+     * arrow for the turn into the home column, ? with 1-3 dots for questions
+     * and a gift for surprises.
      */
     private void paintSquare(Graphics2D g, Square sq) {
         double pad = cell * 0.055;
@@ -501,6 +508,8 @@ public final class BoardView extends JComponent {
             case START -> Theme.player(sq.owner());
             case HOME -> Theme.mix(Theme.player(sq.owner()), Color.WHITE, 0.08f);
             case ARROW -> Theme.playerLight(sq.owner());
+            case QUESTION -> questionColor(sq.questionLevel());
+            case SURPRISE -> SURPRISE_FILL;
             default -> Theme.TILE;
         };
         // darker copy a bit lower, so the square looks pressed into the board
@@ -510,7 +519,7 @@ public final class BoardView extends JComponent {
                 (float) (y + s), fill));
         RoundRectangle2D tile = new RoundRectangle2D.Double(x, y, s, s, arc, arc);
         g.fill(tile);
-        if (sq.owner() == null) {
+        if (sq.owner() == null && sq.type() != SquareType.QUESTION && sq.type() != SquareType.SURPRISE) {
             g.setColor(Theme.TILE_LINE);
             g.setStroke(new BasicStroke(1f));
             g.draw(tile);
@@ -540,16 +549,39 @@ public final class BoardView extends JComponent {
                 g.setColor(Theme.alpha(Color.WHITE, 0.35f));
                 g.fill(new Ellipse2D.Double(x + s * 0.4, y + s * 0.4, s * 0.2, s * 0.2));
             }
+            case QUESTION -> {
+                // "?" and one dot per step (1 easy, 2 medium, 3 hard), so the level doesn't depend on color only
+                double qs = s * 0.56;
+                Icons.draw(g, Icon.QUESTION, x + (s - qs) / 2, y + s * 0.08, qs, Color.WHITE);
+                int dots = sq.questionLevel().steps();
+                double d = s * 0.11;
+                double gap = s * 0.06;
+                double startX = x + (s - dots * d - (dots - 1) * gap) / 2;
+                g.setColor(Theme.alpha(Color.WHITE, 0.9f));
+                for (int i = 0; i < dots; i++) {
+                    g.fill(new Ellipse2D.Double(startX + i * (d + gap), y + s * 0.74, d, d));
+                }
+            }
+            case SURPRISE -> Icons.draw(g, Icon.GIFT, ix, iy, is, Color.WHITE);
             default -> { }
         }
     }
 
+    /** Question squares use the level colors: green easy, yellow medium, red hard (P-QUE-1). */
+    static Color questionColor(QuestionLevel level) {
+        return switch (level) {
+            case EASY -> Theme.LEVEL_EASY;
+            case MEDIUM -> Theme.LEVEL_MEDIUM;
+            case HARD -> Theme.LEVEL_HARD;
+        };
+    }
+
     /** The finish in the middle: four triangles in the player colors and a crown. */
     private void paintCenter(Graphics2D g) {
-        double mid = 7.5;
+        double mid = n / 2.0;
         for (PlayerColor color : PlayerColor.values()) {
-            Point2D.Double a = rot(6, 6, color.quadrant());
-            Point2D.Double b = rot(6, 9, color.quadrant());
+            Point2D.Double a = rot(off + 6, off + 6, color.quadrant());
+            Point2D.Double b = rot(off + 6, off + 9, color.quadrant());
             GeneralPath tri = new GeneralPath();
             tri.moveTo(px(a.x), py(a.y));
             tri.lineTo(px(b.x), py(b.y));

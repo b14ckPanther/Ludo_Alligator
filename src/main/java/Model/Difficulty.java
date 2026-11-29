@@ -14,7 +14,7 @@ package Model;
  */
 public enum Difficulty {
     EASY("Easy", true, 15, 4, 0, 0),
-    MEDIUM("Medium", false, 17, 8, 2, 2),
+    MEDIUM("Medium", true, 17, 8, 2, 2),
     HARD("Hard", false, 19, 12, 3, 3);
 
     private final String displayName;
