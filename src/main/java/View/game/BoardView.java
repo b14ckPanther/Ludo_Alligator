@@ -6,7 +6,9 @@ import Model.Move;
 import Model.Piece;
 import Model.Player;
 import Model.PlayerColor;
+import Model.QuestionLevel;
 import Model.Square;
+import Model.SquareType;
 import View.ui.Anim;
 import View.ui.Icons;
 import View.ui.Icons.Icon;
@@ -46,6 +48,7 @@ import java.util.function.Consumer;
  */
 public final class BoardView extends JComponent {
     private static final double PIECE_SIZE = 0.74;
+    static final Color SURPRISE_FILL = new Color(0x8B5CF6);
 
     private final Game game;
     private final Board board;
@@ -492,7 +495,8 @@ public final class BoardView extends JComponent {
     /**
      * One square. Special squares get a symbol and not only a color, so
      * color-blind players can tell them apart (P-BRD-6): # start, star safe,
-     * arrow for the turn into the home column.
+     * arrow for the turn into the home column, ? with 1-3 dots for questions
+     * and a gift for surprises.
      */
     private void paintSquare(Graphics2D g, Square sq) {
         double pad = cell * 0.055;
@@ -504,6 +508,8 @@ public final class BoardView extends JComponent {
             case START -> Theme.player(sq.owner());
             case HOME -> Theme.mix(Theme.player(sq.owner()), Color.WHITE, 0.08f);
             case ARROW -> Theme.playerLight(sq.owner());
+            case QUESTION -> questionColor(sq.questionLevel());
+            case SURPRISE -> SURPRISE_FILL;
             default -> Theme.TILE;
         };
         // darker copy a bit lower, so the square looks pressed into the board
@@ -513,7 +519,7 @@ public final class BoardView extends JComponent {
                 (float) (y + s), fill));
         RoundRectangle2D tile = new RoundRectangle2D.Double(x, y, s, s, arc, arc);
         g.fill(tile);
-        if (sq.owner() == null) {
+        if (sq.owner() == null && sq.type() != SquareType.QUESTION && sq.type() != SquareType.SURPRISE) {
             g.setColor(Theme.TILE_LINE);
             g.setStroke(new BasicStroke(1f));
             g.draw(tile);
@@ -543,8 +549,31 @@ public final class BoardView extends JComponent {
                 g.setColor(Theme.alpha(Color.WHITE, 0.35f));
                 g.fill(new Ellipse2D.Double(x + s * 0.4, y + s * 0.4, s * 0.2, s * 0.2));
             }
+            case QUESTION -> {
+                // "?" and one dot per step (1 easy, 2 medium, 3 hard), so the level doesn't depend on color only
+                double qs = s * 0.56;
+                Icons.draw(g, Icon.QUESTION, x + (s - qs) / 2, y + s * 0.08, qs, Color.WHITE);
+                int dots = sq.questionLevel().steps();
+                double d = s * 0.11;
+                double gap = s * 0.06;
+                double startX = x + (s - dots * d - (dots - 1) * gap) / 2;
+                g.setColor(Theme.alpha(Color.WHITE, 0.9f));
+                for (int i = 0; i < dots; i++) {
+                    g.fill(new Ellipse2D.Double(startX + i * (d + gap), y + s * 0.74, d, d));
+                }
+            }
+            case SURPRISE -> Icons.draw(g, Icon.GIFT, ix, iy, is, Color.WHITE);
             default -> { }
         }
+    }
+
+    /** Question squares use the level colors: green easy, yellow medium, red hard (P-QUE-1). */
+    static Color questionColor(QuestionLevel level) {
+        return switch (level) {
+            case EASY -> Theme.LEVEL_EASY;
+            case MEDIUM -> Theme.LEVEL_MEDIUM;
+            case HARD -> Theme.LEVEL_HARD;
+        };
     }
 
     /** The finish in the middle: four triangles in the player colors and a crown. */
