@@ -37,6 +37,11 @@ public final class DataFiles {
         return folder().resolve("questions.dat");
     }
 
+    /** The admin account: username and password hash (DB-5). */
+    public static Path adminFile() {
+        return folder().resolve("admin.properties");
+    }
+
     /** Goes up from the classes folder until it finds the folder with "src" in it. */
     private static Path projectFolder(Path classes) {
         for (Path p = classes; p != null; p = p.getParent()) {
