@@ -3,12 +3,14 @@ package Controller;
 import Model.BoardFactory;
 import Model.CsvHistoryRepository;
 import Model.DataFiles;
+import Model.Difficulty;
 import Model.EncryptedQuestionRepository;
 import Model.Game;
 import Model.GameConfig;
 import Model.GameRecord;
 import Model.HistoryRepository;
 import Model.Player;
+import Model.QuestionDeck;
 import View.MainFrame;
 import View.game.GameScreen;
 import View.screens.HistoryScreen;
@@ -58,6 +60,10 @@ public final class AppController {
     public void startGame(GameConfig config) {
         lastConfig = config;
         Game game = new Game(config, BoardFactory.create(config.difficulty(), random), random);
+        if (config.difficulty() != Difficulty.EASY) {
+            // the deck reads the bank on every draw, so admin changes count in the next question
+            game.useQuestions(new QuestionDeck(questions::findAll, random));
+        }
         GameController controller = new GameController(game, this);
         GameScreen screen = new GameScreen(game, frame, controller);
         controller.attach(screen);
