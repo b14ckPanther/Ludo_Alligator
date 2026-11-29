@@ -3,6 +3,7 @@ package Controller;
 import Model.BoardFactory;
 import Model.CsvHistoryRepository;
 import Model.DataFiles;
+import Model.EncryptedQuestionRepository;
 import Model.Game;
 import Model.GameConfig;
 import Model.GameRecord;
@@ -28,10 +29,17 @@ public final class AppController {
     private final MainFrame frame;
     private final Random random = new Random();
     private final HistoryRepository history = new CsvHistoryRepository(DataFiles.historyFile());
+    private final EncryptedQuestionRepository questions = new EncryptedQuestionRepository(DataFiles.questionsFile());
     private GameConfig lastConfig;
 
     public AppController(MainFrame frame) {
         this.frame = frame;
+        // first launch: make the question bank with the starting questions (SRS 2.1.8)
+        try {
+            questions.createIfMissing();
+        } catch (RuntimeException e) {
+            // the game still opens; the problem is shown when a question is needed
+        }
     }
 
     public void showHome() {
