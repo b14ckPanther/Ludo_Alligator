@@ -2,29 +2,45 @@ package Controller;
 
 import Model.AdminAccountStore;
 import Model.AdminAuth;
+import Model.AdminSession;
 import Model.DataFiles;
 import Model.EncryptedQuestionRepository;
 import Model.QuestionRepository;
+import Model.SessionException;
+import Model.SessionQuestionRepository;
 import View.MainFrame;
 import View.screens.AdminHomeScreen;
 import View.screens.AdminSignInScreen;
 import View.screens.PasswordScreen;
 
+import javax.swing.Timer;
+import java.awt.AWTEvent;
+import java.awt.Toolkit;
+import java.awt.event.AWTEventListener;
+
 /**
  * The admin screens: sign-in, the forced password change after the default
  * password (A-AUT-2), and the admin area.
+ *
+ * The admin screens only get the question bank through the session proxy
+ * (A-AUT-5). A key press or a click counts as activity; after 10 minutes
+ * without any, the session ends and the sign-in screen opens (A-AUT-4).
  */
 final class AdminController {
+    static final String TIMED_OUT = "You were signed out after 10 minutes without activity.";
+
     private final MainFrame frame;
     private final Runnable showHome;
     private final AdminAccountStore accounts = new AdminAccountStore(DataFiles.adminFile());
     private final AdminAuth auth = new AdminAuth(accounts);
+    private final AdminSession session = new AdminSession();
     private final QuestionRepository questions;
-    private boolean signedIn;
+    private final Timer watch = new Timer(1000, e -> checkSession());
+    private final AWTEventListener activity = e -> session.touch();
 
-    AdminController(MainFrame frame, QuestionRepository questions, Runnable showHome) {
+    AdminController(MainFrame frame, QuestionRepository bank, Runnable showHome) {
         this.frame = frame;
-        this.questions = questions;
+        this.questions = new SessionQuestionRepository(bank, session);
         this.showHome = showHome;
     }
 
@@ -40,18 +56,18 @@ final class AdminController {
     private AdminAuth.Result signIn(String username, char[] password) {
         AdminAuth.Result result = auth.signIn(username, password);
         if (result.status() == AdminAuth.Status.MUST_CHANGE_PASSWORD) {
-            signedIn = true;
+            startSession();
             frame.showScreen(new PasswordScreen(true, this::changePassword, this::signOut));
         } else if (result.status() == AdminAuth.Status.SIGNED_IN) {
-            signedIn = true;
+            startSession();
             showAdminHome();
         }
         return result;
     }
 
     private String changePassword(char[] password, char[] repeat) {
-        if (!signedIn) {
-            return "Please sign in again";
+        if (!session.isValid()) {
+            return "Your admin session has ended. Please sign in again.";
         }
         String problem = auth.changePassword(password, repeat);
         if (problem == null) {
@@ -61,18 +77,42 @@ final class AdminController {
     }
 
     private void showAdminHome() {
-        if (!signedIn) {
-            showSignIn();
-            return;
+        try {
+            frame.showScreen(new AdminHomeScreen(accounts.load().username(),
+                    EncryptedQuestionRepository.countByLevel(questions.findAll()),
+                    () -> frame.showScreen(new PasswordScreen(false, this::changePassword, this::showAdminHome)),
+                    this::signOut));
+        } catch (SessionException e) {
+            endSession();
+            frame.showScreen(new AdminSignInScreen(this::signIn, showHome).withMessage(e.getMessage()));
         }
-        frame.showScreen(new AdminHomeScreen(accounts.load().username(),
-                EncryptedQuestionRepository.countByLevel(questions.findAll()),
-                () -> frame.showScreen(new PasswordScreen(false, this::changePassword, this::showAdminHome)),
-                this::signOut));
+    }
+
+    private void startSession() {
+        session.start();
+        // any key or click anywhere in the window keeps the session open
+        Toolkit.getDefaultToolkit().removeAWTEventListener(activity);
+        Toolkit.getDefaultToolkit().addAWTEventListener(activity,
+                AWTEvent.KEY_EVENT_MASK | AWTEvent.MOUSE_EVENT_MASK | AWTEvent.MOUSE_WHEEL_EVENT_MASK);
+        watch.start();
+    }
+
+    private void endSession() {
+        session.end();
+        watch.stop();
+        Toolkit.getDefaultToolkit().removeAWTEventListener(activity);
+    }
+
+    /** Runs every second while signed in: after 10 minutes without activity, back to sign-in. */
+    private void checkSession() {
+        if (!session.isValid()) {
+            endSession();
+            frame.showScreen(new AdminSignInScreen(this::signIn, showHome).withMessage(TIMED_OUT));
+        }
     }
 
     private void signOut() {
-        signedIn = false;
+        endSession();
         showHome.run();
     }
 }
