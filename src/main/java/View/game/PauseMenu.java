@@ -42,6 +42,7 @@ final class PauseMenu extends JComponent {
     private final GameButton quit = new GameButton("Quit game", Icon.CLOSE, GameButton.Variant.SECONDARY);
     private final GameButton quitYes = new GameButton("Yes, quit", Icon.CLOSE, GameButton.Variant.DANGER);
     private final GameButton quitNo = new GameButton("Keep playing", Icon.PLAY, GameButton.Variant.SECONDARY);
+    private final JPanel buttons = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
     private boolean confirming;
 
     PauseMenu(Runnable onResume, Runnable onQuit) {
@@ -56,13 +57,10 @@ final class PauseMenu extends JComponent {
         card.setBorder(BorderFactory.createEmptyBorder(26, 28, 24, 28));
         addPart(title, 8);
         addPart(text, 20);
-        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
         buttons.setOpaque(false);
         for (GameButton b : new GameButton[]{resume, quit, quitYes, quitNo}) {
             b.size(44, 15f);
             b.setFocusable(false); // Space and Enter stay with the game screen
-            buttons.add(b);
-            buttons.add(Box.createHorizontalStrut(10));
         }
         addPart(buttons, 0);
         add(card);
@@ -101,10 +99,10 @@ final class PauseMenu extends JComponent {
         text.setText(on
                 ? "The game ends now and is not saved to the history. This can't be undone."
                 : "The clock is stopped. Press Esc or Resume to go on.");
-        resume.setVisible(!on);
-        quit.setVisible(!on);
-        quitYes.setVisible(on);
-        quitNo.setVisible(on);
+        buttons.removeAll();
+        buttons.add(on ? quitYes : resume);
+        buttons.add(Box.createHorizontalStrut(10));
+        buttons.add(on ? quitNo : quit);
         revalidate();
         repaint();
     }
