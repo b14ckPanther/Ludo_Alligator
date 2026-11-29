@@ -233,6 +233,87 @@ public final class Game {
         return true;
     }
 
+    /**
+     * The answer to the current question: 0-3 for A-D, or -1 if the time ran
+     * out, which counts as wrong (P-QUE-3). A right answer moves the piece
+     * forward by the level's steps, a wrong one back (P-QUE-5). Then the turn
+     * goes on as after any move.
+     *
+     * @throws IllegalStateException if the game isn't waiting for an answer
+     */
+    public void answer(int chosen) {
+        requirePhase(TurnPhase.ANSWER_QUESTION);
+        Player player = currentPlayer();
+        Question q = question;
+        Piece piece = questionPiece;
+        question = null;
+        questionPiece = null;
+        boolean correct = q.isCorrect(chosen);
+        fire(l -> l.questionAnswered(player, q, chosen, correct));
+
+        int steps = q.level().steps();
+        int from = piece.position();
+        int to = questionMoveTarget(piece, correct ? steps : -steps);
+        String result = chosen < 0 ? "ran out of time" : correct ? "answered right" : "answered wrong";
+        if (to == from) {
+            log(player.name() + " " + result + ", but " + piece + " can't move " + steps
+                    + (correct ? " forward" : " back"));
+        } else {
+            piece.moveTo(to);
+            fire(l -> l.pieceMoved(piece, from, to));
+            log(player.name() + " " + result + ": " + piece + (correct ? " moves forward " : " moves back ")
+                    + Math.abs(to - from));
+            // P-QUE-7: this move may capture, but it doesn't ask another question
+            if (isFinished(piece)) {
+                log(piece + " reached the finish (" + finishedCount(player) + "/" + Player.PIECES + ")");
+                checkPlayerDone(player);
+            } else {
+                captureAt(piece);
+            }
+        }
+        endAction();
+    }
+
+    /**
+     * Where a question move ends (P-QUE-6). It goes square by square and stops
+     * before an opponent block, never goes back past the start square, and
+     * doesn't happen at all if it would pass the finish.
+     *
+     * @param delta squares to move, positive forward, negative back
+     * @return the new route index, or the old one if the piece can't move
+     */
+    int questionMoveTarget(Piece piece, int delta) {
+        int from = piece.position();
+        int target = from + delta;
+        if (target > board.finishIndex()) {
+            return from;
+        }
+        target = Math.max(0, target);
+        int dir = Integer.signum(target - from);
+        int at = from;
+        while (at != target) {
+            Square next = board.route(piece.color()).get(at + dir);
+            if (hasOpponentBlock(next, piece.color())) {
+                break;
+            }
+            at += dir;
+        }
+        return at;
+    }
+
+    /** True if two or more pieces of one other color stand on this square (a block, P-MOV-6). */
+    private boolean hasOpponentBlock(Square square, PlayerColor mine) {
+        if (square.type() == SquareType.FINISH) {
+            return false;
+        }
+        for (Player p : players) {
+            if (p.color() != mine && piecesOn(square).stream().filter(x -> x.color() == p.color()).count() >= 2) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     // ------------------------------------------------------------------ rules
 
     /** All pieces standing on this square right now (not in a castle, not finished). */
