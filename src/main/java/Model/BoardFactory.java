@@ -183,22 +183,44 @@ public final class BoardFactory {
         return new int[]{r, c};
     }
 
-    /** Placeholder until the random specials are added: only safe squares, like before. */
+    /**
+     * Puts the safe, question and surprise squares for this game (P-BRD-5):
+     * only on normal squares of the shared track (never on start, arrow or
+     * home squares), one per square, and if possible not right next to
+     * another special square, so they are spread round the board.
+     */
     private static void placeSpecials(Board board, Difficulty difficulty, Random random) {
         List<Square> pool = new ArrayList<>(board.track());
         Collections.shuffle(pool, random);
         Set<Square> taken = new HashSet<>();
-        int placed = 0;
-        for (Square square : pool) {
-            if (placed == difficulty.safeSquares()) {
-                break;
-            }
-            if (square.type() == SquareType.NORMAL && !nextToSpecial(board, square)) {
-                square.mark(SquareType.SAFE, null);
-                taken.add(square);
-                placed++;
+        for (int i = 0; i < difficulty.surpriseSquares(); i++) {
+            pick(board, pool, taken).mark(SquareType.SURPRISE, null);
+        }
+        for (QuestionLevel level : QuestionLevel.values()) {
+            for (int i = 0; i < difficulty.questionsPerLevel(); i++) {
+                pick(board, pool, taken).markQuestion(level);
             }
         }
+        for (int i = 0; i < difficulty.safeSquares(); i++) {
+            pick(board, pool, taken).mark(SquareType.SAFE, null);
+        }
+    }
+
+    /** The next shuffled normal square that is not next to a special one; any free normal square if there is none. */
+    private static Square pick(Board board, List<Square> pool, Set<Square> taken) {
+        for (Square square : pool) {
+            if (!taken.contains(square) && square.type() == SquareType.NORMAL && !nextToSpecial(board, square)) {
+                taken.add(square);
+                return square;
+            }
+        }
+        for (Square square : pool) {
+            if (!taken.contains(square) && square.type() == SquareType.NORMAL) {
+                taken.add(square);
+                return square;
+            }
+        }
+        throw new IllegalStateException("Not enough free squares for the special squares");
     }
 
     /** True if the square before or after it on its ring is not a normal square. */
