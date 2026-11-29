@@ -74,6 +74,8 @@ final class QuestionDialog extends JComponent {
     private long deadline;
     private Runnable onContinue;
     private float shown;
+    /** Time left when the game was paused, -1 if not paused. */
+    private long pausedLeft = -1;
 
     /** @param onAnswer gets 0-3 for A-D, or -1 if the time ran out */
     QuestionDialog(IntConsumer onAnswer) {
@@ -153,6 +155,7 @@ final class QuestionDialog extends JComponent {
         resultDetail.setForeground(Theme.CHALK_FAINT);
         continueButton.setVisible(false);
         deadline = System.currentTimeMillis() + SECONDS * 1000L;
+        pausedLeft = -1;
         countdown.repaint();
         setVisible(true);
         revalidate();
@@ -182,8 +185,32 @@ final class QuestionDialog extends JComponent {
         }
     }
 
+    /** The game was paused: the countdown stops where it is (P-CTL-2). */
+    void pause() {
+        if (state == State.ASKING && pausedLeft < 0) {
+            ticker.stop();
+            pausedLeft = Math.max(0, deadline - System.currentTimeMillis());
+        }
+    }
+
+    /** The game goes on: the countdown continues with the time that was left. */
+    void resume() {
+        if (pausedLeft >= 0) {
+            deadline = System.currentTimeMillis() + pausedLeft;
+            pausedLeft = -1;
+            if (state == State.ASKING) {
+                ticker.start();
+            }
+        }
+    }
+
+    private long now() {
+        // while paused the countdown is frozen
+        return pausedLeft >= 0 ? deadline - pausedLeft : System.currentTimeMillis();
+    }
+
     long secondsLeft() {
-        return Math.max(0, (deadline - System.currentTimeMillis() + 999) / 1000);
+        return Math.max(0, (deadline - now() + 999) / 1000);
     }
 
     /**
@@ -230,6 +257,7 @@ final class QuestionDialog extends JComponent {
 
     void close() {
         ticker.stop();
+        pausedLeft = -1;
         state = State.HIDDEN;
         question = null;
         setVisible(false);
@@ -270,7 +298,7 @@ final class QuestionDialog extends JComponent {
             Graphics2D g = Theme.quality(g0);
             long left = state == State.ASKING ? secondsLeft() : 0;
             double part = state == State.ASKING
-                    ? Math.max(0, deadline - System.currentTimeMillis()) / (SECONDS * 1000.0) : 0;
+                    ? Math.max(0, deadline - now()) / (SECONDS * 1000.0) : 0;
             Color c = left <= 10 ? Theme.DANGER : Theme.CHALK;
             double d = 50;
             double x = (getWidth() - d) / 2;
