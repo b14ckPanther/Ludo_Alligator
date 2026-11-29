@@ -32,6 +32,9 @@ public final class Game {
     private List<Move> legalMoves = List.of();
     private boolean extraRoll;
     private boolean started;
+    private QuestionDeck questions;
+    private Piece questionPiece;
+    private Question question;
 
     /**
      * Creates the players from the setup. They are sorted clockwise by castle
@@ -53,6 +56,14 @@ public final class Game {
 
     public void removeListener(GameListener listener) {
         listeners.remove(listener);
+    }
+
+    /**
+     * Turns on the question squares (P-QUE-1). Without a deck a piece that
+     * lands on a question square just stays there.
+     */
+    public void useQuestions(QuestionDeck deck) {
+        this.questions = deck;
     }
 
     // ------------------------------------------------------------------ state
@@ -90,6 +101,11 @@ public final class Game {
     /** Players in finishing order (1st first). Complete once the game is over. */
     public List<Player> ranking() {
         return Collections.unmodifiableList(ranking);
+    }
+
+    /** The question the current player has to answer (only in ANSWER_QUESTION), or null. */
+    public Question currentQuestion() {
+        return question;
     }
 
     /** The moves the current player can choose from (only in CHOOSE_MOVE). */
@@ -178,11 +194,124 @@ public final class Game {
             log(player.name() + " brings " + piece + " out of the castle");
         } else if (!isFinished(piece)) {
             captureAt(piece);
+            if (askQuestion(player, piece)) {
+                return;    // the turn goes on after the answer
+            }
         } else {
             log(piece + " reached the finish (" + finishedCount(player) + "/" + Player.PIECES + ")");
             checkPlayerDone(player);
         }
         endAction();
+    }
+
+    /**
+     * P-QUE-1: a dice move that ends on a question square draws a question of
+     * the square's level. Returns false if there is no question to ask.
+     */
+    private boolean askQuestion(Player player, Piece piece) {
+        Square square = squareOf(piece);
+        if (questions == null || square == null || square.type() != SquareType.QUESTION) {
+            return false;
+        }
+        QuestionLevel level = square.questionLevel();
+        Question drawn;
+        try {
+            drawn = questions.draw(level).orElse(null);
+        } catch (RuntimeException e) {
+            log("The question bank can't be read, so no question this time");
+            return false;
+        }
+        if (drawn == null) {
+            log("There are no " + level.displayName().toLowerCase() + " questions in the bank");
+            return false;
+        }
+        questionPiece = piece;
+        question = drawn;
+        log(player.name() + " landed on a " + level.displayName().toLowerCase() + " question square");
+        setPhase(TurnPhase.ANSWER_QUESTION);
+        fire(l -> l.questionAsked(player, piece, drawn));
+        return true;
+    }
+
+    /**
+     * The answer to the current question: 0-3 for A-D, or -1 if the time ran
+     * out, which counts as wrong (P-QUE-3). A right answer moves the piece
+     * forward by the level's steps, a wrong one back (P-QUE-5). Then the turn
+     * goes on as after any move.
+     *
+     * @throws IllegalStateException if the game isn't waiting for an answer
+     */
+    public void answer(int chosen) {
+        requirePhase(TurnPhase.ANSWER_QUESTION);
+        Player player = currentPlayer();
+        Question q = question;
+        Piece piece = questionPiece;
+        question = null;
+        questionPiece = null;
+        boolean correct = q.isCorrect(chosen);
+        fire(l -> l.questionAnswered(player, q, chosen, correct));
+
+        int steps = q.level().steps();
+        int from = piece.position();
+        int to = questionMoveTarget(piece, correct ? steps : -steps);
+        String result = chosen < 0 ? "ran out of time" : correct ? "answered right" : "answered wrong";
+        if (to == from) {
+            log(player.name() + " " + result + ", but " + piece + " can't move " + steps
+                    + (correct ? " forward" : " back"));
+        } else {
+            piece.moveTo(to);
+            fire(l -> l.pieceMoved(piece, from, to));
+            log(player.name() + " " + result + ": " + piece + (correct ? " moves forward " : " moves back ")
+                    + Math.abs(to - from));
+            // P-QUE-7: this move may capture, but it doesn't ask another question
+            if (isFinished(piece)) {
+                log(piece + " reached the finish (" + finishedCount(player) + "/" + Player.PIECES + ")");
+                checkPlayerDone(player);
+            } else {
+                captureAt(piece);
+            }
+        }
+        endAction();
+    }
+
+    /**
+     * Where a question move ends (P-QUE-6). It goes square by square and stops
+     * before an opponent block, never goes back past the start square, and
+     * doesn't happen at all if it would pass the finish.
+     *
+     * @param delta squares to move, positive forward, negative back
+     * @return the new route index, or the old one if the piece can't move
+     */
+    int questionMoveTarget(Piece piece, int delta) {
+        int from = piece.position();
+        int target = from + delta;
+        if (target > board.finishIndex()) {
+            return from;
+        }
+        target = Math.max(0, target);
+        int dir = Integer.signum(target - from);
+        int at = from;
+        while (at != target) {
+            Square next = board.route(piece.color()).get(at + dir);
+            if (hasOpponentBlock(next, piece.color())) {
+                break;
+            }
+            at += dir;
+        }
+        return at;
+    }
+
+    /** True if two or more pieces of one other color stand on this square (a block, P-MOV-6). */
+    private boolean hasOpponentBlock(Square square, PlayerColor mine) {
+        if (square.type() == SquareType.FINISH) {
+            return false;
+        }
+        for (Player p : players) {
+            if (p.color() != mine && piecesOn(square).stream().filter(x -> x.color() == p.color()).count() >= 2) {
+                return true;
+            }
+        }
+        return false;
     }
 
     // ------------------------------------------------------------------ rules
