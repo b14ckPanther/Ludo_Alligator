@@ -40,6 +40,12 @@ public final class AdminSignInScreen extends CardScreen {
         password.addActionListener(e -> submit());
     }
 
+    /** A note above the button, for example why the admin was signed out. */
+    public AdminSignInScreen withMessage(String message) {
+        error.setText(message);
+        return this;
+    }
+
     private void submit() {
         if (!signIn.isEnabled()) {
             return;
