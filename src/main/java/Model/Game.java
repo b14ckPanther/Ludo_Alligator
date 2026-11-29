@@ -22,6 +22,7 @@ public final class Game {
     private final DiceStrategy dice;
     private final Random random;
     private final GameClock clock = new GameClock();
+    private boolean paused;
     private final List<Player> players = new ArrayList<>();
     private final List<GameListener> listeners = new CopyOnWriteArrayList<>();
     private final List<Player> ranking = new ArrayList<>();
@@ -144,6 +145,34 @@ public final class Game {
         clock.start();
         fire(l -> l.turnStarted(currentPlayer()));
         setPhase(TurnPhase.ROLL);
+    }
+
+    /**
+     * Pauses the game (P-CTL-2): the clock stops, so paused time isn't
+     * counted (P-CTL-1), and no roll, move or answer is accepted until
+     * {@link #resume()}. Does nothing if the game is over or already paused.
+     */
+    public void pause() {
+        if (!started || paused || phase == TurnPhase.GAME_OVER) {
+            return;
+        }
+        paused = true;
+        clock.pause();
+        fire(l -> l.pauseChanged(true));
+    }
+
+    /** Goes on after {@link #pause()}: the clock runs again. */
+    public void resume() {
+        if (!paused) {
+            return;
+        }
+        paused = false;
+        clock.start();
+        fire(l -> l.pauseChanged(false));
+    }
+
+    public boolean isPaused() {
+        return paused;
     }
 
     /**
@@ -464,6 +493,9 @@ public final class Game {
     }
 
     private void requirePhase(TurnPhase expected) {
+        if (paused) {
+            throw new IllegalStateException("The game is paused");
+        }
         if (phase != expected) {
             throw new IllegalStateException("The game is waiting for " + phase + ", not " + expected);
         }

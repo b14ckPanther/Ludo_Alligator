@@ -42,6 +42,9 @@ public interface GameListener {
      */
     default void questionAnswered(Player player, Question question, int chosen, boolean correct) { }
 
+    /** The game was paused (true) or resumed (false), P-CTL-2. */
+    default void pauseChanged(boolean paused) { }
+
     /** The game now waits for something else (see {@link TurnPhase}). */
     default void phaseChanged(TurnPhase phase) { }
 
