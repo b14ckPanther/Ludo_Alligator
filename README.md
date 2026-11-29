@@ -74,6 +74,8 @@ lists all saved games, newest first.
 **Admin** on the Home screen opens the admin sign-in. The first time, sign in with username
 `admin` and password `admin`; the game then asks for a new password (at least 8 characters,
 with a letter and a digit). After 5 wrong tries, sign-in is locked for 30 seconds.
+The admin session ends on **Sign out** or after 10 minutes without a key press or click; the
+sign-in screen then opens again. The question bank can only be read or changed during a session.
 
 The game keeps its files in the `data` folder next to the jar:
 
@@ -114,6 +116,7 @@ Design patterns used so far (SDP 6.2):
 | Builder | `GameConfig.Builder`: checks the setup before a game starts |
 | Command | `Move`: each move is an object the game carries out |
 | Repository | `HistoryRepository` / `CsvHistoryRepository`: saved games |
+| Proxy | `SessionQuestionRepository`: checks the admin session before every question bank call |
 
 ## Testing
 
