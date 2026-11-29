@@ -27,6 +27,7 @@ import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.GridBagLayout;
+import java.awt.GridLayout;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.geom.Arc2D;
@@ -46,10 +47,17 @@ import java.util.function.IntConsumer;
  */
 final class QuestionDialog extends JComponent {
     static final int SECONDS = 45;
+    private static final int CARD_WIDTH = 620;
 
     private enum State { HIDDEN, ASKING, RESULT }
 
-    private final JPanel card = new JPanel();
+    /** The card is always 620 px wide; its height follows the text in it. */
+    private final JPanel card = new JPanel() {
+        @Override
+        public Dimension getPreferredSize() {
+            return new Dimension(CARD_WIDTH, super.getPreferredSize().height);
+        }
+    };
     private final JLabel levelLabel = Text.label(" ", Theme.ui(700, 13f), Theme.CHALK);
     private final JLabel playerLabel = Text.label(" ", Theme.ui(600, 13f), Theme.CHALK_DIM);
     private final Countdown countdown = new Countdown();
@@ -82,11 +90,10 @@ final class QuestionDialog extends JComponent {
 
         JPanel head = new JPanel(new BorderLayout(12, 0));
         head.setOpaque(false);
-        JPanel names = new JPanel();
+        // a grid stretches both lines to the full width, so long text isn't cut
+        JPanel names = new JPanel(new GridLayout(2, 1, 0, 4));
         names.setOpaque(false);
-        names.setLayout(new BoxLayout(names, BoxLayout.Y_AXIS));
         names.add(levelLabel);
-        names.add(Box.createVerticalStrut(4));
         names.add(playerLabel);
         head.add(names, BorderLayout.CENTER);
         head.add(countdown, BorderLayout.EAST);
@@ -106,7 +113,6 @@ final class QuestionDialog extends JComponent {
         continueButton.onClick(this::pressContinue);
         buttons.add(continueButton);
         addPart(buttons, 0);
-        card.setPreferredSize(new Dimension(620, card.getPreferredSize().height));
         add(card);
 
         ticker = new Timer(200, e -> tick());
@@ -133,18 +139,18 @@ final class QuestionDialog extends JComponent {
         question = q;
         state = State.ASKING;
         Color level = BoardView.questionColor(q.level());
-        levelLabel.setText(q.level().displayName() + " question  ·  "
-                + q.level().steps() + (q.level().steps() == 1 ? " square" : " squares") + " forward or back");
+        int steps = q.level().steps();
+        levelLabel.setText(q.level().displayName() + " question: " + steps
+                + (steps == 1 ? " square" : " squares") + " forward or back");
         levelLabel.setForeground(level);
-        playerLabel.setText(player.name() + (q.topic().isBlank() ? "" : "  ·  " + q.topic()));
+        playerLabel.setText(player.name() + (q.topic().isBlank() ? "" : ", topic: " + q.topic()));
         questionText.setText(q.text());
         for (AnswerRow row : rows) {
             row.reset(q.answers().get(row.index));
         }
-        resultLabel.setText(" ");
-        resultDetail.setText(" ");
         resultLabel.setVisible(false);
-        resultDetail.setVisible(false);
+        resultDetail.setText("Click an answer or press 1-4 or A-D. No answer in time counts as wrong.");
+        resultDetail.setForeground(Theme.CHALK_FAINT);
         continueButton.setVisible(false);
         deadline = System.currentTimeMillis() + SECONDS * 1000L;
         countdown.repaint();
@@ -196,15 +202,15 @@ final class QuestionDialog extends JComponent {
         if (correct) {
             resultLabel.setText("Right answer!");
             resultLabel.setForeground(Theme.SUCCESS);
-            resultDetail.setText("The piece moves forward " + steps + squares + ".");
+            resultDetail.setText("The piece moves forward up to " + steps + squares + ".");
         } else {
             resultLabel.setText(chosen < 0 ? "Time is up." : "Wrong answer.");
             resultLabel.setForeground(Theme.DANGER);
             resultDetail.setText("The right answer is " + Question.letter(q.correctIndex()) + ": "
-                    + q.correctAnswer() + ". The piece moves back " + steps + squares + ".");
+                    + q.correctAnswer() + ". The piece moves back up to " + steps + squares + ".");
         }
         resultLabel.setVisible(true);
-        resultDetail.setVisible(true);
+        resultDetail.setForeground(Theme.CHALK_DIM);
         continueButton.setVisible(true);
         countdown.repaint();
         revalidate();
