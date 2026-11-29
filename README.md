@@ -49,6 +49,7 @@ Or use the launch scripts, which build the jar first if it is missing:
 | Show the board key | **Board key** button | |
 | Answer a question | click an answer | 1–4 or A–D |
 | Close the answer result | **Continue** | Space or Enter |
+| Pause, then Resume or Quit | **Pause** button (top right) | Esc |
 
 Rules on the Easy board:
 - A piece leaves its castle only on a six. A six also gives another roll.
@@ -64,6 +65,9 @@ Questions on the Medium board:
   by the same number. After the answer the card shows the right answer.
 - The question move stops before an opponent block, never goes behind the start square and is
   skipped if it would pass the finish. It can capture, but it never opens another question.
+
+While the game is paused the clock and the question countdown stop. **Quit game** asks once more,
+then goes back to the Home screen; a game that was quit is not saved to the history.
 
 When the game ends the Results screen shows every place and the game time. The game is saved to
 `data/history.csv` next to the jar, in the course CSV format. **Game history** on the Home screen
