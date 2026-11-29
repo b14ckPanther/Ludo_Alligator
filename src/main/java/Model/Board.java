@@ -1,5 +1,6 @@
 package Model;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.EnumMap;
@@ -20,6 +21,7 @@ public final class Board {
     private final Map<Integer, Square> cells = new LinkedHashMap<>();
     private final Map<PlayerColor, List<Square>> routes = new EnumMap<>(PlayerColor.class);
     private List<Square> track = List.of();
+    private final List<List<Square>> rings = new ArrayList<>();
 
     Board(int size) {
         this.size = size;
@@ -31,6 +33,10 @@ public final class Board {
 
     void setTrack(List<Square> track) {
         this.track = Collections.unmodifiableList(track);
+    }
+
+    void addRing(List<Square> ring) {
+        rings.add(Collections.unmodifiableList(ring));
     }
 
     void setRoute(PlayerColor color, List<Square> route) {
@@ -55,7 +61,12 @@ public final class Board {
         return Collections.unmodifiableCollection(cells.values());
     }
 
-    /** The shared track in clockwise order. */
+    /** The track rings, from the outermost (index 0) to the classic cross. */
+    public List<List<Square>> rings() {
+        return Collections.unmodifiableList(rings);
+    }
+
+    /** Every square of the shared track (all rings). */
     public List<Square> track() {
         return track;
     }
