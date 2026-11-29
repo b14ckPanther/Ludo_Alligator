@@ -32,6 +32,9 @@ public final class Game {
     private List<Move> legalMoves = List.of();
     private boolean extraRoll;
     private boolean started;
+    private QuestionDeck questions;
+    private Piece questionPiece;
+    private Question question;
 
     /**
      * Creates the players from the setup. They are sorted clockwise by castle
@@ -53,6 +56,14 @@ public final class Game {
 
     public void removeListener(GameListener listener) {
         listeners.remove(listener);
+    }
+
+    /**
+     * Turns on the question squares (P-QUE-1). Without a deck a piece that
+     * lands on a question square just stays there.
+     */
+    public void useQuestions(QuestionDeck deck) {
+        this.questions = deck;
     }
 
     // ------------------------------------------------------------------ state
@@ -90,6 +101,11 @@ public final class Game {
     /** Players in finishing order (1st first). Complete once the game is over. */
     public List<Player> ranking() {
         return Collections.unmodifiableList(ranking);
+    }
+
+    /** The question the current player has to answer (only in ANSWER_QUESTION), or null. */
+    public Question currentQuestion() {
+        return question;
     }
 
     /** The moves the current player can choose from (only in CHOOSE_MOVE). */
@@ -178,11 +194,43 @@ public final class Game {
             log(player.name() + " brings " + piece + " out of the castle");
         } else if (!isFinished(piece)) {
             captureAt(piece);
+            if (askQuestion(player, piece)) {
+                return;    // the turn goes on after the answer
+            }
         } else {
             log(piece + " reached the finish (" + finishedCount(player) + "/" + Player.PIECES + ")");
             checkPlayerDone(player);
         }
         endAction();
+    }
+
+    /**
+     * P-QUE-1: a dice move that ends on a question square draws a question of
+     * the square's level. Returns false if there is no question to ask.
+     */
+    private boolean askQuestion(Player player, Piece piece) {
+        Square square = squareOf(piece);
+        if (questions == null || square == null || square.type() != SquareType.QUESTION) {
+            return false;
+        }
+        QuestionLevel level = square.questionLevel();
+        Question drawn;
+        try {
+            drawn = questions.draw(level).orElse(null);
+        } catch (RuntimeException e) {
+            log("The question bank can't be read, so no question this time");
+            return false;
+        }
+        if (drawn == null) {
+            log("There are no " + level.displayName().toLowerCase() + " questions in the bank");
+            return false;
+        }
+        questionPiece = piece;
+        question = drawn;
+        log(player.name() + " landed on a " + level.displayName().toLowerCase() + " question square");
+        setPhase(TurnPhase.ANSWER_QUESTION);
+        fire(l -> l.questionAsked(player, piece, drawn));
+        return true;
     }
 
     // ------------------------------------------------------------------ rules
