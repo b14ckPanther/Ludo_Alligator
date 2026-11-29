@@ -32,6 +32,11 @@ public final class DataFiles {
         return folder().resolve("history.csv");
     }
 
+    /** The encrypted question bank (DB-4). */
+    public static Path questionsFile() {
+        return folder().resolve("questions.dat");
+    }
+
     /** Goes up from the classes folder until it finds the folder with "src" in it. */
     private static Path projectFolder(Path classes) {
         for (Path p = classes; p != null; p = p.getParent()) {
