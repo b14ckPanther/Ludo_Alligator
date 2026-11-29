@@ -59,6 +59,20 @@ When the game ends the Results screen shows every place and the game time. The g
 `data/history.csv` next to the jar, in the course CSV format. **Game history** on the Home screen
 lists all saved games, newest first.
 
+## Admin area
+
+**Admin** on the Home screen opens the admin sign-in. The first time, sign in with username
+`admin` and password `admin`; the game then asks for a new password (at least 8 characters,
+with a letter and a digit). After 5 wrong tries, sign-in is locked for 30 seconds.
+
+The game keeps its files in the `data` folder next to the jar:
+
+| File | What is in it |
+|---|---|
+| `history.csv` | finished games, in the course CSV format |
+| `questions.dat` | the question bank, encrypted with AES-256-GCM (30 questions at the start) |
+| `admin.properties` | the admin username and a salted PBKDF2 hash of the password |
+
 ## Building
 
 - macOS / Linux: `./build.sh`

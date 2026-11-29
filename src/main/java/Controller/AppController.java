@@ -30,20 +30,23 @@ public final class AppController {
     private final Random random = new Random();
     private final HistoryRepository history = new CsvHistoryRepository(DataFiles.historyFile());
     private final EncryptedQuestionRepository questions = new EncryptedQuestionRepository(DataFiles.questionsFile());
+    private final AdminController admin;
     private GameConfig lastConfig;
 
     public AppController(MainFrame frame) {
         this.frame = frame;
-        // first launch: make the question bank with the starting questions (SRS 2.1.8)
+        this.admin = new AdminController(frame, questions, this::showHome);
+        // first launch: make the question bank and the default admin account (SRS 2.1.8)
         try {
             questions.createIfMissing();
+            admin.createAccountIfMissing();
         } catch (RuntimeException e) {
             // the game still opens; the problem is shown when a question is needed
         }
     }
 
     public void showHome() {
-        frame.showScreen(new HomeScreen(this::showSetup, this::showHistory, this::exit));
+        frame.showScreen(new HomeScreen(this::showSetup, this::showHistory, admin::showSignIn, this::exit));
     }
 
     /** Opens the setup screen, filled with the last game's players if there was one. */
