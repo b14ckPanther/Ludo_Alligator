@@ -97,6 +97,7 @@ public final class GameScreen extends Screen implements GameListener {
         add(base, BorderLayout.CENTER);
 
         dice.onRoll(this::onRollPressed);
+        dice.setMultiplier(game.difficulty().diceStrategy().multiplier());
         boardView.onPick(this::onPiecePicked);
         rollButton.onClick(this::onRollPressed);
         clockTimer = new Timer(250, e -> clockLabel.setText(Theme.formatDuration(game.clock().elapsedMillis() / 1000)));
@@ -159,7 +160,12 @@ public final class GameScreen extends Screen implements GameListener {
     private JComponent diceTray() {
         Surface tray = new Surface(new BorderLayout(), 24);
         tray.setBorder(BorderFactory.createEmptyBorder(14, 16, 16, 16));
-        tray.add(Text.label("Easy: one step die", Theme.ui(600, 12.5f), Theme.CHALK_FAINT), BorderLayout.NORTH);
+        String rule = switch (game.difficulty()) {
+            case EASY -> "Easy: one step die";
+            case MEDIUM -> "Medium: step x (Boost - 1), home column uses the step";
+            case HARD -> "Hard: step x (UltraBoost - 1)";
+        };
+        tray.add(Text.label(rule, Theme.ui(600, 12.5f), Theme.CHALK_FAINT), BorderLayout.NORTH);
         dice.setPreferredSize(new Dimension(300, 100));
         tray.add(dice, BorderLayout.CENTER);
         JPanel under = new JPanel();
@@ -296,8 +302,7 @@ public final class GameScreen extends Screen implements GameListener {
             setRollEnabled(false);
             rollResult.setText(" ");
             dice.play(roll, () -> {
-                rollResult.setText(roll.isSix() ? "Six! Bring a piece out or move, then roll again"
-                        : "Move " + roll.step() + (roll.step() == 1 ? " square" : " squares"));
+                rollResult.setText(describe(roll));
                 rollResult.setForeground(roll.isSix() ? Theme.GOLD : Theme.CHALK);
                 Anim.delay(roll.isSix() ? 380 : 220, done);
             });
@@ -324,6 +329,15 @@ public final class GameScreen extends Screen implements GameListener {
     @Override
     public void captured(Piece attacker, Piece victim) {
         sequencer.add(done -> boardView.animateCapture(attacker, victim, done));
+    }
+
+    /** The text under the dice, for example "4 x (Boost 3 - 1) = 8 squares". */
+    static String describe(DiceRoll roll) {
+        String squares = roll.moveSteps() == 1 ? " square" : " squares";
+        String text = roll.hasMultiplier()
+                ? roll.step() + " x (" + roll.kind().label() + " " + roll.multiplier() + " - 1) = " + roll.moveSteps() + squares
+                : "Move " + roll.step() + squares;
+        return roll.isSix() ? "Six! " + text + ", or bring a piece out" : text;
     }
 
     @Override

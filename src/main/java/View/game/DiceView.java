@@ -1,6 +1,7 @@
 package View.game;
 
 import Model.DiceRoll;
+import Model.MultiplierDie;
 import View.ui.Anim;
 import View.ui.Theme;
 
@@ -10,6 +11,7 @@ import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Cursor;
 import java.awt.Dimension;
+import java.awt.FontMetrics;
 import java.awt.GradientPaint;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
@@ -28,6 +30,8 @@ public final class DiceView extends JComponent {
     private final Random shuffle = new Random();
     private final Timer glowTimer;
     private int face = 6;
+    private int multFace = 1;
+    private MultiplierDie multiplier = MultiplierDie.NONE;
     private boolean rolled;
     private double tumble;
     private double settle = 1;
@@ -36,6 +40,12 @@ public final class DiceView extends JComponent {
     private Color armColor = Theme.CHALK;
     private boolean hover;
     private Runnable onRoll = () -> { };
+
+    /** Which second die to draw next to the step die (none on Easy). */
+    public void setMultiplier(MultiplierDie kind) {
+        this.multiplier = kind;
+        repaint();
+    }
 
     public DiceView() {
         setOpaque(false);
@@ -90,10 +100,16 @@ public final class DiceView extends JComponent {
             if (bucket != lastSwap[0] && t < 0.92) {
                 lastSwap[0] = bucket;
                 face = 1 + shuffle.nextInt(6);
+                if (multiplier != MultiplierDie.NONE) {
+                    multFace = 1 + shuffle.nextInt(multiplier.faces());
+                }
             }
             repaint();
         }, () -> {
             face = roll.step();
+            if (roll.hasMultiplier()) {
+                multFace = roll.multiplier();
+            }
             rolled = true;
             settle = 0;
             Anim.run(260, Anim.Ease.OUT_BACK, t -> {
@@ -111,17 +127,50 @@ public final class DiceView extends JComponent {
     @Override
     protected void paintComponent(Graphics g0) {
         Graphics2D g = Theme.quality(g0);
-        double size = Math.min(getHeight() * 0.72, getWidth() * 0.42);
-        double x = (getWidth() - size) / 2;
+        boolean two = multiplier != MultiplierDie.NONE;
+        double size = Math.min(getHeight() * 0.72, two ? getWidth() * 0.34 : getWidth() * 0.42);
+        double gap = size * 0.32;
+        double total = two ? size * 2 + gap : size;
+        double x = (getWidth() - total) / 2;
         double y = (getHeight() - size) / 2;
 
         if (armed) {
             double pulse = 0.5 + 0.5 * Math.sin(System.nanoTime() / 1e9 * 4);
             g.setColor(Theme.alpha(armColor, (float) (0.10 + 0.12 * pulse + (hover ? 0.1 : 0))));
-            g.fill(new RoundRectangle2D.Double(x - 14, y - 14, size + 28, size + 28, size * 0.5, size * 0.5));
+            g.fill(new RoundRectangle2D.Double(x - 14, y - 14, total + 28, size + 28, size * 0.5, size * 0.5));
         }
         double bounce = (1 - settle) * 0.12;
         paintDie(g, x, y - tumble * size * 0.18, size, 1 + bounce);
+        if (two) {
+            // the Boost die: violet with the number on it
+            paintNumberDie(g, x + size + gap, y - tumble * size * 0.22, size, 1 + bounce, new Color(0x9B7BFF));
+            g.setFont(Theme.ui(700, 11f));
+            FontMetrics fm = g.getFontMetrics();
+            g.setColor(Theme.CHALK_DIM);
+            g.drawString("Step", (float) (x + (size - fm.stringWidth("Step")) / 2), (float) (y + size + 16));
+            String label = multiplier.label();
+            g.drawString(label, (float) (x + size + gap + (size - fm.stringWidth(label)) / 2), (float) (y + size + 16));
+        }
+        g.dispose();
+    }
+
+    /** A colored die that shows its face as a number (used for the multiplier die). */
+    private void paintNumberDie(Graphics2D g0, double x, double y, double s, double scale, Color tint) {
+        Graphics2D g = (Graphics2D) g0.create();
+        g.translate(x + s / 2, y + s / 2);
+        g.rotate(-angle);
+        g.scale(scale, scale);
+        double r = s * 0.24;
+        g.setColor(new Color(0, 0, 0, 90));
+        g.fill(new RoundRectangle2D.Double(-s / 2 + 3, -s / 2 + 7, s, s, r, r));
+        g.setPaint(new GradientPaint((float) (-s / 2), (float) (-s / 2), Theme.mix(tint, Color.WHITE, 0.25f),
+                (float) (s / 2), (float) (s / 2), Theme.mix(tint, Color.BLACK, 0.25f)));
+        g.fill(new RoundRectangle2D.Double(-s / 2, -s / 2, s, s, r, r));
+        g.setFont(Theme.display(900, (float) (s * 0.48)));
+        FontMetrics fm = g.getFontMetrics();
+        String text = String.valueOf(multFace);
+        g.setColor(Color.WHITE);
+        g.drawString(text, (float) (-fm.stringWidth(text) / 2.0), (float) (fm.getAscent() / 2.0 - fm.getDescent() / 2.0));
         g.dispose();
     }
 
