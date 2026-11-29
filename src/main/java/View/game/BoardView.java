@@ -50,6 +50,8 @@ public final class BoardView extends JComponent {
     private final Game game;
     private final Board board;
     private final int n;
+    /** Rings drawn around the classic cross: 0 on Easy, 1 on Medium. */
+    private final int off;
 
     private BufferedImage cache;
     private double cacheScale;
@@ -86,6 +88,7 @@ public final class BoardView extends JComponent {
         this.game = game;
         this.board = game.board();
         this.n = board.size();
+        this.off = (n - 15) / 2;
         setOpaque(false);
         for (Player p : game.players()) {
             for (Piece piece : p.pieces()) {
@@ -300,13 +303,13 @@ public final class BoardView extends JComponent {
     /** The 4 places for pieces inside a castle. Written for Red and turned for the others. */
     Point2D.Double castleSlot(PlayerColor color, int slot) {
         double[][] slots = {{1.9, 1.9}, {4.1, 1.9}, {1.9, 4.1}, {4.1, 4.1}};
-        return rot(slots[slot][0], slots[slot][1], color.quadrant());
+        return rot(off + slots[slot][0], off + slots[slot][1], color.quadrant());
     }
 
     /** Where finished pieces are drawn, inside the color's triangle in the middle. */
     Point2D.Double finishSpot(PlayerColor color, int slot) {
         double[][] spots = {{6.55, 7.05}, {6.55, 7.95}, {7.05, 7.5}, {6.95, 7.5}};
-        return rot(spots[slot][0], spots[slot][1], color.quadrant());
+        return rot(off + spots[slot][0], off + spots[slot][1], color.quadrant());
     }
 
     /**
@@ -448,10 +451,10 @@ public final class BoardView extends JComponent {
         g.draw(slab);
     }
 
-    /** A 6x6 castle in the player's corner with 4 round places for the pieces. */
+    /** A 6x6 castle in the player's corner (inside the outer rings) with 4 round places for the pieces. */
     private void paintCastle(Graphics2D g, PlayerColor color) {
-        Point2D.Double a = rot(0, 0, color.quadrant());
-        Point2D.Double b = rot(6, 6, color.quadrant());
+        Point2D.Double a = rot(off, off, color.quadrant());
+        Point2D.Double b = rot(off + 6, off + 6, color.quadrant());
         double inset = 0.1;
         double x = px(Math.min(a.x, b.x) + inset);
         double y = py(Math.min(a.y, b.y) + inset);
@@ -546,10 +549,10 @@ public final class BoardView extends JComponent {
 
     /** The finish in the middle: four triangles in the player colors and a crown. */
     private void paintCenter(Graphics2D g) {
-        double mid = 7.5;
+        double mid = n / 2.0;
         for (PlayerColor color : PlayerColor.values()) {
-            Point2D.Double a = rot(6, 6, color.quadrant());
-            Point2D.Double b = rot(6, 9, color.quadrant());
+            Point2D.Double a = rot(off + 6, off + 6, color.quadrant());
+            Point2D.Double b = rot(off + 6, off + 9, color.quadrant());
             GeneralPath tri = new GeneralPath();
             tri.moveTo(px(a.x), py(a.y));
             tri.lineTo(px(b.x), py(b.y));
