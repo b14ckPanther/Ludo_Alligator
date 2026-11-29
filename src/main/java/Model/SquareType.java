@@ -1,9 +1,6 @@
 package Model;
 
-/**
- * The kinds of squares on the board. Question and surprise squares
- * are added with the Medium board in iteration 2.
- */
+/** The kinds of squares on the board (SRS 1.3). */
 public enum SquareType {
     /** Normal track square. A piece here can be captured. */
     NORMAL(false),
@@ -16,7 +13,11 @@ public enum SquareType {
     /** One of the 5 colored squares before the finish. */
     HOME(true),
     /** Last square of a route, in the middle of the board. */
-    FINISH(true);
+    FINISH(true),
+    /** "?" square: landing here asks a question of the square's level. Not protected. */
+    QUESTION(false),
+    /** Gift square: landing here draws a surprise (iteration 3). Protected. */
+    SURPRISE(true);
 
     private final boolean safe;
 

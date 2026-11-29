@@ -37,7 +37,7 @@ public final class BoardFactory {
         // shared track
         List<Square> track = new ArrayList<>();
         for (int[] cell : crossTrack()) {
-            Square square = new Square(cell[0], cell[1], true);
+            Square square = new Square(cell[0], cell[1], 0);
             board.put(square);
             track.add(square);
         }
@@ -65,7 +65,7 @@ public final class BoardFactory {
             // from the arrow into the home column (Red: row 7, columns 1 to 5), then the finish
             for (int k = 1; k <= HOME_SQUARES + 1; k++) {
                 int[] cell = rotate(new int[]{7, k}, n, turns);
-                Square square = new Square(cell[0], cell[1], false);
+                Square square = new Square(cell[0], cell[1], -1);
                 if (k <= HOME_SQUARES) {
                     square.mark(SquareType.HOME, color);
                     board.put(square);

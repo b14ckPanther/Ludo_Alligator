@@ -8,17 +8,19 @@ package Model;
 public final class Square {
     private final int row;
     private final int col;
-    private final boolean track;
+    private final int ring;
     private SquareType type = SquareType.NORMAL;
     private PlayerColor owner;
+    private QuestionLevel questionLevel;
 
     /**
-     * @param track true for squares of the shared track, false for home and finish squares
+     * @param ring which track ring the square is on: 0 is the outermost ring;
+     *             -1 for home and finish squares, which are not on the shared track
      */
-    public Square(int row, int col, boolean track) {
+    public Square(int row, int col, int ring) {
         this.row = row;
         this.col = col;
-        this.track = track;
+        this.ring = ring;
     }
 
     public int row() {
@@ -40,7 +42,17 @@ public final class Square {
 
     /** True if this square is on the track that all players share. */
     public boolean isTrack() {
-        return track;
+        return ring >= 0;
+    }
+
+    /** Ring of the shared track (0 = outermost), or -1 for home and finish squares. */
+    public int ring() {
+        return ring;
+    }
+
+    /** Level of a question square, otherwise null. */
+    public QuestionLevel questionLevel() {
+        return questionLevel;
     }
 
     public boolean isProtected() {
@@ -50,6 +62,11 @@ public final class Square {
     void mark(SquareType type, PlayerColor owner) {
         this.type = type;
         this.owner = owner;
+    }
+
+    void markQuestion(QuestionLevel level) {
+        this.type = SquareType.QUESTION;
+        this.questionLevel = level;
     }
 
     @Override
