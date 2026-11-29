@@ -42,9 +42,12 @@ abstract class CardScreen extends Screen {
         card.setBorder(BorderFactory.createEmptyBorder(30, 34, 26, 34));
         body.setOpaque(false);
         body.setLayout(new BoxLayout(body, BoxLayout.Y_AXIS));
-        addRow(Text.label(title, Theme.display(900, 30f), Theme.CHALK));
+        addRow(Text.label(title, Theme.display(900, 26f), Theme.CHALK));
         addGap(6);
+        // give the text its width first, so it knows how many lines it needs
         JTextArea sub = Text.wrapping(subtitle, Theme.ui(500, 15f), Theme.CHALK_DIM, 400);
+        sub.setSize(400, Short.MAX_VALUE);
+        sub.setPreferredSize(new Dimension(400, sub.getPreferredSize().height));
         addRow(sub);
         addGap(22);
         card.add(body, BorderLayout.CENTER);
