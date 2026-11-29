@@ -264,8 +264,12 @@ public final class Game {
         if (noneOnBoard && !roll.isSix()) {
             return player.name() + " needs a six to leave the castle";
         }
-        // the only pieces out are in the home column and the roll is too big
-        return player.name() + " can't move " + roll.step() + ", it would go past the finish";
+        if (roll.hasMultiplier() && roll.moveSteps() == 0 && !roll.isSix()
+                && player.pieces().stream().noneMatch(this::inHomeColumn)) {
+            return player.name() + " rolled a 1 on the " + roll.kind().label() + " die, so nothing moves (x0)";
+        }
+        // the pieces that are out would all go past the finish
+        return player.name() + " can't move with " + roll + ", it would go past the finish";
     }
 
     /**
