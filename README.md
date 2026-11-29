@@ -96,3 +96,9 @@ Design patterns used so far (SDP 6.2):
 - [Jar test on Windows and macOS](docs/iteration1/jar-test-windows-macos.md): the
   [Jar check](.github/workflows/jar-check.yml) workflow runs the jar on both systems on every push
 - Unit tests (JUnit 5) are added in iteration 2
+
+## AI assistance
+
+This project was developed with the help of **Claude Code** (Anthropic), an AI coding agent.
+We used it as a tool alongside our own work on design, code, tests and documentation; every
+change was reviewed and approved by a team member through a pull request before it was merged.
