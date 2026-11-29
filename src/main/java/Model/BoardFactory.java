@@ -2,117 +2,151 @@ package Model;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Random;
+import java.util.Set;
 
 /**
- * Builds the board for a difficulty (Factory pattern). Only the Easy board
- * exists in iteration 1 (P-BRD-1).
+ * Builds the board for a difficulty (Factory pattern). The rest of the game
+ * only calls {@link #create}, so it doesn't need to know how a level's board
+ * is put together.
  *
- * <p>The Easy board is the classic 15x15 cross: a 52-square track, and for
- * each color a castle in its corner, a start square, an arrow square and a
- * 5-square home column that ends at the finish in the middle.
+ * <p><b>Shape.</b> The classic 15x15 cross (52 squares) is always in the
+ * middle. Medium adds one ring of squares around it, the edge of a 17x17
+ * grid (64 squares). Hard (iteration 3) will add a second ring (19x19, 72).
  *
- * <p>We only write the squares for Red (top-left castle). The other colors
- * get the same squares turned 90 degrees clockwise once (Green), twice
- * (Yellow) or three times (Blue), so all four routes are the same length.
+ * <p><b>Route (P-BRD-7).</b> A piece starts on its start square, goes
+ * clockwise round the outer ring to its own arrow, then moves one square
+ * inwards to the next ring and goes round that one to its next arrow, and
+ * after the inner ring it enters its home column. The arrows of one color
+ * are on a small "staircase", one row lower on each inner ring, so a piece
+ * goes a full lap round every ring.
+ *
+ * <p><b>Colors.</b> We only write the squares for Red (top-left castle).
+ * Green, Yellow and Blue get the same squares turned 90 degrees clockwise
+ * once, twice or three times, so all routes are the same length.
+ *
+ * <p><b>Specials (P-BRD-5).</b> Start and arrow squares are fixed. Safe,
+ * question and surprise squares are put at random on normal track squares
+ * every game.
  */
 public final class BoardFactory {
     public static final int HOME_SQUARES = 5;
-    public static final int SAFE_SQUARES = 4;
-    static final int EASY_SIZE = 15;
-
-    private static final int[] RED_START = {6, 1};
-    private static final int[] RED_ARROW = {7, 0};
+    static final int CLASSIC = 15;
 
     private BoardFactory() { }
 
     public static Board create(Difficulty difficulty, Random random) {
-        if (difficulty != Difficulty.EASY) {
-            throw new IllegalArgumentException(difficulty.displayName() + " board is not available yet");
+        if (difficulty == Difficulty.HARD) {
+            throw new IllegalArgumentException("The Hard board comes in iteration 3");
         }
-        int n = EASY_SIZE;
+        int n = difficulty.gridSize();
+        int offset = (n - CLASSIC) / 2;      // where the classic cross starts inside the bigger grid
+        int center = offset + 7;             // middle row/column of the board
+        int rings = difficulty.ringCount();
         Board board = new Board(n);
 
-        // shared track
+        // 1. the shared track: outer rings first, the classic cross last
+        List<List<int[]>> ringCells = new ArrayList<>();
+        for (int t = 0; t < rings - 1; t++) {
+            ringCells.add(edgeOfGrid(n, t));
+        }
+        ringCells.add(crossTrack(offset));
         List<Square> track = new ArrayList<>();
-        for (int[] cell : crossTrack()) {
-            Square square = new Square(cell[0], cell[1], 0);
-            board.put(square);
-            track.add(square);
+        for (int t = 0; t < ringCells.size(); t++) {
+            List<Square> ring = new ArrayList<>();
+            for (int[] cell : ringCells.get(t)) {
+                Square square = new Square(cell[0], cell[1], t);
+                board.put(square);
+                ring.add(square);
+            }
+            board.addRing(ring);
+            track.addAll(ring);
         }
         board.setTrack(track);
 
-        // routes, start and arrow squares, home columns (P-BRD-4, P-BRD-7)
+        // 2. Red's route in grid cells, then the same route turned for each color
+        List<int[]> redRoute = redRoute(difficulty, ringCells, offset, center);
         for (PlayerColor color : PlayerColor.values()) {
             int turns = color.quadrant();
-            int[] start = rotate(RED_START, n, turns);
-            int[] arrow = rotate(RED_ARROW, n, turns);
-            board.at(start[0], start[1]).mark(SquareType.START, color);
-            board.at(arrow[0], arrow[1]).mark(SquareType.ARROW, color);
-
             List<Square> route = new ArrayList<>();
-            // clockwise from the start square to the own arrow
-            int i = indexOf(track, board.at(start[0], start[1]));
-            while (true) {
-                Square square = track.get(i);
-                route.add(square);
-                if (square.row() == arrow[0] && square.col() == arrow[1]) {
-                    break;
-                }
-                i = (i + 1) % track.size();
-            }
-            // from the arrow into the home column (Red: row 7, columns 1 to 5), then the finish
-            for (int k = 1; k <= HOME_SQUARES + 1; k++) {
-                int[] cell = rotate(new int[]{7, k}, n, turns);
-                Square square = new Square(cell[0], cell[1], -1);
-                if (k <= HOME_SQUARES) {
+            for (int i = 0; i < redRoute.size(); i++) {
+                int[] cell = rotate(redRoute.get(i), n, turns);
+                int fromEnd = redRoute.size() - 1 - i;
+                Square square;
+                if (fromEnd == 0) {
+                    square = new Square(cell[0], cell[1], -1);
+                    square.mark(SquareType.FINISH, color);
+                } else if (fromEnd <= HOME_SQUARES) {
+                    square = new Square(cell[0], cell[1], -1);
                     square.mark(SquareType.HOME, color);
                     board.put(square);
                 } else {
-                    square.mark(SquareType.FINISH, color);
+                    square = board.at(cell[0], cell[1]);
                 }
                 route.add(square);
+            }
+            route.get(0).mark(SquareType.START, color);
+            for (int t = 0; t < rings; t++) {
+                int[] arrow = rotate(arrowCell(t, rings, center), n, turns);
+                board.at(arrow[0], arrow[1]).mark(SquareType.ARROW, color);
             }
             board.setRoute(color, route);
         }
 
-        placeSafeSquares(board, track, random);
+        // 3. random special squares for this game
+        placeSpecials(board, difficulty, random);
         return board;
     }
 
-    /**
-     * Puts the 4 safe squares on normal track squares, never on a start or
-     * arrow square, and never right next to another special square so they
-     * are spread around the board. They change every game.
-     */
-    private static void placeSafeSquares(Board board, List<Square> track, Random random) {
-        List<Square> pool = new ArrayList<>(track);
-        Collections.shuffle(pool, random);
-        int placed = 0;
-        for (Square square : pool) {
-            if (placed == SAFE_SQUARES) {
-                break;
+    /** Red's whole route: track squares ring by ring, then 5 home squares and the finish. */
+    private static List<int[]> redRoute(Difficulty difficulty, List<List<int[]>> rings, int offset, int center) {
+        List<int[]> route = new ArrayList<>();
+        // Easy: the classic start next to the castle. Medium: the outer corner next to the castle.
+        int[] entry = difficulty == Difficulty.EASY ? new int[]{6, 1} : new int[]{0, 0};
+        for (int t = 0; t < rings.size(); t++) {
+            List<int[]> ring = rings.get(t);
+            int[] arrow = arrowCell(t, rings.size(), center);
+            int i = indexOf(ring, entry);
+            while (true) {
+                int[] cell = ring.get(i);
+                route.add(cell);
+                if (same(cell, arrow)) {
+                    break;
+                }
+                i = (i + 1) % ring.size();
             }
-            if (square.type() == SquareType.NORMAL && !nextToSpecial(track, square)) {
-                square.mark(SquareType.SAFE, null);
-                placed++;
-            }
+            // at the arrow the piece steps one square inwards, onto the next ring
+            entry = new int[]{arrow[0], arrow[1] + 1};
         }
+        for (int k = 1; k <= HOME_SQUARES + 1; k++) {
+            route.add(new int[]{center, offset + k});
+        }
+        return route;
     }
 
-    private static boolean nextToSpecial(List<Square> track, Square square) {
-        int i = track.indexOf(square);
-        Square before = track.get((i - 1 + track.size()) % track.size());
-        Square after = track.get((i + 1) % track.size());
-        return before.type() != SquareType.NORMAL || after.type() != SquareType.NORMAL;
+    /** Red's arrow on ring t: one row lower on each inner ring, the last one in line with the home column. */
+    static int[] arrowCell(int t, int rings, int center) {
+        return new int[]{center - (rings - 1 - t), t};
+    }
+
+    /** The edge of the grid, t squares in from the outside, clockwise from the top-left corner. */
+    static List<int[]> edgeOfGrid(int n, int t) {
+        int last = n - 1 - t;
+        List<int[]> cells = new ArrayList<>();
+        for (int c = t; c <= last; c++) cells.add(new int[]{t, c});             // top row
+        for (int r = t + 1; r <= last; r++) cells.add(new int[]{r, last});      // right column
+        for (int c = last - 1; c >= t; c--) cells.add(new int[]{last, c});      // bottom row
+        for (int r = last - 1; r > t; r--) cells.add(new int[]{r, t});          // left column
+        return cells;
     }
 
     /**
-     * The 52 squares of the cross, clockwise, starting on the left arm.
-     * Rows and columns go from 0 to 14, the castles take the 6x6 corners.
+     * The 52 squares of the classic cross, clockwise, starting on the left arm.
+     * offset moves the cross into the middle of a bigger grid.
      */
-    static List<int[]> crossTrack() {
+    static List<int[]> crossTrack(int offset) {
         List<int[]> cells = new ArrayList<>();
         for (int c = 0; c <= 5; c++) cells.add(new int[]{6, c});    // left arm, top row
         for (int r = 5; r >= 0; r--) cells.add(new int[]{r, 6});    // top arm, going up
@@ -129,6 +163,10 @@ public final class BoardFactory {
         for (int r = 13; r >= 9; r--) cells.add(new int[]{r, 6});   // bottom arm, going up
         for (int c = 5; c >= 0; c--) cells.add(new int[]{8, c});    // left arm, bottom row
         cells.add(new int[]{7, 0});
+        for (int[] cell : cells) {
+            cell[0] += offset;
+            cell[1] += offset;
+        }
         return cells;
     }
 
@@ -145,11 +183,43 @@ public final class BoardFactory {
         return new int[]{r, c};
     }
 
-    private static int indexOf(List<Square> track, Square square) {
-        int i = track.indexOf(square);
-        if (i < 0) {
-            throw new IllegalStateException("Square is not on the track: " + square);
+    /** Placeholder until the random specials are added: only safe squares, like before. */
+    private static void placeSpecials(Board board, Difficulty difficulty, Random random) {
+        List<Square> pool = new ArrayList<>(board.track());
+        Collections.shuffle(pool, random);
+        Set<Square> taken = new HashSet<>();
+        int placed = 0;
+        for (Square square : pool) {
+            if (placed == difficulty.safeSquares()) {
+                break;
+            }
+            if (square.type() == SquareType.NORMAL && !nextToSpecial(board, square)) {
+                square.mark(SquareType.SAFE, null);
+                taken.add(square);
+                placed++;
+            }
         }
-        return i;
+    }
+
+    /** True if the square before or after it on its ring is not a normal square. */
+    private static boolean nextToSpecial(Board board, Square square) {
+        List<Square> ring = board.rings().get(square.ring());
+        int i = ring.indexOf(square);
+        Square before = ring.get((i - 1 + ring.size()) % ring.size());
+        Square after = ring.get((i + 1) % ring.size());
+        return before.type() != SquareType.NORMAL || after.type() != SquareType.NORMAL;
+    }
+
+    private static int indexOf(List<int[]> ring, int[] cell) {
+        for (int i = 0; i < ring.size(); i++) {
+            if (same(ring.get(i), cell)) {
+                return i;
+            }
+        }
+        throw new IllegalStateException("Cell is not on the ring: " + cell[0] + "," + cell[1]);
+    }
+
+    private static boolean same(int[] a, int[] b) {
+        return a[0] == b[0] && a[1] == b[1];
     }
 }
