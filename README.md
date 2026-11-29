@@ -47,6 +47,8 @@ Or use the launch scripts, which build the jar first if it is missing:
 | Move a piece | click a glowing piece | 1–4 |
 | See where a piece will land | hover over a glowing piece | |
 | Show the board key | **Board key** button | |
+| Answer a question | click an answer | 1–4 or A–D |
+| Close the answer result | **Continue** | Space or Enter |
 
 Rules on the Easy board:
 - A piece leaves its castle only on a six. A six also gives another roll.
@@ -54,6 +56,14 @@ Rules on the Easy board:
 - Ending a move on a single opponent piece sends it back to its castle, except on start (#),
   safe (★) and home squares.
 - The first player with all four pieces home wins. The game ends when only one player is left.
+
+Questions on the Medium board:
+- A move that ends on a question (?) square opens a question of the square's level: green easy,
+  yellow medium, red hard. There are 45 seconds to answer; no answer in time counts as wrong.
+- A right answer moves the piece forward 1, 2 or 3 squares (easy, medium, hard), a wrong one back
+  by the same number. After the answer the card shows the right answer.
+- The question move stops before an opponent block, never goes behind the start square and is
+  skipped if it would pass the finish. It can capture, but it never opens another question.
 
 When the game ends the Results screen shows every place and the game time. The game is saved to
 `data/history.csv` next to the jar, in the course CSV format. **Game history** on the Home screen

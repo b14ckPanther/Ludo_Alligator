@@ -1,0 +1,378 @@
+package View.game;
+
+import Model.Player;
+import Model.Question;
+import View.ui.Anim;
+import View.ui.GameButton;
+import View.ui.Icons.Icon;
+import View.ui.Text;
+import View.ui.Theme;
+
+import javax.swing.BorderFactory;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
+import javax.swing.JComponent;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JTextArea;
+import javax.swing.Timer;
+import java.awt.BasicStroke;
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Component;
+import java.awt.Cursor;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.FontMetrics;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.GridBagLayout;
+import java.awt.GridLayout;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.awt.geom.Arc2D;
+import java.awt.geom.Ellipse2D;
+import java.awt.geom.RoundRectangle2D;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.IntConsumer;
+
+/**
+ * The question card shown over the board (P-QUE-3, P-QUE-4). It shows the
+ * level, the question, answers A-D and a 45-second countdown. After the
+ * answer it marks the right answer and waits for Continue.
+ *
+ * The screen opens it when the game reports a question (Observer), and the
+ * answer goes back to the game through the controller.
+ */
+final class QuestionDialog extends JComponent {
+    static final int SECONDS = 45;
+    private static final int CARD_WIDTH = 620;
+
+    private enum State { HIDDEN, ASKING, RESULT }
+
+    /** The card is always 620 px wide; its height follows the text in it. */
+    private final JPanel card = new JPanel() {
+        @Override
+        public Dimension getPreferredSize() {
+            return new Dimension(CARD_WIDTH, super.getPreferredSize().height);
+        }
+    };
+    private final JLabel levelLabel = Text.label(" ", Theme.ui(700, 13f), Theme.CHALK);
+    private final JLabel playerLabel = Text.label(" ", Theme.ui(600, 13f), Theme.CHALK_DIM);
+    private final Countdown countdown = new Countdown();
+    private final JTextArea questionText = Text.wrapping(" ", Theme.display(800, 20f), Theme.CHALK, 560);
+    private final List<AnswerRow> rows = new ArrayList<>();
+    private final JLabel resultLabel = Text.label(" ", Theme.ui(700, 15f), Theme.CHALK);
+    private final JTextArea resultDetail = Text.wrapping(" ", Theme.ui(500, 14f), Theme.CHALK_DIM, 560);
+    private final GameButton continueButton = new GameButton("Continue", Icon.CHECK, GameButton.Variant.PRIMARY);
+    private final Timer ticker;
+    private final IntConsumer onAnswer;
+
+    private State state = State.HIDDEN;
+    private Question question;
+    private long deadline;
+    private Runnable onContinue;
+    private float shown;
+
+    /** @param onAnswer gets 0-3 for A-D, or -1 if the time ran out */
+    QuestionDialog(IntConsumer onAnswer) {
+        this.onAnswer = onAnswer;
+        setOpaque(false);
+        setVisible(false);
+        setLayout(new GridBagLayout());
+        // clicks outside the card must not reach the board under it
+        addMouseListener(new MouseAdapter() { });
+
+        card.setOpaque(false);
+        card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
+        card.setBorder(BorderFactory.createEmptyBorder(22, 26, 22, 26));
+
+        JPanel head = new JPanel(new BorderLayout(12, 0));
+        head.setOpaque(false);
+        // a grid stretches both lines to the full width, so long text isn't cut
+        JPanel names = new JPanel(new GridLayout(2, 1, 0, 4));
+        names.setOpaque(false);
+        names.add(levelLabel);
+        names.add(playerLabel);
+        head.add(names, BorderLayout.CENTER);
+        head.add(countdown, BorderLayout.EAST);
+        addPart(head, 14);
+        addPart(questionText, 16);
+        for (int i = 0; i < Question.ANSWERS; i++) {
+            AnswerRow row = new AnswerRow(i);
+            rows.add(row);
+            addPart(row, 8);
+        }
+        card.add(Box.createVerticalStrut(6));
+        addPart(resultLabel, 4);
+        addPart(resultDetail, 14);
+        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
+        buttons.setOpaque(false);
+        continueButton.size(42, 15f);
+        continueButton.onClick(this::pressContinue);
+        buttons.add(continueButton);
+        addPart(buttons, 0);
+        add(card);
+
+        ticker = new Timer(200, e -> tick());
+    }
+
+    private void addPart(JComponent part, int gapAfter) {
+        part.setAlignmentX(Component.LEFT_ALIGNMENT);
+        card.add(part);
+        if (gapAfter > 0) {
+            card.add(Box.createVerticalStrut(gapAfter));
+        }
+    }
+
+    boolean isAsking() {
+        return state == State.ASKING;
+    }
+
+    boolean isShowingResult() {
+        return state == State.RESULT;
+    }
+
+    /** Shows the question and starts the countdown. */
+    void ask(Player player, Question q) {
+        question = q;
+        state = State.ASKING;
+        Color level = BoardView.questionColor(q.level());
+        int steps = q.level().steps();
+        levelLabel.setText(q.level().displayName() + " question: " + steps
+                + (steps == 1 ? " square" : " squares") + " forward or back");
+        levelLabel.setForeground(level);
+        playerLabel.setText(player.name() + (q.topic().isBlank() ? "" : ", topic: " + q.topic()));
+        questionText.setText(q.text());
+        for (AnswerRow row : rows) {
+            row.reset(q.answers().get(row.index));
+        }
+        resultLabel.setVisible(false);
+        resultDetail.setText("Click an answer or press 1-4 or A-D. No answer in time counts as wrong.");
+        resultDetail.setForeground(Theme.CHALK_FAINT);
+        continueButton.setVisible(false);
+        deadline = System.currentTimeMillis() + SECONDS * 1000L;
+        countdown.repaint();
+        setVisible(true);
+        revalidate();
+        Anim.run(240, Anim.Ease.OUT_CUBIC, t -> {
+            shown = (float) t;
+            repaint();
+        });
+        ticker.start();
+    }
+
+    /** The player picked answer 0-3 (by click or key). Ignored once answered. */
+    void choose(int index) {
+        if (state != State.ASKING || index < 0 || index >= rows.size()) {
+            return;
+        }
+        ticker.stop();
+        state = State.RESULT;
+        onAnswer.accept(index);
+    }
+
+    private void tick() {
+        countdown.repaint();
+        if (state == State.ASKING && secondsLeft() <= 0) {
+            ticker.stop();
+            state = State.RESULT;
+            onAnswer.accept(-1);
+        }
+    }
+
+    long secondsLeft() {
+        return Math.max(0, (deadline - System.currentTimeMillis() + 999) / 1000);
+    }
+
+    /**
+     * Shows if the answer was right and which answer is correct (P-QUE-4).
+     * {@code after} runs when the player presses Continue.
+     */
+    void showResult(Question q, int chosen, boolean correct, Runnable after) {
+        ticker.stop();
+        state = State.RESULT;
+        onContinue = after;
+        for (AnswerRow row : rows) {
+            row.mark(row.index == q.correctIndex(), row.index == chosen);
+        }
+        int steps = q.level().steps();
+        String squares = steps == 1 ? " square" : " squares";
+        if (correct) {
+            resultLabel.setText("Right answer!");
+            resultLabel.setForeground(Theme.SUCCESS);
+            resultDetail.setText("The piece moves forward up to " + steps + squares + ".");
+        } else {
+            resultLabel.setText(chosen < 0 ? "Time is up." : "Wrong answer.");
+            resultLabel.setForeground(Theme.DANGER);
+            resultDetail.setText("The right answer is " + Question.letter(q.correctIndex()) + ": "
+                    + q.correctAnswer() + ". The piece moves back up to " + steps + squares + ".");
+        }
+        resultLabel.setVisible(true);
+        resultDetail.setForeground(Theme.CHALK_DIM);
+        continueButton.setVisible(true);
+        countdown.repaint();
+        revalidate();
+        repaint();
+    }
+
+    /** Closes the card after the result. Enter, Space or the button. */
+    void pressContinue() {
+        if (state != State.RESULT || onContinue == null) {
+            return;
+        }
+        Runnable after = onContinue;
+        onContinue = null;
+        close();
+        after.run();
+    }
+
+    void close() {
+        ticker.stop();
+        state = State.HIDDEN;
+        question = null;
+        setVisible(false);
+    }
+
+    @Override
+    protected void paintComponent(Graphics g0) {
+        Graphics2D g = Theme.quality(g0);
+        // dim the board, then draw the card background
+        g.setColor(new Color(3, 12, 14, (int) (150 * shown)));
+        g.fillRect(0, 0, getWidth(), getHeight());
+        int x = card.getX();
+        int y = card.getY() + (int) ((1 - shown) * 14);
+        RoundRectangle2D shape = new RoundRectangle2D.Double(x + 0.5, y + 0.5, card.getWidth() - 1, card.getHeight() - 1, 26, 26);
+        g.setColor(Theme.INK_2);
+        g.fill(shape);
+        if (question != null) {
+            Color level = BoardView.questionColor(question.level());
+            g.setColor(level);
+            g.fill(new RoundRectangle2D.Double(x + 26, y, 72, 4, 4, 4));
+            g.setColor(Theme.alpha(level, 0.5f));
+        } else {
+            g.setColor(Theme.LINE_STRONG);
+        }
+        g.setStroke(new BasicStroke(1.2f));
+        g.draw(shape);
+        g.dispose();
+    }
+
+    /** Ring that empties over 45 seconds, with the seconds left in the middle. */
+    private final class Countdown extends JComponent {
+        Countdown() {
+            setPreferredSize(new Dimension(58, 58));
+        }
+
+        @Override
+        protected void paintComponent(Graphics g0) {
+            Graphics2D g = Theme.quality(g0);
+            long left = state == State.ASKING ? secondsLeft() : 0;
+            double part = state == State.ASKING
+                    ? Math.max(0, deadline - System.currentTimeMillis()) / (SECONDS * 1000.0) : 0;
+            Color c = left <= 10 ? Theme.DANGER : Theme.CHALK;
+            double d = 50;
+            double x = (getWidth() - d) / 2;
+            double y = (getHeight() - d) / 2;
+            g.setStroke(new BasicStroke(4f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+            g.setColor(Theme.LINE_STRONG);
+            g.draw(new Ellipse2D.Double(x, y, d, d));
+            g.setColor(c);
+            g.draw(new Arc2D.Double(x, y, d, d, 90, 360 * part, Arc2D.OPEN));
+            g.setFont(Theme.mono(700, 16f));
+            FontMetrics fm = g.getFontMetrics();
+            String s = state == State.ASKING ? String.valueOf(left) : "-";
+            g.drawString(s, (float) (getWidth() - fm.stringWidth(s)) / 2f,
+                    (float) (getHeight() + fm.getAscent() - fm.getDescent()) / 2f);
+            g.dispose();
+        }
+    }
+
+    /** One answer: the letter in a circle and the text. Click it to answer. */
+    private final class AnswerRow extends JPanel {
+        final int index;
+        private final JTextArea text = Text.wrapping(" ", Theme.ui(600, 15f), Theme.CHALK, 500);
+        private boolean hover;
+        private boolean right;
+        private boolean picked;
+
+        AnswerRow(int index) {
+            super(new BorderLayout());
+            this.index = index;
+            setOpaque(false);
+            setBorder(BorderFactory.createEmptyBorder(10, 54, 10, 14));
+            add(text, BorderLayout.CENTER);
+            MouseAdapter mouse = new MouseAdapter() {
+                @Override public void mouseEntered(MouseEvent e) { setHover(true); }
+                @Override public void mouseExited(MouseEvent e) { setHover(false); }
+                @Override public void mouseClicked(MouseEvent e) { choose(index); }
+            };
+            addMouseListener(mouse);
+            text.addMouseListener(mouse);
+            setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+            text.setCursor(getCursor());
+        }
+
+        void reset(String answer) {
+            text.setText(answer);
+            right = false;
+            picked = false;
+            hover = false;
+            repaint();
+        }
+
+        void mark(boolean isRight, boolean isPicked) {
+            right = isRight;
+            picked = isPicked;
+            hover = false;
+            repaint();
+        }
+
+        private void setHover(boolean on) {
+            hover = on && state == State.ASKING;
+            repaint();
+        }
+
+        @Override
+        public Dimension getMaximumSize() {
+            return new Dimension(Integer.MAX_VALUE, getPreferredSize().height);
+        }
+
+        @Override
+        protected void paintComponent(Graphics g0) {
+            Graphics2D g = Theme.quality(g0);
+            int w = getWidth();
+            int h = getHeight();
+            boolean done = state == State.RESULT;
+            Color edge = Theme.LINE_STRONG;
+            Color fill = new Color(255, 255, 255, hover ? 22 : 10);
+            if (done && right) {
+                edge = Theme.SUCCESS;
+                fill = Theme.alpha(Theme.SUCCESS, 0.16f);
+            } else if (done && picked) {
+                edge = Theme.DANGER;
+                fill = Theme.alpha(Theme.DANGER, 0.16f);
+            }
+            RoundRectangle2D shape = new RoundRectangle2D.Double(0.5, 0.5, w - 1, h - 1, 16, 16);
+            g.setColor(fill);
+            g.fill(shape);
+            g.setColor(edge);
+            g.setStroke(new BasicStroke(1.2f));
+            g.draw(shape);
+
+            double d = 28;
+            double cx = 14;
+            double cy = (h - d) / 2;
+            g.setColor(done && (right || picked) ? edge : Theme.alpha(Theme.CHALK, 0.14f));
+            g.fill(new Ellipse2D.Double(cx, cy, d, d));
+            g.setFont(Theme.ui(800, 14f));
+            FontMetrics fm = g.getFontMetrics();
+            String letter = String.valueOf(Question.letter(index));
+            g.setColor(done && (right || picked) ? Theme.INK : Theme.CHALK);
+            g.drawString(letter, (float) (cx + (d - fm.stringWidth(letter)) / 2),
+                    (float) (cy + (d + fm.getAscent() - fm.getDescent()) / 2));
+            g.dispose();
+        }
+    }
+}

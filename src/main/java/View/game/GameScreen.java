@@ -5,6 +5,7 @@ import Model.Game;
 import Model.GameListener;
 import Model.Piece;
 import Model.Player;
+import Model.Question;
 import Model.TurnPhase;
 import View.MainFrame;
 import View.Screen;
@@ -22,6 +23,7 @@ import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
+import javax.swing.JLayeredPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.KeyStroke;
@@ -58,6 +60,9 @@ public final class GameScreen extends Screen implements GameListener {
         void roll();
 
         void pick(Piece piece);
+
+        /** The answer to the open question: 0-3 for A-D, -1 if the time ran out. */
+        void answer(int chosen);
     }
 
     private final Game game;
@@ -76,6 +81,7 @@ public final class GameScreen extends Screen implements GameListener {
     private final JPanel side = new JPanel();
     private final CardLayout infoCards = new CardLayout();
     private final JPanel info = new JPanel(infoCards);
+    private final QuestionDialog questionDialog;
     private boolean showingKey;
     /** The player shown on the turn card. It changes only after the animations before it are done. */
     private Player shown;
@@ -94,7 +100,19 @@ public final class GameScreen extends Screen implements GameListener {
         base.setBorder(BorderFactory.createEmptyBorder(MainFrame.titleBarInset() + 10, 18, 18, 18));
         base.add(boardView, BorderLayout.CENTER);
         base.add(buildSide(), BorderLayout.EAST);
-        add(base, BorderLayout.CENTER);
+        // the question card lies over the board and the side panel
+        questionDialog = new QuestionDialog(actions::answer);
+        JLayeredPane layers = new JLayeredPane() {
+            @Override
+            public void doLayout() {
+                for (Component c : getComponents()) {
+                    c.setBounds(0, 0, getWidth(), getHeight());
+                }
+            }
+        };
+        layers.add(base, JLayeredPane.DEFAULT_LAYER);
+        layers.add(questionDialog, JLayeredPane.MODAL_LAYER);
+        add(layers, BorderLayout.CENTER);
 
         dice.onRoll(this::onRollPressed);
         dice.setMultiplier(game.difficulty().diceStrategy().multiplier());
@@ -187,24 +205,41 @@ public final class GameScreen extends Screen implements GameListener {
         return tray;
     }
 
-    /** Space or Enter rolls the dice (SRS 3.1.1). */
+    /** Space or Enter rolls the dice, or closes the question result (SRS 3.1.1). */
     private void bindKeys() {
         getInputMap(WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke("SPACE"), "roll");
         getInputMap(WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke("ENTER"), "roll");
         getActionMap().put("roll", new AbstractAction() {
             @Override
             public void actionPerformed(ActionEvent e) {
-                onRollPressed();
+                if (questionDialog.isShowingResult()) {
+                    questionDialog.pressContinue();
+                } else {
+                    onRollPressed();
+                }
             }
         });
-        // keys 1-4 pick the current player's piece with that number (SRS 3.1.1)
+        // keys 1-4 pick the current player's piece with that number, or answer A-D
+        // while a question is open; A-D answer too (SRS 3.1.1)
         for (int i = 1; i <= 4; i++) {
             int number = i - 1;
             getInputMap(WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke(String.valueOf(i)), "piece" + i);
             getActionMap().put("piece" + i, new AbstractAction() {
                 @Override
                 public void actionPerformed(ActionEvent e) {
-                    onPiecePicked(game.currentPlayer().pieces().get(number));
+                    if (questionDialog.isAsking()) {
+                        questionDialog.choose(number);
+                    } else {
+                        onPiecePicked(game.currentPlayer().pieces().get(number));
+                    }
+                }
+            });
+            String letter = String.valueOf(Question.letter(number));
+            getInputMap(WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke(letter), "answer" + letter);
+            getActionMap().put("answer" + letter, new AbstractAction() {
+                @Override
+                public void actionPerformed(ActionEvent e) {
+                    questionDialog.choose(number);
                 }
             });
         }
@@ -276,6 +311,7 @@ public final class GameScreen extends Screen implements GameListener {
     @Override
     public void onHide() {
         clockTimer.stop();
+        questionDialog.close();
         dice.arm(false, Theme.CHALK);
         game.removeListener(this);
         sequencer.clear();
@@ -332,6 +368,24 @@ public final class GameScreen extends Screen implements GameListener {
     @Override
     public void captured(Piece attacker, Piece victim) {
         sequencer.add(done -> boardView.animateCapture(attacker, victim, done));
+    }
+
+    /** Opens the question card once the move onto the question square was shown (P-QUE-3). */
+    @Override
+    public void questionAsked(Player player, Piece piece, Question question) {
+        sequencer.add(done -> {
+            questionDialog.ask(player, question);
+            done.run();
+        });
+    }
+
+    /**
+     * Shows the result and the right answer (P-QUE-4). The question move is
+     * played only after the player pressed Continue.
+     */
+    @Override
+    public void questionAnswered(Player player, Question question, int chosen, boolean correct) {
+        sequencer.add(done -> questionDialog.showResult(question, chosen, correct, done));
     }
 
     /** The text under the dice, for example "4 x (Boost 3 - 1) = 8 squares". */
