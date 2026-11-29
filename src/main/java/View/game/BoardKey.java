@@ -1,5 +1,6 @@
 package View.game;
 
+import Model.Difficulty;
 import Model.PlayerColor;
 import View.ui.Icons;
 import View.ui.Icons.Icon;
@@ -13,12 +14,14 @@ import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.geom.GeneralPath;
 import java.awt.geom.RoundRectangle2D;
+import java.util.ArrayList;
+import java.util.List;
 
-/** Small key in the side panel that explains the special squares of the Easy board. */
+/** Small key in the side panel that explains the special squares of the board being played. */
 final class BoardKey extends JComponent {
     private record Row(Color fill, Icon icon, Color iconColor, boolean star, String title, String text) { }
 
-    private final Row[] rows = {
+    private static final Row[] CLASSIC = {
         new Row(Theme.player(PlayerColor.RED), Icon.HASH, Color.WHITE, false, "Start",
                 "Roll a six to bring a piece out here"),
         new Row(Theme.TILE, null, null, true, "Safe", "Pieces on a star can't be captured"),
@@ -28,8 +31,21 @@ final class BoardKey extends JComponent {
                 "Safe. You need the exact roll to finish"),
     };
 
-    BoardKey() {
-        setPreferredSize(new Dimension(360, 40 + rows.length * 40));
+    private static final Row[] MEDIUM_EXTRA = {
+        new Row(Theme.LEVEL_MEDIUM, Icon.QUESTION, Color.WHITE, false, "Question",
+                "Right answer: forward. Wrong answer: back"),
+        new Row(BoardView.SURPRISE_FILL, Icon.GIFT, Color.WHITE, false, "Surprise",
+                "Safe. Surprises come in a later version"),
+    };
+
+    private final List<Row> rows = new ArrayList<>();
+
+    BoardKey(Difficulty difficulty) {
+        rows.addAll(List.of(CLASSIC));
+        if (difficulty != Difficulty.EASY) {
+            rows.addAll(List.of(MEDIUM_EXTRA));
+        }
+        setPreferredSize(new Dimension(360, 40 + rows.size() * 40));
     }
 
     @Override

@@ -144,9 +144,11 @@ public final class GameScreen extends Screen implements GameListener {
 
         info.setOpaque(false);
         info.add(feed, "log");
-        info.add(new BoardKey(), "key");
-        info.setPreferredSize(new Dimension(360, 200));
-        info.setMaximumSize(new Dimension(Integer.MAX_VALUE, 200));
+        BoardKey key = new BoardKey(game.difficulty());
+        int infoHeight = Math.max(200, key.getPreferredSize().height);
+        info.add(key, "key");
+        info.setPreferredSize(new Dimension(360, infoHeight));
+        info.setMaximumSize(new Dimension(Integer.MAX_VALUE, infoHeight));
         addToSide(info);
         side.add(Box.createVerticalGlue());
 
