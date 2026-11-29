@@ -75,7 +75,8 @@ public enum Difficulty {
     public DiceStrategy diceStrategy() {
         return switch (this) {
             case EASY -> new StandardDiceStrategy();
-            case MEDIUM, HARD -> throw new UnsupportedOperationException(displayName + " dice come in a later task");
+            case MEDIUM -> new BoostDiceStrategy();
+            case HARD -> throw new UnsupportedOperationException("The UltraBoost die comes in iteration 3");
         };
     }
 

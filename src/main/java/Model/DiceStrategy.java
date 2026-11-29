@@ -11,6 +11,9 @@ public interface DiceStrategy {
 
     DiceRoll roll(Random random);
 
+    /** Which second die this strategy rolls, so the screen knows what to draw. */
+    MultiplierDie multiplier();
+
     /** One fair step die: 1 to 6, each face with the same chance (P-DIC-3). */
     static int stepDie(Random random) {
         return random.nextInt(6) + 1;

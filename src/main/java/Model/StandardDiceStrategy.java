@@ -9,4 +9,9 @@ public final class StandardDiceStrategy implements DiceStrategy {
     public DiceRoll roll(Random random) {
         return new DiceRoll(DiceStrategy.stepDie(random));
     }
+
+    @Override
+    public MultiplierDie multiplier() {
+        return MultiplierDie.NONE;
+    }
 }
