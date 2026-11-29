@@ -58,6 +58,9 @@ public final class GameScreen extends Screen implements GameListener {
         void roll();
 
         void pick(Piece piece);
+
+        /** The answer to the open question: 0-3 for A-D, -1 if the time ran out. */
+        void answer(int chosen);
     }
 
     private final Game game;

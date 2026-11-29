@@ -64,6 +64,14 @@ public final class GameController implements GameScreen.Actions, GameListener {
         }
     }
 
+    /** The player answered the question on screen, or the time ran out (-1). */
+    @Override
+    public void answer(int chosen) {
+        if (game.phase() == TurnPhase.ANSWER_QUESTION) {
+            game.answer(chosen);
+        }
+    }
+
     // ------------------------------------------------------------------ from the model
 
     @Override
