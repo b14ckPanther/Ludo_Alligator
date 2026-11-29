@@ -72,6 +72,23 @@ public final class GameController implements GameScreen.Actions, GameListener {
         }
     }
 
+    @Override
+    public void pause() {
+        game.pause();
+    }
+
+    @Override
+    public void resume() {
+        game.resume();
+    }
+
+    /** Quit from the pause menu: the game is dropped, not saved to the history (P-CTL-2). */
+    @Override
+    public void quit() {
+        game.removeListener(this);
+        app.showHome();
+    }
+
     // ------------------------------------------------------------------ from the model
 
     @Override

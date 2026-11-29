@@ -63,6 +63,14 @@ public final class GameScreen extends Screen implements GameListener {
 
         /** The answer to the open question: 0-3 for A-D, -1 if the time ran out. */
         void answer(int chosen);
+
+        /** Esc or the Pause button (P-CTL-2). */
+        void pause();
+
+        void resume();
+
+        /** Quit from the pause menu, after the second confirmation. */
+        void quit();
     }
 
     private final Game game;
@@ -82,6 +90,7 @@ public final class GameScreen extends Screen implements GameListener {
     private final CardLayout infoCards = new CardLayout();
     private final JPanel info = new JPanel(infoCards);
     private final QuestionDialog questionDialog;
+    private final PauseMenu pauseMenu;
     private boolean showingKey;
     /** The player shown on the turn card. It changes only after the animations before it are done. */
     private Player shown;
@@ -112,6 +121,9 @@ public final class GameScreen extends Screen implements GameListener {
         };
         layers.add(base, JLayeredPane.DEFAULT_LAYER);
         layers.add(questionDialog, JLayeredPane.MODAL_LAYER);
+        // the pause menu lies over everything, the question card included
+        pauseMenu = new PauseMenu(actions::resume, actions::quit);
+        layers.add(pauseMenu, JLayeredPane.POPUP_LAYER);
         add(layers, BorderLayout.CENTER);
 
         dice.onRoll(this::onRollPressed);
@@ -150,9 +162,15 @@ public final class GameScreen extends Screen implements GameListener {
             infoCards.show(info, showingKey ? "key" : "log");
             keyButton.setText(showingKey ? "Game log" : "Board key");
         });
-        JPanel keyBox = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
+        GameButton pauseButton = new GameButton("", Icon.PAUSE, GameButton.Variant.SECONDARY).size(34, 13f);
+        pauseButton.setFocusable(false);
+        pauseButton.getAccessibleContext().setAccessibleName("Pause");
+        pauseButton.setToolTipText("Pause (Esc)");
+        pauseButton.onClick(actions::pause);
+        JPanel keyBox = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         keyBox.setOpaque(false);
         keyBox.add(keyButton);
+        keyBox.add(pauseButton);
         top.add(keyBox, BorderLayout.EAST);
         top.setMaximumSize(new Dimension(Integer.MAX_VALUE, 36));
         addToSide(top);
@@ -212,6 +230,9 @@ public final class GameScreen extends Screen implements GameListener {
         getActionMap().put("roll", new AbstractAction() {
             @Override
             public void actionPerformed(ActionEvent e) {
+                if (game.isPaused()) {
+                    return;
+                }
                 if (questionDialog.isShowingResult()) {
                     questionDialog.pressContinue();
                 } else {
@@ -227,6 +248,9 @@ public final class GameScreen extends Screen implements GameListener {
             getActionMap().put("piece" + i, new AbstractAction() {
                 @Override
                 public void actionPerformed(ActionEvent e) {
+                    if (game.isPaused()) {
+                        return;
+                    }
                     if (questionDialog.isAsking()) {
                         questionDialog.choose(number);
                     } else {
@@ -239,22 +263,38 @@ public final class GameScreen extends Screen implements GameListener {
             getActionMap().put("answer" + letter, new AbstractAction() {
                 @Override
                 public void actionPerformed(ActionEvent e) {
-                    questionDialog.choose(number);
+                    if (!game.isPaused()) {
+                        questionDialog.choose(number);
+                    }
                 }
             });
         }
+        // Esc pauses, and in the pause menu it resumes or leaves the quit question (P-CTL-2)
+        getInputMap(WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke("ESCAPE"), "pause");
+        getActionMap().put("pause", new AbstractAction() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                if (!game.isPaused()) {
+                    actions.pause();
+                } else if (pauseMenu.isConfirmingQuit()) {
+                    pauseMenu.confirm(false);
+                } else {
+                    actions.resume();
+                }
+            }
+        });
     }
 
     private void onPiecePicked(Piece piece) {
         // a piece that can't move is ignored, the highlights stay
-        if (game.phase() == TurnPhase.CHOOSE_MOVE && sequencer.isIdle() && boardView.isMovable(piece)) {
+        if (!game.isPaused() && game.phase() == TurnPhase.CHOOSE_MOVE && sequencer.isIdle() && boardView.isMovable(piece)) {
             boardView.clearMovable();
             actions.pick(piece);
         }
     }
 
     private void onRollPressed() {
-        if (game.phase() == TurnPhase.ROLL && sequencer.isIdle()) {
+        if (!game.isPaused() && game.phase() == TurnPhase.ROLL && sequencer.isIdle()) {
             setRollEnabled(false);
             actions.roll();
         }
@@ -265,6 +305,12 @@ public final class GameScreen extends Screen implements GameListener {
      * can act. Turns on the controls that fit the current phase.
      */
     public void showPhase() {
+        if (game.isPaused()) {
+            // the controls come back on Resume
+            setRollEnabled(false);
+            boardView.clearMovable();
+            return;
+        }
         boolean canRoll = game.phase() == TurnPhase.ROLL;
         setRollEnabled(canRoll);
         if (game.phase() == TurnPhase.CHOOSE_MOVE) {
@@ -312,6 +358,7 @@ public final class GameScreen extends Screen implements GameListener {
     public void onHide() {
         clockTimer.stop();
         questionDialog.close();
+        pauseMenu.close();
         dice.arm(false, Theme.CHALK);
         game.removeListener(this);
         sequencer.clear();
@@ -375,8 +422,27 @@ public final class GameScreen extends Screen implements GameListener {
     public void questionAsked(Player player, Piece piece, Question question) {
         sequencer.add(done -> {
             questionDialog.ask(player, question);
+            if (game.isPaused()) {
+                questionDialog.pause(); // paused during the move animation: the 45 s wait for Resume
+            }
             done.run();
         });
+    }
+
+    /** Shows or hides the pause menu right away, not after the queued animations (P-CTL-2). */
+    @Override
+    public void pauseChanged(boolean paused) {
+        if (paused) {
+            questionDialog.pause();
+            pauseMenu.open();
+            setRollEnabled(false);
+            boardView.clearMovable();
+            setHint("Paused (Esc to resume)");
+        } else {
+            pauseMenu.close();
+            questionDialog.resume();
+            sequencer.whenIdle(this::showPhase);
+        }
     }
 
     /**
