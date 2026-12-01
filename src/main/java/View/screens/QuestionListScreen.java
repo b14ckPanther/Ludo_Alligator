@@ -58,6 +58,8 @@ public final class QuestionListScreen extends Screen {
     private final Segmented<Optional<QuestionLevel>> filter;
     private final JPanel list = new JPanel();
     private final JLabel shownLabel = Text.label(" ", Theme.ui(600, 13.5f), Theme.CHALK_DIM);
+    private final List<Count> counts = new ArrayList<>();
+    private String notice = "";
 
     /**
      * @param questions the whole bank, read through the admin session
@@ -109,16 +111,16 @@ public final class QuestionListScreen extends Screen {
         addPart(top, header, 16);
 
         // number of questions per level (A-QM-1)
-        JPanel counts = new JPanel(new GridLayout(1, 4, 12, 0));
-        counts.setOpaque(false);
-        counts.add(new Count("All questions", all.size(), Theme.CHALK));
+        JPanel countRow = new JPanel(new GridLayout(1, 4, 12, 0));
+        countRow.setOpaque(false);
+        counts.add(new Count("All questions", null, Theme.CHALK));
         for (QuestionLevel level : QuestionLevel.values()) {
-            long n = all.stream().filter(q -> q.level() == level).count();
-            counts.add(new Count(level.displayName(), (int) n, Theme.level(level)));
+            counts.add(new Count(level.displayName(), level, Theme.level(level)));
         }
-        counts.setPreferredSize(new Dimension(10, 74));
-        counts.setMaximumSize(new Dimension(Integer.MAX_VALUE, 74));
-        addPart(top, counts, 16);
+        counts.forEach(countRow::add);
+        countRow.setPreferredSize(new Dimension(10, 74));
+        countRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, 74));
+        addPart(top, countRow, 16);
 
         // search and level filter (A-QM-2)
         JPanel tools = new JPanel(new BorderLayout(14, 0));
@@ -154,9 +156,12 @@ public final class QuestionListScreen extends Screen {
     /** Shows the questions that match the search text and the level filter. */
     private void refresh() {
         List<Question> shown = QuestionSearch.filter(all, filter.value(), search.getText());
-        shownLabel.setText(shown.size() == all.size()
+        shownLabel.setText((shown.size() == all.size()
                 ? "Showing all " + all.size() + " questions"
-                : "Showing " + shown.size() + " of " + all.size() + " questions");
+                : "Showing " + shown.size() + " of " + all.size() + " questions") + notice);
+        for (Count count : counts) {
+            count.update(all);
+        }
         list.removeAll();
         if (shown.isEmpty()) {
             JLabel empty = Text.label("No question matches. Try other words or another level.",
@@ -183,7 +188,9 @@ public final class QuestionListScreen extends Screen {
             return;
         }
         all.removeIf(x -> x.id() == q.id());
+        notice = "   ·   Question #" + q.id() + " deleted";
         refresh();
+        notice = "";
     }
 
     @Override
@@ -191,18 +198,25 @@ public final class QuestionListScreen extends Screen {
         search.requestFocusInWindow();
     }
 
-    /** One number on top: all questions, or the questions of one level. */
+    /** One number on top: all questions (level null), or the questions of one level. */
     private static final class Count extends A11yComponent {
         private final String label;
-        private final int value;
+        private final QuestionLevel level;
         private final Color color;
+        private int value;
 
-        Count(String label, int value, Color color) {
+        Count(String label, QuestionLevel level, Color color) {
             super(AccessibleRole.LABEL);
             this.label = label;
-            this.value = value;
+            this.level = level;
             this.color = color;
+        }
+
+        /** Counts again, after a delete. */
+        void update(List<Question> questions) {
+            value = (int) questions.stream().filter(q -> level == null || q.level() == level).count();
             getAccessibleContext().setAccessibleName(label + ": " + value);
+            repaint();
         }
 
         @Override
@@ -230,7 +244,8 @@ public final class QuestionListScreen extends Screen {
         private final Color color;
         private final Question q;
         private final JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
-        private final JLabel note = Text.label(" ", Theme.ui(600, 13.5f), Theme.CHALK_DIM);
+        private final JLabel note = Text.label(" ", Theme.ui(600, 13.5f), Theme.CHALK);
+        private final JLabel problem = Text.label(" ", Theme.ui(600, 13.5f), Theme.DANGER);
 
         Row(Question q) {
             super(new BorderLayout(0, 6));
@@ -249,13 +264,19 @@ public final class QuestionListScreen extends Screen {
                     Theme.ui(500, 13.5f), Theme.CHALK_DIM), BorderLayout.WEST);
             actions.setOpaque(false);
             bottom.add(actions, BorderLayout.EAST);
+            // why a delete was refused, on its own line so the text is never cut
+            problem.setVisible(false);
+            bottom.add(problem, BorderLayout.SOUTH);
             add(bottom, BorderLayout.SOUTH);
+            // antialiased text can measure a little short, so leave room for the last letter
+            note.setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 10));
             showDelete();
             getAccessibleContext().setAccessibleName(q.level().displayName() + " question: " + q.text());
         }
 
         /** The normal state: one Delete button. */
         private void showDelete() {
+            problem.setVisible(false);
             actions.removeAll();
             actions.add(new GameButton("Delete", Icon.TRASH, GameButton.Variant.GHOST).size(34, 13f)
                     .onClick(this::askAgain));
@@ -272,7 +293,6 @@ public final class QuestionListScreen extends Screen {
             }
             actions.removeAll();
             note.setText("Delete #" + q.id() + " for good?");
-            note.setForeground(Theme.CHALK);
             actions.add(note);
             GameButton yes = new GameButton("Yes, delete", Icon.TRASH, GameButton.Variant.DANGER).size(34, 13f)
                     .onClick(() -> delete(this, q));
@@ -284,13 +304,12 @@ public final class QuestionListScreen extends Screen {
         }
 
         /** The delete was refused: say why and go back to the Delete button. */
-        void showProblem(String problem) {
+        void showProblem(String why) {
             showDelete();
-            note.setText(problem);
-            note.setForeground(Theme.DANGER);
-            actions.add(note, 0);
-            actions.revalidate();
-            actions.repaint();
+            problem.setText(why);
+            problem.setVisible(true);
+            revalidate();
+            repaint();
         }
 
         @Override
