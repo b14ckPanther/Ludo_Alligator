@@ -5,6 +5,7 @@ import Model.QuestionLevel;
 import Model.QuestionSearch;
 import View.MainFrame;
 import View.Screen;
+import View.ui.A11yComponent;
 import View.ui.Field;
 import View.ui.GameButton;
 import View.ui.Icons.Icon;
@@ -12,6 +13,7 @@ import View.ui.Segmented;
 import View.ui.Text;
 import View.ui.Theme;
 
+import javax.accessibility.AccessibleRole;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
@@ -122,6 +124,8 @@ public final class QuestionListScreen extends Screen {
         tools.add(filter, BorderLayout.EAST);
         tools.setMaximumSize(new Dimension(Integer.MAX_VALUE, 46));
         addPart(top, tools, 10);
+        // full row width, so the count text is never cut when it gets longer
+        shownLabel.setMaximumSize(new Dimension(Integer.MAX_VALUE, shownLabel.getPreferredSize().height));
         addPart(top, shownLabel, 0);
         return top;
     }
@@ -144,7 +148,7 @@ public final class QuestionListScreen extends Screen {
         if (shown.isEmpty()) {
             JLabel empty = Text.label("No question matches. Try other words or another level.",
                     Theme.ui(500, 16f), Theme.CHALK_DIM);
-            empty.setBorder(BorderFactory.createEmptyBorder(30, 8, 0, 0));
+            empty.setBorder(BorderFactory.createEmptyBorder(30, 8, 0, 4));
             empty.setAlignmentX(Component.LEFT_ALIGNMENT);
             list.add(empty);
         }
@@ -164,12 +168,13 @@ public final class QuestionListScreen extends Screen {
     }
 
     /** One number on top: all questions, or the questions of one level. */
-    private static final class Count extends JComponent {
+    private static final class Count extends A11yComponent {
         private final String label;
         private final int value;
         private final Color color;
 
         Count(String label, int value, Color color) {
+            super(AccessibleRole.LABEL);
             this.label = label;
             this.value = value;
             this.color = color;
