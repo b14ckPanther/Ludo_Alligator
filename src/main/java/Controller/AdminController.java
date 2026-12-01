@@ -12,6 +12,7 @@ import View.MainFrame;
 import View.screens.AdminHomeScreen;
 import View.screens.AdminSignInScreen;
 import View.screens.PasswordScreen;
+import View.screens.QuestionListScreen;
 
 import javax.swing.Timer;
 import java.awt.AWTEvent;
@@ -80,8 +81,19 @@ final class AdminController {
         try {
             frame.showScreen(new AdminHomeScreen(accounts.load().username(),
                     EncryptedQuestionRepository.countByLevel(questions.findAll()),
+                    this::showQuestions,
                     () -> frame.showScreen(new PasswordScreen(false, this::changePassword, this::showAdminHome)),
                     this::signOut));
+        } catch (SessionException e) {
+            endSession();
+            frame.showScreen(new AdminSignInScreen(this::signIn, showHome).withMessage(e.getMessage()));
+        }
+    }
+
+    /** The question bank list (A-QM-1, 2), read through the session proxy. */
+    private void showQuestions() {
+        try {
+            frame.showScreen(new QuestionListScreen(questions.findAll(), this::showAdminHome));
         } catch (SessionException e) {
             endSession();
             frame.showScreen(new AdminSignInScreen(this::signIn, showHome).withMessage(e.getMessage()));
