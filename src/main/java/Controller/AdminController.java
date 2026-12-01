@@ -93,10 +93,27 @@ final class AdminController {
     /** The question bank list (A-QM-1, 2), read through the session proxy. */
     private void showQuestions() {
         try {
-            frame.showScreen(new QuestionListScreen(questions.findAll(), this::showAdminHome));
+            frame.showScreen(new QuestionListScreen(questions.findAll(), this::deleteQuestion, this::showAdminHome));
         } catch (SessionException e) {
             endSession();
             frame.showScreen(new AdminSignInScreen(this::signIn, showHome).withMessage(e.getMessage()));
+        }
+    }
+
+    /**
+     * Deletes through the session proxy; the bank itself refuses a delete
+     * that breaks A-QM-6. Returns null when it worked, or why it didn't.
+     */
+    private String deleteQuestion(int id) {
+        try {
+            questions.delete(id);
+            return null;
+        } catch (SessionException e) {
+            endSession();
+            frame.showScreen(new AdminSignInScreen(this::signIn, showHome).withMessage(e.getMessage()));
+            return e.getMessage();
+        } catch (IllegalStateException | IllegalArgumentException e) {
+            return e.getMessage();
         }
     }
 
