@@ -1,5 +1,6 @@
 package View.screens;
 
+import Model.EncryptedQuestionRepository;
 import Model.Question;
 import Model.QuestionLevel;
 import Model.QuestionSearch;
@@ -262,8 +263,13 @@ public final class QuestionListScreen extends Screen {
             actions.repaint();
         }
 
-        /** The second confirmation (A-QM-5). */
+        /** The second confirmation (A-QM-5), unless the delete would be refused anyway (A-QM-6). */
         private void askAgain() {
+            String problem = EncryptedQuestionRepository.deleteProblem(all, q.id());
+            if (problem != null) {
+                showProblem(problem);
+                return;
+            }
             actions.removeAll();
             note.setText("Delete #" + q.id() + " for good?");
             note.setForeground(Theme.CHALK);
