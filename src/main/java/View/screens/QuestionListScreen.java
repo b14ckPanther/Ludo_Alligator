@@ -40,9 +40,19 @@ import java.util.Optional;
  * The question bank in the admin area (A-QM-1, A-QM-2): every question with
  * its level, topic and text, the number of questions per level, a search
  * box for the text or topic, and a filter by level.
+ *
+ * <p>A question is deleted only after a second confirmation (A-QM-5): the
+ * first click on Delete asks again inside the row, and only "Yes, delete"
+ * removes it.
  */
 public final class QuestionListScreen extends Screen {
+    /** Deletes one question; returns null when it worked, or why it didn't. */
+    public interface Deleter {
+        String delete(int id);
+    }
+
     private final List<Question> all;
+    private final Deleter deleter;
     private final JTextField search = Field.text("Search the text or topic");
     private final Segmented<Optional<QuestionLevel>> filter;
     private final JPanel list = new JPanel();
@@ -50,10 +60,12 @@ public final class QuestionListScreen extends Screen {
 
     /**
      * @param questions the whole bank, read through the admin session
+     * @param onDelete  deletes a question from the bank
      * @param onBack    goes back to the admin home
      */
-    public QuestionListScreen(List<Question> questions, Runnable onBack) {
-        this.all = questions;
+    public QuestionListScreen(List<Question> questions, Deleter onDelete, Runnable onBack) {
+        this.all = new ArrayList<>(questions);
+        this.deleter = onDelete;
         List<Optional<QuestionLevel>> options = new ArrayList<>();
         options.add(Optional.empty());
         for (QuestionLevel level : QuestionLevel.values()) {
@@ -162,6 +174,17 @@ public final class QuestionListScreen extends Screen {
         list.repaint();
     }
 
+    /** Called by a row after the second confirmation. */
+    private void delete(Row row, Question q) {
+        String problem = deleter.delete(q.id());
+        if (problem != null) {
+            row.showProblem(problem);
+            return;
+        }
+        all.removeIf(x -> x.id() == q.id());
+        refresh();
+    }
+
     @Override
     public void onShow() {
         search.requestFocusInWindow();
@@ -202,11 +225,15 @@ public final class QuestionListScreen extends Screen {
     }
 
     /** One question: level and topic, the text, and the right answer. */
-    private static final class Row extends JPanel {
+    private final class Row extends JPanel {
         private final Color color;
+        private final Question q;
+        private final JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        private final JLabel note = Text.label(" ", Theme.ui(600, 13.5f), Theme.CHALK_DIM);
 
         Row(Question q) {
             super(new BorderLayout(0, 6));
+            this.q = q;
             color = Theme.level(q.level());
             setOpaque(false);
             setBorder(BorderFactory.createEmptyBorder(14, 24, 14, 20));
@@ -215,9 +242,49 @@ public final class QuestionListScreen extends Screen {
                     Theme.ui(700, 13.5f), color);
             add(head, BorderLayout.NORTH);
             add(Text.wrapping(q.text(), Theme.ui(600, 15.5f), Theme.CHALK, 2000), BorderLayout.CENTER);
-            add(Text.label("Right answer: " + Question.letter(q.correctIndex()) + "  " + q.correctAnswer(),
-                    Theme.ui(500, 13.5f), Theme.CHALK_DIM), BorderLayout.SOUTH);
+            JPanel bottom = new JPanel(new BorderLayout(12, 0));
+            bottom.setOpaque(false);
+            bottom.add(Text.label("Right answer: " + Question.letter(q.correctIndex()) + "  " + q.correctAnswer(),
+                    Theme.ui(500, 13.5f), Theme.CHALK_DIM), BorderLayout.WEST);
+            actions.setOpaque(false);
+            bottom.add(actions, BorderLayout.EAST);
+            add(bottom, BorderLayout.SOUTH);
+            showDelete();
             getAccessibleContext().setAccessibleName(q.level().displayName() + " question: " + q.text());
+        }
+
+        /** The normal state: one Delete button. */
+        private void showDelete() {
+            actions.removeAll();
+            actions.add(new GameButton("Delete", Icon.TRASH, GameButton.Variant.GHOST).size(34, 13f)
+                    .onClick(this::askAgain));
+            actions.revalidate();
+            actions.repaint();
+        }
+
+        /** The second confirmation (A-QM-5). */
+        private void askAgain() {
+            actions.removeAll();
+            note.setText("Delete #" + q.id() + " for good?");
+            note.setForeground(Theme.CHALK);
+            actions.add(note);
+            GameButton yes = new GameButton("Yes, delete", Icon.TRASH, GameButton.Variant.DANGER).size(34, 13f)
+                    .onClick(() -> delete(this, q));
+            actions.add(yes);
+            actions.add(new GameButton("Keep it", GameButton.Variant.GHOST).size(34, 13f).onClick(this::showDelete));
+            actions.revalidate();
+            actions.repaint();
+            yes.requestFocusInWindow();
+        }
+
+        /** The delete was refused: say why and go back to the Delete button. */
+        void showProblem(String problem) {
+            showDelete();
+            note.setText(problem);
+            note.setForeground(Theme.DANGER);
+            actions.add(note, 0);
+            actions.revalidate();
+            actions.repaint();
         }
 
         @Override
