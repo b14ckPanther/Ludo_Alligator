@@ -75,16 +75,38 @@ public final class EncryptedQuestionRepository implements QuestionRepository {
         if (i < 0) {
             throw new IllegalArgumentException("There is no question #" + id);
         }
-        if (all.size() <= MIN_QUESTIONS) {
-            throw new IllegalStateException("The bank needs at least " + MIN_QUESTIONS + " questions");
-        }
-        QuestionLevel level = all.get(i).level();
-        if (countByLevel(all).get(level) <= 1) {
-            throw new IllegalStateException("This is the last " + level.displayName().toLowerCase()
-                    + " question, a level can't be left empty");
+        String problem = deleteProblem(all, id);
+        if (problem != null) {
+            throw new IllegalStateException(problem);
         }
         all.remove(i);
         write(all);
+    }
+
+    /**
+     * Why question {@code id} can't be deleted from {@code questions}, or null
+     * if it can (A-QM-6): the bank keeps at least {@link #MIN_QUESTIONS}
+     * questions and at least one question of every level. The admin screen
+     * asks this first, so it can explain before asking to confirm.
+     */
+    public static String deleteProblem(List<Question> questions, int id) {
+        Question question = null;
+        for (Question q : questions) {
+            if (q.id() == id) {
+                question = q;
+            }
+        }
+        if (question == null) {
+            return "There is no question #" + id + ".";
+        }
+        if (questions.size() <= MIN_QUESTIONS) {
+            return "The bank needs at least " + MIN_QUESTIONS + " questions. Add a question before deleting one.";
+        }
+        if (countByLevel(questions).get(question.level()) <= 1) {
+            return "This is the last " + question.level().displayName().toLowerCase()
+                    + " question. A level can't be left empty.";
+        }
+        return null;
     }
 
     /** Number of questions of every level (A-QM-1). */
