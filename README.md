@@ -85,6 +85,10 @@ sign-in screen then opens again. The question bank can only be read or changed d
 level. Type in the search box to find questions by their text or topic, and use All / Easy /
 Medium / Hard to show one level.
 
+To delete a question, press **Delete** on its row and then **Yes, delete** to confirm (or
+**Keep it** to cancel). The bank always keeps at least 30 questions and at least one question
+of every level, so a delete that would break this is refused and the row says why.
+
 The game keeps its files in the `data` folder next to the jar:
 
 | File | What is in it |
