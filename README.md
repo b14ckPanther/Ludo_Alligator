@@ -81,6 +81,10 @@ with a letter and a digit). After 5 wrong tries, sign-in is locked for 30 second
 The admin session ends on **Sign out** or after 10 minutes without a key press or click; the
 sign-in screen then opens again. The question bank can only be read or changed during a session.
 
+**Questions** in the admin area lists the whole question bank with the number of questions per
+level. Type in the search box to find questions by their text or topic, and use All / Easy /
+Medium / Hard to show one level.
+
 The game keeps its files in the `data` folder next to the jar:
 
 | File | What is in it |

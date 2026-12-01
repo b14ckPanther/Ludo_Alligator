@@ -1,6 +1,7 @@
 package View.ui;
 
 import Model.PlayerColor;
+import Model.QuestionLevel;
 
 import java.awt.Color;
 import java.awt.Font;
@@ -49,6 +50,15 @@ public final class Theme {
     public static final Color LEVEL_EASY = new Color(0x22B573);
     public static final Color LEVEL_MEDIUM = new Color(0xF2B21B);
     public static final Color LEVEL_HARD = new Color(0xE5484D);
+
+    /** Color of a question level: green easy, yellow medium, red hard (P-QUE-1). */
+    public static Color level(QuestionLevel level) {
+        return switch (level) {
+            case EASY -> LEVEL_EASY;
+            case MEDIUM -> LEVEL_MEDIUM;
+            case HARD -> LEVEL_HARD;
+        };
+    }
 
     public static Color player(PlayerColor color) {
         return switch (color) {
