@@ -569,11 +569,7 @@ public final class BoardView extends JComponent {
 
     /** Question squares use the level colors: green easy, yellow medium, red hard (P-QUE-1). */
     static Color questionColor(QuestionLevel level) {
-        return switch (level) {
-            case EASY -> Theme.LEVEL_EASY;
-            case MEDIUM -> Theme.LEVEL_MEDIUM;
-            case HARD -> Theme.LEVEL_HARD;
-        };
+        return Theme.level(level);
     }
 
     /** The finish in the middle: four triangles in the player colors and a crown. */
