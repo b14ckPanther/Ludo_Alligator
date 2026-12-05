@@ -24,6 +24,10 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Run the unit tests
+        shell: bash
+        run: mvn -B -q test
+
       - name: Copy the committed jar
         shell: bash
         run: |
