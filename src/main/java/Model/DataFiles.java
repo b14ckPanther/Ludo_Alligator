@@ -1,5 +1,6 @@
 package Model;
 
+import java.io.IOException;
 import java.net.URISyntaxException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -11,11 +12,44 @@ import java.nio.file.Path;
  *
  * <p>When running from the IDE (classes in target/classes or build/classes)
  * the folder is made in the project folder instead.
+ *
+ * <p>If the folder next to the jar can't be written (for example a jar
+ * double-clicked inside a read-only or protected folder), the game uses
+ * "Ludo_Alligator/data" in the user's home folder, so it still starts and
+ * saves (DC-3).
  */
 public final class DataFiles {
+    private static Path folder;
+
     private DataFiles() { }
 
-    public static Path folder() {
+    /** The data folder; worked out once, then the same for the whole run. */
+    public static synchronized Path folder() {
+        if (folder == null) {
+            Path nextToJar = nextToJar();
+            folder = isWritable(nextToJar) ? nextToJar : homeFolder();
+        }
+        return folder;
+    }
+
+    /** "Ludo_Alligator/data" in the user's home folder, used when the jar's folder is read-only. */
+    static Path homeFolder() {
+        return Path.of(System.getProperty("user.home"), "Ludo_Alligator", "data");
+    }
+
+    /** True if the folder exists or can be made, and a file can be written in it. */
+    static boolean isWritable(Path dir) {
+        try {
+            Files.createDirectories(dir);
+            Path probe = Files.createTempFile(dir, ".write", ".tmp");
+            Files.delete(probe);
+            return true;
+        } catch (IOException | SecurityException e) {
+            return false;
+        }
+    }
+
+    private static Path nextToJar() {
         try {
             Path code = Path.of(DataFiles.class.getProtectionDomain().getCodeSource().getLocation().toURI());
             Path base = Files.isDirectory(code) ? projectFolder(code) : code.getParent();
