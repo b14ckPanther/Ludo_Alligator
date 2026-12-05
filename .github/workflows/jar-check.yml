@@ -73,6 +73,35 @@ jobs:
             echo "The game did not start"; exit 1
           fi
 
+      # T2.16: start the jar the way a double-click does - no console (javaw on Windows),
+      # started from another folder - and check the data folder is made next to the jar
+      - name: Start the jar like a double-click (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dc | Out-Null
+          Copy-Item dist\Ludo_Alligator.jar dc\
+          $jar = (Resolve-Path dc\Ludo_Alligator.jar).Path
+          Start-Process -FilePath "javaw" -ArgumentList "-jar", "`"$jar`"" -WorkingDirectory $env:TEMP
+          Start-Sleep -Seconds 12
+          $java = Get-Process javaw -ErrorAction SilentlyContinue
+          if (-not $java) { Write-Error "The game did not start"; exit 1 }
+          if (-not (Test-Path dc\data\questions.dat)) { Write-Error "No data folder next to the jar"; exit 1 }
+          Write-Host "Game is running and made dc\data next to the jar"
+          Stop-Process -Id $java.Id
+
+      - name: Start the jar like a double-click (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          mkdir -p dc && cp dist/Ludo_Alligator.jar dc/
+          JAR="$PWD/dc/Ludo_Alligator.jar"
+          (cd / && java -jar "$JAR" > /dev/null 2>&1 &)
+          sleep 12
+          pgrep -f "dc/Ludo_Alligator.jar" > /dev/null || { echo "The game did not start"; exit 1; }
+          test -f dc/data/questions.dat || { echo "No data folder next to the jar"; exit 1; }
+          echo "Game is running and made dc/data next to the jar"
+          pkill -f "dc/Ludo_Alligator.jar"
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:
