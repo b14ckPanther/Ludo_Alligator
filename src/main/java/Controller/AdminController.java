@@ -5,6 +5,7 @@ import Model.AdminAuth;
 import Model.AdminSession;
 import Model.DataFiles;
 import Model.EncryptedQuestionRepository;
+import Model.Question;
 import Model.QuestionRepository;
 import Model.SessionException;
 import Model.SessionQuestionRepository;
@@ -12,12 +13,14 @@ import View.MainFrame;
 import View.screens.AdminHomeScreen;
 import View.screens.AdminSignInScreen;
 import View.screens.PasswordScreen;
+import View.screens.QuestionEditorScreen;
 import View.screens.QuestionListScreen;
 
 import javax.swing.Timer;
 import java.awt.AWTEvent;
 import java.awt.Toolkit;
 import java.awt.event.AWTEventListener;
+import java.io.UncheckedIOException;
 
 /**
  * The admin screens: sign-in, the forced password change after the default
@@ -93,11 +96,36 @@ final class AdminController {
     /** The question bank list (A-QM-1, 2), read through the session proxy. */
     private void showQuestions() {
         try {
-            frame.showScreen(new QuestionListScreen(questions.findAll(), this::deleteQuestion, this::showAdminHome));
+            frame.showScreen(new QuestionListScreen(questions.findAll(), () -> showEditor(null),
+                    this::deleteQuestion, this::showAdminHome));
         } catch (SessionException e) {
             endSession();
             frame.showScreen(new AdminSignInScreen(this::signIn, showHome).withMessage(e.getMessage()));
         }
+    }
+
+    /** The form for a new question (null) or for one to edit (A-QM-3). */
+    private void showEditor(Question question) {
+        frame.showScreen(new QuestionEditorScreen(question, this::saveQuestion, this::showQuestions));
+    }
+
+    /**
+     * Saves through the session proxy, so the file changes right away and the
+     * next question a game draws already uses it (A-QM-7). Returns null when
+     * it was saved, or why it wasn't.
+     */
+    private String saveQuestion(Question question) {
+        try {
+            questions.save(question);
+        } catch (SessionException e) {
+            endSession();
+            frame.showScreen(new AdminSignInScreen(this::signIn, showHome).withMessage(e.getMessage()));
+            return e.getMessage();
+        } catch (IllegalArgumentException | UncheckedIOException e) {
+            return e.getMessage();
+        }
+        showQuestions();
+        return null;
     }
 
     /**

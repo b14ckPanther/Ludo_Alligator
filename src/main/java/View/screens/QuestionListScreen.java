@@ -63,10 +63,11 @@ public final class QuestionListScreen extends Screen {
 
     /**
      * @param questions the whole bank, read through the admin session
+     * @param onAdd     opens the form for a new question
      * @param onDelete  deletes a question from the bank
      * @param onBack    goes back to the admin home
      */
-    public QuestionListScreen(List<Question> questions, Deleter onDelete, Runnable onBack) {
+    public QuestionListScreen(List<Question> questions, Runnable onAdd, Deleter onDelete, Runnable onBack) {
         this.all = new ArrayList<>(questions);
         this.deleter = onDelete;
         List<Optional<QuestionLevel>> options = new ArrayList<>();
@@ -79,7 +80,7 @@ public final class QuestionListScreen extends Screen {
         JPanel root = new JPanel(new BorderLayout(0, 16));
         root.setOpaque(false);
         root.setBorder(BorderFactory.createEmptyBorder(MainFrame.titleBarInset() + 22, 48, 28, 48));
-        root.add(top(onBack), BorderLayout.NORTH);
+        root.add(top(onAdd, onBack), BorderLayout.NORTH);
 
         list.setOpaque(false);
         list.setLayout(new BoxLayout(list, BoxLayout.Y_AXIS));
@@ -91,7 +92,7 @@ public final class QuestionListScreen extends Screen {
         refresh();
     }
 
-    private JComponent top(Runnable onBack) {
+    private JComponent top(Runnable onAdd, Runnable onBack) {
         JPanel top = new JPanel();
         top.setOpaque(false);
         top.setLayout(new BoxLayout(top, BoxLayout.Y_AXIS));
@@ -108,6 +109,11 @@ public final class QuestionListScreen extends Screen {
         titles.add(Text.label("Question bank", Theme.display(900, 38f), Theme.CHALK));
         titles.add(Text.label("Every question the game can ask, by level.", Theme.ui(500, 16f), Theme.CHALK_DIM));
         header.add(titles, BorderLayout.CENTER);
+        JPanel addWrap = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 8));
+        addWrap.setOpaque(false);
+        addWrap.add(new GameButton("New question", Icon.PLUS, GameButton.Variant.PRIMARY).size(44, 14f)
+                .onClick(onAdd));
+        header.add(addWrap, BorderLayout.EAST);
         addPart(top, header, 16);
 
         // number of questions per level (A-QM-1)
