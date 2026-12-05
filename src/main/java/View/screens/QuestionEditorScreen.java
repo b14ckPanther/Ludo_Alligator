@@ -27,6 +27,7 @@ import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
+import java.awt.KeyboardFocusManager;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -83,6 +84,12 @@ public final class QuestionEditorScreen extends Screen {
         for (JTextComponent field : textFields()) {
             clearFlagWhenTyping(field);
         }
+        topic.addActionListener(e -> text.requestFocusInWindow());
+        for (int i = 0; i < answers.size() - 1; i++) {
+            JTextField next = answers.get(i + 1);
+            answers.get(i).addActionListener(e -> next.requestFocusInWindow());
+        }
+        answers.get(answers.size() - 1).addActionListener(e -> submit());
         // a fixed width, so long answers don't stretch the form
         form.setPreferredSize(new Dimension(FORM_WIDTH, form.getPreferredSize().height));
         JPanel center = new JPanel(new FlowLayout(FlowLayout.CENTER, 0, 0));
@@ -124,6 +131,9 @@ public final class QuestionEditorScreen extends Screen {
         label("Question");
         text.getAccessibleContext().setAccessibleName("Question text");
         text.setRows(3);
+        // Tab moves on to the answers instead of typing a tab into the question
+        text.setFocusTraversalKeys(KeyboardFocusManager.FORWARD_TRAVERSAL_KEYS, null);
+        text.setFocusTraversalKeys(KeyboardFocusManager.BACKWARD_TRAVERSAL_KEYS, null);
         text.setPreferredSize(new Dimension(FORM_WIDTH, 96));
         text.setMaximumSize(new Dimension(Integer.MAX_VALUE, 96));
         part(text, 18);
