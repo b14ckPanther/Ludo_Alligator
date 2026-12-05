@@ -20,6 +20,9 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
+import javax.swing.text.JTextComponent;
 import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.Dimension;
@@ -31,6 +34,10 @@ import java.util.List;
 /**
  * Adds a new question or edits one from the bank (A-QM-3): level, topic,
  * text, the four answers and which one is right.
+ *
+ * <p>An invalid question is not saved (A-QM-4): everything typed stays in
+ * the form, the error line says what is wrong and the field gets a red
+ * border and the focus.
  */
 public final class QuestionEditorScreen extends Screen {
     private static final int FORM_WIDTH = 760;
@@ -73,6 +80,9 @@ public final class QuestionEditorScreen extends Screen {
         form.setOpaque(false);
         form.setLayout(new BoxLayout(form, BoxLayout.Y_AXIS));
         buildForm();
+        for (JTextComponent field : textFields()) {
+            clearFlagWhenTyping(field);
+        }
         // a fixed width, so long answers don't stretch the form
         form.setPreferredSize(new Dimension(FORM_WIDTH, form.getPreferredSize().height));
         JPanel center = new JPanel(new FlowLayout(FlowLayout.CENTER, 0, 0));
@@ -184,6 +194,9 @@ public final class QuestionEditorScreen extends Screen {
         for (JTextField a : answers) {
             typed.add(a.getText());
         }
+        for (JTextComponent field : textFields()) {
+            Field.flagError(field, false);
+        }
         String problem;
         try {
             Question q = new Question(original == null ? 0 : original.id(), level.value(), topic.getText(),
@@ -191,10 +204,40 @@ public final class QuestionEditorScreen extends Screen {
             problem = saver.save(q);
         } catch (QuestionException e) {
             problem = e.getMessage();
+            markField(e);
         }
         if (problem != null) {
             error.setText(problem);
         }
+    }
+
+    /** Red border and focus on the field the problem is about; the typed text stays. */
+    private void markField(QuestionException e) {
+        JComponent field = switch (e.field()) {
+            case LEVEL -> level;
+            case TOPIC -> topic;
+            case TEXT -> text;
+            case ANSWER -> answers.get(Math.max(0, e.answer()));
+            case CORRECT -> correct;
+        };
+        if (field instanceof JTextComponent t) {
+            Field.flagError(t, true);
+        }
+        field.requestFocusInWindow();
+    }
+
+    private List<JTextComponent> textFields() {
+        List<JTextComponent> all = new ArrayList<>(List.of(topic, text));
+        all.addAll(answers);
+        return all;
+    }
+
+    private static void clearFlagWhenTyping(JTextComponent field) {
+        field.getDocument().addDocumentListener(new DocumentListener() {
+            @Override public void insertUpdate(DocumentEvent e) { Field.flagError(field, false); }
+            @Override public void removeUpdate(DocumentEvent e) { Field.flagError(field, false); }
+            @Override public void changedUpdate(DocumentEvent e) { }
+        });
     }
 
     @Override
