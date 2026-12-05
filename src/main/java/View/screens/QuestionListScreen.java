@@ -36,6 +36,7 @@ import java.awt.geom.RoundRectangle2D;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Consumer;
 
 /**
  * The question bank in the admin area (A-QM-1, A-QM-2): every question with
@@ -54,6 +55,7 @@ public final class QuestionListScreen extends Screen {
 
     private final List<Question> all;
     private final Deleter deleter;
+    private final Consumer<Question> editor;
     private final JTextField search = Field.text("Search the text or topic");
     private final Segmented<Optional<QuestionLevel>> filter;
     private final JPanel list = new JPanel();
@@ -64,10 +66,13 @@ public final class QuestionListScreen extends Screen {
     /**
      * @param questions the whole bank, read through the admin session
      * @param onAdd     opens the form for a new question
+     * @param onEdit    opens the form for one question
      * @param onDelete  deletes a question from the bank
      * @param onBack    goes back to the admin home
      */
-    public QuestionListScreen(List<Question> questions, Runnable onAdd, Deleter onDelete, Runnable onBack) {
+    public QuestionListScreen(List<Question> questions, Runnable onAdd, Consumer<Question> onEdit,
+                              Deleter onDelete, Runnable onBack) {
+        this.editor = onEdit;
         this.all = new ArrayList<>(questions);
         this.deleter = onDelete;
         List<Optional<QuestionLevel>> options = new ArrayList<>();
@@ -280,10 +285,12 @@ public final class QuestionListScreen extends Screen {
             getAccessibleContext().setAccessibleName(q.level().displayName() + " question: " + q.text());
         }
 
-        /** The normal state: one Delete button. */
+        /** The normal state: Edit and Delete. */
         private void showDelete() {
             problem.setVisible(false);
             actions.removeAll();
+            actions.add(new GameButton("Edit", Icon.EDIT, GameButton.Variant.GHOST).size(34, 13f)
+                    .onClick(() -> editor.accept(q)));
             actions.add(new GameButton("Delete", Icon.TRASH, GameButton.Variant.GHOST).size(34, 13f)
                     .onClick(this::askAgain));
             actions.revalidate();

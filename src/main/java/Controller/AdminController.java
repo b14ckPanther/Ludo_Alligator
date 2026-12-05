@@ -96,7 +96,7 @@ final class AdminController {
     /** The question bank list (A-QM-1, 2), read through the session proxy. */
     private void showQuestions() {
         try {
-            frame.showScreen(new QuestionListScreen(questions.findAll(), () -> showEditor(null),
+            frame.showScreen(new QuestionListScreen(questions.findAll(), () -> showEditor(null), this::showEditor,
                     this::deleteQuestion, this::showAdminHome));
         } catch (SessionException e) {
             endSession();
