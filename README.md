@@ -89,6 +89,12 @@ To delete a question, press **Delete** on its row and then **Yes, delete** to co
 **Keep it** to cancel). The bank always keeps at least 30 questions and at least one question
 of every level, so a delete that would break this is refused and the row says why.
 
+**New question** opens a form for the level, topic, question text, the four answers and the
+right answer; **Edit** on a row opens the same form filled in. A question with an empty field
+or two equal answers is not saved: what you typed stays, the field gets a red border and the
+line above the button says what is wrong. A saved question is written to the bank file right
+away, and the game uses it from the next question it draws.
+
 The game keeps its files in the `data` folder next to the jar:
 
 | File | What is in it |
