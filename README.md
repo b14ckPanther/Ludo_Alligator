@@ -139,7 +139,8 @@ Design patterns used so far (SDP 6.2):
 
 ## Testing
 
-- [Acceptance test](docs/iteration1/acceptance-test.md) for user stories US-1 to US-6
+- Acceptance tests: [iteration 1](docs/iteration1/acceptance-test.md) (US-1 to US-6) and
+  [iteration 2](docs/iteration2/acceptance-test.md) (US-7 to US-12)
 - [Jar test on Windows and macOS](docs/iteration1/jar-test-windows-macos.md): the
   [Jar check](.github/workflows/jar-check.yml) workflow runs the jar on both systems on every push
 - Unit tests with JUnit 5.11 in `src/test/java`: run `mvn test` (needs Maven and JDK 17+).
@@ -156,6 +157,8 @@ Design patterns used so far (SDP 6.2):
   | `AdminSessionTest` | 10-minute session and the question bank proxy |
   | `GameConfigTest` | game setup rules |
   | `GamePauseTest` | pause, resume and the stopped clock |
+  | `GameSimulationTest` | 100 games per level all end with a full ranking; wrong-phase actions change nothing |
+  | `AdminAuthTest` | default password change, password rules, same message for both fields, 30-second lock, salted hash |
 
 ## AI assistance
 
