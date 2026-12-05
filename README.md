@@ -119,6 +119,7 @@ src/main/java/
   View/         the window and the screens
   Controller/   Main, and the link between screens and model
 src/main/resources/fonts/   fonts used by the screens (OFL license)
+src/test/java/Model/        unit tests (JUnit 5)
 ci/                         jar test used by the GitHub workflow
 docs/iteration1/            acceptance test and Windows/macOS test
 dist/Ludo_Alligator.jar     the runnable jar
@@ -141,7 +142,20 @@ Design patterns used so far (SDP 6.2):
 - [Acceptance test](docs/iteration1/acceptance-test.md) for user stories US-1 to US-6
 - [Jar test on Windows and macOS](docs/iteration1/jar-test-windows-macos.md): the
   [Jar check](.github/workflows/jar-check.yml) workflow runs the jar on both systems on every push
-- Unit tests (JUnit 5) are added in iteration 2
+- Unit tests with JUnit 5.11 in `src/test/java`: run `mvn test` (needs Maven and JDK 17+).
+  The Jar check workflow also runs them on Windows and macOS. They cover:
+
+  | Test class | What it checks |
+  |---|---|
+  | `BoardFactoryTest` | Easy and Medium boards: size, rings, special squares, routes |
+  | `DiceRollTest`, `DiceStrategyTest` | step and Boost dice, moves of step × (Boost − 1), dice per level |
+  | `QuestionTest` | valid questions, and which field is wrong when not |
+  | `QuestionDeckTest` | random question of the right level, no repeat until a level is used up |
+  | `QuestionSearchTest` | search by text or topic and the level filter |
+  | `EncryptedQuestionRepositoryTest` | encrypted file, add, edit, delete and the 30-question minimum |
+  | `AdminSessionTest` | 10-minute session and the question bank proxy |
+  | `GameConfigTest` | game setup rules |
+  | `GamePauseTest` | pause, resume and the stopped clock |
 
 ## AI assistance
 
