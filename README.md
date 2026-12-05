@@ -22,7 +22,7 @@ Medium and Hard boards, questions and the admin area come in iterations 2 and 3.
 
 You need Java 17 or newer (`java -version` to check).
 
-The ready-made jar is in `dist/`:
+The ready-made jar is in `dist/`. **Double-click `Ludo_Alligator.jar`** to start the game, or from a terminal:
 
 ```
 java -jar dist/Ludo_Alligator.jar
@@ -32,6 +32,11 @@ Or use the launch scripts, which build the jar first if it is missing:
 
 - macOS / Linux: `./run.sh`
 - Windows: `run.bat`
+
+On macOS, a downloaded jar may first say it is from an unidentified developer: right-click it, choose
+**Open** and confirm once. The game keeps its files in a `data` folder next to the jar; if it can't
+write there, it uses `Ludo_Alligator/data` in your home folder. If the game can't start, it says why in a
+message window and in `data/error.log`. See the [double-click test](docs/iteration2/jar-double-click.md).
 
 ## How to play
 
