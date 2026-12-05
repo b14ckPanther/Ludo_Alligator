@@ -191,6 +191,14 @@ public final class QuestionListScreen extends Screen {
         list.repaint();
     }
 
+    /** Shows a short note next to the count, e.g. after a question was saved. */
+    public QuestionListScreen withNotice(String text) {
+        notice = "   ·   " + text;
+        refresh();
+        notice = "";
+        return this;
+    }
+
     /** Called by a row after the second confirmation. */
     private void delete(Row row, Question q) {
         String problem = deleter.delete(q.id());

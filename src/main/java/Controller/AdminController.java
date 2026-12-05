@@ -95,9 +95,15 @@ final class AdminController {
 
     /** The question bank list (A-QM-1, 2), read through the session proxy. */
     private void showQuestions() {
+        showQuestions(null);
+    }
+
+    /** The list again, with a note such as "Question #31 added" when there is one. */
+    private void showQuestions(String notice) {
         try {
-            frame.showScreen(new QuestionListScreen(questions.findAll(), () -> showEditor(null), this::showEditor,
-                    this::deleteQuestion, this::showAdminHome));
+            QuestionListScreen list = new QuestionListScreen(questions.findAll(), () -> showEditor(null),
+                    this::showEditor, this::deleteQuestion, this::showAdminHome);
+            frame.showScreen(notice == null ? list : list.withNotice(notice));
         } catch (SessionException e) {
             endSession();
             frame.showScreen(new AdminSignInScreen(this::signIn, showHome).withMessage(e.getMessage()));
@@ -115,8 +121,9 @@ final class AdminController {
      * it was saved, or why it wasn't.
      */
     private String saveQuestion(Question question) {
+        Question saved;
         try {
-            questions.save(question);
+            saved = questions.save(question);
         } catch (SessionException e) {
             endSession();
             frame.showScreen(new AdminSignInScreen(this::signIn, showHome).withMessage(e.getMessage()));
@@ -124,7 +131,7 @@ final class AdminController {
         } catch (IllegalArgumentException | UncheckedIOException e) {
             return e.getMessage();
         }
-        showQuestions();
+        showQuestions("Question #" + saved.id() + (question.id() == 0 ? " added" : " saved"));
         return null;
     }
 
