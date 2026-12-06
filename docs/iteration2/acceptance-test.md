@@ -9,7 +9,7 @@ Each user story of iteration 2 (SDP 5.2.1, US-7 to US-12) was checked against it
 A story passes when every check below passes. The **How** column says how each check was made:
 
 - **Jar**: on the running game
-- **Unit**: a JUnit 5 test in `src/test/java/Model` (`mvn test`, 73 tests, all pass)
+- **Unit**: a JUnit 5 test in `src/test/java/Model` (`mvn test`, 77 tests, all pass)
 - **Screen**: a check of the screen code, with the screenshot below
 
 ## US-7 – Medium board with a Boost die (P-BRD-2, 5; P-DIC-3, 4)
@@ -79,7 +79,7 @@ A story passes when every check below passes. The **How** column says how each c
 
 | # | Step | Expected | How | Result |
 |---|---|---|---|---|
-| 12.1 | `mvn test` | one command runs all tests: 73 tests in 12 classes, all pass (MNT-2) | Unit | Pass |
+| 12.1 | `mvn test` | one command runs all tests: 77 tests in 13 classes, all pass (MNT-2) | Unit | Pass |
 | 12.2 | Push to GitHub | the Jar check workflow runs the tests on Windows and macOS | GitHub Actions | Pass |
 | 12.3 | 100 automated games per level | all Easy and Medium games end with a full ranking (REL-1) | Unit `GameSimulationTest` | Pass |
 | 12.4 | Roll twice, or answer when no question is open | refused, the game doesn't change (REL-1) | Unit `GameSimulationTest` | Pass |

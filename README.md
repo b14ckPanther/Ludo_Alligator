@@ -126,11 +126,15 @@ src/main/java/
 src/main/resources/fonts/   fonts used by the screens (OFL license)
 src/test/java/Model/        unit tests (JUnit 5)
 ci/                         jar test used by the GitHub workflow
-docs/iteration1/            acceptance test and Windows/macOS test
+docs/iteration1/            iteration 1 report, acceptance test, Windows/macOS test, class diagram
+docs/iteration2/            iteration 2 report, design patterns, acceptance test, double-click test,
+                            class diagram, scrum report
 dist/Ludo_Alligator.jar     the runnable jar
 ```
 
-Design patterns used so far (SDP 6.2):
+Design patterns used so far (SDP 6.2). In iteration 2 each student owns one pattern, explained in the
+[design patterns document](docs/iteration2/iteration2_dp_Alligator.pdf): Factory (Aya), Strategy (Nour),
+Observer (Lama) and Proxy (Sleeman).
 
 | Pattern | Where |
 |---|---|
@@ -142,13 +146,20 @@ Design patterns used so far (SDP 6.2):
 | Repository | `HistoryRepository` / `CsvHistoryRepository`: saved games |
 | Proxy | `SessionQuestionRepository`: checks the admin session before every question bank call |
 
+The [class diagram](docs/iteration2/classDiagram_Alligator.svg) shows every class: white for iteration 1,
+light green for iteration 2 and grey for the classes planned for iteration 3.
+
+Iteration 2 documents: [system report](docs/iteration2/iteration2_report_Alligator.pdf),
+[design patterns](docs/iteration2/iteration2_dp_Alligator.pdf) and
+[scrum report](docs/iteration2/iteration2_scrumReport_Alligator.xlsx).
+
 ## Testing
 
 - Acceptance tests: [iteration 1](docs/iteration1/acceptance-test.md) (US-1 to US-6) and
   [iteration 2](docs/iteration2/acceptance-test.md) (US-7 to US-12)
 - [Jar test on Windows and macOS](docs/iteration1/jar-test-windows-macos.md): the
   [Jar check](.github/workflows/jar-check.yml) workflow runs the jar on both systems on every push
-- Unit tests with JUnit 5.11 in `src/test/java`: run `mvn test` (needs Maven and JDK 17+).
+- 77 unit tests with JUnit 5.11 in `src/test/java`: run `mvn test` (needs Maven and JDK 17+).
   The Jar check workflow also runs them on Windows and macOS. They cover:
 
   | Test class | What it checks |
@@ -164,6 +175,7 @@ Design patterns used so far (SDP 6.2):
   | `GamePauseTest` | pause, resume and the stopped clock |
   | `GameSimulationTest` | 100 games per level all end with a full ranking; wrong-phase actions change nothing |
   | `AdminAuthTest` | default password change, password rules, same message for both fields, 30-second lock, salted hash |
+  | `DataFilesTest` | data folder next to the jar, or in the home folder when that is read-only |
 
 ## AI assistance
 
