@@ -15,6 +15,7 @@ import View.MainFrame;
 import View.game.GameScreen;
 import View.screens.HistoryScreen;
 import View.screens.HomeScreen;
+import View.screens.HowToPlayScreen;
 import View.screens.ResultsScreen;
 import View.screens.SetupScreen;
 
@@ -48,7 +49,12 @@ public final class AppController {
     }
 
     public void showHome() {
-        frame.showScreen(new HomeScreen(this::showSetup, this::showHistory, admin::showSignIn, this::exit));
+        frame.showScreen(new HomeScreen(this::showSetup, this::showGuide, this::showHistory, admin::showSignIn, this::exit));
+    }
+
+    /** Opens the guide for new players (US-16). */
+    public void showGuide() {
+        frame.showScreen(new HowToPlayScreen(this::showHome));
     }
 
     /** Opens the setup screen, filled with the last game's players if there was one. */
