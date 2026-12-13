@@ -1,0 +1,631 @@
+@startuml classDiagram_Alligator
+' Class diagram of the whole Ludo system (group Alligator).
+' White classes were done in iterations 1 and 2. Light green classes
+' <<new in iteration 3>> were added in iteration 3; members added to older
+' classes in iteration 3 are listed under ".. iteration 3 ..".
+
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam packageStyle rectangle
+skinparam linetype ortho
+skinparam nodesep 40
+skinparam ranksep 50
+skinparam class {
+  BackgroundColor White
+  BorderColor #444444
+  BackgroundColor<<new in iteration 3>> #DFF0E3
+  BorderColor<<new in iteration 3>> #2E7D4F
+}
+title Ludo – group Alligator – class diagram (MVC), iteration 3\nwhite = iterations 1 and 2, light green = new in iteration 3
+
+package Model {
+
+  enum PlayerColor {
+    RED
+    GREEN
+    YELLOW
+    BLUE
+    + displayName() : String
+    + quadrant() : int
+  }
+
+  enum Difficulty {
+    EASY
+    MEDIUM
+    HARD
+    + isAvailable() : boolean
+    + diceStrategy() : DiceStrategy
+    + csvName() : String
+  }
+
+  enum SquareType {
+    NORMAL
+    SAFE
+    START
+    ARROW
+    HOME
+    FINISH
+    QUESTION
+    SURPRISE
+    + isProtected() : boolean
+  }
+
+  enum TurnPhase {
+    ROLL
+    CHOOSE_MOVE
+    ANSWER_QUESTION
+    GAME_OVER
+    .. iteration 3 ..
+    CHOOSE_PUSH_TARGET
+  }
+
+  class GameConfig <<Builder>> {
+    + {static} MIN_PLAYERS : int = 2
+    + {static} MAX_PLAYERS : int = 4
+    + {static} MAX_NAME_LENGTH : int = 16
+    - difficulty : Difficulty
+    - seats : List<Seat>
+    + {static} builder() : Builder
+    + difficulty() : Difficulty
+    + seats() : List<Seat>
+  }
+
+  class "GameConfig.Builder" as Builder {
+    + difficulty(d : Difficulty) : Builder
+    + seat(name : String, color : PlayerColor) : Builder
+    + build() : GameConfig
+  }
+
+  class "GameConfig.Seat" as Seat <<record>> {
+    + name : String
+    + color : PlayerColor
+  }
+
+  class SetupException {
+    - field : Field
+    - seat : int
+    + field() : Field
+    + seat() : int
+  }
+
+  class Game {
+    - current : int
+    - phase : TurnPhase
+    - lastRoll : DiceRoll
+    - legalMoves : List<Move>
+    - extraRoll : boolean
+    - paused : boolean
+    + Game(config : GameConfig, board : Board, random : Random)
+    + addListener(l : GameListener)
+    + start()
+    + roll() : DiceRoll
+    + play(move : Move)
+    + currentPlayer() : Player
+    + players() : List<Player>
+    + ranking() : List<Player>
+    + legalMoves() : List<Move>
+    + squareOf(p : Piece) : Square
+    + piecesOn(s : Square) : List<Piece>
+    + isFinished(p : Piece) : boolean
+    ~ findLegalMoves(p : Player, r : DiceRoll) : List<Move>
+    ~ captureAt(mover : Piece)
+    ~ endAction()
+    ~ nextPlayer()
+    .. iteration 2 ..
+    + useQuestions(deck : QuestionDeck)
+    + currentQuestion() : Question
+    + answer(chosen : int)
+    + pause()
+    + resume()
+    + isPaused() : boolean
+    .. iteration 3 ..
+    + pushTargets() : List<Piece>
+    + pushBack(target : Piece)
+    + sixesInRow() : int
+    + nextRollIsBonus() : boolean
+    + isBlockedFor(s : Square, c : PlayerColor) : boolean
+    - openSurprise(p : Player, piece : Piece) : boolean
+  }
+
+  interface GameListener <<Observer>> {
+    + turnStarted(p : Player)
+    + rolled(p : Player, r : DiceRoll)
+    + pieceMoved(p : Piece, from : int, to : int)
+    + captured(attacker : Piece, victim : Piece)
+    + playerFinished(p : Player, rank : int)
+    + gameOver(ranking : List<Player>)
+    + phaseChanged(phase : TurnPhase)
+    + log(message : String)
+    .. iteration 2 ..
+    + questionAsked(p : Player, piece : Piece, q : Question)
+    + questionAnswered(p : Player, q : Question, chosen : int, correct : boolean)
+    + pauseChanged(paused : boolean)
+    .. iteration 3 ..
+    + surpriseOpened(p : Player, piece : Piece, s : Surprise)
+    + pushBackRolled(p : Player, target : Piece, die : int, steps : int)
+    + turnSkipped(p : Player)
+  }
+
+  class Player {
+    + {static} PIECES : int = 4
+    - name : String
+    - color : PlayerColor
+    - rank : int
+    + name() : String
+    + color() : PlayerColor
+    + pieces() : List<Piece>
+    + rank() : int
+    + hasFinished() : boolean
+    .. iteration 3 ..
+    - computer : boolean
+    + isComputer() : boolean
+    + skipsTurn() : boolean
+  }
+
+  class Piece {
+    + {static} IN_CASTLE : int = -1
+    - color : PlayerColor
+    - number : int
+    - position : int
+    + position() : int
+    + inCastle() : boolean
+    ~ moveTo(index : int)
+  }
+
+  class Move <<Command>> <<record>> {
+    + piece : Piece
+    + from : int
+    + to : int
+    + isEnter() : boolean
+  }
+
+  class Board {
+    - size : int
+    + at(row : int, col : int) : Square
+    + rings() : List<List<Square>>
+    + track() : List<Square>
+    + route(c : PlayerColor) : List<Square>
+    + finishIndex() : int
+    + homeColumnStart() : int
+  }
+
+  class BoardFactory <<Factory>> {
+    + {static} HOME_SQUARES : int = 5
+    + {static} create(d : Difficulty, r : Random) : Board
+    - placeSpecials(b : Board, d : Difficulty, r : Random)
+  }
+
+  class Square {
+    - row : int
+    - col : int
+    - track : boolean
+    - type : SquareType
+    - owner : PlayerColor
+    - ring : int
+    - questionLevel : QuestionLevel
+    + isProtected() : boolean
+  }
+
+  class GameClock {
+    - total : long
+    - startedAt : long
+    + start()
+    + pause()
+    + elapsedMillis() : long
+  }
+
+  interface DiceStrategy <<Strategy>> {
+    + roll(r : Random) : DiceRoll
+    + multiplier() : MultiplierDie
+    + {static} stepDie(r : Random) : int
+  }
+
+  class StandardDiceStrategy
+  class BoostDiceStrategy
+  enum MultiplierDie {
+    NONE
+    BOOST
+    ULTRA_BOOST
+    + faces() : int
+  }
+  class UltraBoostDiceStrategy <<new in iteration 3>> <<Strategy>> {
+    step die 1–6, UltraBoost die 1–6
+    + roll(r : Random) : DiceRoll
+  }
+
+  class DiceRoll <<record>> {
+    + step : int
+    + multiplier : int
+    + kind : MultiplierDie
+    + isSix() : boolean
+    + moveSteps() : int
+  }
+
+  class GameRecord <<record>> {
+    + id : int
+    + endedAt : LocalDateTime
+    + difficulty : Difficulty
+    + durationSeconds : long
+    + places : List<String>
+    .. iteration 3 ..
+    + colors : List<PlayerColor>
+    + computers : List<Boolean>
+    + hasColors() : boolean
+    + {static} of(g : Game, end : LocalDateTime) : GameRecord
+  }
+
+  interface HistoryRepository <<Repository>> {
+    + findAll() : List<GameRecord>
+    + save(r : GameRecord) : GameRecord
+  }
+
+  class CsvHistoryRepository {
+    + {static} HEADER : String
+    .. iteration 3 ..
+    + {static} EXTRA_HEADER : String
+    ..
+    - file : Path
+    - lastId : int
+  }
+
+  class DataFiles {
+    + {static} folder() : Path
+    + {static} historyFile() : Path
+    + {static} questionsFile() : Path
+    + {static} adminFile() : Path
+  }
+
+  class Question {
+    - id : int
+    - level : QuestionLevel
+    - topic : String
+    - text : String
+    - answers : List<String>
+    - correct : int
+    + isCorrect(chosen : int) : boolean
+    + correctAnswer() : String
+    + withId(id : int) : Question
+  }
+
+  class QuestionException {
+    + field() : Field
+    + answer() : int
+  }
+
+  enum QuestionLevel {
+    EASY
+    MEDIUM
+    HARD
+    + steps() : int
+  }
+
+  interface QuestionRepository <<Repository>> {
+    + findAll() : List<Question>
+    + save(q : Question) : Question
+    + delete(id : int)
+  }
+
+  class EncryptedQuestionRepository {
+    + {static} MIN_QUESTIONS : int = 30
+    + createIfMissing()
+    + {static} deleteProblem(qs : List<Question>, id : int) : String
+    + {static} countByLevel(qs : List<Question>) : Map
+  }
+  class QuestionCipher {
+    AES-256-GCM
+    + encrypt(text : String) : byte[]
+    + decrypt(data : byte[]) : String
+  }
+  class DefaultQuestions {
+    + {static} all() : List<Question>
+  }
+  class SessionQuestionRepository <<Proxy>> {
+    - bank : QuestionRepository
+    - session : AdminSession
+    - check()
+  }
+  class SessionException
+  class QuestionDeck {
+    + draw(level : QuestionLevel) : Optional<Question>
+    + askedCount(level : QuestionLevel) : int
+  }
+  class QuestionSearch {
+    + {static} filter(qs, level, text) : List<Question>
+  }
+
+  class AdminAuth {
+    + {static} MAX_ATTEMPTS : int = 5
+    + {static} LOCK_MILLIS : long = 30000
+    + signIn(user : String, password : char[]) : Result
+    + changePassword(p : char[], repeat : char[]) : String
+  }
+  class AdminSession {
+    + {static} TIMEOUT_MILLIS : long = 600000
+    + start()
+    + end()
+    + isValid() : boolean
+    + touch()
+  }
+  class AdminAccount <<record>> {
+    + username : String
+    + salt : byte[]
+    + hash : byte[]
+    + mustChangePassword : boolean
+  }
+  class AdminAccountStore {
+    + load() : AdminAccount
+    + save(a : AdminAccount)
+  }
+  class PasswordHasher {
+    PBKDF2, 120000 iterations
+    + {static} hash(p : char[], salt : byte[], n : int) : byte[]
+  }
+
+  enum Surprise <<new in iteration 3>> {
+    TO_FINISH 10%
+    PUSH_BACK 10%
+    TO_CASTLE 10%
+    BACK_THREE 30%
+    LOSE_TURN 30%
+    ULTRA_ROLL 10%
+    + title() : String
+    + percent() : int
+    + {static} draw(r : Random) : Surprise
+  }
+
+  class ComputerPlayer <<new in iteration 3>> {
+    + chooseMove(g : Game, moves : List<Move>) : Move
+    + answer(q : Question) : int
+    + choosePushTarget(targets : List<Piece>) : Piece
+  }
+}
+
+package Controller {
+  class Main {
+    + {static} main(args : String[])
+  }
+
+  class AppController {
+    - lastConfig : GameConfig
+    + showHome()
+    + showSetup()
+    + startGame(c : GameConfig)
+    + showResults(g : Game)
+    + showHistory()
+    + playAgain()
+    + exit()
+  }
+
+  class GameController {
+    + attach(s : GameScreen)
+    + start()
+    + roll()
+    + pick(p : Piece)
+    .. iteration 3 ..
+    - playComputerTurn()
+  }
+
+  class AdminController {
+    - session : AdminSession
+    - questions : QuestionRepository
+    + showSignIn()
+    - showQuestions()
+    - saveQuestion(q : Question) : String
+    - deleteQuestion(id : int) : String
+  }
+}
+
+package View {
+  class MainFrame {
+    + showScreen(s : Screen)
+    + focusBackdrop(c : PlayerColor)
+  }
+
+  abstract class Screen {
+    + onShow()
+    + onHide()
+  }
+
+  class HomeScreen
+  class SetupScreen {
+    .. iteration 3 ..
+    Person / Computer per player
+  }
+  class GameScreen {
+    + showPhase()
+    + sequencer() : Sequencer
+  }
+  interface "GameScreen.Actions" as Actions {
+    + roll()
+    + pick(p : Piece)
+    + answer(chosen : int)
+    + pause()
+    + resume()
+    + quit()
+  }
+  class ResultsScreen {
+    + setMessage(text : String, error : boolean)
+  }
+  class HistoryScreen
+  class BoardView {
+    + setMovable(moves : List<Move>)
+    + animateMove(p : Piece, from : int, to : int, done : Runnable)
+    + animateCapture(a : Piece, v : Piece, done : Runnable)
+  }
+  class DiceView {
+    + play(r : DiceRoll, done : Runnable)
+  }
+  class Sequencer {
+    + add(step)
+    + whenIdle(callback : Runnable)
+  }
+  class BoardKey
+
+  class QuestionDialog {
+    + {static} SECONDS : int = 45
+    ~ ask(p : Player, q : Question)
+    ~ showResult(q : Question, chosen : int, correct : boolean, after : Runnable)
+    ~ pause()
+    ~ resume()
+  }
+  class PauseMenu {
+    + open()
+    + close()
+    .. iteration 3 ..
+    Sound on/off, Music on/off
+  }
+  abstract class CardScreen
+  class AdminSignInScreen
+  class PasswordScreen
+  class AdminHomeScreen
+  class QuestionListScreen {
+    search, level filter, Edit, Delete
+  }
+  class QuestionEditorScreen {
+    add / edit, wrong field marked
+  }
+  class SurpriseCard <<new in iteration 3>> {
+    card turns over, shows the surprise
+  }
+  class SquareGuide <<new in iteration 3>> {
+    + {static} title(s : Square) : String
+    + {static} text(s : Square) : String
+  }
+  class HowToPlayScreen <<new in iteration 3>>
+
+  package "View.ui" as ui {
+    class Theme
+    class GameButton
+    class Segmented<T>
+    class Field
+    class Surface
+    class Icons
+    class Anim
+    class Backdrop
+    class Sfx <<new in iteration 3>> <<Singleton>> {
+      - {static} INSTANCE : Sfx
+      + {static} get() : Sfx
+      + play(s : Sound)
+      + setEffectsOn(on : boolean)
+      + setMusicOn(on : boolean)
+    }
+    class Synth <<new in iteration 3>> {
+      makes every sound in code
+    }
+  }
+}
+
+' ---------------- Model relations
+GameConfig +-- Builder
+GameConfig +-- Seat
+Builder ..> GameConfig : builds
+Builder ..> SetupException : throws
+Seat --> PlayerColor
+GameConfig --> Difficulty
+
+Game --> GameConfig : created from
+Game *-- "2..4" Player
+Game o-- "1" Board
+Game *-- "1" GameClock
+Game --> "1" DiceStrategy
+Game --> TurnPhase
+Game o-- "*" GameListener : notifies
+Game ..> Move : makes / plays
+Game ..> DiceRoll
+Player *-- "4" Piece
+Player --> PlayerColor
+Piece --> PlayerColor
+Move --> Piece
+Board *-- "*" Square
+Square --> SquareType
+BoardFactory ..> Board : creates
+BoardFactory ..> Difficulty
+Difficulty ..> DiceStrategy : chooses
+DiceStrategy <|.. StandardDiceStrategy
+DiceStrategy <|.. BoostDiceStrategy
+DiceStrategy <|.. UltraBoostDiceStrategy
+DiceStrategy ..> DiceRoll
+HistoryRepository <|.. CsvHistoryRepository
+CsvHistoryRepository ..> GameRecord
+CsvHistoryRepository ..> DataFiles
+GameRecord ..> Game : of()
+
+Question --> QuestionLevel
+QuestionRepository <|.. EncryptedQuestionRepository
+QuestionRepository <|.. SessionQuestionRepository
+SessionQuestionRepository o-- QuestionRepository : proxy for
+SessionQuestionRepository --> AdminSession : checks
+SessionQuestionRepository ..> SessionException : throws
+EncryptedQuestionRepository --> QuestionCipher
+EncryptedQuestionRepository ..> DefaultQuestions : first start
+EncryptedQuestionRepository ..> Question
+Question ..> QuestionException : throws
+QuestionSearch ..> Question
+AdminAuth --> AdminAccountStore
+AdminAccountStore ..> AdminAccount
+AdminAccount ..> PasswordHasher
+DiceRoll --> MultiplierDie
+Square --> QuestionLevel
+QuestionDeck ..> Question : draws
+Game o-- "0..1" QuestionDeck
+Game ..> Surprise
+ComputerPlayer ..> Game
+
+' ---------------- Controller relations
+Main ..> AppController
+Main ..> MainFrame
+AppController --> MainFrame
+AppController --> HistoryRepository
+AppController ..> BoardFactory
+AppController ..> GameController : creates
+AppController ..> Screen : shows
+GameController --> Game
+GameController --> GameScreen
+GameController ..|> Actions
+GameController ..|> GameListener
+AppController --> AdminController
+AppController --> EncryptedQuestionRepository
+AdminController --> SessionQuestionRepository
+AdminController --> AdminAuth
+AdminController *-- AdminSession
+AdminController ..> QuestionListScreen
+AdminController ..> QuestionEditorScreen
+
+' ---------------- View relations
+MainFrame o-- Screen
+Screen <|-- HomeScreen
+Screen <|-- SetupScreen
+Screen <|-- GameScreen
+Screen <|-- ResultsScreen
+Screen <|-- HistoryScreen
+Screen <|-- CardScreen
+CardScreen <|-- AdminSignInScreen
+CardScreen <|-- PasswordScreen
+CardScreen <|-- AdminHomeScreen
+Screen <|-- QuestionListScreen
+Screen <|-- QuestionEditorScreen
+GameScreen +-- Actions
+GameScreen ..|> GameListener
+GameScreen --> Game : reads
+GameScreen --> Actions
+GameScreen *-- BoardView
+GameScreen *-- DiceView
+GameScreen *-- Sequencer
+GameScreen *-- BoardKey
+GameScreen *-- QuestionDialog
+GameScreen *-- PauseMenu
+GameScreen *-- SurpriseCard
+SurpriseCard ..> Surprise
+BoardView ..> SquareGuide : tips
+Screen <|-- HowToPlayScreen
+GameController --> ComputerPlayer
+Sfx ..> Synth
+GameScreen ..> Sfx
+PauseMenu ..> Sfx
+GameRecord --> PlayerColor
+BoardView --> Game : reads
+SetupScreen ..> GameConfig : builds
+HistoryScreen ..> GameRecord
+@enduml
