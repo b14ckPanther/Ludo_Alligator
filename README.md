@@ -6,8 +6,9 @@ Course project for *Software Engineering and Quality Assurance in Information Sy
 
 A desktop Ludo game for 2–4 players on one computer, written in Java 17 with Swing.
 
-**Status:** iteration 1 done – a full game on the Easy board, from setup to saved results.
-Medium and Hard boards, questions and the admin area come in iterations 2 and 3.
+**Status:** iteration 3 done – the full game: Easy, Medium and Hard boards, question and surprise
+squares, Double Blocks, computer players, sound, the admin area for the question bank, and the game
+history.
 
 ## Team
 
@@ -159,22 +160,30 @@ docs/iteration3/            iteration 3 report, tests document (white-box, black
 dist/Ludo_Alligator.jar     the runnable jar
 ```
 
-Design patterns used so far (SDP 6.2). In iteration 2 each student owns one pattern, explained in the
+Design patterns (SDP 6.2). In iteration 2 each student owned one pattern, explained in the
 [design patterns document](docs/iteration2/iteration2_dp_Alligator.pdf): Factory (Aya), Strategy (Nour),
-Observer (Lama) and Proxy (Sleeman).
+Observer (Lama) and Proxy (Sleeman). In iteration 3 the Hard level only needed a new board size in the
+Factory and a new Strategy, surprises and computer turns reach the screens through the same Observer,
+and the sound player is a Singleton.
 
 | Pattern | Where |
 |---|---|
 | Observer | `GameListener`: the screens listen to `Game` |
-| Strategy | `DiceStrategy` / `StandardDiceStrategy`: one way of rolling per level |
+| Strategy | `DiceStrategy`: `StandardDiceStrategy`, `BoostDiceStrategy` and `UltraBoostDiceStrategy`, one way of rolling per level |
 | Factory | `BoardFactory`: builds the board for a level |
 | Builder | `GameConfig.Builder`: checks the setup before a game starts |
 | Command | `Move`: each move is an object the game carries out |
 | Repository | `HistoryRepository` / `CsvHistoryRepository`: saved games |
 | Proxy | `SessionQuestionRepository`: checks the admin session before every question bank call |
+| Singleton | `Sfx`: one sound player for the whole game |
 
-The [class diagram](docs/iteration2/classDiagram_Alligator.svg) shows every class: white for iteration 1,
-light green for iteration 2 and grey for the classes planned for iteration 3.
+The [class diagram](docs/iteration3/classDiagram_Alligator.svg) shows every class: white for
+iterations 1 and 2, light green for the classes added in iteration 3.
+
+Iteration 3 documents: [system report](docs/iteration3/iteration3_report_Alligator.pdf),
+[tests document](docs/iteration3/iteration3_tests_Alligator.pdf),
+[class diagram](docs/iteration3/classDiagram_Alligator.png) and
+[scrum report](docs/iteration3/iteration3_scrumReport_Alligator.xlsx).
 
 Iteration 2 documents: [system report](docs/iteration2/iteration2_report_Alligator.pdf),
 [design patterns](docs/iteration2/iteration2_dp_Alligator.pdf) and
@@ -183,7 +192,8 @@ Iteration 2 documents: [system report](docs/iteration2/iteration2_report_Alligat
 ## Testing
 
 - Acceptance tests: [iteration 1](docs/iteration1/acceptance-test.md) (US-1 to US-6) and
-  [iteration 2](docs/iteration2/acceptance-test.md) (US-7 to US-12)
+  [iteration 2](docs/iteration2/acceptance-test.md) (US-7 to US-12); iteration 3 (US-13 to US-20)
+  is in section 6.6 of the [iteration 3 report](docs/iteration3/iteration3_report_Alligator.pdf)
 - [Jar test on Windows and macOS](docs/iteration1/jar-test-windows-macos.md): the
   [Jar check](.github/workflows/jar-check.yml) workflow runs the jar on Windows, macOS and Linux on
   every push, and checks the speed limits of the SRS (Home within 5 s, History with 10,000 games
