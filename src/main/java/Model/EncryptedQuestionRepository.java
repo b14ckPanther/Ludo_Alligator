@@ -13,7 +13,7 @@ import java.util.Map;
 
 /**
  * The question bank in an encrypted file, questions.dat in the data folder
- * (DB-4, SEC-1). If the file is missing it is made with the 30 starting
+ * (DB-4, SEC-1). If the file is missing it is made with the 40 starting
  * questions (SRS 2.1.8).
  *
  * <p>Inside the encryption every question is one line, fields split by tabs:
