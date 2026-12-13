@@ -16,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * REL-1: 100 automated games per level must all end with a full ranking, and
  * an action that isn't valid now (like rolling twice) is refused without
- * changing the game. On Medium the questions are answered at random, with
+ * changing the game. On Medium and Hard the questions are answered at random, with
  * some timeouts, so the question moves are played too.
  */
 class GameSimulationTest {
@@ -36,7 +36,7 @@ class GameSimulationTest {
     }
 
     @ParameterizedTest
-    @EnumSource(value = Difficulty.class, names = {"EASY", "MEDIUM"})
+    @EnumSource(Difficulty.class)
     void hundredGamesAllEndWithAFullRanking(Difficulty difficulty) {
         int questions = 0;
         for (int g = 0; g < GAMES; g++) {
@@ -60,15 +60,15 @@ class GameSimulationTest {
             assertEquals(players, ranking.size());
             assertEquals(players, new HashSet<>(ranking).size(), "every player ranked once");
         }
-        if (difficulty == Difficulty.MEDIUM) {
-            assertTrue(questions > GAMES, "questions were asked in the Medium games: " + questions);
+        if (difficulty != Difficulty.EASY) {
+            assertTrue(questions > GAMES, "questions were asked in the " + difficulty + " games: " + questions);
         } else {
             assertEquals(0, questions, "Easy has no question squares");
         }
     }
 
     @ParameterizedTest
-    @EnumSource(value = Difficulty.class, names = {"EASY", "MEDIUM"})
+    @EnumSource(Difficulty.class)
     void actionsInTheWrongPhaseChangeNothing(Difficulty difficulty) {
         Random random = new Random(5);
         Game game = newGame(difficulty, 2, random);

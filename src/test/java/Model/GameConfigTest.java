@@ -33,9 +33,12 @@ class GameConfigTest {
     }
 
     @Test
-    void hardCantBeChosenYet() {
-        assertEquals(SetupException.Field.DIFFICULTY, refused(GameConfig.builder().difficulty(Difficulty.HARD)
-                .seat("A", PlayerColor.RED).seat("B", PlayerColor.GREEN)).field());
+    void everyLevelCanBeChosen() {
+        for (Difficulty level : Difficulty.values()) {
+            GameConfig config = GameConfig.builder().difficulty(level)
+                    .seat("A", PlayerColor.RED).seat("B", PlayerColor.GREEN).build();
+            assertEquals(level, config.difficulty());
+        }
     }
 
     @Test
