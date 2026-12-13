@@ -8,7 +8,6 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** The dice of each level (Strategy pattern, P-DIC-3). */
@@ -19,7 +18,7 @@ class DiceStrategyTest {
     void eachLevelGetsItsOwnDice() {
         assertInstanceOf(StandardDiceStrategy.class, Difficulty.EASY.diceStrategy());
         assertInstanceOf(BoostDiceStrategy.class, Difficulty.MEDIUM.diceStrategy());
-        assertThrows(UnsupportedOperationException.class, Difficulty.HARD::diceStrategy);
+        assertInstanceOf(UltraBoostDiceStrategy.class, Difficulty.HARD.diceStrategy());
     }
 
     @Test
@@ -54,6 +53,23 @@ class DiceStrategyTest {
             // about 1000 each; far outside this would mean a loaded die
             assertTrue(boost[face] > 850 && boost[face] < 1150, "face " + face + " came " + boost[face] + " times");
         }
+    }
+
+    @Test
+    void ultraBoostDiceShowEveryFaceAboutEquallyOften() {
+        DiceStrategy dice = new UltraBoostDiceStrategy();
+        Random random = new Random(11);
+        int[] ultra = new int[7];
+        for (int i = 0; i < 6000; i++) {
+            DiceRoll roll = dice.roll(random);
+            assertEquals(MultiplierDie.ULTRA_BOOST, roll.kind());
+            ultra[roll.multiplier()]++;
+        }
+        assertEquals(0, ultra[0]);
+        for (int face = 1; face <= 6; face++) {
+            assertTrue(ultra[face] > 850 && ultra[face] < 1150, "face " + face + " came " + ultra[face] + " times");
+        }
+        assertEquals(MultiplierDie.ULTRA_BOOST, dice.multiplier());
     }
 
     @Test
