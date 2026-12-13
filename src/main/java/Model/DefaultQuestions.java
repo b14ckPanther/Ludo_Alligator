@@ -106,6 +106,12 @@ final class DefaultQuestions {
                 "Each one sends events to all the others");
         add(list, h, "Maintenance", "Which of Lehman's laws says a program's structure gets worse with every change unless work is done to keep it clean?",
                 "Increasing complexity", "Continuing change", "Conservation of familiarity", "Self regulation");
+        add(list, m, "Reviews", "What is the main goal of a code review?",
+                "To find defects early, before testing", "To measure how fast the program runs",
+                "To decide who wrote the most code", "To replace the unit tests");
+        add(list, m, "Testing", "What does branch coverage ask for in white-box testing?",
+                "Every branch of every decision runs at least once", "Every input value is tried",
+                "Every path through the program runs", "Every class has a test file");
         return list;
     }
 
