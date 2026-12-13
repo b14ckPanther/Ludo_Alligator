@@ -20,6 +20,8 @@ public final class Game {
     private final Difficulty difficulty;
     private final Board board;
     private final DiceStrategy dice;
+    /** The surprise extra roll always uses the UltraBoost die (P-SUR-1 f). */
+    private final DiceStrategy bonusDice = new UltraBoostDiceStrategy();
     /** A third six in a row is cancelled and the turn passes (P-DIC-6). */
     static final int MAX_SIXES = 3;
 
@@ -37,6 +39,10 @@ public final class Game {
     private boolean extraRoll;
     /** Sixes the current player rolled one after another this turn (P-DIC-6). */
     private int sixesInRow;
+    /** Surprise extra rolls the current player still has (P-SUR-1 f). */
+    private int bonusRolls;
+    private boolean lastRollWasBonus;
+    private List<Piece> pushTargets = List.of();
     private boolean started;
     private QuestionDeck questions;
     private Piece questionPiece;
@@ -119,6 +125,21 @@ public final class Game {
         return legalMoves;
     }
 
+    /** True if the last roll was the surprise UltraBoost roll. */
+    public boolean lastRollWasBonus() {
+        return lastRollWasBonus;
+    }
+
+    /** True if the current player's next roll is the surprise UltraBoost roll. */
+    public boolean nextRollIsBonus() {
+        return bonusRolls > 0;
+    }
+
+    /** Opponent pieces the player can push back (only in CHOOSE_PUSH_TARGET). */
+    public List<Piece> pushTargets() {
+        return pushTargets;
+    }
+
     /** How many sixes the current player rolled in a row this turn. */
     public int sixesInRow() {
         return sixesInRow;
@@ -196,12 +217,19 @@ public final class Game {
     public DiceRoll roll() {
         requirePhase(TurnPhase.ROLL);
         Player player = currentPlayer();
-        DiceRoll roll = dice.roll(random);
+        boolean bonus = bonusRolls > 0;
+        if (bonus) {
+            bonusRolls--;
+        }
+        DiceRoll roll = (bonus ? bonusDice : dice).roll(random);
         lastRoll = roll;
-        extraRoll = roll.isSix();
+        lastRollWasBonus = bonus;
+        // a bonus roll keeps an extra roll already earned with a six
+        extraRoll = roll.isSix() || (bonus && extraRoll);
         fire(l -> l.rolled(player, roll));
 
-        if (roll.isSix() && ++sixesInRow == MAX_SIXES) {
+        // the surprise roll doesn't count toward three sixes (P-SUR-1 f)
+        if (!bonus && roll.isSix() && ++sixesInRow == MAX_SIXES) {
             log(player.name() + " rolled a third six in a row, so the roll is cancelled");
             nextPlayer();
             return roll;
@@ -240,8 +268,8 @@ public final class Game {
             log(player.name() + " brings " + piece + " out of the castle");
         } else if (!isFinished(piece)) {
             captureAt(piece);
-            if (askQuestion(player, piece)) {
-                return;    // the turn goes on after the answer
+            if (askQuestion(player, piece) || openSurprise(player, piece)) {
+                return;    // the turn goes on after the answer or the chosen piece
             }
         } else {
             log(piece + " reached the finish (" + finishedCount(player) + "/" + Player.PIECES + ")");
@@ -277,6 +305,102 @@ public final class Game {
         setPhase(TurnPhase.ANSWER_QUESTION);
         fire(l -> l.questionAsked(player, piece, drawn));
         return true;
+    }
+
+    /**
+     * P-SUR-1: a dice move that ends on a surprise square draws one outcome
+     * and applies it. Returns true if the game now waits for the player to
+     * pick an opponent piece. Moves made by a surprise follow P-QUE-6 and
+     * P-QUE-7: they may capture but never open another question or surprise.
+     */
+    private boolean openSurprise(Player player, Piece piece) {
+        Square square = squareOf(piece);
+        if (square == null || square.type() != SquareType.SURPRISE) {
+            return false;
+        }
+        Surprise surprise = Surprise.draw(random);
+        log(player.name() + " opened a surprise: " + surprise.title());
+        fire(l -> l.surpriseOpened(player, piece, surprise));
+        switch (surprise) {
+            case TO_FINISH -> {
+                int from = piece.position();
+                piece.moveTo(board.finishIndex());
+                fire(l -> l.pieceMoved(piece, from, board.finishIndex()));
+                log(piece + " reached the finish (" + finishedCount(player) + "/" + Player.PIECES + ")");
+                checkPlayerDone(player);
+            }
+            case PUSH_BACK -> {
+                List<Piece> targets = new ArrayList<>();
+                for (Player other : players) {
+                    if (other != player) {
+                        other.pieces().stream()
+                                .filter(p -> p.position() > 0 && !isFinished(p))
+                                .forEach(targets::add);
+                    }
+                }
+                if (targets.isEmpty()) {
+                    log("No opponent piece is on the board, so nothing happens");
+                } else {
+                    pushTargets = List.copyOf(targets);
+                    setPhase(TurnPhase.CHOOSE_PUSH_TARGET);
+                    return true;
+                }
+            }
+            case TO_CASTLE -> {
+                int from = piece.position();
+                piece.moveTo(Piece.IN_CASTLE);
+                fire(l -> l.pieceMoved(piece, from, Piece.IN_CASTLE));
+            }
+            case BACK_THREE -> shift(piece, -Surprise.BACK_STEPS);
+            case LOSE_TURN -> player.loseNextTurn();
+            case ULTRA_ROLL -> bonusRolls++;
+        }
+        return false;
+    }
+
+    /**
+     * P-SUR-1 b: the player picked an opponent piece. The step die is rolled
+     * and that piece goes back half the roll, rounded up.
+     *
+     * @throws IllegalStateException    if the game isn't waiting for a piece
+     * @throws IllegalArgumentException if that piece can't be pushed back
+     */
+    public void pushBack(Piece target) {
+        requirePhase(TurnPhase.CHOOSE_PUSH_TARGET);
+        if (!pushTargets.contains(target)) {
+            throw new IllegalArgumentException("Pick one of the opponent pieces on the board");
+        }
+        pushTargets = List.of();
+        Player player = currentPlayer();
+        int die = DiceStrategy.stepDie(random);
+        int steps = (die + 1) / 2;
+        fire(l -> l.pushBackRolled(player, target, die, steps));
+        log(player.name() + " rolled " + die + ", so " + target + " goes back " + steps);
+        shift(target, -steps);
+        endAction();
+    }
+
+    /**
+     * Moves a piece by a question or surprise (P-QUE-6, P-QUE-7): it stops
+     * before an opponent block, doesn't go behind the start square and is
+     * cancelled if it would pass the finish. It may capture.
+     */
+    private void shift(Piece piece, int delta) {
+        int from = piece.position();
+        int to = questionMoveTarget(piece, delta);
+        if (to == from) {
+            log(piece + " can't move there, so it stays");
+            return;
+        }
+        piece.moveTo(to);
+        fire(l -> l.pieceMoved(piece, from, to));
+        if (isFinished(piece)) {
+            Player owner = players.stream().filter(p -> p.color() == piece.color()).findFirst().orElseThrow();
+            log(piece + " reached the finish (" + finishedCount(owner) + "/" + Player.PIECES + ")");
+            checkPlayerDone(owner);
+        } else {
+            captureAt(piece);
+        }
     }
 
     /**
@@ -528,6 +652,9 @@ public final class Game {
         if (currentPlayer().hasFinished()) {
             // a finished player is skipped, even after a six (P-END-1)
             nextPlayer();
+        } else if (bonusRolls > 0) {
+            log(currentPlayer().name() + " gets an UltraBoost roll");
+            setPhase(TurnPhase.ROLL);
         } else if (extraRoll) {
             extraRoll = false;
             log(currentPlayer().name() + " rolled a six and rolls again");
@@ -541,13 +668,23 @@ public final class Game {
     void nextPlayer() {
         extraRoll = false;
         sixesInRow = 0;
+        bonusRolls = 0;
         legalMoves = List.of();
         lastRoll = null;
-        for (int i = 0; i < players.size(); i++) {
+        // a player who lost a turn to a surprise is skipped once (P-SUR-1 e)
+        for (int i = 0; i < players.size() * 2; i++) {
             current = (current + 1) % players.size();
-            if (!currentPlayer().hasFinished()) {
-                break;
+            Player next = currentPlayer();
+            if (next.hasFinished()) {
+                continue;
             }
+            if (next.skipsTurn()) {
+                next.turnSkipped();
+                log(next.name() + " misses this turn (surprise)");
+                fire(l -> l.turnSkipped(next));
+                continue;
+            }
+            break;
         }
         fire(l -> l.turnStarted(currentPlayer()));
         setPhase(TurnPhase.ROLL);
