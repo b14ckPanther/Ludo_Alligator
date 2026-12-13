@@ -125,6 +125,11 @@ public final class BoardView extends JComponent {
         addMouseMotionListener(mouse);
     }
 
+    /** Hides the square tip until the mouse moves again, e.g. when a card opens over the board. */
+    public void hideTip() {
+        setTipSquare(null);
+    }
+
     /** Shows which pieces can move. Pass an empty list to clear. */
     public void setMovable(List<Move> moves) {
         Map<Piece, Move> map = new IdentityHashMap<>();
