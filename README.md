@@ -149,10 +149,12 @@ src/main/java/
   View/         the window and the screens
   Controller/   Main, and the link between screens and model
 src/main/resources/fonts/   fonts used by the screens (OFL license)
-src/test/java/Model/        unit tests (JUnit 5)
+src/test/java/               unit tests (JUnit 5)
 ci/                         jar test used by the GitHub workflow
 docs/iteration1/            iteration 1 report, acceptance test, Windows/macOS test, class diagram
 docs/iteration2/            iteration 2 report, design patterns, acceptance test, double-click test,
+                            class diagram, scrum report
+docs/iteration3/            iteration 3 report, tests document (white-box, black-box, JUnit results),
                             class diagram, scrum report
 dist/Ludo_Alligator.jar     the runnable jar
 ```
