@@ -131,7 +131,7 @@ public final class EncryptedQuestionRepository implements QuestionRepository {
     }
 
     /** Writes to a temp file first and then replaces the bank, so a crash can't leave half a file. */
-    private void write(List<Question> questions) {
+    void write(List<Question> questions) {
         List<Question> sorted = new ArrayList<>(questions);
         sorted.sort(Comparator.comparingInt(Question::id));
         StringBuilder text = new StringBuilder(HEADER).append('\n');

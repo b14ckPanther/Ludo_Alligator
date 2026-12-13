@@ -19,6 +19,8 @@ import javax.swing.BoxLayout;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.JScrollBar;
+import javax.swing.JScrollPane;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
@@ -49,8 +51,13 @@ public final class HistoryScreen extends Screen {
         new Color(0xFFC94A), new Color(0xC9D3D6), new Color(0xD08A4E), new Color(0x7E9A98)
     };
 
+    /** Rows are added this many at a time, so a long history opens fast (PER-3). */
+    static final int PAGE = 100;
+
     private final List<GameRecord> all;
     private final JPanel list = new JPanel();
+    private List<GameRecord> shown = List.of();
+    private int added;
     private final JPanel stats = new JPanel(new GridLayout(1, 3, 14, 0));
 
     /**
@@ -74,7 +81,15 @@ public final class HistoryScreen extends Screen {
         JPanel listWrap = new JPanel(new BorderLayout());
         listWrap.setOpaque(false);
         listWrap.add(list, BorderLayout.NORTH);
-        center.add(Text.scroll(listWrap), BorderLayout.CENTER);
+        JScrollPane scroll = Text.scroll(listWrap);
+        // near the end of the list, the next rows are added
+        scroll.getVerticalScrollBar().addAdjustmentListener(e -> {
+            JScrollBar bar = scroll.getVerticalScrollBar();
+            if (added < shown.size() && bar.getValue() + bar.getVisibleAmount() >= bar.getMaximum() - 600) {
+                addRows();
+            }
+        });
+        center.add(scroll, BorderLayout.CENTER);
         root.add(center, BorderLayout.CENTER);
         add(root, BorderLayout.CENTER);
         show(Optional.empty());
@@ -115,7 +130,7 @@ public final class HistoryScreen extends Screen {
 
     /** Fills the totals and the list for the chosen difficulty (empty = all). */
     private void show(Optional<Difficulty> level) {
-        List<GameRecord> shown = all.stream()
+        shown = all.stream()
                 .filter(r -> level.isEmpty() || r.difficulty() == level.get())
                 .toList();
 
@@ -138,14 +153,27 @@ public final class HistoryScreen extends Screen {
             empty.setAlignmentX(Component.LEFT_ALIGNMENT);
             list.add(empty);
         }
-        for (GameRecord r : shown) {
-            Row row = new Row(r);
+        added = 0;
+        addRows();
+    }
+
+    /** Adds the next {@link #PAGE} rows of the list. */
+    private void addRows() {
+        int end = Math.min(shown.size(), added + PAGE);
+        for (int i = added; i < end; i++) {
+            Row row = new Row(shown.get(i));
             row.setAlignmentX(Component.LEFT_ALIGNMENT);
             list.add(row);
             list.add(Box.createVerticalStrut(10));
         }
+        added = end;
         revalidate();
         repaint();
+    }
+
+    /** How many rows are in the list now (for tests). */
+    int rowCount() {
+        return added;
     }
 
     /** A small card with one number (games played, average length, most wins). */

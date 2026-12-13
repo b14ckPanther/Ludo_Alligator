@@ -1,4 +1,5 @@
 # T1.14: run the jar on Windows and macOS (risk R4 in the SDP).
+# T3.15: also on Linux (POR-1), where the window runs on a virtual screen (Xvfb).
 # Tests the jar that is committed in dist/ (the one we hand in), then checks
 # that the build scripts still make a working jar on each system.
 name: Jar check
@@ -14,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest]
+        os: [windows-latest, macos-latest, ubuntu-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -39,7 +40,9 @@ jobs:
         working-directory: smoke
         run: |
           javac -cp Ludo_Alligator.jar -d classes ../ci/JarSmokeTest.java
-          java -cp "Ludo_Alligator.jar${{ runner.os == 'Windows' && ';' || ':' }}classes" JarSmokeTest
+          CMD='java -cp "Ludo_Alligator.jar${{ runner.os == 'Windows' && ';' || ':' }}classes" JarSmokeTest'
+          if [ "$RUNNER_OS" = "Linux" ]; then CMD="xvfb-run -a -s '-screen 0 1440x900x24' $CMD"; fi
+          eval "$CMD"
 
       - name: Build with build.bat
         if: runner.os == 'Windows'
@@ -64,6 +67,11 @@ jobs:
       - name: Start the game with run.sh
         if: runner.os != 'Windows'
         run: |
+          if [ "$RUNNER_OS" = "Linux" ]; then
+            Xvfb :99 -screen 0 1440x900x24 &
+            export DISPLAY=:99
+            sleep 2
+          fi
           ./run.sh &
           sleep 12
           if pgrep -f Ludo_Alligator.jar > /dev/null; then

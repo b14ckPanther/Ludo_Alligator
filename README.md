@@ -183,14 +183,18 @@ Iteration 2 documents: [system report](docs/iteration2/iteration2_report_Alligat
 - Acceptance tests: [iteration 1](docs/iteration1/acceptance-test.md) (US-1 to US-6) and
   [iteration 2](docs/iteration2/acceptance-test.md) (US-7 to US-12)
 - [Jar test on Windows and macOS](docs/iteration1/jar-test-windows-macos.md): the
-  [Jar check](.github/workflows/jar-check.yml) workflow runs the jar on both systems on every push
-- 77 unit tests with JUnit 5.11 in `src/test/java`: run `mvn test` (needs Maven and JDK 17+).
-  The Jar check workflow also runs them on Windows and macOS. They cover:
+  [Jar check](.github/workflows/jar-check.yml) workflow runs the jar on Windows, macOS and Linux on
+  every push, and checks the speed limits of the SRS (Home within 5 s, History with 10,000 games
+  within 2 s, saving a game within 1 s)
+- [Tests document](docs/iteration3/iteration3_tests_Alligator.pdf): white-box and black-box tests,
+  and the results of each student's JUnit class
+- 159 unit tests with JUnit 5.11 in `src/test/java`: run `mvn test` (needs Maven and JDK 17+).
+  The Jar check workflow also runs them on Windows, macOS and Linux. They cover:
 
   | Test class | What it checks |
   |---|---|
-  | `BoardFactoryTest` | Easy and Medium boards: size, rings, special squares, routes |
-  | `DiceRollTest`, `DiceStrategyTest` | step and Boost dice, moves of step × (Boost − 1), dice per level |
+  | `BoardFactoryTest` | Easy, Medium and Hard boards: size, rings, special squares, routes |
+  | `DiceRollTest`, `DiceStrategyTest` | step, Boost and UltraBoost dice, moves of step × (N − 1), dice per level |
   | `QuestionTest` | valid questions, and which field is wrong when not |
   | `QuestionDeckTest` | random question of the right level, no repeat until a level is used up |
   | `QuestionSearchTest` | search by text or topic and the level filter |
@@ -201,6 +205,12 @@ Iteration 2 documents: [system report](docs/iteration2/iteration2_report_Alligat
   | `GameSimulationTest` | 100 games per level all end with a full ranking; wrong-phase actions change nothing |
   | `AdminAuthTest` | default password change, password rules, same message for both fields, 30-second lock, salted hash |
   | `DataFilesTest` | data folder next to the jar, or in the home folder when that is read-only |
+  | `DoubleBlockTest`, `ThreeSixesTest`, `SurpriseTest` | Double Blocks, a third six in a row, the six surprises |
+  | `ComputerPlayerTest` | the computer's choice of move, its answers and push-back target |
+  | `CsvHistoryRepositoryTest` | the history file: course columns, color and computer columns, quoting, damaged rows |
+  | `PlayerTest` | a player's pieces, place, computer flag and a lost turn |
+  | `SynthTest` | the sounds made in code |
+  | `PerformanceTest` | 10,000 games and 1,000 questions read and saved within the SRS limits |
 
 ## AI assistance
 
