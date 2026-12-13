@@ -230,14 +230,18 @@ public final class Game {
 
         // the surprise roll doesn't count toward three sixes (P-SUR-1 f)
         if (!bonus && roll.isSix() && ++sixesInRow == MAX_SIXES) {
-            log(player.name() + " rolled a third six in a row, so the roll is cancelled");
+            String reason = player.name() + " rolled a third six in a row, so the roll is cancelled";
+            log(reason);
+            fire(l -> l.noMove(player, reason));
             nextPlayer();
             return roll;
         }
 
         legalMoves = findLegalMoves(player, roll);
         if (legalMoves.isEmpty()) {
-            log(noMoveReason(player, roll));
+            String reason = noMoveReason(player, roll);
+            log(reason);
+            fire(l -> l.noMove(player, reason));
             endAction();
         } else {
             setPhase(TurnPhase.CHOOSE_MOVE);

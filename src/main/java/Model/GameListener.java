@@ -54,6 +54,9 @@ public interface GameListener {
     /** This player misses the turn, because of a lose-a-turn surprise. */
     default void turnSkipped(Player player) { }
 
+    /** The roll gave no move (or was a cancelled third six), so the turn passes; reason is the log text. */
+    default void noMove(Player player, String reason) { }
+
     /** The game was paused (true) or resumed (false), P-CTL-2. */
     default void pauseChanged(boolean paused) { }
 
