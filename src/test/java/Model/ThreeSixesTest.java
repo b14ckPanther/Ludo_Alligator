@@ -3,11 +3,14 @@ package Model;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Deque;
+import java.util.List;
 import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** The three-sixes rule (P-DIC-6) with a die that shows what the test asks for. */
 class ThreeSixesTest {
@@ -79,5 +82,38 @@ class ThreeSixesTest {
         assertEquals(0, game.sixesInRow());
         rollAndMove(game);       // Nour's first six counts from 1
         assertEquals(1, game.sixesInRow());
+    }
+
+    /** Records the no-move events the screens get (usability test: say when a turn passes). */
+    private static List<String> noMoves(Game game) {
+        List<String> reasons = new ArrayList<>();
+        game.addListener(new GameListener() {
+            @Override
+            public void noMove(Player player, String reason) {
+                reasons.add(player.name() + ": " + reason);
+            }
+        });
+        return reasons;
+    }
+
+    @Test
+    void aRollWithNoMoveTellsTheScreens() {
+        Game game = game(3);
+        List<String> reasons = noMoves(game);
+        game.roll();
+        assertEquals(List.of("Aya: Aya needs a six to leave the castle"), reasons);
+        assertEquals("Nour", game.currentPlayer().name());
+    }
+
+    @Test
+    void theCancelledThirdSixTellsTheScreens() {
+        Game game = game(6, 6, 6);
+        List<String> reasons = noMoves(game);
+        rollAndMove(game);
+        rollAndMove(game);
+        assertTrue(reasons.isEmpty());
+        game.roll();
+        assertEquals(1, reasons.size());
+        assertTrue(reasons.get(0).contains("third six"));
     }
 }
