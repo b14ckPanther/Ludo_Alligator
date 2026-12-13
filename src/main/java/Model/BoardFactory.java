@@ -14,7 +14,8 @@ import java.util.Set;
  *
  * <p><b>Shape.</b> The classic 15x15 cross (52 squares) is always in the
  * middle. Medium adds one ring of squares around it, the edge of a 17x17
- * grid (64 squares). Hard (iteration 3) will add a second ring (19x19, 72).
+ * grid (64 squares). Hard adds a second ring around that one, the edge of
+ * a 19x19 grid (72 squares), so a Hard piece goes round three rings.
  *
  * <p><b>Route (P-BRD-7).</b> A piece starts on its start square, goes
  * clockwise round the outer ring to its own arrow, then moves one square
@@ -38,9 +39,6 @@ public final class BoardFactory {
     private BoardFactory() { }
 
     public static Board create(Difficulty difficulty, Random random) {
-        if (difficulty == Difficulty.HARD) {
-            throw new IllegalArgumentException("The Hard board comes in iteration 3");
-        }
         int n = difficulty.gridSize();
         int offset = (n - CLASSIC) / 2;      // where the classic cross starts inside the bigger grid
         int center = offset + 7;             // middle row/column of the board
@@ -103,7 +101,7 @@ public final class BoardFactory {
     /** Red's whole route: track squares ring by ring, then 5 home squares and the finish. */
     private static List<int[]> redRoute(Difficulty difficulty, List<List<int[]>> rings, int offset, int center) {
         List<int[]> route = new ArrayList<>();
-        // Easy: the classic start next to the castle. Medium: the outer corner next to the castle.
+        // Easy: the classic start next to the castle. Medium and Hard: the outer corner next to the castle.
         int[] entry = difficulty == Difficulty.EASY ? new int[]{6, 1} : new int[]{0, 0};
         for (int t = 0; t < rings.size(); t++) {
             List<int[]> ring = rings.get(t);

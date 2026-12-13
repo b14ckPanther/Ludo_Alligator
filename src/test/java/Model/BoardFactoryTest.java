@@ -11,7 +11,6 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** The boards the factory builds (Factory pattern, P-BRD-1 to P-BRD-7). */
@@ -40,12 +39,28 @@ class BoardFactoryTest {
     }
 
     @Test
-    void hardIsNotBuiltYet() {
-        assertThrows(IllegalArgumentException.class, () -> board(Difficulty.HARD, 1));
+    void hardAddsASecondRingAroundMedium() {
+        Board b = board(Difficulty.HARD, 1);
+        assertEquals(19, b.size());
+        assertEquals(3, b.rings().size());
+        assertEquals(72, b.rings().get(0).size());
+        assertEquals(64, b.rings().get(1).size());
+        assertEquals(52, b.rings().get(2).size());
+        assertEquals(188, b.track().size());
+    }
+
+    @Test
+    void hardStartSquaresAreOnTheOuterCorners() {
+        Board b = board(Difficulty.HARD, 3);
+        Set<String> corners = Set.of("0,0", "0,18", "18,18", "18,0");
+        for (PlayerColor color : PlayerColor.values()) {
+            Square start = b.route(color).get(0);
+            assertTrue(corners.contains(start.row() + "," + start.col()), color.name());
+        }
     }
 
     @ParameterizedTest
-    @EnumSource(value = Difficulty.class, names = {"EASY", "MEDIUM"})
+    @EnumSource(Difficulty.class)
     void specialSquaresMatchTheLevel(Difficulty difficulty) {
         Board b = board(difficulty, 5);
         assertEquals(difficulty.safeSquares(), b.count(SquareType.SAFE));
@@ -56,18 +71,19 @@ class BoardFactoryTest {
         assertEquals(4L * BoardFactory.HOME_SQUARES, b.count(SquareType.HOME));
     }
 
-    @Test
-    void mediumHasTwoQuestionSquaresOfEveryLevel() {
-        Board b = board(Difficulty.MEDIUM, 9);
+    @ParameterizedTest
+    @EnumSource(value = Difficulty.class, names = {"MEDIUM", "HARD"})
+    void questionSquaresOfEveryLevel(Difficulty difficulty) {
+        Board b = board(difficulty, 9);
         for (QuestionLevel level : QuestionLevel.values()) {
             long n = b.track().stream()
                     .filter(s -> s.type() == SquareType.QUESTION && s.questionLevel() == level).count();
-            assertEquals(2, n, level.displayName());
+            assertEquals(difficulty.questionsPerLevel(), n, level.displayName());
         }
     }
 
     @ParameterizedTest
-    @EnumSource(value = Difficulty.class, names = {"EASY", "MEDIUM"})
+    @EnumSource(Difficulty.class)
     void everyColorHasARouteOfTheSameLength(Difficulty difficulty) {
         Board b = board(difficulty, 2);
         int length = b.route(PlayerColor.RED).size();
@@ -99,6 +115,18 @@ class BoardFactoryTest {
     }
 
     @Test
+    void hardRouteGoesRoundAllThreeRings() {
+        Board b = board(Difficulty.HARD, 2);
+        Set<Integer> rings = new HashSet<>();
+        for (Square s : b.route(PlayerColor.BLUE)) {
+            if (s.isTrack()) {
+                rings.add(s.ring());
+            }
+        }
+        assertEquals(Set.of(0, 1, 2), rings);
+    }
+
+    @Test
     void specialSquaresMoveBetweenGames() {
         Board first = board(Difficulty.MEDIUM, 1);
         Board second = board(Difficulty.MEDIUM, 2);
@@ -108,10 +136,12 @@ class BoardFactoryTest {
 
     @Test
     void specialSquaresAreOnlyOnTheTrack() {
-        Board b = board(Difficulty.MEDIUM, 4);
-        for (Square s : b.squares()) {
-            if (s.type() == SquareType.SAFE || s.type() == SquareType.QUESTION || s.type() == SquareType.SURPRISE) {
-                assertTrue(s.isTrack(), s.toString());
+        for (Difficulty difficulty : List.of(Difficulty.MEDIUM, Difficulty.HARD)) {
+            Board b = board(difficulty, 4);
+            for (Square s : b.squares()) {
+                if (s.type() == SquareType.SAFE || s.type() == SquareType.QUESTION || s.type() == SquareType.SURPRISE) {
+                    assertTrue(s.isTrack(), s.toString());
+                }
             }
         }
     }
