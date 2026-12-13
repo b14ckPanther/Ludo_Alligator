@@ -76,6 +76,8 @@ final class QuestionDialog extends JComponent {
     private float shown;
     /** Time left when the game was paused, -1 if not paused. */
     private long pausedLeft = -1;
+    /** True while a computer player answers: clicks and keys are ignored. */
+    private boolean computerAnswers;
 
     /** @param onAnswer gets 0-3 for A-D, or -1 if the time ran out */
     QuestionDialog(IntConsumer onAnswer) {
@@ -140,6 +142,7 @@ final class QuestionDialog extends JComponent {
     void ask(Player player, Question q) {
         question = q;
         state = State.ASKING;
+        computerAnswers = player.isComputer();
         Color level = BoardView.questionColor(q.level());
         int steps = q.level().steps();
         levelLabel.setText(q.level().displayName() + " question: " + steps
@@ -151,7 +154,8 @@ final class QuestionDialog extends JComponent {
             row.reset(q.answers().get(row.index));
         }
         resultLabel.setVisible(false);
-        resultDetail.setText("Click an answer or press 1-4 or A-D. No answer in time counts as wrong.");
+        resultDetail.setText(computerAnswers ? player.name() + " (computer) is thinking..."
+                : "Click an answer or press 1-4 or A-D. No answer in time counts as wrong.");
         resultDetail.setForeground(Theme.CHALK_FAINT);
         continueButton.setVisible(false);
         deadline = System.currentTimeMillis() + SECONDS * 1000L;
@@ -166,8 +170,21 @@ final class QuestionDialog extends JComponent {
         ticker.start();
     }
 
-    /** The player picked answer 0-3 (by click or key). Ignored once answered. */
+    /** The player picked answer 0-3 (by click or key). Ignored once answered, and on a computer's question. */
     void choose(int index) {
+        if (!computerAnswers) {
+            pick(index);
+        }
+    }
+
+    /** The answer a computer player gives. */
+    void computerChoose(int index) {
+        if (computerAnswers) {
+            pick(index);
+        }
+    }
+
+    private void pick(int index) {
         if (state != State.ASKING || index < 0 || index >= rows.size()) {
             return;
         }
