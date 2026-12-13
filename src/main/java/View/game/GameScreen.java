@@ -4,9 +4,11 @@ import Model.DiceRoll;
 import Model.Game;
 import Model.GameListener;
 import Model.Move;
+import Model.MultiplierDie;
 import Model.Piece;
 import Model.Player;
 import Model.Question;
+import Model.Surprise;
 import Model.TurnPhase;
 import View.MainFrame;
 import View.Screen;
@@ -91,6 +93,7 @@ public final class GameScreen extends Screen implements GameListener {
     private final CardLayout infoCards = new CardLayout();
     private final JPanel info = new JPanel(infoCards);
     private final QuestionDialog questionDialog;
+    private final SurpriseCard surpriseCard = new SurpriseCard();
     private final PauseMenu pauseMenu;
     private boolean showingKey;
     /** The player shown on the turn card. It changes only after the animations before it are done. */
@@ -122,6 +125,7 @@ public final class GameScreen extends Screen implements GameListener {
         };
         layers.add(base, JLayeredPane.DEFAULT_LAYER);
         layers.add(questionDialog, JLayeredPane.MODAL_LAYER);
+        layers.add(surpriseCard, JLayeredPane.MODAL_LAYER);
         // the pause menu lies over everything, the question card included
         pauseMenu = new PauseMenu(actions::resume, actions::quit);
         layers.add(pauseMenu, JLayeredPane.POPUP_LAYER);
@@ -236,6 +240,8 @@ public final class GameScreen extends Screen implements GameListener {
                 }
                 if (questionDialog.isShowingResult()) {
                     questionDialog.pressContinue();
+                } else if (surpriseCard.isOpen()) {
+                    surpriseCard.close();
                 } else {
                     onRollPressed();
                 }
@@ -313,6 +319,11 @@ public final class GameScreen extends Screen implements GameListener {
             return;
         }
         boolean canRoll = game.phase() == TurnPhase.ROLL;
+        if (canRoll) {
+            // the surprise extra roll uses the UltraBoost die on every level
+            dice.setMultiplier(game.nextRollIsBonus() ? MultiplierDie.ULTRA_BOOST
+                    : game.difficulty().diceStrategy().multiplier());
+        }
         setRollEnabled(canRoll);
         if (game.phase() == TurnPhase.CHOOSE_MOVE) {
             boardView.setMovable(game.legalMoves());
@@ -324,7 +335,7 @@ public final class GameScreen extends Screen implements GameListener {
             boardView.clearMovable();
         }
         setHint(switch (game.phase()) {
-            case ROLL -> "Roll the dice (Space)";
+            case ROLL -> game.nextRollIsBonus() ? "Surprise: roll the UltraBoost dice (Space)" : "Roll the dice (Space)";
             case CHOOSE_MOVE -> "Pick a glowing piece (1-4)";
             case ANSWER_QUESTION -> "Answer the question (1-4 or A-D)";
             case CHOOSE_PUSH_TARGET -> "Pick an opponent piece to push back";
@@ -364,6 +375,7 @@ public final class GameScreen extends Screen implements GameListener {
     public void onHide() {
         clockTimer.stop();
         questionDialog.close();
+        surpriseCard.setVisible(false);
         pauseMenu.close();
         dice.arm(false, Theme.CHALK);
         game.removeListener(this);
@@ -432,6 +444,22 @@ public final class GameScreen extends Screen implements GameListener {
                 questionDialog.pause(); // paused during the move animation: the 45 s wait for Resume
             }
             done.run();
+        });
+    }
+
+    /** Shows the surprise card once the move onto the surprise square was shown (P-SUR-1). */
+    @Override
+    public void surpriseOpened(Player player, Piece piece, Surprise surprise) {
+        sequencer.add(done -> surpriseCard.open(player, surprise, done));
+    }
+
+    /** The step die of a push-back surprise: shown under the dice like a roll. */
+    @Override
+    public void pushBackRolled(Player player, Piece target, int die, int steps) {
+        sequencer.add(done -> {
+            rollResult.setText("Push back: rolled " + die + ", " + target + " goes back " + steps);
+            rollResult.setForeground(Theme.GOLD);
+            Anim.delay(500, done);
         });
     }
 
