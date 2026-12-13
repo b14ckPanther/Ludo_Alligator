@@ -205,9 +205,11 @@ public final class GameScreen extends Screen implements GameListener {
         Surface tray = new Surface(new BorderLayout(), 24);
         tray.setBorder(BorderFactory.createEmptyBorder(14, 16, 16, 16));
         String rule = switch (game.difficulty()) {
-            case EASY -> "Easy: one step die";
-            case MEDIUM -> "Medium: step x (Boost - 1), home column uses the step";
-            case HARD -> "Hard: step x (UltraBoost - 1)";
+            case EASY -> "Easy: move the number on the die";
+            case MEDIUM -> "<html>Medium: you move the step die times (Boost die - 1).<br>"
+                    + "A Boost of 1 means no move. Home column: step die only.</html>";
+            case HARD -> "<html>Hard: you move the step die times (UltraBoost die - 1).<br>"
+                    + "An UltraBoost of 1 means no move. Home column: step die only.</html>";
         };
         tray.add(Text.label(rule, Theme.ui(600, 12.5f), Theme.CHALK_FAINT), BorderLayout.NORTH);
         dice.setPreferredSize(new Dimension(300, 100));
@@ -341,6 +343,12 @@ public final class GameScreen extends Screen implements GameListener {
                     : game.difficulty().diceStrategy().multiplier());
         }
         setRollEnabled(canRoll);
+        if (canRoll && game.currentPlayer() == shown && game.lastRoll() != null && game.lastRoll().isSix()
+                && !game.nextRollIsBonus()) {
+            // the six was used: say what it gives now instead of keeping "Six! ... or bring a piece out"
+            rollResult.setText("You rolled a six: roll again");
+            rollResult.setForeground(Theme.GOLD);
+        }
         if (game.phase() == TurnPhase.CHOOSE_MOVE) {
             boardView.setMovable(game.legalMoves());
         } else if (game.phase() == TurnPhase.CHOOSE_PUSH_TARGET) {
@@ -407,6 +415,7 @@ public final class GameScreen extends Screen implements GameListener {
         sequencer.add(done -> {
             shown = player;
             rollResult.setText(" ");
+            boardView.hideTip();
             frame.focusBackdrop(player.color());
             turnCard.flash();
             Sfx.get().play(Sfx.Sound.TURN, 0.6f, 1f + player.color().ordinal() * 0.06f);
@@ -427,6 +436,18 @@ public final class GameScreen extends Screen implements GameListener {
                 rollResult.setForeground(roll.isSix() ? Theme.GOLD : Theme.CHALK);
                 Anim.delay(roll.isSix() ? 380 : 220, done);
             });
+        });
+    }
+
+    /** A roll with no move: say so before the next player's turn starts (usability test). */
+    @Override
+    public void noMove(Player player, String reason) {
+        sequencer.add(done -> {
+            rollResult.setText(reason.contains("third six") ? "Third six: the roll is cancelled" : "No move: the turn passes");
+            rollResult.setForeground(Theme.GOLD);
+            setHint(player.isComputer() ? player.name() + " can't move" : "No move this time");
+            turnCard.repaint();
+            Anim.delay(1300, done);
         });
     }
 
@@ -459,6 +480,7 @@ public final class GameScreen extends Screen implements GameListener {
     @Override
     public void questionAsked(Player player, Piece piece, Question question) {
         sequencer.add(done -> {
+            boardView.hideTip();
             questionDialog.ask(player, question);
             if (game.isPaused()) {
                 questionDialog.pause(); // paused during the move animation: the 45 s wait for Resume
@@ -471,6 +493,7 @@ public final class GameScreen extends Screen implements GameListener {
     @Override
     public void surpriseOpened(Player player, Piece piece, Surprise surprise) {
         sequencer.add(done -> {
+            boardView.hideTip();
             surpriseCard.open(player, surprise, done);
             if (player.isComputer()) {
                 whenPlaying(2600, surpriseCard::close);

@@ -266,12 +266,12 @@ public final class SetupScreen extends Screen {
             this.level = level;
             this.summary = switch (level) {
                 case EASY -> "Classic board with one die.";
-                case MEDIUM -> "Bigger board, two dice and questions.";
+                case MEDIUM -> "Bigger board, two dice, questions and surprises.";
                 case HARD -> "Biggest board, UltraBoost die, questions and surprises.";
             };
             this.details = switch (level) {
                 case EASY -> "52-square track   4 safe squares   Step die";
-                case MEDIUM -> "Outer 64-square ring   Boost die   Questions";
+                case MEDIUM -> "Outer 64-square ring   Boost die   Questions   Surprises";
                 case HARD -> "Outer 72-square ring   UltraBoost die   Surprises";
             };
             this.on = level == difficulty ? 1 : 0;
