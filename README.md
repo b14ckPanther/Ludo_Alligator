@@ -42,8 +42,9 @@ message window and in `data/error.log`. See the [double-click test](docs/iterati
 
 1. **Play** on the Home screen opens the setup.
 2. Choose 2, 3 or 4 players, then a name (1–16 characters, all different) and a color for each.
-   Choose Easy or Medium. Medium has an outer ring of 64 squares, a Boost die next to the step die,
-   and question (?) and surprise (gift) squares. Hard comes in iteration 3.
+   Choose Easy, Medium or Hard. Medium has an outer ring of 64 squares, a Boost die (1–3) next to the
+   step die, and question (?) and surprise (gift) squares. Hard adds a second outer ring of 72 squares
+   and rolls the UltraBoost die (1–6): the move is step × (UltraBoost − 1).
 3. **Start game**. Turns go clockwise: Red, Green, Yellow, Blue.
 
 | Action | Mouse | Keyboard |

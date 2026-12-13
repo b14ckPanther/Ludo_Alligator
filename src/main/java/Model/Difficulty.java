@@ -10,12 +10,11 @@ package Model;
  *   MEDIUM   17    64 + 52       8     8       2 per level 2
  *   HARD     19    72 + 64 + 52  12    12      3 per level 3
  * </pre>
- * Hard is built in iteration 3.
  */
 public enum Difficulty {
     EASY("Easy", true, 15, 4, 0, 0),
     MEDIUM("Medium", true, 17, 8, 2, 2),
-    HARD("Hard", false, 19, 12, 3, 3);
+    HARD("Hard", true, 19, 12, 3, 3);
 
     private final String displayName;
     private final boolean available;
