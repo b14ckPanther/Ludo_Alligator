@@ -130,7 +130,7 @@ The game keeps its files in the `data` folder next to the jar:
 | File | What is in it |
 |---|---|
 | `history.csv` | finished games, in the course CSV format |
-| `questions.dat` | the question bank, encrypted with AES-256-GCM (30 questions at the start) |
+| `questions.dat` | the question bank, encrypted with AES-256-GCM (40 questions at the start) |
 | `admin.properties` | the admin username and a salted PBKDF2 hash of the password |
 
 ## Building
