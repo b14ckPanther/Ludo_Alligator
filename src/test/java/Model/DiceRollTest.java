@@ -48,4 +48,12 @@ class DiceRollTest {
         assertEquals("4 x (Boost 3 - 1) = 8", new DiceRoll(4, 3, MultiplierDie.BOOST).toString());
         assertEquals("4", new DiceRoll(4).toString());
     }
+
+    @Test
+    void ultraBoostMultipliesUpToFive() {
+        assertEquals(0, new DiceRoll(4, 1, MultiplierDie.ULTRA_BOOST).moveSteps());
+        assertEquals(12, new DiceRoll(3, 5, MultiplierDie.ULTRA_BOOST).moveSteps());
+        assertEquals(30, new DiceRoll(6, 6, MultiplierDie.ULTRA_BOOST).moveSteps());
+        assertThrows(IllegalArgumentException.class, () -> new DiceRoll(3, 7, MultiplierDie.ULTRA_BOOST));
+    }
 }
