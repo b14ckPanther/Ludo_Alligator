@@ -35,7 +35,7 @@ final class BoardKey extends JComponent {
         new Row(Theme.LEVEL_MEDIUM, Icon.QUESTION, Color.WHITE, false, "Question",
                 "Right answer: forward. Wrong answer: back"),
         new Row(BoardView.SURPRISE_FILL, Icon.GIFT, Color.WHITE, false, "Surprise",
-                "Safe. Surprises come in a later version"),
+                "Safe. Opens a surprise, good or bad"),
     };
 
     private final List<Row> rows = new ArrayList<>();
