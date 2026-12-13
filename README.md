@@ -63,6 +63,9 @@ Rules on the Easy board:
 - Ending a move on a single opponent piece sends it back to its castle, except on start (#),
   safe (★) and home squares.
 - The first player with all four pieces home wins. The game ends when only one player is left.
+- Two pieces of one color on a square are a **Double Block** (a thick ring in their color). Other
+  pieces can't land on it or pass it. If no other move is possible, a blocked piece stops on the square
+  before the block. A block on a start square keeps that color's pieces in the castle.
 
 Questions on the Medium board:
 - A move that ends on a question (?) square opens a question of the square's level: green easy,
