@@ -1,6 +1,7 @@
 package View.game;
 
 import View.ui.GameButton;
+import View.ui.Sfx;
 import View.ui.Icons.Icon;
 import View.ui.Text;
 import View.ui.Theme;
@@ -42,6 +43,9 @@ final class PauseMenu extends JComponent {
     private final GameButton quit = new GameButton("Quit game", Icon.CLOSE, GameButton.Variant.SECONDARY);
     private final GameButton quitYes = new GameButton("Yes, quit", Icon.CLOSE, GameButton.Variant.DANGER);
     private final GameButton quitNo = new GameButton("Keep playing", Icon.PLAY, GameButton.Variant.SECONDARY);
+    private final GameButton sound = new GameButton("", Icon.SOUND, GameButton.Variant.SECONDARY);
+    private final GameButton music = new GameButton("", Icon.MUSIC, GameButton.Variant.SECONDARY);
+    private final JPanel sounds = new JPanel();
     private final JPanel buttons = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
     private boolean confirming;
 
@@ -56,7 +60,27 @@ final class PauseMenu extends JComponent {
         card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
         card.setBorder(BorderFactory.createEmptyBorder(26, 28, 24, 28));
         addPart(title, 8);
-        addPart(text, 20);
+        addPart(text, 16);
+        // sound effects and music on or off (US-20)
+        sounds.setOpaque(false);
+        sounds.setLayout(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        sounds.add(sound);
+        sounds.add(Box.createHorizontalStrut(10));
+        sounds.add(music);
+        for (GameButton b : new GameButton[]{sound, music}) {
+            b.size(36, 13.5f);
+            b.setFocusable(false);
+        }
+        sound.onClick(() -> {
+            Sfx.get().setEffectsOn(!Sfx.get().effectsOn());
+            showSoundState();
+        });
+        music.onClick(() -> {
+            Sfx.get().setMusicOn(!Sfx.get().musicOn());
+            showSoundState();
+        });
+        showSoundState();
+        addPart(sounds, 20);
         buttons.setOpaque(false);
         for (GameButton b : new GameButton[]{resume, quit, quitYes, quitNo}) {
             b.size(44, 15f);
@@ -79,7 +103,17 @@ final class PauseMenu extends JComponent {
         }
     }
 
+    private void showSoundState() {
+        boolean fx = Sfx.get().effectsOn();
+        boolean tune = Sfx.get().musicOn();
+        sound.setText(fx ? "Sound on" : "Sound off");
+        sound.setIcon(fx ? Icon.SOUND : Icon.SOUND_OFF);
+        music.setText(tune ? "Music on" : "Music off");
+        music.setIcon(tune ? Icon.MUSIC : Icon.MUSIC_OFF);
+    }
+
     void open() {
+        showSoundState();
         confirm(false);
         setVisible(true);
     }
@@ -99,6 +133,7 @@ final class PauseMenu extends JComponent {
         text.setText(on
                 ? "The game ends now and is not saved to the history. This can't be undone."
                 : "The clock is stopped. Press Esc or Resume to go on.");
+        sounds.setVisible(!on);
         buttons.removeAll();
         buttons.add(on ? quitYes : resume);
         buttons.add(Box.createHorizontalStrut(10));
