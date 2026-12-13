@@ -250,7 +250,7 @@ public final class SetupScreen extends Screen {
 
     // ------------------------------------------------------------------ difficulty card
 
-    /** One difficulty option. Hard is shown but can't be chosen yet. */
+    /** One difficulty option. A level that isn't available is shown locked. */
     private final class DifficultyCard extends A11yComponent {
         private final Difficulty level;
         private final String summary;
@@ -264,7 +264,7 @@ public final class SetupScreen extends Screen {
             this.summary = switch (level) {
                 case EASY -> "Classic board with one die.";
                 case MEDIUM -> "Bigger board, two dice and questions.";
-                case HARD -> "Not available yet, coming in a later version.";
+                case HARD -> "Biggest board, UltraBoost die, questions and surprises.";
             };
             this.details = switch (level) {
                 case EASY -> "52-square track   4 safe squares   Step die";
