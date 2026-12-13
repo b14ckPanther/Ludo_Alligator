@@ -28,7 +28,7 @@ import java.awt.GridLayout;
 
 /**
  * First screen of the game. From here the player starts a new game (P-SET-1),
- * opens the game history (P-HIS-1), the admin sign-in (A-AUT-1) or closes the game.
+ * reads how to play (US-16), opens the game history (P-HIS-1), the admin sign-in (A-AUT-1) or closes the game.
  */
 public final class HomeScreen extends Screen {
     private final Wordmark wordmark = new Wordmark();
@@ -36,7 +36,7 @@ public final class HomeScreen extends Screen {
     private final JPanel buttons = new JPanel();
     private final GameButton play;
 
-    public HomeScreen(Runnable onPlay, Runnable onHistory, Runnable onAdmin, Runnable onExit) {
+    public HomeScreen(Runnable onPlay, Runnable onGuide, Runnable onHistory, Runnable onAdmin, Runnable onExit) {
         JPanel grid = new JPanel(new GridLayout(1, 2));
         grid.setOpaque(false);
         grid.setBorder(BorderFactory.createEmptyBorder(MainFrame.titleBarInset() + 30, 72, 48, 40));
@@ -61,6 +61,8 @@ public final class HomeScreen extends Screen {
         left.add(Box.createVerticalStrut(34));
 
         play = new GameButton("Play", Icon.PLAY, GameButton.Variant.PRIMARY).size(58, 18f).onClick(onPlay);
+        GameButton guide = new GameButton("How to play", Icon.QUESTION, GameButton.Variant.SECONDARY).size(50, 15f)
+                .onClick(onGuide);
         GameButton history = new GameButton("Game history", Icon.HISTORY, GameButton.Variant.SECONDARY).size(50, 15f)
                 .onClick(onHistory);
         GameButton adminButton = new GameButton("Admin", Icon.KEY, GameButton.Variant.SECONDARY).size(50, 15f)
@@ -70,6 +72,7 @@ public final class HomeScreen extends Screen {
         buttons.setLayout(new BoxLayout(buttons, BoxLayout.Y_AXIS));
         buttons.setAlignmentX(Component.LEFT_ALIGNMENT);
         addButton(play);
+        addButton(guide);
         addButton(history);
         addButton(adminButton);
         addButton(exit);

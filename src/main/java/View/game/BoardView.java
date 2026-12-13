@@ -72,6 +72,7 @@ public final class BoardView extends JComponent {
      * still walks the piece there square by square.
      */
     private final Map<Piece, Integer> shown = new IdentityHashMap<>();
+    private Square tipSquare;
     /** Piece that is moving right now, with its position between two squares. */
     private Piece walking;
     private Point2D.Double walkAt;
@@ -110,11 +111,13 @@ public final class BoardView extends JComponent {
             @Override
             public void mouseMoved(MouseEvent e) {
                 setHovered(pieceAt(e.getX(), e.getY()));
+                setTipSquare(squareAt(e.getX(), e.getY()));
             }
 
             @Override
             public void mouseExited(MouseEvent e) {
                 setHovered(null);
+                setTipSquare(null);
             }
         };
         addMouseListener(mouse);
@@ -158,6 +161,34 @@ public final class BoardView extends JComponent {
     private void updateCursor() {
         boolean canClick = hovered != null && movable.containsKey(hovered);
         setCursor(Cursor.getPredefinedCursor(canClick ? Cursor.HAND_CURSOR : Cursor.DEFAULT_CURSOR));
+    }
+
+    /** The square the mouse is on gets a tip that says what it does (P-CTL-3). */
+    private void setTipSquare(Square square) {
+        if (square != tipSquare) {
+            tipSquare = square;
+            repaint();
+        }
+    }
+
+    /** The board square at this pixel (track, home or finish), or null. */
+    private Square squareAt(int x, int y) {
+        layoutBoard();
+        int col = (int) Math.floor((x - ox) / cell);
+        int row = (int) Math.floor((y - oy) / cell);
+        if (row < 0 || col < 0 || row >= n || col >= n) {
+            return null;
+        }
+        Square square = board.at(row, col);
+        if (square == null) {
+            for (Model.PlayerColor color : Model.PlayerColor.values()) {
+                Square finish = board.finish(color);
+                if (finish.row() == row && finish.col() == col) {
+                    return finish;
+                }
+            }
+        }
+        return square;
     }
 
     /** Called with the piece the player clicked on. */
@@ -409,7 +440,42 @@ public final class BoardView extends JComponent {
         paintHighlights(g);
         paintPieces(g);
         paintCapture(g);
+        paintTip(g);
         g.dispose();
+    }
+
+    /** A small dark label above the square under the mouse: what the square does. */
+    private void paintTip(Graphics2D g) {
+        if (tipSquare == null || walking != null) {
+            return;
+        }
+        String title = SquareGuide.title(tipSquare);
+        String text = SquareGuide.text(tipSquare);
+        if (game.isBlockedFor(tipSquare, game.currentPlayer().color())) {
+            text = "Double Block: you can't land here or pass it";
+        }
+        java.awt.Font titleFont = Theme.ui(700, 13f);
+        java.awt.Font textFont = Theme.ui(500, 12.5f);
+        int w = Math.max(g.getFontMetrics(titleFont).stringWidth(title), g.getFontMetrics(textFont).stringWidth(text)) + 24;
+        int h = 46;
+        double sx = px(tipSquare.col()) + cell / 2;
+        double sy = py(tipSquare.row());
+        int x = (int) Math.max(4, Math.min(getWidth() - w - 4, sx - w / 2.0));
+        int y = (int) (sy - h - 6);
+        if (y < 4) {
+            y = (int) (sy + cell + 6);
+        }
+        g.setColor(new Color(6, 23, 27, 235));
+        g.fill(new RoundRectangle2D.Double(x, y, w, h, 12, 12));
+        g.setColor(Theme.LINE_STRONG);
+        g.setStroke(new BasicStroke(1f));
+        g.draw(new RoundRectangle2D.Double(x + 0.5, y + 0.5, w - 1, h - 1, 12, 12));
+        g.setFont(titleFont);
+        g.setColor(Theme.CHALK);
+        g.drawString(title, x + 12, y + 19);
+        g.setFont(textFont);
+        g.setColor(Theme.CHALK_DIM);
+        g.drawString(text, x + 12, y + 36);
     }
 
     /**

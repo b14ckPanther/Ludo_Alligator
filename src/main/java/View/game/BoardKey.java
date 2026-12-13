@@ -29,6 +29,8 @@ final class BoardKey extends JComponent {
                 "Your arrow turns you into your home column"),
         new Row(Theme.player(PlayerColor.RED), null, null, false, "Home column",
                 "Safe. You need the exact roll to finish"),
+        new Row(Theme.TILE, null, null, false, "Double Block",
+                "Two pieces of one color: no one passes"),
     };
 
     private static final Row[] MEDIUM_EXTRA = {
@@ -78,6 +80,15 @@ final class BoardKey extends JComponent {
                 g.draw(star);
             } else if (r.icon() != null) {
                 Icons.draw(g, r.icon(), x + 6, y + 6, s - 12, r.iconColor());
+            }
+            if (r.title().equals("Double Block")) {
+                // the same thick ring the board draws round a block
+                g.setColor(Theme.playerDeep(PlayerColor.GREEN));
+                g.setStroke(new BasicStroke(3f));
+                g.draw(new RoundRectangle2D.Double(x + 1.5, y + 1.5, s - 3, s - 3, 9, 9));
+                g.setColor(Theme.player(PlayerColor.GREEN));
+                g.fill(new java.awt.geom.Ellipse2D.Double(x + 6, y + 6, 11, 11));
+                g.fill(new java.awt.geom.Ellipse2D.Double(x + 13, y + 13, 11, 11));
             }
             g.setFont(Theme.ui(700, 13.5f));
             g.setColor(Theme.CHALK);
