@@ -405,10 +405,30 @@ public final class BoardView extends JComponent {
         gb.drawImage(cache, 0, 0, getWidth(), getHeight(), null);
         gb.dispose();
 
+        paintBlocks(g);
         paintHighlights(g);
         paintPieces(g);
         paintCapture(g);
         g.dispose();
+    }
+
+    /**
+     * A Double Block (P-MOV-6) gets a thick ring in its color round the
+     * square, so players see where they can't land or pass.
+     */
+    private void paintBlocks(Graphics2D g) {
+        for (Square square : board.track()) {
+            List<Piece> here = piecesOn(square);
+            for (PlayerColor color : PlayerColor.values()) {
+                if (here.stream().filter(p -> p.color() == color).count() >= 2) {
+                    double pad = cell * 0.02;
+                    g.setColor(Theme.playerDeep(color));
+                    g.setStroke(new BasicStroke((float) (cell * 0.09)));
+                    g.draw(new RoundRectangle2D.Double(px(square.col()) + pad, py(square.row()) + pad,
+                            cell - pad * 2, cell - pad * 2, cell * 0.3, cell * 0.3));
+                }
+            }
+        }
     }
 
     /** Draws everything that doesn't move into an image (at screen resolution, so it stays sharp). */
