@@ -8,6 +8,8 @@ public enum TurnPhase {
     CHOOSE_MOVE,
     /** The current player has to answer the question of the square their piece landed on. */
     ANSWER_QUESTION,
+    /** A surprise lets the current player push back an opponent piece; they have to pick one. */
+    CHOOSE_PUSH_TARGET,
     /** The game has ended. */
     GAME_OVER
 }
