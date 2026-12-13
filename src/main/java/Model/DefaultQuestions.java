@@ -4,8 +4,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The 30 questions the bank starts with on first launch, 10 per level
- * (SRS 2.1.8). They are about the topics of our course. The admin can edit
+ * The 40 questions the bank starts with on first launch, 13 or 14 per level
+ * (SRS 2.1.8). They are about the topics of our course: development methods,
+ * requirements, reviews, architecture, testing and maintenance. The admin can edit
  * or delete them in the wizard.
  */
 final class DefaultQuestions {
@@ -89,6 +90,33 @@ final class DefaultQuestions {
         add(list, h, "Scrum", "What does a sprint burndown chart show?",
                 "The work left in the sprint over time", "The number of bugs per module",
                 "Each developer's working hours", "The code coverage of every build");
+
+        // added in iteration 3: development methods, requirements, reviews, architecture, testing, maintenance
+        add(list, e, "Process models", "Which process model finishes each phase completely before the next one starts?",
+                "Waterfall", "Scrum", "Spiral", "Kanban");
+        add(list, e, "Reviews", "In a formal inspection, who leads the meeting and keeps it on track?",
+                "The moderator", "The author", "The scribe", "The customer");
+        add(list, h, "Process models", "What decides what is done in each loop of the Spiral model?",
+                "An analysis of the risks", "The length of the user manual",
+                "The number of developers on the team", "The order of the classes in the code");
+        add(list, e, "Architecture", "In a client-server architecture, which side waits for requests and answers them?",
+                "The server", "The client", "The keyboard", "The user");
+        add(list, h, "Architecture", "In a pipe-and-filter architecture, how do the filters work together?",
+                "Each one reads a stream of data, changes it and passes it on to the next",
+                "They all read and write one shared database", "A central controller calls each one in turn",
+                "Each one sends events to all the others");
+        add(list, h, "Maintenance", "Which of Lehman's laws says a program's structure gets worse with every change unless work is done to keep it clean?",
+                "Increasing complexity", "Continuing change", "Conservation of familiarity", "Self regulation");
+        add(list, m, "Reviews", "What is the main goal of a code review?",
+                "To find defects early, before testing", "To measure how fast the program runs",
+                "To decide who wrote the most code", "To replace the unit tests");
+        add(list, m, "Testing", "What does branch coverage ask for in white-box testing?",
+                "Every branch of every decision runs at least once", "Every input value is tried",
+                "Every path through the program runs", "Every class has a test file");
+        add(list, m, "Requirements", "Which way of finding requirements watches users while they do their real work?",
+                "Observation", "Questionnaire", "Prototyping", "Brainstorming");
+        add(list, e, "Maintenance", "Changing software so it runs on a new operating system is which kind of maintenance?",
+                "Adaptive", "Corrective", "Perfective", "Preventive");
         return list;
     }
 

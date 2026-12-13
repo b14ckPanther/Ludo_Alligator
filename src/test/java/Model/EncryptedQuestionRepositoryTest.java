@@ -26,13 +26,16 @@ class EncryptedQuestionRepositoryTest {
         repo = new EncryptedQuestionRepository(dir.resolve("questions.dat"));
     }
 
+    /** How many questions a new bank starts with. */
+    private static final int START = DefaultQuestions.all().size();
+
     private static Question newQuestion(QuestionLevel level, String text) {
         return new Question(0, level, "Testing", text, List.of("One", "Two", "Three", "Four"), 1);
     }
 
     @Test
-    void missingFileStartsWithThirtyQuestions() {
-        assertEquals(30, repo.findAll().size());
+    void missingFileStartsWithTheStartingQuestions() {
+        assertEquals(START, repo.findAll().size());
         assertTrue(Files.exists(dir.resolve("questions.dat")));
     }
 
@@ -47,11 +50,11 @@ class EncryptedQuestionRepositoryTest {
     @Test
     void newQuestionGetsTheNextIdAndIsSavedAtOnce() {
         Question saved = repo.save(newQuestion(QuestionLevel.HARD, "A new question?"));
-        assertEquals(31, saved.id());
+        assertEquals(START + 1, saved.id());
         // a second repository on the same file sees it: it was written right away
         List<Question> again = new EncryptedQuestionRepository(dir.resolve("questions.dat")).findAll();
-        assertEquals(31, again.size());
-        assertEquals(saved, again.get(30));
+        assertEquals(START + 1, again.size());
+        assertEquals(saved, again.get(START));
     }
 
     @Test
@@ -60,7 +63,7 @@ class EncryptedQuestionRepositoryTest {
         Question edited = new Question(first.id(), QuestionLevel.HARD, "Changed", "Changed text?",
                 List.of("w", "x", "y", "z"), 3);
         repo.save(edited);
-        assertEquals(30, repo.findAll().size());
+        assertEquals(START, repo.findAll().size());
         assertEquals(edited, repo.findAll().get(0));
     }
 
@@ -68,7 +71,7 @@ class EncryptedQuestionRepositoryTest {
     void textWithTabsAndNewLinesSurvives() {
         Question saved = repo.save(new Question(0, QuestionLevel.EASY, "Odd\ttopic", "Line one\nline two\\?",
                 List.of("a\tb", "c", "d", "e"), 0));
-        assertEquals(saved, repo.findAll().get(30));
+        assertEquals(saved, repo.findAll().get(START));
     }
 
     @Test
@@ -79,6 +82,10 @@ class EncryptedQuestionRepositoryTest {
 
     @Test
     void deleteRefusedAtThirtyQuestions() {
+        // delete down to the minimum first
+        while (repo.findAll().size() > EncryptedQuestionRepository.MIN_QUESTIONS) {
+            repo.delete(repo.findAll().get(repo.findAll().size() - 1).id());
+        }
         int id = repo.findAll().get(0).id();
         IllegalStateException e = assertThrows(IllegalStateException.class, () -> repo.delete(id));
         assertEquals(EncryptedQuestionRepository.deleteProblem(repo.findAll(), id), e.getMessage());
@@ -90,7 +97,7 @@ class EncryptedQuestionRepositoryTest {
         Question extra = repo.save(newQuestion(QuestionLevel.EASY, "Extra?"));
         assertNull(EncryptedQuestionRepository.deleteProblem(repo.findAll(), extra.id()));
         repo.delete(extra.id());
-        assertEquals(30, repo.findAll().size());
+        assertEquals(START, repo.findAll().size());
         assertTrue(repo.findAll().stream().noneMatch(q -> q.id() == extra.id()));
     }
 
@@ -110,8 +117,8 @@ class EncryptedQuestionRepositoryTest {
     @Test
     void countsQuestionsPerLevel() {
         var counts = EncryptedQuestionRepository.countByLevel(repo.findAll());
-        assertEquals(10, counts.get(QuestionLevel.EASY));
-        assertEquals(10, counts.get(QuestionLevel.MEDIUM));
-        assertEquals(10, counts.get(QuestionLevel.HARD));
+        assertEquals(14, counts.get(QuestionLevel.EASY));
+        assertEquals(13, counts.get(QuestionLevel.MEDIUM));
+        assertEquals(13, counts.get(QuestionLevel.HARD));
     }
 }
