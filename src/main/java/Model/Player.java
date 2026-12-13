@@ -11,12 +11,18 @@ public final class Player {
     private final String name;
     private final PlayerColor color;
     private final List<Piece> pieces = new ArrayList<>();
+    private final boolean computer;
     private int rank;
     private boolean skipNextTurn;
 
     public Player(String name, PlayerColor color) {
+        this(name, color, false);
+    }
+
+    public Player(String name, PlayerColor color, boolean computer) {
         this.name = name;
         this.color = color;
+        this.computer = computer;
         for (int i = 0; i < PIECES; i++) {
             pieces.add(new Piece(color, i));
         }
@@ -41,6 +47,11 @@ public final class Player {
 
     void setRank(int rank) {
         this.rank = rank;
+    }
+
+    /** True if the computer plays this player (DB-2). */
+    public boolean isComputer() {
+        return computer;
     }
 
     public boolean hasFinished() {

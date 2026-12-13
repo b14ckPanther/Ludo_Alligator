@@ -17,8 +17,12 @@ public final class GameConfig {
     public static final int MAX_PLAYERS = 4;
     public static final int MAX_NAME_LENGTH = 16;
 
-    /** One player row of the setup screen. */
-    public record Seat(String name, PlayerColor color) { }
+    /** One player row of the setup screen. {@code computer} is true for a computer player. */
+    public record Seat(String name, PlayerColor color, boolean computer) {
+        public Seat(String name, PlayerColor color) {
+            this(name, color, false);
+        }
+    }
 
     private final Difficulty difficulty;
     private final List<Seat> seats;
@@ -52,7 +56,12 @@ public final class GameConfig {
 
         /** Adds a player. Spaces around the name are removed. */
         public Builder seat(String name, PlayerColor color) {
-            seats.add(new Seat(name == null ? "" : name.strip(), color));
+            return seat(name, color, false);
+        }
+
+        /** Adds a player that is played by a person or by the computer. */
+        public Builder seat(String name, PlayerColor color, boolean computer) {
+            seats.add(new Seat(name == null ? "" : name.strip(), color, computer));
             return this;
         }
 
@@ -93,6 +102,9 @@ public final class GameConfig {
                 if (!colors.add(seat.color())) {
                     throw new SetupException("Each color can be taken only once", SetupException.Field.COLOR, i);
                 }
+            }
+            if (seats.stream().allMatch(Seat::computer)) {
+                throw new SetupException("At least one player must be a person", SetupException.Field.PLAYER_COUNT);
             }
             return new GameConfig(difficulty, new ArrayList<>(seats));
         }

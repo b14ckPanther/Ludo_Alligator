@@ -59,7 +59,7 @@ public final class Game {
         this.dice = difficulty.diceStrategy();
         config.seats().stream()
                 .sorted(Comparator.comparingInt(seat -> seat.color().quadrant()))
-                .forEach(seat -> players.add(new Player(seat.name(), seat.color())));
+                .forEach(seat -> players.add(new Player(seat.name(), seat.color(), seat.computer())));
     }
 
     public void addListener(GameListener listener) {
