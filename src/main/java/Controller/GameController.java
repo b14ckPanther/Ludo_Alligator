@@ -1,5 +1,6 @@
 package Controller;
 
+import Model.ComputerPlayer;
 import Model.Game;
 import Model.GameListener;
 import Model.Move;
@@ -21,11 +22,15 @@ public final class GameController implements GameScreen.Actions, GameListener {
     private final Game game;
     private final AppController app;
     private GameScreen screen;
+    private final ComputerPlayer computer;
     private boolean showScheduled;
+    /** True while a computer move is waiting to be played, so it is played once. */
+    private boolean computerBusy;
 
-    public GameController(Game game, AppController app) {
+    public GameController(Game game, AppController app, ComputerPlayer computer) {
         this.game = game;
         this.app = app;
+        this.computer = computer;
     }
 
     public void attach(GameScreen screen) {
@@ -101,6 +106,14 @@ public final class GameController implements GameScreen.Actions, GameListener {
         scheduleShow();
     }
 
+    /** After Resume a computer player goes on with its turn. */
+    @Override
+    public void pauseChanged(boolean paused) {
+        if (!paused) {
+            scheduleShow();
+        }
+    }
+
     /** When the game is over, let the last move finish on screen, wait a moment, then show the results. */
     @Override
     public void gameOver(List<Player> ranking) {
@@ -121,6 +134,36 @@ public final class GameController implements GameScreen.Actions, GameListener {
         SwingUtilities.invokeLater(() -> screen.sequencer().whenIdle(() -> {
             showScheduled = false;
             screen.showPhase();
+            playComputerTurn();
         }));
+    }
+
+    /**
+     * US-19: if the current player is a computer, it acts after a short wait,
+     * so the people can follow what it does. The move goes through the same
+     * Game methods as a person's, so the same rules apply.
+     */
+    private void playComputerTurn() {
+        if (computerBusy || game.isPaused() || game.phase() == TurnPhase.GAME_OVER
+                || !game.currentPlayer().isComputer()) {
+            return;
+        }
+        computerBusy = true;
+        TurnPhase phase = game.phase();
+        Anim.delay(phase == TurnPhase.ANSWER_QUESTION ? 1400 : 650, () -> {
+            computerBusy = false;
+            if (game.isPaused() || game.phase() != phase || !game.currentPlayer().isComputer()
+                    || !screen.sequencer().isIdle()) {
+                scheduleShow();
+                return;
+            }
+            switch (phase) {
+                case ROLL -> game.roll();
+                case CHOOSE_MOVE -> game.play(computer.chooseMove(game, game.legalMoves()));
+                case ANSWER_QUESTION -> screen.computerAnswer(computer.answer(game.currentQuestion()));
+                case CHOOSE_PUSH_TARGET -> game.pushBack(computer.choosePushTarget(game.pushTargets()));
+                default -> { }
+            }
+        });
     }
 }
