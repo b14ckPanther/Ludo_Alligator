@@ -22,6 +22,10 @@ import java.util.Locale;
  * Lines end with CRLF like the template. Places 3 and 4 stay empty in games
  * with fewer players.
  *
+ * <p>DB-2: after the 8 columns of the template come 8 more, the color of each
+ * place (red, green, yellow, blue) and whether it was a computer player (yes,
+ * no). Rows with only the 8 template columns are still read.
+ *
  * <p>New games are only appended; old rows are never changed or deleted.
  * A row that can't be read is skipped, so one bad line doesn't hide the
  * whole history (REL-2).
@@ -29,6 +33,9 @@ import java.util.Locale;
 public final class CsvHistoryRepository implements HistoryRepository {
     public static final String HEADER = "gameID,difficulty,timestamp(DD/MM/YYYY; HH:MM:SS),"
             + "1st_place_name,2nd_place_name,3rd_place_name,4rd_place_name,game_duration(HH:MM:SS)";
+    /** DB-2: extra columns after the template's, allowed by the brief. */
+    public static final String EXTRA_HEADER = "1st_place_color,2nd_place_color,3rd_place_color,4th_place_color,"
+            + "1st_place_computer,2nd_place_computer,3rd_place_computer,4th_place_computer";
     private static final String EOL = "\r\n";
     private static final int COLUMNS = 8;
     private static final DateTimeFormatter TIMESTAMP = DateTimeFormatter.ofPattern("dd/MM/yyyy;HH:mm:ss");
@@ -88,7 +95,7 @@ public final class CsvHistoryRepository implements HistoryRepository {
                 Files.createDirectories(folder);
             }
             if (!Files.exists(file) || Files.size(file) == 0) {
-                out.append(HEADER).append(EOL);
+                out.append(HEADER).append(',').append(EXTRA_HEADER).append(EOL);
             } else if (!endsWithNewline()) {
                 // someone removed the last line break, don't glue our row to theirs
                 out.append(EOL);
@@ -119,6 +126,13 @@ public final class CsvHistoryRepository implements HistoryRepository {
             cols.add(i < r.places().size() ? r.places().get(i) : "");
         }
         cols.add(formatDuration(r.durationSeconds()));
+        for (int i = 0; i < GameConfig.MAX_PLAYERS; i++) {
+            PlayerColor c = i < r.places().size() ? r.colors().get(i) : null;
+            cols.add(c == null ? "" : c.name().toLowerCase(Locale.ROOT));
+        }
+        for (int i = 0; i < GameConfig.MAX_PLAYERS; i++) {
+            cols.add(i < r.places().size() ? (r.computers().get(i) ? "yes" : "no") : "");
+        }
         List<String> quoted = new ArrayList<>();
         for (String c : cols) {
             quoted.add(quote(c));
@@ -143,7 +157,26 @@ public final class CsvHistoryRepository implements HistoryRepository {
             }
         }
         long duration = parseDuration(cols.get(7).strip());
-        return new GameRecord(id, endedAt, difficulty, duration, places);
+        if (cols.size() < COLUMNS + 2 * GameConfig.MAX_PLAYERS) {
+            return new GameRecord(id, endedAt, difficulty, duration, places);
+        }
+        // DB-2 extra columns; a value that can't be read is left out, the row still counts
+        List<PlayerColor> colors = new ArrayList<>();
+        List<Boolean> computers = new ArrayList<>();
+        for (int i = 0; i < places.size(); i++) {
+            String color = cols.get(COLUMNS + i).strip().toUpperCase(Locale.ROOT);
+            colors.add(color.isEmpty() ? null : parseColor(color));
+            computers.add(cols.get(COLUMNS + GameConfig.MAX_PLAYERS + i).strip().equalsIgnoreCase("yes"));
+        }
+        return new GameRecord(id, endedAt, difficulty, duration, places, colors, computers);
+    }
+
+    private static PlayerColor parseColor(String name) {
+        try {
+            return PlayerColor.valueOf(name);
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
     }
 
     /** HH:MM:SS, hours always with two digits (DB-1). */

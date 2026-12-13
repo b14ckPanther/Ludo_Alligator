@@ -91,8 +91,10 @@ While the game is paused the clock and the question countdown stop. **Quit game*
 then goes back to the Home screen; a game that was quit is not saved to the history.
 
 When the game ends the Results screen shows every place and the game time. The game is saved to
-`data/history.csv` next to the jar, in the course CSV format. **Game history** on the Home screen
-lists all saved games, newest first.
+`data/history.csv` next to the jar, in the course CSV format. After the course columns come the
+color of each place and whether it was a computer player (`yes`/`no`); older rows without them are
+still read. **Game history** on the Home screen lists all saved games, newest first, each place in
+its player's color and with a robot for computer players.
 
 ## Admin area
 

@@ -86,7 +86,7 @@ public final class AppController {
     public void showResults(Game game) {
         List<ResultsScreen.Place> places = new ArrayList<>();
         for (Player p : game.ranking()) {
-            places.add(new ResultsScreen.Place(p.rank(), p.name(), p.color()));
+            places.add(new ResultsScreen.Place(p.rank(), p.name(), p.color(), p.isComputer()));
         }
         long seconds = game.clock().elapsedMillis() / 1000;
         ResultsScreen screen = new ResultsScreen(places, seconds, this::playAgain, this::showHome);

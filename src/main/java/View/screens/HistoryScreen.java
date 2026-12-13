@@ -44,7 +44,7 @@ import java.util.stream.Collectors;
  */
 public final class HistoryScreen extends Screen {
     private static final DateTimeFormatter WHEN = DateTimeFormatter.ofPattern("EEE d MMM yyyy, HH:mm");
-    // the history file has no player colors (they come with DB-2 in iteration 3), so places use medal colors
+    // rows saved before the DB-2 columns have no player colors, so their places use medal colors
     private static final Color[] PLACE_COLORS = {
         new Color(0xFFC94A), new Color(0xC9D3D6), new Color(0xD08A4E), new Color(0x7E9A98)
     };
@@ -219,17 +219,23 @@ public final class HistoryScreen extends Screen {
             FontMetrics fm = g.getFontMetrics();
             for (int i = 0; i < r.places().size(); i++) {
                 String label = (i + 1) + "  " + r.places().get(i);
-                double chip = fm.stringWidth(label) + 46 + (i == 0 ? 18 : 0);
+                boolean computer = r.computers().get(i);
+                double chip = fm.stringWidth(label) + 46 + (i == 0 ? 18 : 0) + (computer ? 20 : 0);
                 if (x + chip > w - 16) {
                     break;
                 }
-                Color c = PLACE_COLORS[i];
+                Color c = r.hasColors() ? Theme.player(r.colors().get(i)) : PLACE_COLORS[i];
                 g.setColor(Theme.alpha(c, i == 0 ? 0.28f : 0.14f));
                 g.fill(new RoundRectangle2D.Double(x, (h - 34) / 2.0, chip, 34, 34, 34));
                 g.setColor(c);
                 g.fill(new Ellipse2D.Double(x + 12, h / 2.0 - 6, 12, 12));
                 g.setColor(Theme.CHALK);
                 g.drawString(label, (float) (x + 32), (float) (h / 2.0 + fm.getAscent() / 2.0 - 2));
+                if (computer) {
+                    // DB-2: this place was played by the computer
+                    double bx = x + 32 + fm.stringWidth(label) + 6;
+                    Icons.draw(g, Icon.BOT, bx, h / 2.0 - 8, 16, Theme.CHALK_DIM);
+                }
                 if (i == 0) {
                     Icons.draw(g, Icon.CROWN, x + chip - 24, h / 2.0 - 8, 16, Theme.GOLD);
                 }

@@ -37,8 +37,12 @@ import java.util.Random;
  */
 public final class ResultsScreen extends Screen {
 
-    /** One line of the result: place, name and color. */
-    public record Place(int rank, String name, PlayerColor color) { }
+    /** One line of the result: place, name, color and whether the computer played it. */
+    public record Place(int rank, String name, PlayerColor color, boolean computer) {
+        public Place(int rank, String name, PlayerColor color) {
+            this(rank, name, color, false);
+        }
+    }
 
     private final Podium podium;
     private final JLabel message;
@@ -211,7 +215,7 @@ public final class ResultsScreen extends Screen {
             if (p.rank() == 1) {
                 Icons.draw(g, Icon.CROWN, x + colW / 2 - 18, ty - 34, 36, Theme.GOLD);
             }
-            Icons.draw(g, Icon.USER, x + colW / 2 - 13, ty + 15, 26, Color.WHITE);
+            Icons.draw(g, p.computer() ? Icon.BOT : Icon.USER, x + colW / 2 - 13, ty + 15, 26, Color.WHITE);
 
             g.setFont(Theme.ui(700, 16f));
             fm = g.getFontMetrics();
