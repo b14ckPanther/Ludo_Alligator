@@ -39,6 +39,7 @@ class GameSimulationTest {
     @EnumSource(Difficulty.class)
     void hundredGamesAllEndWithAFullRanking(Difficulty difficulty) {
         int questions = 0;
+        int surprises = 0;
         for (int g = 0; g < GAMES; g++) {
             Random random = new Random(1000 + g);
             int players = 2 + g % 3;
@@ -48,6 +49,10 @@ class GameSimulationTest {
                 switch (game.phase()) {
                     case ROLL -> game.roll();
                     case CHOOSE_MOVE -> game.play(game.legalMoves().get(random.nextInt(game.legalMoves().size())));
+                    case CHOOSE_PUSH_TARGET -> {
+                        surprises++;
+                        game.pushBack(game.pushTargets().get(random.nextInt(game.pushTargets().size())));
+                    }
                     case ANSWER_QUESTION -> {
                         questions++;
                         game.answer(random.nextInt(5) - 1); // -1 is a timeout
@@ -62,6 +67,7 @@ class GameSimulationTest {
         }
         if (difficulty != Difficulty.EASY) {
             assertTrue(questions > GAMES, "questions were asked in the " + difficulty + " games: " + questions);
+            assertTrue(surprises > 0, "a push-back surprise was played in the " + difficulty + " games");
         } else {
             assertEquals(0, questions, "Easy has no question squares");
         }

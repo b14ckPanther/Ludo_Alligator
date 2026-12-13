@@ -12,6 +12,7 @@ public final class Player {
     private final PlayerColor color;
     private final List<Piece> pieces = new ArrayList<>();
     private int rank;
+    private boolean skipNextTurn;
 
     public Player(String name, PlayerColor color) {
         this.name = name;
@@ -44,6 +45,19 @@ public final class Player {
 
     public boolean hasFinished() {
         return rank > 0;
+    }
+
+    /** True if the player lost the next turn to a surprise (P-SUR-1 e). */
+    public boolean skipsTurn() {
+        return skipNextTurn;
+    }
+
+    void loseNextTurn() {
+        skipNextTurn = true;
+    }
+
+    void turnSkipped() {
+        skipNextTurn = false;
     }
 
     @Override

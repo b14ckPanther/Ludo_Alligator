@@ -76,6 +76,14 @@ Questions on the Medium board:
 - The question move stops before an opponent block, never goes behind the start square and is
   skipped if it would pass the finish. It can capture, but it never opens another question.
 
+Surprises on Medium and Hard:
+- A move that ends on a surprise (gift) square opens one surprise: straight to the finish (10%), push an
+  opponent piece back half a step-die roll (10%, click the glowing piece), back to the castle (10%),
+  3 squares back (30%), lose your next turn (30%) or an extra UltraBoost roll (10%, its sixes don't
+  count toward three sixes).
+- Surprise moves follow the question-move rules: they stop before a block and can capture, but never
+  open another question or surprise.
+
 While the game is paused the clock and the question countdown stop. **Quit game** asks once more,
 then goes back to the Home screen; a game that was quit is not saved to the history.
 

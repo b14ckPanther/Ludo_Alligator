@@ -48,11 +48,16 @@ public final class GameController implements GameScreen.Actions, GameListener {
     }
 
     /**
-     * The player clicked one of their pieces. If it has a legal move, play it.
-     * Castle pieces are all the same, so any of them takes the enter move.
+     * The player clicked a piece. If it has a legal move, play it. Castle
+     * pieces are all the same, so any of them takes the enter move. After a
+     * push-back surprise the click picks the opponent piece instead.
      */
     @Override
     public void pick(Piece piece) {
+        if (game.phase() == TurnPhase.CHOOSE_PUSH_TARGET && game.pushTargets().contains(piece)) {
+            game.pushBack(piece);
+            return;
+        }
         if (game.phase() != TurnPhase.CHOOSE_MOVE) {
             return;
         }

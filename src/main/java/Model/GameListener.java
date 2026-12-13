@@ -42,6 +42,18 @@ public interface GameListener {
      */
     default void questionAnswered(Player player, Question question, int chosen, boolean correct) { }
 
+    /**
+     * A dice move ended on a surprise square and this outcome was drawn
+     * (P-SUR-1). The moves it causes follow as pieceMoved events.
+     */
+    default void surpriseOpened(Player player, Piece piece, Surprise surprise) { }
+
+    /** The step die was rolled for a push-back surprise: {@code target} goes back {@code steps}. */
+    default void pushBackRolled(Player player, Piece target, int die, int steps) { }
+
+    /** This player misses the turn, because of a lose-a-turn surprise. */
+    default void turnSkipped(Player player) { }
+
     /** The game was paused (true) or resumed (false), P-CTL-2. */
     default void pauseChanged(boolean paused) { }
 
