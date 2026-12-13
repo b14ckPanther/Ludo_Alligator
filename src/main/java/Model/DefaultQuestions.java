@@ -98,6 +98,14 @@ final class DefaultQuestions {
         add(list, h, "Process models", "What decides what is done in each loop of the Spiral model?",
                 "An analysis of the risks", "The length of the user manual",
                 "The number of developers on the team", "The order of the classes in the code");
+        add(list, e, "Architecture", "In a client-server architecture, which side waits for requests and answers them?",
+                "The server", "The client", "The keyboard", "The user");
+        add(list, h, "Architecture", "In a pipe-and-filter architecture, how do the filters work together?",
+                "Each one reads a stream of data, changes it and passes it on to the next",
+                "They all read and write one shared database", "A central controller calls each one in turn",
+                "Each one sends events to all the others");
+        add(list, h, "Maintenance", "Which of Lehman's laws says a program's structure gets worse with every change unless work is done to keep it clean?",
+                "Increasing complexity", "Continuing change", "Conservation of familiarity", "Self regulation");
         return list;
     }
 
