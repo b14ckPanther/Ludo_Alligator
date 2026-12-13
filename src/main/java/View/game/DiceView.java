@@ -34,6 +34,8 @@ public final class DiceView extends JComponent {
     private int multFace = 1;
     private MultiplierDie multiplier = MultiplierDie.NONE;
     private boolean rolled;
+    /** No roll yet in this game: the dice show "?" instead of a face (usability test). */
+    private boolean blank = true;
     private double tumble;
     private double settle = 1;
     private double angle;
@@ -95,6 +97,7 @@ public final class DiceView extends JComponent {
         double spin = (shuffle.nextBoolean() ? 1 : -1) * (Math.PI * 2 + shuffle.nextDouble() * Math.PI);
         int[] lastSwap = {-1};
         Sfx.get().play(Sfx.Sound.DICE_RATTLE);
+        blank = false;
         Anim.run(620, Anim.Ease.OUT_CUBIC, t -> {
             tumble = 1 - t;
             angle = spin * (1 - t);
@@ -171,7 +174,7 @@ public final class DiceView extends JComponent {
         g.fill(new RoundRectangle2D.Double(-s / 2, -s / 2, s, s, r, r));
         g.setFont(Theme.display(900, (float) (s * 0.48)));
         FontMetrics fm = g.getFontMetrics();
-        String text = String.valueOf(multFace);
+        String text = blank ? "?" : String.valueOf(multFace);
         g.setColor(Color.WHITE);
         g.drawString(text, (float) (-fm.stringWidth(text) / 2.0), (float) (fm.getAscent() / 2.0 - fm.getDescent() / 2.0));
         g.dispose();
@@ -192,6 +195,14 @@ public final class DiceView extends JComponent {
         g.setStroke(new BasicStroke(1.5f));
         g.draw(new RoundRectangle2D.Double(-s / 2 + 2, -s / 2 + 2, s - 4, s - 4, r * 0.9, r * 0.9));
 
+        if (blank) {
+            g.setFont(Theme.display(900, (float) (s * 0.48)));
+            FontMetrics fm = g.getFontMetrics();
+            g.setColor(Theme.INK_3);
+            g.drawString("?", (float) (-fm.stringWidth("?") / 2.0), (float) (fm.getAscent() / 2.0 - fm.getDescent() / 2.0));
+            g.dispose();
+            return;
+        }
         double pr = s * 0.085;
         double o = s * 0.25;
         double[][] dots = switch (face) {
