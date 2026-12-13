@@ -12,6 +12,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** The history file: course columns (DB-1) and the extra color and computer columns (DB-2). */
@@ -84,5 +85,55 @@ class CsvHistoryRepositoryTest {
         assertNull(r.colors().get(0));
         assertEquals(PlayerColor.RED, r.colors().get(1));
         assertEquals(List.of(false, true), r.computers());
+    }
+
+    @Test
+    void durationAlwaysHasTwoDigitHours() {
+        assertEquals("00:00:00", CsvHistoryRepository.formatDuration(0));
+        assertEquals("01:02:05", CsvHistoryRepository.formatDuration(3725));
+        assertEquals("27:46:39", CsvHistoryRepository.formatDuration(99_999));
+    }
+
+    @Test
+    void durationIsReadBack() {
+        assertEquals(3725, CsvHistoryRepository.parseDuration("01:02:05"));
+    }
+
+    @Test
+    void durationWithoutThreePartsIsRefused() {
+        assertThrows(IllegalArgumentException.class, () -> CsvHistoryRepository.parseDuration("02:05"));
+    }
+
+    @Test
+    void nameWithACommaOrAQuoteIsQuoted() {
+        assertEquals("Noy", CsvHistoryRepository.quote("Noy"));
+        assertEquals("\"Mor, Jr\"", CsvHistoryRepository.quote("Mor, Jr"));
+        assertEquals("\"say \"\"hi\"\"\"", CsvHistoryRepository.quote("say \"hi\""));
+    }
+
+    @Test
+    void quotedFieldsAreSplitRight() {
+        assertEquals(List.of("1", "Mor, Jr", "say \"hi\"", ""),
+                CsvHistoryRepository.parseLine("1,\"Mor, Jr\",\"say \"\"hi\"\"\","));
+    }
+
+    @Test
+    void timestampWithASpaceAfterTheSemicolonIsRead() throws Exception {
+        Path file = dir.resolve("history.csv");
+        Files.writeString(file, CsvHistoryRepository.HEADER + "\r\n1,easy,19/10/2026; 12:01:00,Mor,Noy,,,01:05:04\r\n");
+        assertEquals(LocalDateTime.of(2026, 10, 19, 12, 1, 0), new CsvHistoryRepository(file).findAll().get(0).endedAt());
+    }
+
+    @Test
+    void damagedRowIsSkippedAndTheOthersAreRead() throws Exception {
+        Path file = dir.resolve("history.csv");
+        Files.writeString(file, CsvHistoryRepository.HEADER + "\r\n"
+                + "1,easy,19/10/2026;12:01:00,Mor,Noy,,,01:05:04\r\n"
+                + "2,impossible,not a date\r\n"
+                + "\r\n"
+                + "3,hard,20/10/2026;09:00:00,Aya,Lama,,,00:40:00\r\n");
+        CsvHistoryRepository repo = new CsvHistoryRepository(file);
+        assertEquals(2, repo.findAll().size());
+        assertEquals(4, repo.save(record()).id(), "numbers go on after the highest one");
     }
 }
