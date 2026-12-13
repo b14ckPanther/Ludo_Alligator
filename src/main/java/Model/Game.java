@@ -20,6 +20,9 @@ public final class Game {
     private final Difficulty difficulty;
     private final Board board;
     private final DiceStrategy dice;
+    /** A third six in a row is cancelled and the turn passes (P-DIC-6). */
+    static final int MAX_SIXES = 3;
+
     private final Random random;
     private final GameClock clock = new GameClock();
     private boolean paused;
@@ -32,6 +35,8 @@ public final class Game {
     private DiceRoll lastRoll;
     private List<Move> legalMoves = List.of();
     private boolean extraRoll;
+    /** Sixes the current player rolled one after another this turn (P-DIC-6). */
+    private int sixesInRow;
     private boolean started;
     private QuestionDeck questions;
     private Piece questionPiece;
@@ -114,6 +119,11 @@ public final class Game {
         return legalMoves;
     }
 
+    /** How many sixes the current player rolled in a row this turn. */
+    public int sixesInRow() {
+        return sixesInRow;
+    }
+
     /** The square a piece stands on, or null while it is in the castle. */
     public Square squareOf(Piece piece) {
         return piece.inCastle() ? null : board.route(piece.color()).get(piece.position());
@@ -177,7 +187,8 @@ public final class Game {
 
     /**
      * Rolls the dice for the current player (P-DIC-2). A six gives another
-     * roll after the move (P-DIC-5). If no move is possible the reason is
+     * roll after the move (P-DIC-5), but a third six in a row is cancelled
+     * and the turn passes (P-DIC-6). If no move is possible the reason is
      * logged and the turn passes on its own (P-DIC-7).
      *
      * @throws IllegalStateException if the game isn't waiting for a roll
@@ -189,6 +200,12 @@ public final class Game {
         lastRoll = roll;
         extraRoll = roll.isSix();
         fire(l -> l.rolled(player, roll));
+
+        if (roll.isSix() && ++sixesInRow == MAX_SIXES) {
+            log(player.name() + " rolled a third six in a row, so the roll is cancelled");
+            nextPlayer();
+            return roll;
+        }
 
         legalMoves = findLegalMoves(player, roll);
         if (legalMoves.isEmpty()) {
@@ -523,6 +540,7 @@ public final class Game {
     /** Gives the turn to the next player clockwise who is still playing. */
     void nextPlayer() {
         extraRoll = false;
+        sixesInRow = 0;
         legalMoves = List.of();
         lastRoll = null;
         for (int i = 0; i < players.size(); i++) {
