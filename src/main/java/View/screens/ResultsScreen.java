@@ -8,6 +8,7 @@ import View.ui.GameButton;
 import View.ui.Icons;
 import View.ui.Icons.Icon;
 import View.ui.Text;
+import View.ui.Sfx;
 import View.ui.Theme;
 
 import javax.swing.BorderFactory;
@@ -84,6 +85,7 @@ public final class ResultsScreen extends Screen {
     @Override
     public void onShow() {
         podium.play();
+        Sfx.get().play(Sfx.Sound.WIN, 0.7f, 1f);
     }
 
     @Override

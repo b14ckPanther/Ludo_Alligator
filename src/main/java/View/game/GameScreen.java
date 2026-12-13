@@ -18,6 +18,7 @@ import View.ui.Icons;
 import View.ui.Icons.Icon;
 import View.ui.Surface;
 import View.ui.Text;
+import View.ui.Sfx;
 import View.ui.Theme;
 
 import javax.swing.AbstractAction;
@@ -300,6 +301,8 @@ public final class GameScreen extends Screen implements GameListener {
                 && sequencer.isIdle() && boardView.isMovable(piece)) {
             boardView.clearMovable();
             actions.pick(piece);
+        } else if (choosing && !game.isPaused() && sequencer.isIdle() && !game.currentPlayer().isComputer()) {
+            Sfx.get().play(Sfx.Sound.BLOCKED); // this piece can't move
         }
     }
 
@@ -406,6 +409,7 @@ public final class GameScreen extends Screen implements GameListener {
             rollResult.setText(" ");
             frame.focusBackdrop(player.color());
             turnCard.flash();
+            Sfx.get().play(Sfx.Sound.TURN, 0.6f, 1f + player.color().ordinal() * 0.06f);
             setRollEnabled(false);
             players.repaint();
             boardView.repaint();
@@ -445,7 +449,10 @@ public final class GameScreen extends Screen implements GameListener {
 
     @Override
     public void captured(Piece attacker, Piece victim) {
-        sequencer.add(done -> boardView.animateCapture(attacker, victim, done));
+        sequencer.add(done -> {
+            Sfx.get().play(Sfx.Sound.CAPTURE);
+            boardView.animateCapture(attacker, victim, done);
+        });
     }
 
     /** Opens the question card once the move onto the question square was shown (P-QUE-3). */

@@ -80,6 +80,9 @@ public class Segmented<T> extends A11yComponent {
         if (index < 0 || index == selected) return;
         double from = thumb;
         selected = index;
+        if (user) {
+            Sfx.get().play(Sfx.Sound.CLICK, 0.7f, 1.2f);
+        }
         Anim.run(240, Anim.Ease.OUT_BACK, t -> { thumb = Anim.lerp(from, index, t); repaint(); });
         for (Consumer<T> l : listeners) l.accept(options.get(index));
     }

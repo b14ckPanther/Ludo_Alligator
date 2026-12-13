@@ -5,6 +5,7 @@ import Model.Surprise;
 import View.ui.Anim;
 import View.ui.Icons;
 import View.ui.Icons.Icon;
+import View.ui.Sfx;
 import View.ui.Theme;
 
 import javax.swing.JComponent;
@@ -61,6 +62,7 @@ final class SurpriseCard extends JComponent {
         turn = 0;
         readable = false;
         setVisible(true);
+        Sfx.get().play(Sfx.Sound.SURPRISE);
         Anim.run(220, Anim.Ease.OUT_CUBIC, t -> {
             shown = (float) t;
             repaint();

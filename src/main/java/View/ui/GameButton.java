@@ -120,6 +120,7 @@ public class GameButton extends A11yComponent {
     }
 
     private void fire() {
+        Sfx.get().play(Sfx.Sound.CLICK);
         for (Runnable r : List.copyOf(actions)) r.run();
     }
 

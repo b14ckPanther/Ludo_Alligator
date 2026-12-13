@@ -6,6 +6,7 @@ import View.ui.Anim;
 import View.ui.GameButton;
 import View.ui.Icons.Icon;
 import View.ui.Text;
+import View.ui.Sfx;
 import View.ui.Theme;
 
 import javax.swing.BorderFactory;
@@ -67,6 +68,7 @@ final class QuestionDialog extends JComponent {
     private final JTextArea resultDetail = Text.wrapping(" ", Theme.ui(500, 14f), Theme.CHALK_DIM, 560);
     private final GameButton continueButton = new GameButton("Continue", Icon.CHECK, GameButton.Variant.PRIMARY);
     private final Timer ticker;
+    private long lastTick = -1;
     private final IntConsumer onAnswer;
 
     private State state = State.HIDDEN;
@@ -160,6 +162,8 @@ final class QuestionDialog extends JComponent {
         continueButton.setVisible(false);
         deadline = System.currentTimeMillis() + SECONDS * 1000L;
         pausedLeft = -1;
+        lastTick = -1;
+        Sfx.get().play(Sfx.Sound.QUESTION);
         countdown.repaint();
         setVisible(true);
         revalidate();
@@ -195,6 +199,11 @@ final class QuestionDialog extends JComponent {
 
     private void tick() {
         countdown.repaint();
+        long left = secondsLeft();
+        if (state == State.ASKING && left <= 5 && left > 0 && left != lastTick) {
+            lastTick = left;
+            Sfx.get().play(Sfx.Sound.TICK); // the last five seconds
+        }
         if (state == State.ASKING && secondsLeft() <= 0) {
             ticker.stop();
             state = State.RESULT;
@@ -241,6 +250,7 @@ final class QuestionDialog extends JComponent {
         for (AnswerRow row : rows) {
             row.mark(row.index == q.correctIndex(), row.index == chosen);
         }
+        Sfx.get().play(correct ? Sfx.Sound.CORRECT : Sfx.Sound.WRONG);
         int steps = q.level().steps();
         String squares = steps == 1 ? " square" : " squares";
         if (correct) {

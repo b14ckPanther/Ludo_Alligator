@@ -59,6 +59,7 @@ message window and in `data/error.log`. See the [double-click test](docs/iterati
 | Answer a question | click an answer | 1–4 or A–D |
 | Close the answer result | **Continue** | Space or Enter |
 | Pause, then Resume or Quit | **Pause** button (top right) | Esc |
+| Sound effects or music on/off | **Sound** / **Music** in the pause menu | |
 
 Rules on the Easy board:
 - A piece leaves its castle only on a six. A six also gives another roll, but a third six in a row
@@ -89,6 +90,12 @@ Surprises on Medium and Hard:
 
 While the game is paused the clock and the question countdown stop. **Quit game** asks once more,
 then goes back to the Home screen; a game that was quit is not saved to the history.
+
+The game has sound: dice, steps that climb in pitch as a piece walks, captures, questions, right
+and wrong answers, surprises, a piece reaching home and the winner. There is also quiet background
+music. All of it is made in code when the game starts, so the jar has no sound files. Both can be
+turned off in the pause menu, or for a whole run with `java -Dsound=off -jar Ludo_Alligator.jar`.
+On a computer without sound the game simply stays silent.
 
 When the game ends the Results screen shows every place and the game time. The game is saved to
 `data/history.csv` next to the jar, in the course CSV format. After the course columns come the

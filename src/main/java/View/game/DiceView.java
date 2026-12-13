@@ -3,6 +3,7 @@ package View.game;
 import Model.DiceRoll;
 import Model.MultiplierDie;
 import View.ui.Anim;
+import View.ui.Sfx;
 import View.ui.Theme;
 
 import javax.swing.JComponent;
@@ -93,6 +94,7 @@ public final class DiceView extends JComponent {
     public void play(DiceRoll roll, Runnable done) {
         double spin = (shuffle.nextBoolean() ? 1 : -1) * (Math.PI * 2 + shuffle.nextDouble() * Math.PI);
         int[] lastSwap = {-1};
+        Sfx.get().play(Sfx.Sound.DICE_RATTLE);
         Anim.run(620, Anim.Ease.OUT_CUBIC, t -> {
             tumble = 1 - t;
             angle = spin * (1 - t);
@@ -112,6 +114,7 @@ public final class DiceView extends JComponent {
             }
             rolled = true;
             settle = 0;
+            Sfx.get().play(Sfx.Sound.DICE_LAND);
             Anim.run(260, Anim.Ease.OUT_BACK, t -> {
                 settle = t;
                 repaint();

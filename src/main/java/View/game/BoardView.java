@@ -12,6 +12,7 @@ import Model.SquareType;
 import View.ui.Anim;
 import View.ui.Icons;
 import View.ui.Icons.Icon;
+import View.ui.Sfx;
 import View.ui.Theme;
 
 import javax.swing.JComponent;
@@ -221,6 +222,7 @@ public final class BoardView extends JComponent {
             // captured: a high jump back to its place in the castle
             Point2D.Double a = pointOf(piece);
             Point2D.Double b = castleSlot(piece.color(), piece.number());
+            Sfx.get().play(Sfx.Sound.STEP, 0.35f, 0.7f);
             jump(piece, a, b, 2.6, 650, () -> land(piece, to, done));
             return;
         }
@@ -228,24 +230,29 @@ public final class BoardView extends JComponent {
             // out of the castle: one jump onto the start square
             Point2D.Double a = castleSlot(piece.color(), piece.number());
             Point2D.Double b = routePoint(piece, 0);
+            Sfx.get().play(Sfx.Sound.ENTER);
             jump(piece, a, b, 1.2, 420, () -> land(piece, to, done));
             return;
         }
         int steps = Math.max(1, to - from);
         int perSquare = (int) Math.max(70, Math.min(160, 1800.0 / steps));
-        step(piece, from, to, perSquare, done);
+        step(piece, from, from, to, perSquare, done);
     }
 
-    private void step(Piece piece, int at, int to, int ms, Runnable done) {
+    private void step(Piece piece, int first, int at, int to, int ms, Runnable done) {
         if (at >= to) {
+            if (to == board.finishIndex()) {
+                Sfx.get().play(Sfx.Sound.PIECE_HOME);
+            }
             land(piece, to, done);
             return;
         }
+        Sfx.get().step(at - first);
         Point2D.Double a = routePoint(piece, at);
         Point2D.Double b = routePoint(piece, at + 1);
         jump(piece, a, b, 0.42, ms, () -> {
             shown.put(piece, at + 1);
-            step(piece, at + 1, to, ms, done);
+            step(piece, first, at + 1, to, ms, done);
         });
     }
 
