@@ -89,6 +89,15 @@ final class DefaultQuestions {
         add(list, h, "Scrum", "What does a sprint burndown chart show?",
                 "The work left in the sprint over time", "The number of bugs per module",
                 "Each developer's working hours", "The code coverage of every build");
+
+        // added in iteration 3: development methods, requirements, reviews, architecture, testing, maintenance
+        add(list, e, "Process models", "Which process model finishes each phase completely before the next one starts?",
+                "Waterfall", "Scrum", "Spiral", "Kanban");
+        add(list, e, "Reviews", "In a formal inspection, who leads the meeting and keeps it on track?",
+                "The moderator", "The author", "The scribe", "The customer");
+        add(list, h, "Process models", "What decides what is done in each loop of the Spiral model?",
+                "An analysis of the risks", "The length of the user manual",
+                "The number of developers on the team", "The order of the classes in the code");
         return list;
     }
 
