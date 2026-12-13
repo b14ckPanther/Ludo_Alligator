@@ -31,11 +31,12 @@ class QuestionDeckTest {
     void noRepeatUntilTheLevelIsUsedUp() {
         QuestionDeck deck = new QuestionDeck(DefaultQuestions::all, new Random(3));
         Set<Integer> seen = new HashSet<>();
-        for (int i = 0; i < 10; i++) {
-            assertTrue(seen.add(deck.draw(QuestionLevel.EASY).orElseThrow().id()), "repeated before all 10 were asked");
+        int easy = (int) DefaultQuestions.all().stream().filter(q -> q.level() == QuestionLevel.EASY).count();
+        for (int i = 0; i < easy; i++) {
+            assertTrue(seen.add(deck.draw(QuestionLevel.EASY).orElseThrow().id()), "repeated before all were asked");
         }
-        assertEquals(10, deck.askedCount(QuestionLevel.EASY));
-        // the 11th draw starts the level over
+        assertEquals(easy, deck.askedCount(QuestionLevel.EASY));
+        // the next draw starts the level over
         deck.draw(QuestionLevel.EASY);
         assertEquals(1, deck.askedCount(QuestionLevel.EASY));
     }

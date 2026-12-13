@@ -83,9 +83,9 @@ class AdminSessionTest {
                 new EncryptedQuestionRepository(dir.resolve("q.dat")), session);
         session.start();
         now = 9 * MINUTE;
-        assertEquals(30, proxy.findAll().size());
+        assertEquals(DefaultQuestions.all().size(), proxy.findAll().size());
         now = 18 * MINUTE; // still open: reading counted as activity
-        assertEquals(30, proxy.findAll().size());
+        assertEquals(DefaultQuestions.all().size(), proxy.findAll().size());
         now = 29 * MINUTE;
         assertThrows(SessionException.class, proxy::findAll);
     }

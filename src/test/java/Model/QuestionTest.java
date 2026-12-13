@@ -69,11 +69,19 @@ class QuestionTest {
     }
 
     @Test
-    void startingBankHasTenQuestionsPerLevel() {
+    void startingBankHasFortyQuestionsOnEveryLevel() {
         List<Question> all = DefaultQuestions.all();
-        assertEquals(30, all.size());
+        assertEquals(40, all.size());
         for (QuestionLevel level : QuestionLevel.values()) {
-            assertEquals(10, all.stream().filter(q -> q.level() == level).count(), level.displayName());
+            long count = all.stream().filter(q -> q.level() == level).count();
+            assertTrue(count >= 13, level.displayName() + " has " + count);
         }
+    }
+
+    @Test
+    void startingQuestionsAreAllDifferent() {
+        List<Question> all = DefaultQuestions.all();
+        assertEquals(all.size(), all.stream().map(Question::text).distinct().count());
+        assertEquals(all.size(), all.stream().map(Question::id).distinct().count());
     }
 }
