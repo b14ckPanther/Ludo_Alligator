@@ -3,6 +3,7 @@ package Model;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /** The game setup rules, checked by the Builder (P-SET-2, P-SET-3). */
@@ -60,5 +61,14 @@ class GameConfigTest {
                 .seat("A", PlayerColor.RED).seat("B", PlayerColor.RED));
         assertEquals(SetupException.Field.COLOR, e.field());
         assertEquals(1, e.seat());
+    }
+
+    @Test
+    void atLeastOnePlayerIsAPerson() {
+        assertEquals(SetupException.Field.PLAYER_COUNT, refused(GameConfig.builder().difficulty(Difficulty.EASY)
+                .seat("A", PlayerColor.RED, true).seat("B", PlayerColor.GREEN, true)).field());
+        GameConfig ok = GameConfig.builder().difficulty(Difficulty.EASY)
+                .seat("A", PlayerColor.RED, true).seat("B", PlayerColor.GREEN).build();
+        assertTrue(ok.seats().get(0).computer());
     }
 }
