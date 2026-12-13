@@ -40,7 +40,7 @@ message window and in `data/error.log`. See the [double-click test](docs/iterati
 
 ## How to play
 
-1. **Play** on the Home screen opens the setup.
+1. **Play** on the Home screen opens the setup. New players can read **How to play** first.
 2. Choose 2, 3 or 4 players, then a name (1–16 characters, all different) and a color for each.
    Choose Easy, Medium or Hard. Medium has an outer ring of 64 squares, a Boost die (1–3) next to the
    step die, and question (?) and surprise (gift) squares. Hard adds a second outer ring of 72 squares
@@ -53,6 +53,7 @@ message window and in `data/error.log`. See the [double-click test](docs/iterati
 | Move a piece | click a glowing piece | 1–4 |
 | See where a piece will land | hover over a glowing piece | |
 | Show the board key | **Board key** button | |
+| See what a square does | hover over the square | |
 | Answer a question | click an answer | 1–4 or A–D |
 | Close the answer result | **Continue** | Space or Enter |
 | Pause, then Resume or Quit | **Pause** button (top right) | Esc |
