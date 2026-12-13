@@ -76,7 +76,7 @@ public enum Difficulty {
         return switch (this) {
             case EASY -> new StandardDiceStrategy();
             case MEDIUM -> new BoostDiceStrategy();
-            case HARD -> throw new UnsupportedOperationException("The UltraBoost die comes in iteration 3");
+            case HARD -> new UltraBoostDiceStrategy();
         };
     }
 
