@@ -58,7 +58,8 @@ message window and in `data/error.log`. See the [double-click test](docs/iterati
 | Pause, then Resume or Quit | **Pause** button (top right) | Esc |
 
 Rules on the Easy board:
-- A piece leaves its castle only on a six. A six also gives another roll.
+- A piece leaves its castle only on a six. A six also gives another roll, but a third six in a row
+  is cancelled and the turn passes.
 - Pieces move exactly the number rolled and need the exact number to reach the finish.
 - Ending a move on a single opponent piece sends it back to its castle, except on start (#),
   safe (★) and home squares.
