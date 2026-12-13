@@ -3,6 +3,7 @@ package View.game;
 import Model.DiceRoll;
 import Model.Game;
 import Model.GameListener;
+import Model.Move;
 import Model.Piece;
 import Model.Player;
 import Model.Question;
@@ -315,6 +316,10 @@ public final class GameScreen extends Screen implements GameListener {
         setRollEnabled(canRoll);
         if (game.phase() == TurnPhase.CHOOSE_MOVE) {
             boardView.setMovable(game.legalMoves());
+        } else if (game.phase() == TurnPhase.CHOOSE_PUSH_TARGET) {
+            // the opponent pieces that can be pushed back glow; the click picks one
+            boardView.setMovable(game.pushTargets().stream()
+                    .map(p -> new Move(p, p.position(), p.position())).toList());
         } else {
             boardView.clearMovable();
         }
@@ -322,6 +327,7 @@ public final class GameScreen extends Screen implements GameListener {
             case ROLL -> "Roll the dice (Space)";
             case CHOOSE_MOVE -> "Pick a glowing piece (1-4)";
             case ANSWER_QUESTION -> "Answer the question (1-4 or A-D)";
+            case CHOOSE_PUSH_TARGET -> "Pick an opponent piece to push back";
             case GAME_OVER -> "Game over";
         });
         turnCard.repaint();
