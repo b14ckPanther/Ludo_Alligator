@@ -5,6 +5,7 @@ import Model.DataFiles;
 import Model.Difficulty;
 import Model.Game;
 import Model.GameConfig;
+import Model.GameRecord;
 import Model.PlayerColor;
 import Model.TurnPhase;
 import View.MainFrame;
@@ -22,7 +23,7 @@ import java.util.Random;
 
 /**
  * T1.14: checks that the jar works on the computer it runs on.
- * Used by the GitHub workflow on Windows and macOS, and can be run by hand:
+ * Used by the GitHub workflow on Windows, macOS and Linux (T3.15), and can be run by hand:
  *
  *   javac -cp Ludo_Alligator.jar -d classes JarSmokeTest.java
  *   java -cp Ludo_Alligator.jar;classes JarSmokeTest      (Windows, use : on macOS)
@@ -54,12 +55,16 @@ public class JarSmokeTest {
         // 2. the screens and saving
         MainFrame[] frame = new MainFrame[1];
         AppController[] app = new AppController[1];
+        long homeStart = System.nanoTime();
         SwingUtilities.invokeAndWait(() -> {
             frame[0] = new MainFrame();
             app[0] = new AppController(frame[0]);
             app[0].showHome();
             frame[0].setVisible(true);
         });
+        SwingUtilities.invokeAndWait(() -> { });
+        long homeMillis = (System.nanoTime() - homeStart) / 1_000_000;
+        check("PER-1: Home screen shown in " + homeMillis + " ms (limit 5000)", homeMillis < 5000);
         Thread.sleep(2500);
         screenshot(frame[0], "1-home.png");
 
@@ -83,6 +88,25 @@ public class JarSmokeTest {
             check("one game row, starting with game number 1", lines.length == 2 && lines[1].startsWith("1,easy,"));
             check("lines end with CRLF", text.endsWith("\r\n") && text.replace("\r\n", "").indexOf('\n') < 0);
         }
+
+        // 4. speed with a long history (PER-3, PER-4): 10,000 games in a separate file
+        Path big = Files.createTempFile("history-10000", ".csv");
+        StringBuilder csv = new StringBuilder(CsvHistoryRepository.HEADER + "," + CsvHistoryRepository.EXTRA_HEADER + "\r\n");
+        for (int i = 1; i <= 10_000; i++) {
+            csv.append(i).append(",medium,13/12/2026;12:00:00,Aya,Nour,Lama,Sleeman,00:20:00,red,green,yellow,blue,no,yes,no,no\r\n");
+        }
+        Files.writeString(big, csv, StandardCharsets.UTF_8);
+        long t = System.nanoTime();
+        CsvHistoryRepository bigRepo = new CsvHistoryRepository(big);
+        SwingUtilities.invokeAndWait(() -> frame[0].showScreen(new View.screens.HistoryScreen(bigRepo.findAll(), () -> { })));
+        SwingUtilities.invokeAndWait(() -> { });
+        long historyMillis = (System.nanoTime() - t) / 1_000_000;
+        check("PER-3: history screen with 10,000 games in " + historyMillis + " ms (limit 2000)", historyMillis < 2000);
+        t = System.nanoTime();
+        bigRepo.save(GameRecord.of(finished, java.time.LocalDateTime.now()));
+        long saveMillis = (System.nanoTime() - t) / 1_000_000;
+        check("PER-3: saving a game after 10,000 games in " + saveMillis + " ms (limit 1000)", saveMillis < 1000);
+        Files.deleteIfExists(big);
 
         SwingUtilities.invokeAndWait(() -> frame[0].dispose());
         System.out.println(failures == 0 ? "ALL CHECKS PASSED" : failures + " CHECK(S) FAILED");
