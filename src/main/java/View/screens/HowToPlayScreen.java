@@ -41,7 +41,7 @@ public final class HowToPlayScreen extends Screen {
         {"Question squares (?)", "On Medium and Hard, a question opens when you land on one. Green is easy, "
                 + "yellow medium, red hard. A right answer moves you 1, 2 or 3 squares forward, a wrong one "
                 + "the same back. You have 45 seconds."},
-        {"Surprise squares (gift)", "A card turns over: straight to the finish, push an opponent back, back to "
+        {"Surprise squares (gift)", "On Medium and Hard, a card turns over: straight to the finish, push an opponent back, back to "
                 + "the castle, 3 squares back, lose your next turn, or an extra UltraBoost roll."},
         {"Help while playing", "Hover any square to see what it does. The Board key button lists all squares. "
                 + "Esc or the pause button stops the game and the clock."},
