@@ -1,6 +1,7 @@
 package Controller;
 
 import Model.BoardFactory;
+import Model.ComputerPlayer;
 import Model.CsvHistoryRepository;
 import Model.DataFiles;
 import Model.Difficulty;
@@ -70,7 +71,7 @@ public final class AppController {
             // the deck reads the bank on every draw, so admin changes count in the next question
             game.useQuestions(new QuestionDeck(questions::findAll, random));
         }
-        GameController controller = new GameController(game, this);
+        GameController controller = new GameController(game, this, new ComputerPlayer(random));
         GameScreen screen = new GameScreen(game, frame, controller);
         controller.attach(screen);
         frame.showScreen(screen);

@@ -45,6 +45,8 @@ message window and in `data/error.log`. See the [double-click test](docs/iterati
    Choose Easy, Medium or Hard. Medium has an outer ring of 64 squares, a Boost die (1–3) next to the
    step die, and question (?) and surprise (gift) squares. Hard adds a second outer ring of 72 squares
    and rolls the UltraBoost die (1–6): the move is step × (UltraBoost − 1).
+   Each player can be a **Person** or the **Computer** (at least one person). The computer rolls, moves,
+   answers questions and picks a piece to push back on its own; you can pause it like any game.
 3. **Start game**. Turns go clockwise: Red, Green, Yellow, Blue.
 
 | Action | Mouse | Keyboard |

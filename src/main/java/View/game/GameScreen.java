@@ -293,15 +293,19 @@ public final class GameScreen extends Screen implements GameListener {
     }
 
     private void onPiecePicked(Piece piece) {
-        // a piece that can't move is ignored, the highlights stay
-        if (!game.isPaused() && game.phase() == TurnPhase.CHOOSE_MOVE && sequencer.isIdle() && boardView.isMovable(piece)) {
+        // a piece that can't move is ignored, the highlights stay; after a push-back
+        // surprise the glowing opponent pieces can be picked
+        boolean choosing = game.phase() == TurnPhase.CHOOSE_MOVE || game.phase() == TurnPhase.CHOOSE_PUSH_TARGET;
+        if (!game.isPaused() && !game.currentPlayer().isComputer() && choosing
+                && sequencer.isIdle() && boardView.isMovable(piece)) {
             boardView.clearMovable();
             actions.pick(piece);
         }
     }
 
     private void onRollPressed() {
-        if (!game.isPaused() && game.phase() == TurnPhase.ROLL && sequencer.isIdle()) {
+        if (!game.isPaused() && !game.currentPlayer().isComputer() && game.phase() == TurnPhase.ROLL
+                && sequencer.isIdle()) {
             setRollEnabled(false);
             actions.roll();
         }
@@ -316,6 +320,15 @@ public final class GameScreen extends Screen implements GameListener {
             // the controls come back on Resume
             setRollEnabled(false);
             boardView.clearMovable();
+            return;
+        }
+        if (game.currentPlayer().isComputer() && game.phase() != TurnPhase.GAME_OVER) {
+            // US-19: the controller plays this turn; the person waits and watches
+            setRollEnabled(false);
+            boardView.clearMovable();
+            setHint(game.currentPlayer().name() + " (computer) is playing...");
+            turnCard.repaint();
+            players.repaint();
             return;
         }
         boolean canRoll = game.phase() == TurnPhase.ROLL;
@@ -450,7 +463,12 @@ public final class GameScreen extends Screen implements GameListener {
     /** Shows the surprise card once the move onto the surprise square was shown (P-SUR-1). */
     @Override
     public void surpriseOpened(Player player, Piece piece, Surprise surprise) {
-        sequencer.add(done -> surpriseCard.open(player, surprise, done));
+        sequencer.add(done -> {
+            surpriseCard.open(player, surprise, done);
+            if (player.isComputer()) {
+                whenPlaying(2600, surpriseCard::close);
+            }
+        });
     }
 
     /** The step die of a push-back surprise: shown under the dice like a roll. */
@@ -485,7 +503,28 @@ public final class GameScreen extends Screen implements GameListener {
      */
     @Override
     public void questionAnswered(Player player, Question question, int chosen, boolean correct) {
-        sequencer.add(done -> questionDialog.showResult(question, chosen, correct, done));
+        sequencer.add(done -> {
+            questionDialog.showResult(question, chosen, correct, done);
+            if (player.isComputer()) {
+                whenPlaying(1800, questionDialog::pressContinue);
+            }
+        });
+    }
+
+    /** A computer player's answer, shown on the question card (US-19). */
+    public void computerAnswer(int chosen) {
+        questionDialog.computerChoose(chosen);
+    }
+
+    /** Runs the action after the delay, but waits while the game is paused. */
+    private void whenPlaying(int millis, Runnable action) {
+        Anim.delay(millis, () -> {
+            if (game.isPaused()) {
+                whenPlaying(300, action);
+            } else {
+                action.run();
+            }
+        });
     }
 
     /** The text under the dice, for example "4 x (Boost 3 - 1) = 8 squares". */
@@ -612,6 +651,11 @@ public final class GameScreen extends Screen implements GameListener {
                 g.setFont(Theme.ui(current ? 700 : 600, 15f));
                 g.setColor(p.hasFinished() ? Theme.CHALK_DIM : Theme.CHALK);
                 g.drawString(p.name(), 40, y + 24);
+                if (p.isComputer()) {
+                    // computer players get a small robot after the name (US-19)
+                    double bx = 40 + g.getFontMetrics().stringWidth(p.name()) + 8;
+                    Icons.draw(g, Icon.BOT, bx, y + 11, 15, Theme.CHALK_FAINT);
+                }
                 if (p.hasFinished()) {
                     g.setFont(Theme.display(900, 13f));
                     g.setColor(Theme.GOLD);

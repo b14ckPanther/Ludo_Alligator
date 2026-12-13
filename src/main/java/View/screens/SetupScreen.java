@@ -39,6 +39,7 @@ import java.awt.FlowLayout;
 import java.awt.GradientPaint;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.GridBagLayout;
 import java.awt.GridLayout;
 import java.awt.RadialGradientPaint;
 import java.awt.event.ActionEvent;
@@ -123,11 +124,13 @@ public final class SetupScreen extends Screen {
         for (int i = 0; i < GameConfig.MAX_PLAYERS; i++) {
             String name = "Player " + (i + 1);
             PlayerColor color = PlayerColor.values()[i];
+            boolean computer = false;
             if (previous != null && i < previous.seats().size()) {
                 name = previous.seats().get(i).name();
                 color = previous.seats().get(i).color();
+                computer = previous.seats().get(i).computer();
             }
-            seats.add(new Seat(i, name, color));
+            seats.add(new Seat(i, name, color, computer));
         }
 
         JPanel cols = new JPanel(new GridLayout(1, 2, 22, 0));
@@ -178,7 +181,7 @@ public final class SetupScreen extends Screen {
         GameConfig.Builder builder = GameConfig.builder().difficulty(difficulty);
         for (int i = 0; i < count.value(); i++) {
             Seat seat = seats.get(i);
-            builder.seat(seat.name.getText(), seat.color);
+            builder.seat(seat.name.getText(), seat.color, seat.who.value());
         }
         try {
             onStart.accept(builder.build());
@@ -385,13 +388,14 @@ public final class SetupScreen extends Screen {
 
     // ------------------------------------------------------------------ player row
 
-    /** A player row: colored token, name field and the four color dots. */
+    /** A player row: colored token, name field, the four color dots and Person / Computer. */
     private final class Seat extends JPanel {
         final JTextField name;
         final Swatches swatches = new Swatches();
+        final Segmented<Boolean> who;
         PlayerColor color;
 
-        Seat(int index, String initialName, PlayerColor color) {
+        Seat(int index, String initialName, PlayerColor color, boolean computer) {
             super(new BorderLayout(14, 0));
             this.color = color;
             setOpaque(false);
@@ -418,6 +422,16 @@ public final class SetupScreen extends Screen {
             middle.add(swatches, BorderLayout.SOUTH);
             add(new Token(), BorderLayout.WEST);
             add(middle, BorderLayout.CENTER);
+
+            // US-19: each seat is played by a person or by the computer
+            who = new Segmented<>(List.of(false, true), c -> c ? "Computer" : "Person", computer);
+            who.setPreferredSize(new Dimension(190, 40));
+            who.getAccessibleContext().setAccessibleName("Player " + (index + 1) + " is played by");
+            who.onChange(c -> repaint());
+            JPanel east = new JPanel(new GridBagLayout());
+            east.setOpaque(false);
+            east.add(who);
+            add(east, BorderLayout.EAST);
         }
 
         void pick(PlayerColor c) {
@@ -459,7 +473,7 @@ public final class SetupScreen extends Screen {
                         new float[]{0, 1}, new Color[]{Theme.mix(Theme.player(color), Color.WHITE, 0.45f),
                         Theme.player(color)}));
                 g.fill(new Ellipse2D.Double(2, y, d, d));
-                Icons.draw(g, Icon.USER, 2 + d * 0.26, y + d * 0.24, d * 0.48, Color.WHITE);
+                Icons.draw(g, who.value() ? Icon.BOT : Icon.USER, 2 + d * 0.26, y + d * 0.24, d * 0.48, Color.WHITE);
                 g.dispose();
             }
         }
