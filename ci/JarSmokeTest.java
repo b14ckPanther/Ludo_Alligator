@@ -78,7 +78,8 @@ public class JarSmokeTest {
             String text = Files.readString(history, StandardCharsets.UTF_8);
             String[] lines = text.split("\r\n");
             System.out.print(text);
-            check("header is the course header", lines[0].equals(CsvHistoryRepository.HEADER));
+            check("header starts with the exact course header, then the DB-2 columns",
+                    lines[0].equals(CsvHistoryRepository.HEADER + "," + CsvHistoryRepository.EXTRA_HEADER));
             check("one game row, starting with game number 1", lines.length == 2 && lines[1].startsWith("1,easy,"));
             check("lines end with CRLF", text.endsWith("\r\n") && text.replace("\r\n", "").indexOf('\n') < 0);
         }
