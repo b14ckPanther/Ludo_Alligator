@@ -92,4 +92,27 @@ class GameSimulationTest {
             assertEquals(TurnPhase.CHOOSE_MOVE, game.phase());
         }
     }
+
+    /** REL-1 with computer players: 100 games per level where ComputerPlayer makes every choice. */
+    @ParameterizedTest
+    @EnumSource(Difficulty.class)
+    void hundredComputerGamesAllEnd(Difficulty difficulty) {
+        for (int g = 0; g < GAMES; g++) {
+            Random random = new Random(5000 + g);
+            ComputerPlayer computer = new ComputerPlayer(random);
+            Game game = newGame(difficulty, 2 + g % 3, random);
+            game.start();
+            for (int step = 0; step < 200_000 && game.phase() != TurnPhase.GAME_OVER; step++) {
+                switch (game.phase()) {
+                    case ROLL -> game.roll();
+                    case CHOOSE_MOVE -> game.play(computer.chooseMove(game, game.legalMoves()));
+                    case ANSWER_QUESTION -> game.answer(computer.answer(game.currentQuestion()));
+                    case CHOOSE_PUSH_TARGET -> game.pushBack(computer.choosePushTarget(game.pushTargets()));
+                    default -> { }
+                }
+            }
+            assertEquals(TurnPhase.GAME_OVER, game.phase(), difficulty + " computer game " + g + " didn't end");
+            assertEquals(game.players().size(), game.ranking().size());
+        }
+    }
 }
