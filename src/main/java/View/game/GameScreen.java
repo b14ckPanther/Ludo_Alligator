@@ -19,6 +19,7 @@ import View.ui.Icons;
 import View.ui.Icons.Icon;
 import View.ui.Surface;
 import View.ui.Text;
+import View.ui.Segmented;
 import View.ui.Sfx;
 import View.ui.Theme;
 
@@ -49,6 +50,7 @@ import java.awt.event.ActionEvent;
 import java.awt.geom.Ellipse2D;
 import java.awt.geom.Point2D;
 import java.awt.geom.RoundRectangle2D;
+import java.util.List;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -83,6 +85,14 @@ public final class GameScreen extends Screen implements GameListener {
     private final Actions actions;
     private final Sequencer sequencer = new Sequencer();
     private final BoardView boardView;
+    /** 1 on a person's turn; smaller (faster) on a computer's turn. */
+    private double pace = 1;
+    /** How fast computer turns are shown: Normal, Fast and Turbo. */
+    private static final double[] COMPUTER_PACE = {0.6, 0.3, 0.1};
+    private static final String[] SPEED_NAMES = {"Normal", "Fast", "Turbo"};
+    /** The chosen computer speed; it is kept for the next game. -1 = not chosen yet. */
+    private static int chosenSpeed = -1;
+    private int computerSpeed;
     private final DiceView dice = new DiceView();
     private final GameButton rollButton = new GameButton("Roll the dice", Icon.DICE, GameButton.Variant.ACCENT);
     private final JLabel rollResult = Text.label(" ", Theme.ui(600, 14f), Theme.CHALK);
@@ -182,6 +192,11 @@ public final class GameScreen extends Screen implements GameListener {
         top.add(keyBox, BorderLayout.EAST);
         top.setMaximumSize(new Dimension(Integer.MAX_VALUE, 36));
         addToSide(top);
+        // how fast the computer players play; only shown when a computer plays (US-19)
+        computerSpeed = chosenSpeed >= 0 ? chosenSpeed : (allComputers() ? 1 : 0);
+        if (game.players().stream().anyMatch(Player::isComputer)) {
+            addToSide(speedRow());
+        }
         addToSide(turnCard);
         addToSide(diceTray());
         addToSide(players);
@@ -419,6 +434,9 @@ public final class GameScreen extends Screen implements GameListener {
     public void turnStarted(Player player) {
         sequencer.add(done -> {
             shown = player;
+            // a computer's turn is shown faster, so people don't wait long (US-19)
+            pace = player.isComputer() ? COMPUTER_PACE[computerSpeed] : 1;
+            boardView.setPace(pace);
             rollResult.setText(" ");
             boardView.hideTip();
             frame.focusBackdrop(player.color());
@@ -428,7 +446,7 @@ public final class GameScreen extends Screen implements GameListener {
             setRollEnabled(false);
             players.repaint();
             boardView.repaint();
-            Anim.delay(260, done);
+            Anim.delay((int) (260 * pace), done);
         });
     }
 
@@ -437,10 +455,10 @@ public final class GameScreen extends Screen implements GameListener {
         sequencer.add(done -> {
             setRollEnabled(false);
             rollResult.setText(" ");
-            dice.play(roll, () -> {
+            dice.play(roll, pace, () -> {
                 rollResult.setText(describe(roll));
                 rollResult.setForeground(roll.isSix() ? Theme.GOLD : Theme.CHALK);
-                Anim.delay(roll.isSix() ? 380 : 220, done);
+                Anim.delay((int) ((roll.isSix() ? 380 : 220) * pace), done);
             });
         });
     }
@@ -453,7 +471,7 @@ public final class GameScreen extends Screen implements GameListener {
             rollResult.setForeground(Theme.GOLD);
             setHint(player.isComputer() ? player.name() + " can't move" : "No move this time");
             turnCard.repaint();
-            Anim.delay(1300, done);
+            Anim.delay((int) (1300 * pace), done);
         });
     }
 
@@ -474,7 +492,7 @@ public final class GameScreen extends Screen implements GameListener {
             players.repaint();
             turnCard.flash();
             boardView.toast(player.name() + " finished in place " + rank, Theme.GOLD);
-            Anim.delay(600, done);
+            Anim.delay((int) (600 * Math.max(0.5, pace)), done);
         });
     }
 
@@ -517,7 +535,7 @@ public final class GameScreen extends Screen implements GameListener {
             boardView.hideTip();
             surpriseCard.open(player, surprise, done);
             if (player.isComputer()) {
-                whenPlaying(2600, surpriseCard::close);
+                whenPlaying((int) (2600 * pace), surpriseCard::close);
             }
         });
     }
@@ -528,7 +546,7 @@ public final class GameScreen extends Screen implements GameListener {
         sequencer.add(done -> {
             rollResult.setText("Push back: rolled " + die + ", " + target + " goes back " + steps);
             rollResult.setForeground(Theme.GOLD);
-            Anim.delay(500, done);
+            Anim.delay((int) (500 * pace), done);
         });
     }
 
@@ -558,7 +576,7 @@ public final class GameScreen extends Screen implements GameListener {
         sequencer.add(done -> {
             questionDialog.showResult(question, chosen, correct, done);
             if (player.isComputer()) {
-                whenPlaying(1800, questionDialog::pressContinue);
+                whenPlaying((int) (1800 * pace), questionDialog::pressContinue);
             }
         });
     }
@@ -592,7 +610,7 @@ public final class GameScreen extends Screen implements GameListener {
     public void log(String message) {
         sequencer.add(done -> {
             feed.add(message);
-            Anim.delay(350, done);
+            Anim.delay((int) (350 * pace), done);
         });
     }
 
@@ -818,6 +836,43 @@ public final class GameScreen extends Screen implements GameListener {
             Icons.draw(g, icon, 0, 3, 20, Theme.CHALK_DIM);
             g.dispose();
         }
+    }
+
+    /** A row with a Normal / Fast / Turbo choice for the computer players. */
+    private JComponent speedRow() {
+        Segmented<Integer> speed = new Segmented<>(List.of(0, 1, 2), i -> SPEED_NAMES[i], computerSpeed);
+        speed.setFocusable(false); // Space must roll the dice
+        speed.getAccessibleContext().setAccessibleName("Computer speed");
+        speed.onChange(i -> {
+            computerSpeed = i;
+            chosenSpeed = i;
+            if (shown != null && shown.isComputer()) {
+                pace = COMPUTER_PACE[i];
+                boardView.setPace(pace);
+            }
+        });
+        JPanel row = new JPanel(new BorderLayout(12, 0));
+        row.setOpaque(false);
+        JPanel name = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
+        name.setOpaque(false);
+        name.add(new IconLabel(Icon.BOT));
+        name.add(Text.label("Computer", Theme.ui(600, 13f), Theme.CHALK_DIM));
+        row.add(name, BorderLayout.WEST);
+        speed.setPreferredSize(new Dimension(228, 32));
+        row.add(speed, BorderLayout.EAST);
+        row.setBorder(BorderFactory.createEmptyBorder(6, 0, 0, 0));
+        row.setMaximumSize(new Dimension(Integer.MAX_VALUE, 40));
+        return row;
+    }
+
+    /** True when every player is played by the computer: then the game starts on Fast. */
+    private boolean allComputers() {
+        return game.players().stream().allMatch(Player::isComputer);
+    }
+
+    /** How fast the current turn is shown: 1 = normal, smaller = faster. */
+    public double pace() {
+        return pace;
     }
 
     /** A panel that always fits the width of its scroll area and only scrolls up and down. */
