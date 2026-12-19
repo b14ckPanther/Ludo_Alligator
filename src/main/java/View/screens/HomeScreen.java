@@ -7,6 +7,7 @@ import View.ui.Anim;
 import View.ui.GameButton;
 import View.ui.Icons.Icon;
 import View.ui.Text;
+import View.ui.SoundCard;
 import View.ui.Theme;
 
 import javax.swing.BorderFactory;
@@ -26,6 +27,7 @@ import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.GridLayout;
 import java.awt.LinearGradientPaint;
 
 /**
@@ -35,6 +37,7 @@ import java.awt.LinearGradientPaint;
 public final class HomeScreen extends Screen {
     private final Wordmark wordmark = new Wordmark();
     private final JPanel right = new JPanel(new BorderLayout());
+    private final SoundCard soundCard = new SoundCard();
     private final HomeRoom homeRoom = new HomeRoom();
     private final LiveBoard liveBoard = new LiveBoard();
     /** How far each menu button has come in: 0 is hidden to the left, 1 is in its place. */
@@ -98,7 +101,14 @@ public final class HomeScreen extends Screen {
         addButton(guide);
         addButton(history);
         addButton(adminButton);
-        addButton(exit);
+        // Sound and Exit share the last row
+        GameButton soundButton = new GameButton("Sound", Icon.SOUND, GameButton.Variant.GHOST).size(50, 15f)
+                .onClick(soundCard::open);
+        JPanel lastRow = new JPanel(new GridLayout(1, 2, 10, 0));
+        lastRow.setOpaque(false);
+        lastRow.add(soundButton);
+        lastRow.add(exit);
+        addButton(lastRow);
         left.add(buttons);
         left.add(Box.createVerticalGlue());
 
@@ -129,6 +139,7 @@ public final class HomeScreen extends Screen {
             }
         };
         stack.setOpaque(false);
+        stack.add(soundCard);
         stack.add(grid);
         stack.add(liveBoard);
         stack.add(homeRoom);
@@ -165,6 +176,7 @@ public final class HomeScreen extends Screen {
     public void onHide() {
         liveBoard.stop();
         homeRoom.stop();
+        soundCard.close();
         wordmark.rest();
         java.util.Arrays.fill(entered, 1);
     }
