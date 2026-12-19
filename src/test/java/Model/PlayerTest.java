@@ -113,4 +113,29 @@ class PlayerTest {
         piece.moveTo(Piece.IN_CASTLE);
         assertTrue(piece.inCastle());
     }
+
+    @Test
+    void piecesAreShownWithColorAndNumberFromOne() {
+        Player p = new Player("Aya", PlayerColor.YELLOW);
+        assertEquals("Yellow 1", p.pieces().get(0).toString());
+        assertEquals("Yellow 4", p.pieces().get(3).toString());
+    }
+
+    @Test
+    void aLostTurnIsKeptAfterFinishing() {
+        Player p = new Player("Lama", PlayerColor.RED);
+        p.loseNextTurn();
+        p.setRank(1);
+        assertTrue(p.hasFinished());
+        assertTrue(p.skipsTurn());
+    }
+
+    @Test
+    void everyColorGetsItsOwnName() {
+        for (PlayerColor color : PlayerColor.values()) {
+            Player p = new Player("Lama", color);
+            assertEquals("Lama (" + color.displayName() + ")", p.toString());
+            assertTrue(p.pieces().stream().allMatch(piece -> piece.color() == color));
+        }
+    }
 }
