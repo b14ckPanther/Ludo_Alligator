@@ -46,6 +46,7 @@ final class HomeRoom extends JComponent {
     private double mouseX;
     private double mouseY;
     private float shown;
+    private boolean loading;
 
     HomeRoom() {
         setOpaque(true);
@@ -57,9 +58,6 @@ final class HomeRoom extends JComponent {
             f[3] = r.nextDouble() * Math.PI * 2;
             f[4] = 1.5 + r.nextDouble() * 2.2;
         }
-        Thread loader = new Thread(this::load, "home-room");
-        loader.setDaemon(true);
-        loader.start();
     }
 
     private void load() {
@@ -80,6 +78,15 @@ final class HomeRoom extends JComponent {
     }
 
     void start() {
+        // the picture is read a moment after Home opens, so it does not slow down the first frame
+        if (!loading) {
+            loading = true;
+            Anim.delay(300, () -> {
+                Thread loader = new Thread(this::load, "home-room");
+                loader.setDaemon(true);
+                loader.start();
+            });
+        }
         if (!Anim.reducedMotion()) {
             timer.start();
         }
