@@ -55,7 +55,7 @@ public final class AppController {
 
     /** Opens the guide for new players (US-16). */
     public void showGuide() {
-        frame.showScreen(new HowToPlayScreen(this::showHome));
+        frame.showScreen(new HowToPlayScreen(this::showHome, this::showSetup));
     }
 
     /** Opens the setup screen, filled with the last game's players if there was one. */
