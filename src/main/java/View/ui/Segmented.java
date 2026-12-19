@@ -27,6 +27,8 @@ import java.util.function.Function;
  * @param <T> type of the options
  */
 public class Segmented<T> extends A11yComponent {
+    private static final int ICON = 15;
+    private static final int ICON_GAP = 6;
     private final List<T> options;
     private final Function<T, String> label;
     private final List<Consumer<T>> listeners = new ArrayList<>();
@@ -34,6 +36,8 @@ public class Segmented<T> extends A11yComponent {
     private double thumb;
     private boolean focused;
     private Function<T, Color> accent = t -> Theme.CHALK;
+    /** Optional small picture in front of each label, or null. */
+    private Function<T, Icons.Icon> icons;
 
     public Segmented(List<T> options, Function<T, String> label, T initial) {
         super(javax.accessibility.AccessibleRole.PAGE_TAB_LIST);
@@ -70,6 +74,14 @@ public class Segmented<T> extends A11yComponent {
         return this;
     }
 
+    /** Shows an icon in front of every label (for example a person and a robot). */
+    public Segmented<T> icons(Function<T, Icons.Icon> icons) {
+        this.icons = icons;
+        revalidate();
+        repaint();
+        return this;
+    }
+
     public void onChange(Consumer<T> listener) { listeners.add(listener); }
 
     public T value() { return options.get(selected); }
@@ -92,7 +104,7 @@ public class Segmented<T> extends A11yComponent {
         FontMetrics fm = getFontMetrics(Theme.ui(600, 14f));
         int w = 0;
         for (T o : options) w = Math.max(w, fm.stringWidth(label.apply(o)));
-        return new Dimension((w + 36) * options.size(), 42);
+        return new Dimension((w + 36 + (icons == null ? 0 : ICON + ICON_GAP)) * options.size(), 42);
     }
 
     @Override
@@ -121,8 +133,14 @@ public class Segmented<T> extends A11yComponent {
         for (int i = 0; i < options.size(); i++) {
             String s = label.apply(options.get(i));
             boolean on = i == selected;
-            g.setColor(on ? (GameButton.luminance(acc) > 0.6 ? Theme.INK : Color.WHITE) : Theme.CHALK_DIM);
-            g.drawString(s, (float) (i * seg + (seg - fm.stringWidth(s)) / 2), (float) ((h - fm.getHeight()) / 2.0 + fm.getAscent()));
+            Color ink = on ? (GameButton.luminance(acc) > 0.6 ? Theme.INK : Color.WHITE) : Theme.CHALK_DIM;
+            double x = i * seg + (seg - fm.stringWidth(s)) / 2;
+            if (icons != null) {
+                x += (ICON + ICON_GAP) / 2.0;
+                Icons.draw(g, icons.apply(options.get(i)), x - ICON - ICON_GAP, (h - ICON) / 2.0, ICON, ink);
+            }
+            g.setColor(ink);
+            g.drawString(s, (float) x, (float) ((h - fm.getHeight()) / 2.0 + fm.getAscent()));
         }
         g.dispose();
     }
