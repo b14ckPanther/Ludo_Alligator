@@ -191,6 +191,8 @@ final class LiveBoard extends JComponent {
     private double intro = 1;
     /** The size (pixels for one square) the pawn pictures were made for. */
     private double spritesFor;
+    /** False until a moment after Home opens; nothing is drawn before that. */
+    private boolean ready;
     private long shownAt;
     /** The mouse inside this component, or null when it is not known. */
     private Point mouse;
@@ -229,6 +231,14 @@ final class LiveBoard extends JComponent {
 
     /** Starts the demo game (when Home is shown). */
     void start() {
+        // the first frame of Home shows only the menu; the board comes a moment later,
+        // so the window opens fast even on a slow computer (PER-1)
+        if (!ready) {
+            Anim.delay(250, () -> {
+                ready = true;
+                repaint();
+            });
+        }
         player.start();
         shownAt = System.currentTimeMillis();
         if (Anim.reducedMotion()) {
@@ -601,6 +611,9 @@ final class LiveBoard extends JComponent {
 
     @Override
     protected void paintComponent(Graphics g0) {
+        if (!ready) {
+            return;
+        }
         Graphics2D g = Theme.quality(g0);
         g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
         sharp = Math.max(1, g.getTransform().getScaleX());
