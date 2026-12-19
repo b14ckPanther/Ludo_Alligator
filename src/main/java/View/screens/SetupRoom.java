@@ -4,6 +4,7 @@ import View.ui.Anim;
 import View.ui.Theme;
 
 import javax.swing.SwingUtilities;
+import javax.swing.Timer;
 import java.awt.AlphaComposite;
 import java.awt.Color;
 import java.awt.GradientPaint;
@@ -41,14 +42,22 @@ final class SetupRoom {
     private final double[][] flies = new double[FIREFLIES][5]; // x, y, speed, phase, size
     /** The finished background in the size of the window. */
     private BufferedImage cache;
-    private int cacheW;
-    private int cacheH;
     private double cacheScale;
+    /** The size that was asked for last; it differs from the picture's size while the window is resized. */
+    private int wantW;
+    private int wantH;
     private float shown;
     private boolean asked;
+    /** Makes the background new a moment after the window stopped changing its size. */
+    private final Timer settle;
 
     SetupRoom(Runnable repaint) {
         this.repaint = repaint;
+        settle = new Timer(140, e -> {
+            cache = null;
+            repaint.run();
+        });
+        settle.setRepeats(false);
         Random r = new Random(5);
         for (double[] f : flies) {
             f[0] = r.nextDouble();
@@ -90,6 +99,7 @@ final class SetupRoom {
 
     /** Lets go of the big picture when another screen is shown. */
     void stop() {
+        settle.stop();
         cache = null;
     }
 
@@ -160,11 +170,16 @@ final class SetupRoom {
             g.dispose();
             return;
         }
-        if (cache == null || cacheW != w || cacheH != h || cacheScale < scale) {
+        if (cache == null || cacheScale < scale) {
             cache = render(room, w, h, scale);
-            cacheW = w;
-            cacheH = h;
             cacheScale = scale;
+            wantW = w;
+            wantH = h;
+        } else if (wantW != w || wantH != h) {
+            // the window is being resized: the old picture is stretched for now and made new when the size stays
+            wantW = w;
+            wantH = h;
+            settle.restart();
         }
         if (shown < 1) {
             g.setPaint(new GradientPaint(0, 0, Theme.INK_2, 0, h, Theme.INK));
@@ -178,29 +193,39 @@ final class SetupRoom {
         g.dispose();
     }
 
-    /** The room, darker towards the bottom and the corners, in the pixels of the screen. */
+    /**
+     * The room, darker towards the bottom and the corners, in the pixels of the screen.
+     * Everything in it is soft, so it is first made small and then stretched once, which is much faster.
+     */
     private static BufferedImage render(BufferedImage room, int w, int h, double scale) {
-        int pw = (int) Math.ceil(w * scale);
-        int ph = (int) Math.ceil(h * scale);
-        BufferedImage img = new BufferedImage(pw, ph, BufferedImage.TYPE_INT_RGB);
-        Graphics2D g = img.createGraphics();
-        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
-        g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
+        int sw = Math.max(1, w / 2);
+        int sh = Math.max(1, h / 2);
+        BufferedImage small = new BufferedImage(sw, sh, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = small.createGraphics();
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
         // the picture covers the window, like on Home
-        double cover = Math.max(pw / (double) room.getWidth(), ph / (double) room.getHeight()) * 1.05;
+        double cover = Math.max(sw / (double) room.getWidth(), sh / (double) room.getHeight()) * 1.05;
         double iw = room.getWidth() * cover;
         double ih = room.getHeight() * cover;
-        g.drawImage(room, (int) ((pw - iw) / 2), (int) ((ph - ih) / 2), (int) iw, (int) ih, null);
+        g.drawImage(room, (int) ((sw - iw) / 2), (int) ((sh - ih) / 2), (int) iw, (int) ih, null);
 
         // night falls over the room, so text in front of it is easy to read
         g.setColor(new Color(4, 16, 21, 70));
-        g.fillRect(0, 0, pw, ph);
-        g.setPaint(new GradientPaint(0, ph * 0.35f, new Color(3, 12, 16, 0), 0, ph, new Color(3, 12, 16, 120)));
-        g.fillRect(0, 0, pw, ph);
-        g.setPaint(new RadialGradientPaint(new Point2D.Double(pw / 2.0, ph * 0.42), (float) (Math.hypot(pw, ph) * 0.6),
+        g.fillRect(0, 0, sw, sh);
+        g.setPaint(new GradientPaint(0, sh * 0.35f, new Color(3, 12, 16, 0), 0, sh, new Color(3, 12, 16, 120)));
+        g.fillRect(0, 0, sw, sh);
+        g.setPaint(new RadialGradientPaint(new Point2D.Double(sw / 2.0, sh * 0.42), (float) (Math.hypot(sw, sh) * 0.6),
                 new float[]{0.4f, 1f}, new Color[]{new Color(0, 0, 0, 0), new Color(0, 0, 0, 110)},
                 MultipleGradientPaint.CycleMethod.NO_CYCLE));
-        g.fillRect(0, 0, pw, ph);
+        g.fillRect(0, 0, sw, sh);
+        g.dispose();
+
+        int pw = (int) Math.ceil(w * scale);
+        int ph = (int) Math.ceil(h * scale);
+        BufferedImage img = new BufferedImage(pw, ph, BufferedImage.TYPE_INT_RGB);
+        g = img.createGraphics();
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+        g.drawImage(small, 0, 0, pw, ph, null);
         g.dispose();
         return img;
     }
