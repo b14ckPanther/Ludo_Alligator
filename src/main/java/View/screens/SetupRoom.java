@@ -113,9 +113,9 @@ final class SetupRoom {
 
         int[] a = small.getRGB(0, 0, w, h, null, 0, w);
         int[] b = new int[a.length];
-        for (int pass = 0; pass < 3; pass++) {
-            spread(a, b, w, h, 4, true);
-            spread(b, a, w, h, 4, false);
+        for (int pass = 0; pass < 2; pass++) {
+            spread(a, b, w, h, 3, true);
+            spread(b, a, w, h, 3, false);
         }
         small.setRGB(0, 0, w, h, a, 0, w);
         return small;
