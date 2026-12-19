@@ -627,6 +627,8 @@ final class GuideCardScenes {
         private static final double PY = -204;
         private static final double PW = 262;
         private static final Color ORANGE = new Color(0xFF8A4C);
+        private static final String[] LOG = {"Red rolled a six and rolls again", "Blue landed on a star",
+            "Red left the castle", "Blue rolled 3", "Red rolled 4"};
         private static final String[] KEY_NAMES = {"Start", "Safe", "Question", "Surprise", "Double Block"};
 
         private final Plane plane = new Plane(-150, 56, 57, 5, 3);
@@ -763,6 +765,24 @@ final class GuideCardScenes {
             Icons.draw(g, Icon.QUESTION, PX + PW / 2 - tw / 2, PY + 76, 16, Theme.CHALK);
             g.setColor(Theme.CHALK);
             g.drawString("Board key", (float) (PX + PW / 2 - tw / 2 + 24), (float) (PY + 89));
+
+            // until the key is opened, the panel shows the game log, as in a game
+            double log = 1 - GuideArt.span(t, KEY, KEY + 0.25);
+            if (log > 0) {
+                Graphics2D gl = faded(g, log);
+                gl.setFont(Theme.ui(700, 11.5f));
+                gl.setColor(Theme.CHALK_FAINT);
+                gl.drawString("GAME LOG", (float) (PX + 26), (float) (PY + 140));
+                gl.setFont(Theme.ui(500, 13f));
+                for (int i = 0; i < LOG.length; i++) {
+                    double y = PY + 170 + i * 32;
+                    gl.setColor(i % 2 == 0 ? RED : BLUE);
+                    gl.fill(new Ellipse2D.Double(PX + 26, y - 9, 8, 8));
+                    gl.setColor(Theme.alpha(Theme.CHALK_DIM, 1f - i * 0.16f));
+                    gl.drawString(LOG[i], (float) (PX + 44), (float) y);
+                }
+                gl.dispose();
+            }
 
             // the key itself opens under the button
             double shown = GuideArt.span(t, KEY + 0.1, KEY + 0.6);
