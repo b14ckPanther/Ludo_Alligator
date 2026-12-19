@@ -33,6 +33,7 @@ import java.awt.GridLayout;
 public final class HomeScreen extends Screen {
     private final Wordmark wordmark = new Wordmark();
     private final JPanel right = new JPanel(new BorderLayout());
+    private final LiveBoard liveBoard = new LiveBoard();
     private final JPanel buttons = new JPanel();
     private final GameButton play;
 
@@ -85,6 +86,7 @@ public final class HomeScreen extends Screen {
         left.add(foot);
 
         right.setOpaque(false);
+        right.add(liveBoard, BorderLayout.CENTER);
         grid.add(left);
         grid.add(right);
         add(grid, BorderLayout.CENTER);
