@@ -391,6 +391,8 @@ public final class GameScreen extends Screen implements GameListener {
     @Override
     public void onShow() {
         boardView.playIntro();
+        boardView.setTurn(game.currentPlayer().color());
+        boardView.setAmbient(!game.isPaused());
         clockTimer.start();
         frame.focusBackdrop(game.currentPlayer().color());
     }
@@ -398,6 +400,7 @@ public final class GameScreen extends Screen implements GameListener {
     @Override
     public void onHide() {
         clockTimer.stop();
+        boardView.setAmbient(false);
         questionDialog.close();
         surpriseCard.setVisible(false);
         pauseMenu.close();
@@ -417,6 +420,7 @@ public final class GameScreen extends Screen implements GameListener {
             rollResult.setText(" ");
             boardView.hideTip();
             frame.focusBackdrop(player.color());
+            boardView.setTurn(player.color());
             turnCard.flash();
             Sfx.get().play(Sfx.Sound.TURN, 0.6f, 1f + player.color().ordinal() * 0.06f);
             setRollEnabled(false);
@@ -514,6 +518,7 @@ public final class GameScreen extends Screen implements GameListener {
     /** Shows or hides the pause menu right away, not after the queued animations (P-CTL-2). */
     @Override
     public void pauseChanged(boolean paused) {
+        boardView.setAmbient(!paused);
         if (paused) {
             questionDialog.pause();
             pauseMenu.open();
