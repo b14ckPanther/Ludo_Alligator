@@ -84,7 +84,7 @@ class BankStatusTest {
     void theLastQuestionOfALevelIsPointedOut() {
         BankStatus bank = bank(20, 19, 1);
         assertEquals(BankStatus.LevelState.LAST_ONE, bank.state(QuestionLevel.HARD));
-        assertEquals("The last one can't be deleted.", bank.levelNote(QuestionLevel.HARD));
+        assertEquals("Only one left", bank.levelNote(QuestionLevel.HARD));
         assertEquals(BankStatus.LevelState.FINE, bank.state(QuestionLevel.EASY));
     }
 

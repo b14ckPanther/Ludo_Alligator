@@ -84,7 +84,7 @@ record BankStatus(Map<QuestionLevel, Integer> counts, int minimum) {
     String levelNote(QuestionLevel level) {
         return switch (state(level)) {
             case EMPTY -> "Empty. Add a question.";
-            case LAST_ONE -> "The last one can't be deleted.";
+            case LAST_ONE -> "Only one left";
             case FINE -> percent(level) + "% of the bank";
         };
     }
