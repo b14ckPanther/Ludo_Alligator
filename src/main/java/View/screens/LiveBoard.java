@@ -105,6 +105,34 @@ final class LiveBoard extends JComponent {
     /** The numbers on the six sides of the die: top, bottom and the four around. */
     private final int[] dieNumbers = {1, 6, 2, 5, 3, 4};
 
+    /** A small bright bit that flies up after a capture or when a piece gets home, and falls back. */
+    private static final class Spark {
+        double x;
+        double y;
+        double z;
+        double vx;
+        double vy;
+        double vz;
+        long born;
+        int life;
+        Color color;
+        double size;
+    }
+
+    /** A ring on the board that grows and fades. */
+    private record Ring(double x, double y, long start, int ms, Color color, double reach) { }
+
+    /** Something that happens a bit later, when a piece lands. */
+    private record Later(long at, Runnable what) { }
+
+    private static final int MAX_SPARKS = 140;
+    private final List<Spark> sparks = new ArrayList<>();
+    private final List<Ring> rings = new ArrayList<>();
+    private final List<Later> later = new ArrayList<>();
+    /** A short shake of the picture after a capture: 1 is strongest, it dies out by itself. */
+    private double shake;
+    private long lastTick;
+
     /** A picture of a 3D shape, made once, with the point of it that stands on the board. */
     private record Sprite(BufferedImage image, double footX, double footY, double pixelsPerSquare) { }
 
@@ -203,6 +231,31 @@ final class LiveBoard extends JComponent {
             turn += (wantTurn - turn) * 0.06;
             tilt += (wantTilt - tilt) * 0.06;
         }
+        long now = System.currentTimeMillis();
+        double dt = Math.min(0.05, (now - lastTick) / 1000.0);
+        lastTick = now;
+        for (Later l : new ArrayList<>(later)) {
+            if (now >= l.at()) {
+                later.remove(l);
+                l.what().run();
+            }
+        }
+        shake = Math.max(0, shake - dt * 2.2);
+        rings.removeIf(r -> now >= r.start() + r.ms());
+        sparks.removeIf(sp -> now >= sp.born + sp.life);
+        for (Spark sp : sparks) {
+            sp.x += sp.vx * dt;
+            sp.y += sp.vy * dt;
+            sp.z += sp.vz * dt;
+            sp.vz -= 22 * dt;
+            if (sp.z < 0) {
+                // a small bounce on the board
+                sp.z = 0;
+                sp.vz = -sp.vz * 0.35;
+                sp.vx *= 0.6;
+                sp.vy *= 0.6;
+            }
+        }
         PlayerColor[] colors = PlayerColor.values();
         for (int i = 0; i < colors.length; i++) {
             double want = game.currentPlayer().color() == colors[i] ? 1 : 0;
@@ -234,6 +287,10 @@ final class LiveBoard extends JComponent {
         frames.stop();
         hops.clear();
         die = null;
+        sparks.clear();
+        rings.clear();
+        later.clear();
+        shake = 0;
     }
 
     /** One action of the demo game: a roll or a move. Waits while a piece is still hopping. */
@@ -312,15 +369,72 @@ final class LiveBoard extends JComponent {
             }
             hops.put(piece, hop);
             arrive[0] = Math.max(arrive[0], hop.landed());
+            Point2D.Double end = path.get(path.size() - 1);
+            Color color = Theme.player(piece.color());
+            if (to >= board.finishIndex()) {
+                later(hop.landed(), () -> celebrate(end));
+            } else {
+                later(hop.landed(), () -> rings.add(new Ring(end.x, end.y, hop.landed(), 420, color, 1.0)));
+            }
         });
         before.forEach((piece, from) -> {
             if (piece.position() == Piece.IN_CASTLE && from != Piece.IN_CASTLE) {
                 // captured: it leaves the square when the other piece lands on it
                 List<Point2D.Double> path = List.of(routeSpot(piece, from), castleSpot(piece));
                 hops.put(piece, new Hop(path, arrive[0] - 60, 760, 1.3, true));
+                later(arrive[0], () -> burst(path.get(0), Theme.player(piece.color())));
             }
         });
         frames.start();
+    }
+
+    private void later(long at, Runnable what) {
+        if (!Anim.reducedMotion()) {
+            later.add(new Later(at, what));
+        }
+    }
+
+    /** A capture: two rings, sparks in the color of the captured piece and a short shake. */
+    private void burst(Point2D.Double at, Color color) {
+        long now = System.currentTimeMillis();
+        rings.add(new Ring(at.x, at.y, now, 380, Color.WHITE, 1.7));
+        rings.add(new Ring(at.x, at.y, now, 620, color, 2.7));
+        for (int i = 0; i < 22; i++) {
+            spark(at, 2 + random.nextDouble() * 4.5, 4 + random.nextDouble() * 6,
+                    i % 3 == 0 ? Color.WHITE : color, 450 + random.nextInt(450));
+        }
+        shake = Math.max(shake, 0.7);
+    }
+
+    /** A piece got home: confetti in all colors and a gold ring. */
+    private void celebrate(Point2D.Double at) {
+        long now = System.currentTimeMillis();
+        rings.add(new Ring(at.x, at.y, now, 800, Theme.GOLD, 3.4));
+        PlayerColor[] colors = PlayerColor.values();
+        for (int i = 0; i < 44; i++) {
+            Color color = i % 5 == 0 ? Theme.GOLD : Theme.player(colors[i % colors.length]);
+            spark(at, 1 + random.nextDouble() * 3.5, 7 + random.nextDouble() * 7, color, 800 + random.nextInt(700));
+        }
+        shake = Math.max(shake, 0.35);
+    }
+
+    private void spark(Point2D.Double at, double speed, double up, Color color, int life) {
+        if (sparks.size() >= MAX_SPARKS) {
+            return;
+        }
+        Spark sp = new Spark();
+        double angle = random.nextDouble() * Math.PI * 2;
+        sp.x = at.x;
+        sp.y = at.y;
+        sp.z = 0.3;
+        sp.vx = Math.cos(angle) * speed;
+        sp.vy = Math.sin(angle) * speed;
+        sp.vz = up;
+        sp.born = System.currentTimeMillis();
+        sp.life = life;
+        sp.color = color;
+        sp.size = 0.7 + random.nextDouble() * 0.8;
+        sparks.add(sp);
     }
 
     /** How a piece is drawn right now. */
@@ -456,6 +570,9 @@ final class LiveBoard extends JComponent {
             cy += (1 - intro) * unit * 3;
             g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER,
                     (float) Anim.clamp01(intro * 1.6)));
+            cx += Math.sin(t * 53) * unit * 0.2 * shake * shake;
+            cy += Math.sin(t * 67) * unit * 0.14 * shake * shake;
+            paintMotes(g, t, false);
         }
 
         paintFloor(g);
@@ -466,9 +583,57 @@ final class LiveBoard extends JComponent {
         }
         paintCenter(g);
         paintShine(g);
+        paintRings(g);
         paintPieces(g);
+        paintSparks(g);
+        if (!Anim.reducedMotion()) {
+            paintMotes(g, (System.currentTimeMillis() - shownAt) / 1000.0, true);
+        }
         turn = baseTurn;
         g.dispose();
+    }
+
+    /** Small lights that drift slowly upwards around the board. A few of them pass in front of it. */
+    private void paintMotes(Graphics2D g, double t, boolean front) {
+        PlayerColor[] colors = PlayerColor.values();
+        for (int i = front ? 0 : 5; i < (front ? 5 : 30); i++) {
+            // every mote has its own place, speed and size, worked out from its number
+            double a = (i * 0.6180339887) % 1;
+            double b = (i * 0.7548776662) % 1;
+            double rise = (t * (0.012 + 0.02 * b) + a * 7) % 1;
+            double x = getWidth() * (b + 0.035 * Math.sin(t * 0.5 + i * 1.7));
+            double y = getHeight() * (1.05 - rise * 1.1);
+            double twinkle = 0.5 + 0.5 * Math.sin(t * (0.8 + a) + i * 2.3);
+            double fade = Math.sin(Math.PI * rise);
+            double r = (front ? 9 : 5) + 9 * a;
+            Color color = i % 4 == 0 ? Theme.GOLD : (i % 3 == 0 ? Color.WHITE : Theme.player(colors[i % colors.length]));
+            glow(g, color, x, y, r, r, (front ? 0.3 : 0.42) * fade * (0.35 + 0.65 * twinkle));
+        }
+    }
+
+    private void paintRings(Graphics2D g) {
+        long now = System.currentTimeMillis();
+        for (Ring ring : rings) {
+            double t = Anim.clamp01((now - ring.start()) / (double) ring.ms());
+            double r = ring.reach() * (1 - Math.pow(1 - t, 3));
+            g.setStroke(new BasicStroke((float) (unit * 0.2 * (1 - t) + 1), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+            g.setColor(Theme.alpha(ring.color(), (float) Math.pow(1 - t, 1.4)));
+            g.draw(disc(ring.x(), ring.y(), Math.max(0.05, r)));
+        }
+        g.setStroke(new BasicStroke(1f));
+    }
+
+    private void paintSparks(Graphics2D g) {
+        long now = System.currentTimeMillis();
+        for (Spark sp : sparks) {
+            double age = (now - sp.born) / (double) sp.life;
+            double fade = Anim.clamp01((1 - age) * 2.5);
+            Point2D.Double at = project(sp.x, sp.y, sp.z);
+            double r = unit * 0.1 * sp.size * sizeAt(sp.x, sp.y, sp.z);
+            glow(g, sp.color, at.x, at.y, r * 3.4, r * 3.4, 0.6 * fade);
+            g.setColor(Theme.alpha(Theme.mix(sp.color, Color.WHITE, 0.35f), (float) fade));
+            g.fill(new Ellipse2D.Double(at.x - r, at.y - r, r * 2, r * 2));
+        }
     }
 
     /** One soft round spot of light (or of shadow, in black), stretched to the size asked for. */
