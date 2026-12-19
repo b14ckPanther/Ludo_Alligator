@@ -151,6 +151,7 @@ final class SetupRoom {
      */
     void paint(Graphics2D g0, int w, int h, double t) {
         Graphics2D g = (Graphics2D) g0.create();
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
         double scale = Math.max(1, g.getTransform().getScaleX());
         BufferedImage room = ready();
         if (room == null || shown <= 0) {
