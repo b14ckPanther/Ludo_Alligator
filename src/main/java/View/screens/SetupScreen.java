@@ -284,8 +284,8 @@ public final class SetupScreen extends Screen {
         GameButton allComputers = new GameButton("All computers", Icon.BOT, GameButton.Variant.SECONDARY).size(42, 14f);
         allComputers.setToolTipText("Every player is the computer: watch a whole game");
         allComputers.onClick(() -> {
-            for (int i = 0; i < count.value(); i++) {
-                Seat seat = seats.get(i);
+            // the free seats too, so a player added later is a computer as well
+            for (Seat seat : seats) {
                 if (!seat.who.value()) {
                     seat.who.setValue(true);
                 }
