@@ -61,4 +61,35 @@ class SequencerTest {
         finish[0].run();
         assertEquals(1, runs[0]);
     }
+
+    @Test
+    void whenIdleRunsRightAwayIfNothingIsPlaying() {
+        Sequencer sequencer = new Sequencer();
+        boolean[] ran = {false};
+        sequencer.whenIdle(() -> ran[0] = true);
+        assertTrue(ran[0]);
+    }
+
+    @Test
+    void whenIdleWaitsForTheLastStep() {
+        Sequencer sequencer = new Sequencer();
+        boolean[] ran = {false};
+        Runnable[] finish = new Runnable[1];
+        sequencer.add(done -> finish[0] = done);
+        sequencer.whenIdle(() -> ran[0] = true);
+        assertFalse(ran[0]);
+        finish[0].run();
+        assertTrue(ran[0]);
+    }
+
+    @Test
+    void clearDropsWaitingSteps() {
+        Sequencer sequencer = new Sequencer();
+        boolean[] ran = {false};
+        sequencer.add(done -> { }); // never finishes, like a screen that was left
+        sequencer.add(done -> ran[0] = true);
+        sequencer.clear();
+        assertTrue(sequencer.isIdle());
+        assertFalse(ran[0]);
+    }
 }
