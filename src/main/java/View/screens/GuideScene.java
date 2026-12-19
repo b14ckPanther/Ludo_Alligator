@@ -90,6 +90,19 @@ abstract class GuideScene {
         stills.clear();
     }
 
+    static GuideScene of(GuideChapter chapter) {
+        return switch (chapter) {
+            case GOAL -> new GuideBoardScenes.Goal();
+            case TURN -> new GuideBoardScenes.Turn();
+            case CAPTURE -> new GuideBoardScenes.Capture();
+            case BLOCK -> new GuideBoardScenes.Block();
+            case LEVELS -> new GuideCardScenes.Levels();
+            case QUESTIONS -> new GuideCardScenes.Questions();
+            case SURPRISES -> new GuideCardScenes.Surprises();
+            case HELP -> new GuideCardScenes.Help();
+        };
+    }
+
     // ------------------------------------------------------- shared pieces
 
     /** Where the die of the player stands in most scenes: top left, with the words next to it. */
