@@ -8,7 +8,6 @@ import java.awt.Font;
 import java.awt.FontFormatException;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
-import java.awt.GraphicsEnvironment;
 import java.awt.RenderingHints;
 import java.io.IOException;
 import java.io.InputStream;
@@ -137,9 +136,9 @@ public final class Theme {
             if (in == null) {
                 return null;
             }
-            Font font = Font.createFont(Font.TRUETYPE_FONT, in);
-            GraphicsEnvironment.getLocalGraphicsEnvironment().registerFont(font);
-            return font;
+            // the font is used as an object only, so it is not registered with the system:
+            // registering makes the system load all its own fonts, which is slow on some computers
+            return Font.createFont(Font.TRUETYPE_FONT, in);
         } catch (IOException | FontFormatException e) {
             return null;
         }
