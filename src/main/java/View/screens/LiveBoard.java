@@ -3,6 +3,7 @@ package View.screens;
 import Model.Board;
 import Model.BoardFactory;
 import Model.ComputerPlayer;
+import Model.DiceRoll;
 import Model.Difficulty;
 import Model.Game;
 import Model.GameConfig;
@@ -18,6 +19,7 @@ import View.ui.Theme;
 import javax.swing.JComponent;
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;
+import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Graphics;
@@ -61,6 +63,38 @@ final class LiveBoard extends JComponent {
     private final Map<Piece, Hop> hops = new IdentityHashMap<>();
     private Game game;
     private ComputerPlayer brain;
+
+    /** How long the die tumbles before it lies still. */
+    private static final int DIE_MS = 600;
+    /** Half the side of the die, in squares. */
+    private static final double DIE_HALF = 0.46;
+    /** The dots of each die face, on a 3 by 3 grid (-1, 0, 1). */
+    private static final int[][][] DOTS = {
+        {{0, 0}},
+        {{-1, -1}, {1, 1}},
+        {{-1, -1}, {0, 0}, {1, 1}},
+        {{-1, -1}, {1, -1}, {-1, 1}, {1, 1}},
+        {{-1, -1}, {1, -1}, {0, 0}, {-1, 1}, {1, 1}},
+        {{-1, -1}, {1, -1}, {-1, 0}, {1, 0}, {-1, 1}, {1, 1}},
+    };
+    /** The six sides of a cube: where the side looks, and its two edges. */
+    private static final double[][][] SIDES = {
+        {{0, 0, 1}, {1, 0, 0}, {0, 1, 0}},
+        {{0, 0, -1}, {1, 0, 0}, {0, -1, 0}},
+        {{1, 0, 0}, {0, 1, 0}, {0, 0, 1}},
+        {{-1, 0, 0}, {0, -1, 0}, {0, 0, 1}},
+        {{0, 1, 0}, {-1, 0, 0}, {0, 0, 1}},
+        {{0, -1, 0}, {1, 0, 0}, {0, 0, 1}},
+    };
+
+    /**
+     * The die of the last roll. It is thrown from outside the board into the
+     * castle of the player who rolled, and tumbles until the rolled number is on top.
+     */
+    private record Die(int value, PlayerColor color, long start, Point2D.Double from, Point2D.Double to,
+                       double spinA, double spinB, double yaw) { }
+
+    private Die die;
 
     /** A piece on its way: it hops from point to point, one square at a time. */
     private record Hop(List<Point2D.Double> points, long start, int msPerHop, double height) {
@@ -152,6 +186,7 @@ final class LiveBoard extends JComponent {
         player.stop();
         frames.stop();
         hops.clear();
+        die = null;
     }
 
     /** One action of the demo game: a roll or a move. Waits while a piece is still hopping. */
@@ -160,7 +195,11 @@ final class LiveBoard extends JComponent {
             return;
         }
         switch (game.phase()) {
-            case ROLL -> game.roll();
+            case ROLL -> {
+                PlayerColor who = game.currentPlayer().color();
+                DiceRoll roll = game.roll();
+                throwDie(who, roll.step());
+            }
             case CHOOSE_MOVE -> {
                 Map<Piece, Integer> before = positions();
                 game.play(brain.chooseMove(game, game.legalMoves()));
@@ -170,6 +209,16 @@ final class LiveBoard extends JComponent {
             default -> { }
         }
         repaint();
+    }
+
+    /** Throws the die from the player's corner into the middle of the player's castle. */
+    private void throwDie(PlayerColor who, int value) {
+        int q = who.quadrant();
+        Point2D.Double from = rot(-1.5 + random.nextDouble(), -1.5 + random.nextDouble(), q);
+        Point2D.Double to = rot(2.85 + random.nextDouble() * 0.3, 2.85 + random.nextDouble() * 0.3, q);
+        double spinA = (random.nextBoolean() ? 1 : -1) * Math.PI * (3 + random.nextInt(2));
+        double spinB = (random.nextBoolean() ? 1 : -1) * Math.PI * (2 + random.nextInt(2));
+        die = new Die(value, who, System.currentTimeMillis(), from, to, spinA, spinB, random.nextDouble() * 0.9 - 0.45);
     }
 
     private Map<Piece, Integer> positions() {
@@ -401,11 +450,130 @@ final class LiveBoard extends JComponent {
             }
         }
         all.sort(Comparator.comparingDouble(p -> project(drawn.get(p)[0], drawn.get(p)[1]).y));
+        // the die is drawn between the pieces behind it and the pieces in front of it
+        double[] dieAt = dieNow(now);
+        boolean diePainted = dieAt == null;
         for (Piece piece : all) {
             double[] d = drawn.get(piece);
             Point2D.Double at = project(d[0], d[1]);
+            if (!diePainted && at.y > project(dieAt[0], dieAt[1]).y) {
+                paintDie(g, dieAt);
+                diePainted = true;
+            }
             paintPawn(g, at.x, at.y, d[2], piece.color());
         }
+        if (!diePainted) {
+            paintDie(g, dieAt);
+        }
+    }
+
+    /** Where the die is right now: x, y, height of its middle, and its three turns. */
+    private double[] dieNow(long now) {
+        if (die == null) {
+            return null;
+        }
+        double t = Anim.reducedMotion() ? 1 : Anim.clamp01((now - die.start()) / (double) DIE_MS);
+        double e = 1 - Math.pow(1 - t, 3);
+        double x = die.from().x + (die.to().x - die.from().x) * e;
+        double y = die.from().y + (die.to().y - die.from().y) * e;
+        // three bounces, each one lower, the last one ends exactly on the board
+        double z = DIE_HALF + 2.8 * (1 - t) * (1 - t) * Math.abs(Math.cos(t * Math.PI * 2.5));
+        return new double[]{x, y, z, die.spinA() * (1 - e), die.spinB() * (1 - e), die.yaw() + (1 - e) * 2.4};
+    }
+
+    /** A point in the air above the board: (x, y) in squares and z squares high. */
+    private Point2D.Double project(double x, double y, double z) {
+        Point2D.Double p = project(x, y);
+        p.y -= z * unit * Math.sqrt(1 - tilt * tilt);
+        return p;
+    }
+
+    /** Turns a point of the die around its middle by the three angles. */
+    private static double[] spin(double[] v, double a, double b, double yaw) {
+        double y1 = v[1] * Math.cos(a) - v[2] * Math.sin(a);
+        double z1 = v[1] * Math.sin(a) + v[2] * Math.cos(a);
+        double x2 = v[0] * Math.cos(b) + z1 * Math.sin(b);
+        double z2 = -v[0] * Math.sin(b) + z1 * Math.cos(b);
+        return new double[]{x2 * Math.cos(yaw) - y1 * Math.sin(yaw), x2 * Math.sin(yaw) + y1 * Math.cos(yaw), z2};
+    }
+
+    /** The die as a small cube in the color of the player who rolled, with white dots. */
+    private void paintDie(Graphics2D g, double[] at) {
+        double x = at[0];
+        double y = at[1];
+        double z = at[2];
+        Point2D.Double ground = project(x, y);
+        double air = z - DIE_HALF;
+        double sr = unit * DIE_HALF * 1.5 / (1 + air * 0.35);
+        g.setColor(new Color(0, 0, 0, (int) (70 / (1 + air))));
+        g.fill(new Ellipse2D.Double(ground.x - sr, ground.y - sr * tilt, sr * 2, sr * 2 * tilt));
+
+        // top and bottom show the roll and its opposite; the other numbers go around
+        int top = die.value();
+        int[] around = new int[4];
+        int k = 0;
+        for (int v = 1; v <= 3; v++) {
+            if (v != top && v != 7 - top) {
+                around[k++] = v;
+                around[k++] = 7 - v;
+            }
+        }
+        int[] numbers = {top, 7 - top, around[0], around[1], around[2], around[3]};
+        double depth = Math.sqrt(1 - tilt * tilt);
+        Color base = Theme.player(die.color());
+        Color deep = Theme.playerDeep(die.color());
+        for (int f = 0; f < SIDES.length; f++) {
+            double[] nrm = spin(SIDES[f][0], at[3], at[4], at[5]);
+            double ry = nrm[0] * Math.sin(turn) + nrm[1] * Math.cos(turn);
+            double rx = nrm[0] * Math.cos(turn) - nrm[1] * Math.sin(turn);
+            if (ry * depth + nrm[2] * tilt <= 0.01) {
+                continue; // this side looks away from us
+            }
+            double[] u = spin(SIDES[f][1], at[3], at[4], at[5]);
+            double[] w = spin(SIDES[f][2], at[3], at[4], at[5]);
+            Path2D.Double side = new Path2D.Double();
+            int[][] corners = {{-1, -1}, {1, -1}, {1, 1}, {-1, 1}};
+            for (int c = 0; c < 4; c++) {
+                Point2D.Double p = dieCorner(x, y, z, nrm, u, w, corners[c][0], corners[c][1]);
+                if (c == 0) {
+                    side.moveTo(p.x, p.y);
+                } else {
+                    side.lineTo(p.x, p.y);
+                }
+            }
+            side.closePath();
+            float light = (float) Anim.clamp01(0.35 + 0.65 * Math.max(0, nrm[2]) - 0.18 * rx);
+            Color fill = Theme.mix(deep, Theme.mix(base, Color.WHITE, 0.12f), light);
+            g.setColor(fill);
+            g.setStroke(new BasicStroke((float) (unit * 0.12), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+            g.draw(side); // a thick outline in the same color rounds the corners
+            g.fill(side);
+            g.setColor(new Color(255, 255, 255, 235));
+            for (int[] dot : DOTS[numbers[f] - 1]) {
+                Path2D.Double pip = new Path2D.Double();
+                for (int i = 0; i < 10; i++) {
+                    double ang = i * Math.PI / 5;
+                    Point2D.Double p = dieCorner(x, y, z, nrm, u, w,
+                            dot[0] * 0.56 + Math.cos(ang) * 0.2, dot[1] * 0.56 + Math.sin(ang) * 0.2);
+                    if (i == 0) {
+                        pip.moveTo(p.x, p.y);
+                    } else {
+                        pip.lineTo(p.x, p.y);
+                    }
+                }
+                pip.closePath();
+                g.fill(pip);
+            }
+        }
+        g.setStroke(new BasicStroke(1f));
+    }
+
+    /** A point on one side of the die: su and sw go from -1 to 1 along the side's two edges. */
+    private Point2D.Double dieCorner(double x, double y, double z, double[] nrm, double[] u, double[] w,
+                                     double su, double sw) {
+        double h = DIE_HALF;
+        return project(x + (nrm[0] + u[0] * su + w[0] * sw) * h, y + (nrm[1] + u[1] * su + w[1] * sw) * h,
+                z + (nrm[2] + u[2] * su + w[2] * sw) * h);
     }
 
     /** A pawn standing on (x, y), lifted by height pixels; its shadow stays on the board. */
