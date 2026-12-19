@@ -2,24 +2,37 @@ package View.screens;
 
 import Model.Board;
 import Model.BoardFactory;
+import Model.ComputerPlayer;
 import Model.Difficulty;
+import Model.Game;
+import Model.GameConfig;
+import Model.Piece;
+import Model.Player;
 import Model.PlayerColor;
 import Model.Square;
 import Model.SquareType;
+import Model.TurnPhase;
 import View.ui.Theme;
 
 import javax.swing.JComponent;
+import javax.swing.Timer;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.geom.Ellipse2D;
 import java.awt.geom.Path2D;
 import java.awt.geom.Point2D;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 import java.util.Random;
 
 /**
  * The right half of the Home screen: a small Easy board seen from above at an
- * angle, like a real board lying on a table.
+ * angle, like a real board lying on a table. Four computer players play a
+ * real game on it with the same {@link Game} and {@link ComputerPlayer} as a
+ * normal game, so the menu shows how the game is played.
  */
 final class LiveBoard extends JComponent {
     /** How flat the board looks: 1 is straight from above. */
@@ -27,8 +40,15 @@ final class LiveBoard extends JComponent {
     /** Turn of the board, in radians. */
     private static final double TURN = 0.62;
 
+    /** Time between two actions of the demo game. */
+    private static final int STEP_MS = 650;
+
+    private final Random random = new Random();
     private final Board board = BoardFactory.create(Difficulty.EASY, new Random(7));
     private final int n = board.size();
+    private final Timer player = new Timer(STEP_MS, e -> step());
+    private Game game;
+    private ComputerPlayer brain;
 
     // where the board is drawn, worked out in paintComponent
     private double cx;
@@ -38,6 +58,47 @@ final class LiveBoard extends JComponent {
     LiveBoard() {
         setOpaque(false);
         setPreferredSize(new Dimension(560, 520));
+        newGame();
+    }
+
+    /** A new demo game with all four colors, every seat played by the computer brain. */
+    private void newGame() {
+        GameConfig.Builder setup = GameConfig.builder().difficulty(Difficulty.EASY);
+        for (PlayerColor color : PlayerColor.values()) {
+            setup.seat(color.displayName(), color);
+        }
+        game = new Game(setup.build(), board, random);
+        brain = new ComputerPlayer(random);
+        game.start();
+    }
+
+    /** Starts the demo game (when Home is shown). */
+    void start() {
+        player.start();
+    }
+
+    /** Stops it, so nothing runs while another screen is open. */
+    void stop() {
+        player.stop();
+    }
+
+    /** One action of the demo game: a roll or a move. */
+    private void step() {
+        switch (game.phase()) {
+            case ROLL -> game.roll();
+            case CHOOSE_MOVE -> game.play(brain.chooseMove(game, game.legalMoves()));
+            case GAME_OVER -> newGame();
+            default -> { }
+        }
+        repaint();
+    }
+
+    boolean isRunning() {
+        return player.isRunning();
+    }
+
+    Game game() {
+        return game;
     }
 
     /** A point on the board (in squares) on the screen. */
@@ -79,6 +140,7 @@ final class LiveBoard extends JComponent {
             paintSquare(g, sq);
         }
         paintCenter(g);
+        paintPieces(g);
         g.dispose();
     }
 
@@ -142,6 +204,58 @@ final class LiveBoard extends JComponent {
             g.setColor(Theme.player(color));
             g.fill(tri);
         }
+    }
+
+    /** Where a piece stands, in squares: in its castle, on its route or in the middle. */
+    Point2D.Double spot(Piece piece) {
+        if (piece.inCastle()) {
+            double[][] slots = {{1.9, 1.9}, {4.1, 1.9}, {1.9, 4.1}, {4.1, 4.1}};
+            double[] s = slots[piece.number()];
+            return rot(s[0], s[1], piece.color().quadrant());
+        }
+        if (piece.position() >= board.finishIndex()) {
+            Point2D.Double f = rot(6.9, 7.5, piece.color().quadrant());
+            return new Point2D.Double(f.x, f.y);
+        }
+        Square sq = board.route(piece.color()).get(piece.position());
+        return new Point2D.Double(sq.col() + 0.5, sq.row() + 0.5);
+    }
+
+    /** The pieces as small standing pawns, the ones further back drawn first. */
+    private void paintPieces(Graphics2D g) {
+        List<Piece> all = new ArrayList<>();
+        for (Player p : game.players()) {
+            all.addAll(p.pieces());
+        }
+        all.sort(Comparator.comparingDouble(p -> project(spot(p).x, spot(p).y).y));
+        for (Piece piece : all) {
+            Point2D.Double at = project(spot(piece).x, spot(piece).y);
+            paintPawn(g, at.x, at.y, 0, piece.color());
+        }
+    }
+
+    /** A pawn standing on (x, y), lifted by height pixels; its shadow stays on the board. */
+    private void paintPawn(Graphics2D g, double x, double y, double height, PlayerColor color) {
+        double r = unit * 0.36;
+        double shadow = Math.max(0.4, 1 - height / (unit * 3));
+        g.setColor(new Color(0, 0, 0, (int) (80 * shadow)));
+        g.fill(new Ellipse2D.Double(x - r * shadow, y - r * 0.45 * shadow, r * 2 * shadow, r * 0.9 * shadow));
+        double top = y - height;
+        Color base = Theme.player(color);
+        Color deep = Theme.playerDeep(color);
+        g.setColor(deep);
+        g.fill(new Ellipse2D.Double(x - r, top - r * 0.55, r * 2, r * 0.9));
+        Path2D.Double body = new Path2D.Double();
+        body.moveTo(x - r * 0.95, top - r * 0.1);
+        body.curveTo(x - r * 0.5, top - r * 1.2, x - r * 0.35, top - r * 1.6, x, top - r * 1.75);
+        body.curveTo(x + r * 0.35, top - r * 1.6, x + r * 0.5, top - r * 1.2, x + r * 0.95, top - r * 0.1);
+        body.closePath();
+        g.setColor(base);
+        g.fill(body);
+        double head = r * 0.62;
+        g.fill(new Ellipse2D.Double(x - head, top - r * 2.35, head * 2, head * 2));
+        g.setColor(new Color(255, 255, 255, 120));
+        g.fill(new Ellipse2D.Double(x - head * 0.45, top - r * 2.2, head * 0.6, head * 0.45));
     }
 
     /** Turns a point 90 degrees clockwise around the board center, once per turn (as on the game screen). */

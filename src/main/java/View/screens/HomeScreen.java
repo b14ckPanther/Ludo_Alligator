@@ -105,6 +105,12 @@ public final class HomeScreen extends Screen {
     public void onShow() {
         wordmark.reveal();
         play.requestFocusInWindow();
+        liveBoard.start();
+    }
+
+    @Override
+    public void onHide() {
+        liveBoard.stop();
     }
 
     /**
