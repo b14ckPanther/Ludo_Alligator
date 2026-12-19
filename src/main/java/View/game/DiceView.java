@@ -94,11 +94,16 @@ public final class DiceView extends JComponent {
 
     /** Plays the roll animation, ends on the given result, then calls done. */
     public void play(DiceRoll roll, Runnable done) {
+        play(roll, 1, done);
+    }
+
+    /** Same, with a pace: 1 is normal, smaller is faster (used on a computer's turn). */
+    public void play(DiceRoll roll, double pace, Runnable done) {
         double spin = (shuffle.nextBoolean() ? 1 : -1) * (Math.PI * 2 + shuffle.nextDouble() * Math.PI);
         int[] lastSwap = {-1};
         Sfx.get().play(Sfx.Sound.DICE_RATTLE);
         blank = false;
-        Anim.run(620, Anim.Ease.OUT_CUBIC, t -> {
+        Anim.run((int) (620 * pace), Anim.Ease.OUT_CUBIC, t -> {
             tumble = 1 - t;
             angle = spin * (1 - t);
             int bucket = (int) (t * 9);
@@ -118,7 +123,7 @@ public final class DiceView extends JComponent {
             rolled = true;
             settle = 0;
             Sfx.get().play(Sfx.Sound.DICE_LAND);
-            Anim.run(260, Anim.Ease.OUT_BACK, t -> {
+            Anim.run((int) (260 * Math.max(0.25, pace)), Anim.Ease.OUT_BACK, t -> {
                 settle = t;
                 repaint();
             }, done);

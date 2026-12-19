@@ -317,6 +317,14 @@ public final class BoardView extends JComponent {
      * Walks a piece from one route index to another, one square at a time,
      * and calls done when it has arrived.
      */
+    /** How fast moves are shown: 1 for a person, less (faster) for a computer player. */
+    private double pace = 1;
+
+    /** Sets how fast the next moves are shown (1 = normal, 0.5 = twice as fast). */
+    public void setPace(double pace) {
+        this.pace = Math.max(0.1, Math.min(1, pace));
+    }
+
     public void animateMove(Piece piece, int from, int to, Runnable done) {
         if (to == Piece.IN_CASTLE) {
             // captured: a high jump back to its place in the castle
@@ -324,7 +332,7 @@ public final class BoardView extends JComponent {
             Point2D.Double b = castleSlot(piece.color(), piece.number());
             Sfx.get().play(Sfx.Sound.STEP, 0.35f, 0.7f);
             trail.clear();
-            jump(piece, a, b, 2.6, 650, () -> land(piece, to, done));
+            jump(piece, a, b, 2.6, (int) (650 * pace), () -> land(piece, to, done));
             return;
         }
         if (from == Piece.IN_CASTLE) {
@@ -333,11 +341,11 @@ public final class BoardView extends JComponent {
             Point2D.Double b = routePoint(piece, 0);
             Sfx.get().play(Sfx.Sound.ENTER);
             trail.clear();
-            jump(piece, a, b, 1.2, 420, () -> land(piece, to, done));
+            jump(piece, a, b, 1.2, (int) (420 * pace), () -> land(piece, to, done));
             return;
         }
         int steps = Math.max(1, to - from);
-        int perSquare = (int) Math.max(70, Math.min(160, 1800.0 / steps));
+        int perSquare = (int) (Math.max(70, Math.min(160, 1800.0 / steps)) * pace);
         trail.clear();
         step(piece, from, from, to, perSquare, done);
     }
