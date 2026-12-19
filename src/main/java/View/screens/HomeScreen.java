@@ -27,6 +27,8 @@ import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.geom.AffineTransform;
+import java.awt.image.BufferedImage;
 import java.awt.LinearGradientPaint;
 
 /**
@@ -217,6 +219,36 @@ public final class HomeScreen extends Screen {
             idle.stop();
         }
 
+        /** Room around a letter in its picture, for the shadow. */
+        private static final int PAD = 14;
+        private final BufferedImage[] letters = new BufferedImage[4];
+
+        /** One letter and its shadow, at the screen's pixel scale, made the first time it is needed. */
+        private BufferedImage letter(int i, String ch, PlayerColor color, Font f, FontMetrics fm, Graphics2D like) {
+            double scale = like.getTransform().getScaleX();
+            int w = (int) Math.ceil((fm.stringWidth(ch) + PAD * 2) * scale);
+            int h = (int) Math.ceil((fm.getAscent() + fm.getDescent() + PAD * 2) * scale);
+            BufferedImage img = letters[i];
+            if (img == null || img.getWidth() != w || img.getHeight() != h) {
+                img = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
+                Graphics2D g = Theme.quality(img.createGraphics());
+                g.scale(scale, scale);
+                g.setFont(f);
+                float x = PAD;
+                float y = PAD + fm.getAscent();
+                // shadow: the same letter drawn a few times, a bit lower and darker each time
+                for (int k = 9; k >= 1; k--) {
+                    g.setColor(Theme.mix(Theme.playerDeep(color), Theme.INK, 0.25f + k * 0.04f));
+                    g.drawString(ch, (float) (x + k * 0.9), (float) (y + k * 1.1));
+                }
+                g.setColor(Theme.player(color));
+                g.drawString(ch, x, y);
+                g.dispose();
+                letters[i] = img;
+            }
+            return img;
+        }
+
         @Override
         protected void paintComponent(Graphics g0) {
             Graphics2D g = Theme.quality(g0);
@@ -233,13 +265,12 @@ public final class HomeScreen extends Screen {
                 double y = base - (1 - drop[i]) * 60 - hop;
                 Graphics2D gl = (Graphics2D) g.create();
                 gl.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, (float) Anim.clamp01(drop[i])));
-                // shadow: the same letter drawn a few times, a bit lower and darker each time
-                for (int k = 9; k >= 1; k--) {
-                    gl.setColor(Theme.mix(Theme.playerDeep(colors[i]), Theme.INK, 0.25f + k * 0.04f));
-                    gl.drawString(ch, (float) (x + k * 0.9), (float) (y + k * 1.1));
-                }
-                gl.setColor(Theme.player(colors[i]));
-                gl.drawString(ch, (float) x, (float) y);
+                // the letter with its 3D shadow is drawn once into a picture; each frame only moves it
+                BufferedImage letter = letter(i, ch, colors[i], f, fm, gl);
+                double scale = gl.getTransform().getScaleX();
+                AffineTransform at0 = AffineTransform.getTranslateInstance(x - PAD, y - fm.getAscent() - PAD);
+                at0.scale(1 / scale, 1 / scale);
+                gl.drawImage(letter, at0, null);
                 if (sweep >= 0) {
                     // a slanted band of light, only inside the letter
                     gl.clip(f.createGlyphVector(gl.getFontRenderContext(), ch).getOutline((float) x, (float) y));
