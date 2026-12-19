@@ -25,7 +25,9 @@ import java.awt.geom.Path2D;
 import java.awt.geom.Point2D;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 
 /**
@@ -47,8 +49,18 @@ final class LiveBoard extends JComponent {
     private final Board board = BoardFactory.create(Difficulty.EASY, new Random(7));
     private final int n = board.size();
     private final Timer player = new Timer(STEP_MS, e -> step());
+    /** Redraws about 60 times a second while something moves. */
+    private final Timer frames = new Timer(16, e -> repaint());
+    private final Map<Piece, Hop> hops = new IdentityHashMap<>();
     private Game game;
     private ComputerPlayer brain;
+
+    /** A piece on its way: it hops from point to point, one square at a time. */
+    private record Hop(List<Point2D.Double> points, long start, int msPerHop, double height) {
+        long end() {
+            return start + (long) msPerHop * (points.size() - 1);
+        }
+    }
 
     // where the board is drawn, worked out in paintComponent
     private double cx;
@@ -80,17 +92,90 @@ final class LiveBoard extends JComponent {
     /** Stops it, so nothing runs while another screen is open. */
     void stop() {
         player.stop();
+        frames.stop();
+        hops.clear();
     }
 
-    /** One action of the demo game: a roll or a move. */
+    /** One action of the demo game: a roll or a move. Waits while a piece is still hopping. */
     private void step() {
+        if (!hops.isEmpty()) {
+            return;
+        }
         switch (game.phase()) {
             case ROLL -> game.roll();
-            case CHOOSE_MOVE -> game.play(brain.chooseMove(game, game.legalMoves()));
+            case CHOOSE_MOVE -> {
+                Map<Piece, Integer> before = positions();
+                game.play(brain.chooseMove(game, game.legalMoves()));
+                animate(before);
+            }
             case GAME_OVER -> newGame();
             default -> { }
         }
         repaint();
+    }
+
+    private Map<Piece, Integer> positions() {
+        Map<Piece, Integer> at = new IdentityHashMap<>();
+        for (Player p : game.players()) {
+            for (Piece piece : p.pieces()) {
+                at.put(piece, piece.position());
+            }
+        }
+        return at;
+    }
+
+    /** Starts a hop for every piece that changed place in the last move. */
+    private void animate(Map<Piece, Integer> before) {
+        long now = System.currentTimeMillis();
+        before.forEach((piece, from) -> {
+            int to = piece.position();
+            if (to == from) {
+                return;
+            }
+            List<Point2D.Double> path = new ArrayList<>();
+            if (to == Piece.IN_CASTLE) {
+                // captured: one high jump straight back to the castle
+                path.add(routeSpot(piece, from));
+                path.add(spot(piece));
+                hops.put(piece, new Hop(path, now + 450, 520, unit * 2.2));
+                return;
+            }
+            if (from == Piece.IN_CASTLE) {
+                path.add(castleSpot(piece));
+                path.add(routeSpot(piece, 0));
+            } else {
+                for (int i = from; i <= to; i++) {
+                    path.add(routeSpot(piece, i));
+                }
+            }
+            hops.put(piece, new Hop(path, now, 150, unit * 0.7));
+        });
+        frames.start();
+    }
+
+    /** Where a piece is drawn right now, and how high above the board. */
+    private double[] drawnAt(Piece piece, long now) {
+        Hop hop = hops.get(piece);
+        if (hop == null || now >= hop.end()) {
+            if (hop != null) {
+                hops.remove(piece);
+                if (hops.isEmpty()) {
+                    frames.stop();
+                }
+            }
+            Point2D.Double p = spot(piece);
+            return new double[]{p.x, p.y, 0};
+        }
+        if (now < hop.start()) {
+            Point2D.Double p = hop.points().get(0);
+            return new double[]{p.x, p.y, 0};
+        }
+        double t = (now - hop.start()) / (double) hop.msPerHop();
+        int i = Math.min((int) t, hop.points().size() - 2);
+        double f = t - i;
+        Point2D.Double a = hop.points().get(i);
+        Point2D.Double b = hop.points().get(i + 1);
+        return new double[]{a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f, Math.sin(Math.PI * f) * hop.height()};
     }
 
     boolean isRunning() {
@@ -208,29 +293,40 @@ final class LiveBoard extends JComponent {
 
     /** Where a piece stands, in squares: in its castle, on its route or in the middle. */
     Point2D.Double spot(Piece piece) {
-        if (piece.inCastle()) {
-            double[][] slots = {{1.9, 1.9}, {4.1, 1.9}, {1.9, 4.1}, {4.1, 4.1}};
-            double[] s = slots[piece.number()];
-            return rot(s[0], s[1], piece.color().quadrant());
+        return piece.inCastle() ? castleSpot(piece) : routeSpot(piece, piece.position());
+    }
+
+    private Point2D.Double castleSpot(Piece piece) {
+        double[][] slots = {{1.9, 1.9}, {4.1, 1.9}, {1.9, 4.1}, {4.1, 4.1}};
+        double[] s = slots[piece.number()];
+        return rot(s[0], s[1], piece.color().quadrant());
+    }
+
+    /** A square of the piece's route; the finish is a spot inside its color's triangle. */
+    private Point2D.Double routeSpot(Piece piece, int index) {
+        if (index >= board.finishIndex()) {
+            return rot(6.9, 7.5, piece.color().quadrant());
         }
-        if (piece.position() >= board.finishIndex()) {
-            Point2D.Double f = rot(6.9, 7.5, piece.color().quadrant());
-            return new Point2D.Double(f.x, f.y);
-        }
-        Square sq = board.route(piece.color()).get(piece.position());
+        Square sq = board.route(piece.color()).get(index);
         return new Point2D.Double(sq.col() + 0.5, sq.row() + 0.5);
     }
 
     /** The pieces as small standing pawns, the ones further back drawn first. */
     private void paintPieces(Graphics2D g) {
+        long now = System.currentTimeMillis();
+        Map<Piece, double[]> drawn = new IdentityHashMap<>();
         List<Piece> all = new ArrayList<>();
         for (Player p : game.players()) {
-            all.addAll(p.pieces());
+            for (Piece piece : p.pieces()) {
+                all.add(piece);
+                drawn.put(piece, drawnAt(piece, now));
+            }
         }
-        all.sort(Comparator.comparingDouble(p -> project(spot(p).x, spot(p).y).y));
+        all.sort(Comparator.comparingDouble(p -> project(drawn.get(p)[0], drawn.get(p)[1]).y));
         for (Piece piece : all) {
-            Point2D.Double at = project(spot(piece).x, spot(piece).y);
-            paintPawn(g, at.x, at.y, 0, piece.color());
+            double[] d = drawn.get(piece);
+            Point2D.Double at = project(d[0], d[1]);
+            paintPawn(g, at.x, at.y, d[2], piece.color());
         }
     }
 
