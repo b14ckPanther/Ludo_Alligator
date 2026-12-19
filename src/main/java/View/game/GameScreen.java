@@ -91,7 +91,8 @@ public final class GameScreen extends Screen implements GameListener {
     private final TurnCard turnCard = new TurnCard();
     private final Players players;
     private final Feed feed = new Feed();
-    private final JPanel side = new JPanel();
+    /** The side panel. It takes the width of the scroll area, so nothing is cut off on the right. */
+    private final JPanel side = new SidePanel();
     private final CardLayout infoCards = new CardLayout();
     private final JPanel info = new JPanel(infoCards);
     private final QuestionDialog questionDialog;
@@ -816,6 +817,34 @@ public final class GameScreen extends Screen implements GameListener {
             Graphics2D g = Theme.quality(g0);
             Icons.draw(g, icon, 0, 3, 20, Theme.CHALK_DIM);
             g.dispose();
+        }
+    }
+
+    /** A panel that always fits the width of its scroll area and only scrolls up and down. */
+    private static final class SidePanel extends JPanel implements javax.swing.Scrollable {
+        @Override
+        public java.awt.Dimension getPreferredScrollableViewportSize() {
+            return getPreferredSize();
+        }
+
+        @Override
+        public int getScrollableUnitIncrement(java.awt.Rectangle visible, int orientation, int direction) {
+            return 16;
+        }
+
+        @Override
+        public int getScrollableBlockIncrement(java.awt.Rectangle visible, int orientation, int direction) {
+            return Math.max(16, visible.height - 32);
+        }
+
+        @Override
+        public boolean getScrollableTracksViewportWidth() {
+            return true;
+        }
+
+        @Override
+        public boolean getScrollableTracksViewportHeight() {
+            return getParent() != null && getPreferredSize().height < getParent().getHeight();
         }
     }
 }
