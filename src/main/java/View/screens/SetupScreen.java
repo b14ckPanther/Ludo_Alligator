@@ -1058,7 +1058,7 @@ public final class SetupScreen extends Screen {
             Color c = Theme.player(color);
             Stand s = stand();
             // the card and the lit stand stay the same from frame to frame, so they are kept as a picture
-            skin.paint(g, getWidth(), getHeight(), color + "/" + flagged, gs -> paintCard(gs, c, s));
+            skin.paint(g, getWidth(), getHeight(), color + "/" + flagged + "/" + who.value(), gs -> paintCard(gs, c, s));
             paintLive(g, c, s);
             g.dispose();
         }
@@ -1081,7 +1081,14 @@ public final class SetupScreen extends Screen {
             // "PLAYER 1" in the corner
             g.setFont(spaced(Theme.ui(800, 12f), 0.12));
             g.setColor(Theme.mix(c, Color.WHITE, 0.55f));
-            g.drawString("PLAYER " + (index + 1), 18, 29);
+            String label = "PLAYER " + (index + 1);
+            g.drawString(label, 18, 29);
+            if (who.value()) {
+                // a computer seat says so next to its number
+                float x = 18 + g.getFontMetrics().stringWidth(label) + 10;
+                g.setColor(Theme.alpha(Theme.CHALK, 0.6f));
+                g.drawString("\u00B7  COMPUTER", x, 29);
+            }
 
             g.setColor(flagged ? Theme.DANGER : Theme.alpha(Theme.mix(c, Color.WHITE, 0.15f), 0.75f));
             g.setStroke(new BasicStroke(flagged ? 2.2f : 1.5f));
