@@ -147,6 +147,8 @@ final class LiveBoard extends JComponent {
 
     private final Map<PlayerColor, Sprite> pawns = new EnumMap<>(PlayerColor.class);
     private Render3D.Mesh pawnMesh;
+    /** True once a pawn picture was made in this frame. */
+    private boolean madeSprite;
     private Render3D.Mesh dieMesh;
     /** Pixels of the screen for one pixel of the window (2 on sharp screens). */
     private double sharp = 1;
@@ -648,6 +650,7 @@ final class LiveBoard extends JComponent {
             paintMotes(g, t, false);
         }
 
+        madeSprite = false;
         paintFloor(g);
         paintSlab(g);
         paintCastles(g);
@@ -1164,6 +1167,12 @@ final class LiveBoard extends JComponent {
         if (sprite != null) {
             return sprite;
         }
+        // making a pawn picture takes a while: while the board fades in, make one per frame
+        // instead of all four in the first frame, so opening Home doesn't stutter
+        if (madeSprite && intro < 1) {
+            return null;
+        }
+        madeSprite = true;
         if (pawnMesh == null) {
             pawnMesh = Render3D.lathe(pawnProfile(), 56);
         }
@@ -1200,6 +1209,9 @@ final class LiveBoard extends JComponent {
         glow(g, Color.BLACK, ground.x + r * 0.08, ground.y + r * 0.03, tight, tight * tilt, 0.85 * near * alpha);
 
         Sprite sprite = pawnSprite(color);
+        if (sprite == null) {
+            return; // made in one of the next frames, while the board is still fading in
+        }
         Point2D.Double at = project(pose.x(), pose.y(), pose.z());
         double k = unit * size * pose.scale() / sprite.pixelsPerSquare();
         AffineTransform place = AffineTransform.getTranslateInstance(at.x, at.y);
