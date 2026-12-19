@@ -88,4 +88,54 @@ class PlayerTest {
     void shownWithNameAndColor() {
         assertEquals("Lama (Red)", new Player("Lama", PlayerColor.RED).toString());
     }
+
+    @Test
+    void aComputerPlayerStillStartsInTheCastle() {
+        Player p = new Player("Bot A", PlayerColor.GREEN, true);
+        assertTrue(p.pieces().stream().allMatch(Piece::inCastle));
+        assertEquals(0, p.rank());
+    }
+
+    @Test
+    void movingAPieceChangesOnlyThatPiece() {
+        Player p = new Player("Lama", PlayerColor.BLUE);
+        p.pieces().get(2).moveTo(5);
+        assertEquals(5, p.pieces().get(2).position());
+        assertFalse(p.pieces().get(2).inCastle());
+        assertEquals(3, p.pieces().stream().filter(Piece::inCastle).count());
+    }
+
+    @Test
+    void aPieceSentBackIsInTheCastleAgain() {
+        Player p = new Player("Lama", PlayerColor.RED);
+        Piece piece = p.pieces().get(0);
+        piece.moveTo(12);
+        piece.moveTo(Piece.IN_CASTLE);
+        assertTrue(piece.inCastle());
+    }
+
+    @Test
+    void piecesAreShownWithColorAndNumberFromOne() {
+        Player p = new Player("Aya", PlayerColor.YELLOW);
+        assertEquals("Yellow 1", p.pieces().get(0).toString());
+        assertEquals("Yellow 4", p.pieces().get(3).toString());
+    }
+
+    @Test
+    void aLostTurnIsKeptAfterFinishing() {
+        Player p = new Player("Lama", PlayerColor.RED);
+        p.loseNextTurn();
+        p.setRank(1);
+        assertTrue(p.hasFinished());
+        assertTrue(p.skipsTurn());
+    }
+
+    @Test
+    void everyColorGetsItsOwnName() {
+        for (PlayerColor color : PlayerColor.values()) {
+            Player p = new Player("Lama", color);
+            assertEquals("Lama (" + color.displayName() + ")", p.toString());
+            assertTrue(p.pieces().stream().allMatch(piece -> piece.color() == color));
+        }
+    }
 }
