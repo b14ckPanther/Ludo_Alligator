@@ -88,4 +88,29 @@ class PlayerTest {
     void shownWithNameAndColor() {
         assertEquals("Lama (Red)", new Player("Lama", PlayerColor.RED).toString());
     }
+
+    @Test
+    void aComputerPlayerStillStartsInTheCastle() {
+        Player p = new Player("Bot A", PlayerColor.GREEN, true);
+        assertTrue(p.pieces().stream().allMatch(Piece::inCastle));
+        assertEquals(0, p.rank());
+    }
+
+    @Test
+    void movingAPieceChangesOnlyThatPiece() {
+        Player p = new Player("Lama", PlayerColor.BLUE);
+        p.pieces().get(2).moveTo(5);
+        assertEquals(5, p.pieces().get(2).position());
+        assertFalse(p.pieces().get(2).inCastle());
+        assertEquals(3, p.pieces().stream().filter(Piece::inCastle).count());
+    }
+
+    @Test
+    void aPieceSentBackIsInTheCastleAgain() {
+        Player p = new Player("Lama", PlayerColor.RED);
+        Piece piece = p.pieces().get(0);
+        piece.moveTo(12);
+        piece.moveTo(Piece.IN_CASTLE);
+        assertTrue(piece.inCastle());
+    }
 }
