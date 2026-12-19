@@ -2,6 +2,7 @@ package View.game;
 
 import View.ui.GameButton;
 import View.ui.Sfx;
+import View.ui.VolumeSlider;
 import View.ui.Icons.Icon;
 import View.ui.Text;
 import View.ui.Theme;
@@ -46,6 +47,12 @@ final class PauseMenu extends JComponent {
     private final GameButton sound = new GameButton("", Icon.SOUND, GameButton.Variant.SECONDARY);
     private final GameButton music = new GameButton("", Icon.MUSIC, GameButton.Variant.SECONDARY);
     private final JPanel sounds = new JPanel();
+    private final VolumeSlider effectsVolume = new VolumeSlider(Icon.SOUND, "Effects", Sfx.get().effectsVolume(), v -> {
+        Sfx.get().setEffectsVolume(v);
+        Sfx.get().play(Sfx.Sound.CLICK);
+    });
+    private final VolumeSlider musicVolume = new VolumeSlider(Icon.MUSIC, "Music", Sfx.get().musicVolume(),
+            v -> Sfx.get().setMusicVolume(v));
     private final JPanel buttons = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
     private boolean confirming;
 
@@ -80,7 +87,9 @@ final class PauseMenu extends JComponent {
             showSoundState();
         });
         showSoundState();
-        addPart(sounds, 20);
+        addPart(sounds, 12);
+        addPart(effectsVolume, 4);
+        addPart(musicVolume, 20);
         buttons.setOpaque(false);
         for (GameButton b : new GameButton[]{resume, quit, quitYes, quitNo}) {
             b.size(44, 15f);
@@ -114,6 +123,8 @@ final class PauseMenu extends JComponent {
 
     void open() {
         showSoundState();
+        effectsVolume.setValue(Sfx.get().effectsVolume(), false);
+        musicVolume.setValue(Sfx.get().musicVolume(), false);
         confirm(false);
         setVisible(true);
     }
@@ -134,6 +145,8 @@ final class PauseMenu extends JComponent {
                 ? "The game ends now and is not saved to the history. This can't be undone."
                 : "The clock is stopped. Press Esc or Resume to go on.");
         sounds.setVisible(!on);
+        effectsVolume.setVisible(!on);
+        musicVolume.setVisible(!on);
         buttons.removeAll();
         buttons.add(on ? quitYes : resume);
         buttons.add(Box.createHorizontalStrut(10));
