@@ -2,97 +2,254 @@ package View.screens;
 
 import View.MainFrame;
 import View.Screen;
+import View.ui.Anim;
 import View.ui.GameButton;
 import View.ui.Icons.Icon;
-import View.ui.Surface;
+import View.ui.Sfx;
 import View.ui.Text;
 import View.ui.Theme;
 
+import javax.swing.AbstractAction;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
+import javax.swing.JComponent;
+import javax.swing.JLabel;
 import javax.swing.JPanel;
-import javax.swing.JTextArea;
+import javax.swing.KeyStroke;
 import java.awt.BorderLayout;
+import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
-import java.awt.GridLayout;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.GridBagLayout;
+import java.awt.RadialGradientPaint;
+import java.awt.event.ActionEvent;
+import java.awt.geom.Point2D;
+import java.awt.geom.Rectangle2D;
 
 /**
- * A short guide for new players (US-16, USE-1): the goal, a turn, the
- * squares, the dice of each level, questions, surprises and blocks. It is
- * opened from the Home screen and can be read with the mouse only (USE-2).
+ * The guide for new players (US-16, USE-1), as a small tutorial: eight
+ * chapters, each with a moving picture of the rule and three short steps.
+ * The player goes through it with Next and Previous, with the arrow keys or
+ * by clicking a square of the way at the bottom. It is opened from the Home
+ * screen and can be read with the mouse only (USE-2).
  */
 public final class HowToPlayScreen extends Screen {
-    private static final String[][] PARTS = {
-        {"The goal", "Bring all four of your pieces from your castle round the board and into the "
-                + "middle. The first player to do it wins; the others play on for the next places."},
-        {"Your turn", "Press Roll the dice (or Space). Pieces that can move glow: hover one to see where it "
-                + "lands, then click it. A six brings a piece out of the castle and gives another roll, "
-                + "but a third six in a row is cancelled."},
-        {"Capture and safe squares", "End your move on a single opponent piece to send it back to its castle. "
-                + "Pieces on a start (#) square, a star or in a home column are safe."},
-        {"Double Blocks", "Two of your pieces on one square make a block: other players can't land on it or "
-                + "pass it. If that is their only move, they stop right before it."},
-        {"The levels", "Easy: the classic board and one die. Medium: an outer ring and a Boost die (1-3). "
-                + "Hard: two outer rings and an UltraBoost die (1-6). With the second die you move "
-                + "step x (second die - 1), so a 1 on it means no move. In the home column only the step die counts."},
-        {"Question squares (?)", "On Medium and Hard, a question opens when you land on one. Green is easy, "
-                + "yellow medium, red hard. A right answer moves you 1, 2 or 3 squares forward, a wrong one "
-                + "the same back. You have 45 seconds."},
-        {"Surprise squares (gift)", "On Medium and Hard, a card turns over: straight to the finish, push an opponent back, back to "
-                + "the castle, 3 squares back, lose your next turn, or an extra UltraBoost roll."},
-        {"Help while playing", "Hover any square to see what it does. The Board key button lists all squares. "
-                + "Esc or the pause button stops the game and the clock."},
-    };
+    private static final GuideChapter[] CHAPTERS = GuideChapter.values();
+
+    private final Runnable onBack;
+    private final Runnable onPlay;
+    private final HomeRoom room = new HomeRoom();
+    private final GuidePage page = new GuidePage();
+    private final GuideTrack track = new GuideTrack();
+    private final GameButton previous = new GameButton("Previous", Icon.BACK, GameButton.Variant.SECONDARY).size(50, 15f);
+    private final GameButton next = new GameButton("Next", Icon.PLAY, GameButton.Variant.PRIMARY).size(50, 15f);
+    private final JLabel count = Text.label(" ", Theme.mono(600, 14f), Theme.CHALK_DIM);
+    /** The color of the light behind everything; it follows the chapter. */
+    private Color light = CHAPTERS[0].accent();
 
     public HowToPlayScreen(Runnable onBack) {
-        JPanel root = new JPanel(new BorderLayout(0, 18));
-        root.setOpaque(false);
-        root.setBorder(BorderFactory.createEmptyBorder(MainFrame.titleBarInset() + 22, 48, 28, 48));
-
-        JPanel header = new JPanel(new BorderLayout(16, 0));
-        header.setOpaque(false);
-        JPanel backWrap = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 8));
-        backWrap.setOpaque(false);
-        backWrap.add(new GameButton("Back", Icon.BACK, GameButton.Variant.GHOST).size(40, 14f).onClick(onBack));
-        header.add(backWrap, BorderLayout.WEST);
-        JPanel titles = new JPanel();
-        titles.setOpaque(false);
-        titles.setLayout(new BoxLayout(titles, BoxLayout.Y_AXIS));
-        titles.add(Text.label("How to play", Theme.display(900, 38f), Theme.CHALK));
-        titles.add(Text.label("Everything a new player needs for the first game.", Theme.ui(500, 16f), Theme.CHALK_DIM));
-        header.add(titles, BorderLayout.CENTER);
-        root.add(header, BorderLayout.NORTH);
-
-        JPanel grid = new JPanel(new GridLayout(0, 2, 16, 16));
-        grid.setOpaque(false);
-        for (String[] part : PARTS) {
-            grid.add(card(part[0], part[1]));
-        }
-        JPanel wrap = new JPanel(new BorderLayout());
-        wrap.setOpaque(false);
-        wrap.add(grid, BorderLayout.NORTH);
-        root.add(Text.scroll(wrap), BorderLayout.CENTER);
-        add(root, BorderLayout.CENTER);
+        this(onBack, null);
     }
 
-    private static Surface card(String title, String text) {
-        Surface card = new Surface(new BorderLayout(), 22);
-        card.setBorder(BorderFactory.createEmptyBorder(18, 22, 18, 22));
-        JPanel body = new JPanel();
-        body.setOpaque(false);
-        body.setLayout(new BoxLayout(body, BoxLayout.Y_AXIS));
-        var head = Text.label(title, Theme.ui(700, 16f), Theme.CHALK);
-        head.setAlignmentX(Component.LEFT_ALIGNMENT);
-        body.add(head);
-        body.add(Box.createVerticalStrut(8));
-        JTextArea area = Text.wrapping(text, Theme.ui(500, 14f), Theme.CHALK_DIM, 520);
-        area.setAlignmentX(Component.LEFT_ALIGNMENT);
-        body.add(area);
-        card.add(body, BorderLayout.NORTH);
-        card.setPreferredSize(new Dimension(560, 150));
-        return card;
+    /**
+     * @param onPlay opens the setup of a new game from the last chapter; with
+     *               null the last button just goes back
+     */
+    public HowToPlayScreen(Runnable onBack, Runnable onPlay) {
+        this.onBack = onBack;
+        this.onPlay = onPlay;
+
+        JPanel content = new JPanel(new BorderLayout(0, 14)) {
+            @Override
+            protected void paintComponent(Graphics g0) {
+                // the room stays behind, darker, with a little light in the chapter's color
+                Graphics2D g = Theme.quality(g0);
+                int w = getWidth();
+                int h = getHeight();
+                g.setColor(new Color(4, 14, 18, 172));
+                g.fill(new Rectangle2D.Double(0, 0, w, h));
+                float r = (float) (Math.max(w, h) * 0.6);
+                g.setPaint(new RadialGradientPaint(new Point2D.Double(w * 0.3, h * 0.5), r, new float[]{0f, 1f},
+                        new Color[]{Theme.alpha(light, 0.13f), Theme.alpha(light, 0f)}));
+                g.fill(new Rectangle2D.Double(0, 0, w, h));
+                g.dispose();
+            }
+        };
+        content.setOpaque(false);
+        content.setBorder(BorderFactory.createEmptyBorder(MainFrame.titleBarInset() + 14, 44, 20, 44));
+        content.add(header(), BorderLayout.NORTH);
+        content.add(page, BorderLayout.CENTER);
+        content.add(footer(), BorderLayout.SOUTH);
+
+        // the room is behind the guide, over the whole window
+        JPanel stack = new JPanel(null) {
+            @Override
+            public void doLayout() {
+                for (Component c : getComponents()) {
+                    c.setBounds(0, 0, getWidth(), getHeight());
+                }
+            }
+
+            @Override
+            public boolean isOptimizedDrawingEnabled() {
+                return false;
+            }
+        };
+        stack.setOpaque(false);
+        stack.add(content);
+        stack.add(room);
+        add(stack, BorderLayout.CENTER);
+
+        track.onPick(this::showChapter);
+        previous.onClick(() -> showChapter(page.chapter().ordinal() - 1));
+        next.onClick(this::forward);
+        bindKeys();
+        refresh();
+    }
+
+    private JComponent header() {
+        JPanel header = new JPanel(new BorderLayout(18, 0));
+        header.setOpaque(false);
+        JPanel left = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        left.setOpaque(false);
+        left.add(new GameButton("Back", Icon.BACK, GameButton.Variant.GHOST).size(40, 14f).onClick(onBack));
+        left.add(Box.createHorizontalStrut(14));
+        left.add(Text.label("How to play", Theme.display(900, 24f), Theme.CHALK));
+        header.add(left, BorderLayout.WEST);
+
+        JPanel right = new JPanel();
+        right.setOpaque(false);
+        right.setLayout(new BoxLayout(right, BoxLayout.X_AXIS));
+        right.add(Text.label("Arrow keys turn the page", Theme.ui(500, 13.5f), Theme.CHALK_FAINT));
+        right.add(Box.createHorizontalStrut(18));
+        right.add(count);
+        JPanel rightWrap = new JPanel(new GridBagLayout());
+        rightWrap.setOpaque(false);
+        rightWrap.add(right);
+        header.add(rightWrap, BorderLayout.EAST);
+        return header;
+    }
+
+    private JComponent footer() {
+        JPanel footer = new JPanel(new BorderLayout(20, 0));
+        footer.setOpaque(false);
+        footer.add(bottomButton(previous), BorderLayout.WEST);
+        footer.add(track, BorderLayout.CENTER);
+        footer.add(bottomButton(next), BorderLayout.EAST);
+        return footer;
+    }
+
+    /** A button of the bottom row: both get the same width, and stand at the bottom next to the squares. */
+    private static JComponent bottomButton(GameButton button) {
+        JPanel wrap = new JPanel(new BorderLayout());
+        wrap.setOpaque(false);
+        wrap.setBorder(BorderFactory.createEmptyBorder(0, 0, 22, 0));
+        wrap.add(button, BorderLayout.SOUTH);
+        wrap.setPreferredSize(new Dimension(176, button.getPreferredSize().height + 22));
+        return wrap;
+    }
+
+    private void bindKeys() {
+        bind("LEFT", () -> showChapter(page.chapter().ordinal() - 1));
+        bind("RIGHT", () -> showChapter(page.chapter().ordinal() + 1));
+        bind("HOME", () -> showChapter(0));
+        bind("END", () -> showChapter(CHAPTERS.length - 1));
+        bind("ENTER", this::forward);
+        bind("ESCAPE", onBack);
+        for (int i = 0; i < CHAPTERS.length; i++) {
+            int index = i;
+            bind(String.valueOf(i + 1), () -> showChapter(index));
+        }
+    }
+
+    private void bind(String key, Runnable action) {
+        getInputMap(WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke(key), key);
+        getActionMap().put(key, new AbstractAction() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                action.run();
+            }
+        });
+    }
+
+    /** Next chapter; from the last one, on to a new game (or back if there is none to start). */
+    private void forward() {
+        int at = page.chapter().ordinal();
+        if (at < CHAPTERS.length - 1) {
+            showChapter(at + 1);
+        } else if (onPlay != null) {
+            onPlay.run();
+        } else {
+            onBack.run();
+        }
+    }
+
+    private void showChapter(GuideChapter chapter) {
+        showChapter(chapter.ordinal());
+    }
+
+    /** Opens chapter 0 to 7; other numbers are ignored. */
+    void showChapter(int index) {
+        int from = page.chapter().ordinal();
+        if (index < 0 || index >= CHAPTERS.length || index == from) {
+            return;
+        }
+        GuideChapter chapter = CHAPTERS[index];
+        // the hop of the pawn sounds higher with every chapter
+        Sfx.get().step(index);
+        page.show(chapter, index > from ? 1 : -1);
+        track.select(chapter);
+        Color before = light;
+        Anim.run(500, Anim.Ease.OUT_CUBIC, t -> {
+            light = Theme.mix(before, chapter.accent(), (float) t);
+            repaint();
+        });
+        refresh();
+    }
+
+    /** The chapter that is open. */
+    GuideChapter chapter() {
+        return page.chapter();
+    }
+
+    /** What the button on the right says: Next, and on the last chapter Play now or Done. */
+    String nextText() {
+        return next.getText();
+    }
+
+    /** Sets the buttons and the page number for the chapter that is open. */
+    private void refresh() {
+        int at = page.chapter().ordinal();
+        boolean last = at == CHAPTERS.length - 1;
+        previous.setEnabled(at > 0);
+        next.setText(!last ? "Next" : onPlay != null ? "Play now" : "Done");
+        next.setIcon(last && onPlay == null ? Icon.CHECK : Icon.PLAY);
+        count.setText((at + 1) + " / " + CHAPTERS.length);
+        if (at == 0 && previous.isFocusOwner()) {
+            next.requestFocusInWindow();
+        }
+    }
+
+    @Override
+    public boolean requestFocusInWindow() {
+        return next.requestFocusInWindow();
+    }
+
+    @Override
+    public void onShow() {
+        // the room is only a still picture here: the pictures of the chapters are what moves
+        room.start();
+        room.stop();
+        page.start();
+        next.requestFocusInWindow();
+    }
+
+    @Override
+    public void onHide() {
+        page.stop();
     }
 }
