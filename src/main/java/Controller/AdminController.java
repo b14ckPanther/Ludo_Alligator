@@ -82,7 +82,8 @@ final class AdminController {
         }
         String problem = auth.changePassword(password, repeat);
         if (problem == null) {
-            showAdminHome();
+            // the screen shows that the password was saved, then the admin area opens
+            Anim.delay(PasswordScreen.SAVED_MILLIS, this::showAdminHome);
         }
         return problem;
     }
