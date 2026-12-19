@@ -41,4 +41,33 @@ class DefaultQuestionsTest {
             assertEquals(i + 1, all.get(i).id());
         }
     }
+
+    @Test
+    void everyQuestionHasFourDifferentAnswers() {
+        for (Question q : all) {
+            assertEquals(Question.ANSWERS, new HashSet<>(q.answers()).size(), q.text());
+        }
+    }
+
+    @Test
+    void theRightAnswerIsNotAlwaysOnTheSameLetter() {
+        Set<Integer> letters = new HashSet<>();
+        for (Question q : all) {
+            letters.add(q.correctIndex());
+        }
+        assertEquals(Question.ANSWERS, letters.size());
+    }
+
+    /** The topics the course asks the questions to come from. */
+    @Test
+    void theCourseTopicsAreAllThere() {
+        Set<String> topics = new HashSet<>();
+        for (Question q : all) {
+            topics.add(q.topic());
+        }
+        for (String topic : List.of("Process models", "Requirements", "Reviews", "Architecture", "Testing",
+                "Maintenance")) {
+            assertTrue(topics.contains(topic), "no question about " + topic);
+        }
+    }
 }
