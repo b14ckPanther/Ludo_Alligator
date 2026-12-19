@@ -7,6 +7,7 @@ import View.ui.Anim;
 import View.ui.GameButton;
 import View.ui.Icons.Icon;
 import View.ui.Text;
+import View.ui.SoundCard;
 import View.ui.Theme;
 
 import javax.swing.BorderFactory;
@@ -35,10 +36,11 @@ import java.awt.LinearGradientPaint;
 public final class HomeScreen extends Screen {
     private final Wordmark wordmark = new Wordmark();
     private final JPanel right = new JPanel(new BorderLayout());
+    private final SoundCard soundCard = new SoundCard();
     private final HomeRoom homeRoom = new HomeRoom();
     private final LiveBoard liveBoard = new LiveBoard();
     /** How far each menu button has come in: 0 is hidden to the left, 1 is in its place. */
-    private final double[] entered = {1, 1, 1, 1, 1};
+    private final double[] entered = {1, 1, 1, 1, 1, 1};
     private final JPanel buttons = new JPanel() {
         @Override
         protected void paintChildren(Graphics g) {
@@ -98,14 +100,13 @@ public final class HomeScreen extends Screen {
         addButton(guide);
         addButton(history);
         addButton(adminButton);
+        GameButton soundButton = new GameButton("Sound", Icon.SOUND, GameButton.Variant.SECONDARY).size(50, 15f)
+                .onClick(soundCard::open);
+        addButton(soundButton);
         addButton(exit);
         left.add(buttons);
         left.add(Box.createVerticalGlue());
 
-        JLabel foot = Text.label("University of Haifa, Department of Information Systems", Theme.ui(500, 12.5f),
-                Theme.CHALK_FAINT);
-        foot.setAlignmentX(Component.LEFT_ALIGNMENT);
-        left.add(foot);
 
         right.setOpaque(false);
         left.setPreferredSize(new Dimension(500, 10));
@@ -129,6 +130,7 @@ public final class HomeScreen extends Screen {
             }
         };
         stack.setOpaque(false);
+        stack.add(soundCard);
         stack.add(grid);
         stack.add(liveBoard);
         stack.add(homeRoom);
@@ -165,6 +167,7 @@ public final class HomeScreen extends Screen {
     public void onHide() {
         liveBoard.stop();
         homeRoom.stop();
+        soundCard.close();
         wordmark.rest();
         java.util.Arrays.fill(entered, 1);
     }

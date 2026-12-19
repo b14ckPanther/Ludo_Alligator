@@ -1,8 +1,11 @@
 package View.ui;
 
 import javax.sound.sampled.AudioFormat;
+import javax.sound.sampled.AudioInputStream;
 import javax.sound.sampled.AudioSystem;
 import javax.sound.sampled.SourceDataLine;
+import java.io.BufferedInputStream;
+import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.EnumMap;
@@ -32,6 +35,7 @@ public final class Sfx {
     private static final int RATE = 44_100;
     private static final int MAX_VOICES = 24;
     private static final float MUSIC_VOLUME = 0.32f;
+    static final float DEFAULT_VOLUME = 0.5f;
     private static final Sfx INSTANCE = new Sfx();
 
     private final Map<Sound, float[]> bank = new EnumMap<>(Sound.class);
@@ -41,6 +45,9 @@ public final class Sfx {
     private float musicGain;
     private volatile boolean effectsOn = !"off".equalsIgnoreCase(System.getProperty("sound"));
     private volatile boolean musicOn = effectsOn;
+    /** Volume of the sound effects and of the music, 0 to 1. Half by default, kept between runs. */
+    private volatile float effectsVolume = saved("effectsVolume");
+    private volatile float musicVolume = saved("musicVolume");
     private volatile boolean ready;
 
     private Sfx() {
@@ -69,6 +76,46 @@ public final class Sfx {
         effectsOn = on;
     }
 
+    public float effectsVolume() {
+        return effectsVolume;
+    }
+
+    public float musicVolume() {
+        return musicVolume;
+    }
+
+    /** Sets the volume of the sound effects (0 to 1) and keeps it for the next run. */
+    public void setEffectsVolume(float volume) {
+        effectsVolume = clamp(volume);
+        save("effectsVolume", effectsVolume);
+    }
+
+    /** Sets the volume of the music (0 to 1) and keeps it for the next run. */
+    public void setMusicVolume(float volume) {
+        musicVolume = clamp(volume);
+        save("musicVolume", musicVolume);
+    }
+
+    static float clamp(float v) {
+        return Float.isNaN(v) ? DEFAULT_VOLUME : Math.max(0f, Math.min(1f, v));
+    }
+
+    private static float saved(String key) {
+        try {
+            return clamp(java.util.prefs.Preferences.userNodeForPackage(Sfx.class).getFloat(key, DEFAULT_VOLUME));
+        } catch (Exception | Error e) {
+            return DEFAULT_VOLUME; // no place to keep settings: start at half
+        }
+    }
+
+    private static void save(String key, float value) {
+        try {
+            java.util.prefs.Preferences.userNodeForPackage(Sfx.class).putFloat(key, value);
+        } catch (Exception | Error e) {
+            // can't keep it; it still works for this run
+        }
+    }
+
     public void setMusicOn(boolean on) {
         musicOn = on;
     }
@@ -90,7 +137,7 @@ public final class Sfx {
         float[] data = bank.get(sound);
         synchronized (voices) {
             if (data != null && voices.size() < MAX_VOICES) {
-                voices.add(new Voice(data, gain, pitch));
+                voices.add(new Voice(data, gain * effectsVolume, pitch));
             }
         }
     }
@@ -115,8 +162,12 @@ public final class Sfx {
             return; // no audio device: stay silent
         }
         makeSounds();
+        recordedSounds();
         ready = true;
-        Thread score = new Thread(() -> music = Synth.ambientScore(RATE), "ludo-music");
+        Thread score = new Thread(() -> {
+            float[] track = sample("music", 0.7f);
+            music = track != null ? track : Synth.ambientScore(RATE);
+        }, "ludo-music");
         score.setDaemon(true);
         score.start();
 
@@ -134,7 +185,7 @@ public final class Sfx {
             }
             float[] m = music;
             if (m != null) {
-                float target = musicOn ? MUSIC_VOLUME : 0f;
+                float target = musicOn ? MUSIC_VOLUME * musicVolume : 0f;
                 for (int i = 0; i < frames; i++) {
                     musicGain += (target - musicGain) * 0.00008f; // slow fade in and out
                     if (musicGain > 0.0005f) {
@@ -213,6 +264,73 @@ public final class Sfx {
                 Synth.delayed(RATE, Synth.bell(RATE, 1175, 0.5, 0.18, 2.0), 0.07)));
         bank.put(Sound.TICK, Synth.knock(RATE, rnd, 1400, 0.22));
         bank.put(Sound.BLOCKED, Synth.concat(Synth.knock(RATE, rnd, 260, 0.4), Synth.knock(RATE, rnd, 200, 0.4)));
+    }
+
+    /**
+     * The recorded sounds in /sounds take the place of the made ones when they are there.
+     * If a file is missing or can't be read, the made sound stays.
+     */
+    private void recordedSounds() {
+        Map<Sound, String> files = new EnumMap<>(Sound.class);
+        files.put(Sound.DICE_RATTLE, "dice");
+        files.put(Sound.CAPTURE, "capture");
+        files.put(Sound.QUESTION, "question");
+        files.put(Sound.CORRECT, "correct");
+        files.put(Sound.WRONG, "wrong");
+        files.put(Sound.PIECE_HOME, "home");
+        files.put(Sound.WIN, "win");
+        files.forEach((sound, name) -> {
+            float[] data = sample(name, 0.8f);
+            if (data != null) {
+                bank.put(sound, data);
+            }
+        });
+    }
+
+    /** Reads /sounds/name.wav (16-bit PCM) as one channel at our rate, or null. */
+    static float[] sample(String name, float gain) {
+        InputStream raw = Sfx.class.getResourceAsStream("/sounds/" + name + ".wav");
+        if (raw == null) {
+            return null;
+        }
+        try (AudioInputStream in = AudioSystem.getAudioInputStream(new BufferedInputStream(raw))) {
+            AudioFormat f = in.getFormat();
+            if (f.getSampleSizeInBits() != 16 || f.getEncoding() != AudioFormat.Encoding.PCM_SIGNED) {
+                return null;
+            }
+            byte[] bytes = in.readAllBytes();
+            int channels = f.getChannels();
+            int frames = bytes.length / (2 * channels);
+            float[] mono = new float[frames];
+            for (int i = 0; i < frames; i++) {
+                float sum = 0;
+                for (int c = 0; c < channels; c++) {
+                    int o = (i * channels + c) * 2;
+                    int v = f.isBigEndian() ? (bytes[o] << 8) | (bytes[o + 1] & 0xFF) : (bytes[o + 1] << 8) | (bytes[o] & 0xFF);
+                    sum += (short) v / 32768f;
+                }
+                mono[i] = sum / channels * gain;
+            }
+            return resample(mono, f.getSampleRate());
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** Changes the rate of a sound to ours with straight lines between the samples. */
+    static float[] resample(float[] data, float rate) {
+        if (Math.abs(rate - RATE) < 1 || data.length < 2) {
+            return data;
+        }
+        double step = rate / (double) RATE;
+        float[] out = new float[(int) ((data.length - 1) / step)];
+        for (int i = 0; i < out.length; i++) {
+            double pos = i * step;
+            int p = (int) pos;
+            double t = pos - p;
+            out[i] = (float) (data[p] * (1 - t) + data[Math.min(p + 1, data.length - 1)] * t);
+        }
+        return out;
     }
 
     private static float[] diceRattle(Random rnd) {
