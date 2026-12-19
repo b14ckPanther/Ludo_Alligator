@@ -35,6 +35,7 @@ import java.awt.LinearGradientPaint;
 public final class HomeScreen extends Screen {
     private final Wordmark wordmark = new Wordmark();
     private final JPanel right = new JPanel(new BorderLayout());
+    private final HomeRoom homeRoom = new HomeRoom();
     private final LiveBoard liveBoard = new LiveBoard();
     /** How far each menu button has come in: 0 is hidden to the left, 1 is in its place. */
     private final double[] entered = {1, 1, 1, 1, 1};
@@ -130,6 +131,7 @@ public final class HomeScreen extends Screen {
         stack.setOpaque(false);
         stack.add(grid);
         stack.add(liveBoard);
+        stack.add(homeRoom);
         add(stack, BorderLayout.CENTER);
     }
 
@@ -147,6 +149,7 @@ public final class HomeScreen extends Screen {
         wordmark.reveal();
         play.requestFocusInWindow();
         liveBoard.start();
+        homeRoom.start();
         // the buttons come in from the left, one after the other
         for (int i = 0; i < entered.length; i++) {
             int k = i;
@@ -161,6 +164,7 @@ public final class HomeScreen extends Screen {
     @Override
     public void onHide() {
         liveBoard.stop();
+        homeRoom.stop();
         wordmark.rest();
         java.util.Arrays.fill(entered, 1);
     }
