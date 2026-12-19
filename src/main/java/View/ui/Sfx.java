@@ -35,6 +35,7 @@ public final class Sfx {
     private static final int RATE = 44_100;
     private static final int MAX_VOICES = 24;
     private static final float MUSIC_VOLUME = 0.32f;
+    static final float DEFAULT_VOLUME = 0.5f;
     private static final Sfx INSTANCE = new Sfx();
 
     private final Map<Sound, float[]> bank = new EnumMap<>(Sound.class);
@@ -44,6 +45,9 @@ public final class Sfx {
     private float musicGain;
     private volatile boolean effectsOn = !"off".equalsIgnoreCase(System.getProperty("sound"));
     private volatile boolean musicOn = effectsOn;
+    /** Volume of the sound effects and of the music, 0 to 1. Half by default, kept between runs. */
+    private volatile float effectsVolume = saved("effectsVolume");
+    private volatile float musicVolume = saved("musicVolume");
     private volatile boolean ready;
 
     private Sfx() {
@@ -72,6 +76,46 @@ public final class Sfx {
         effectsOn = on;
     }
 
+    public float effectsVolume() {
+        return effectsVolume;
+    }
+
+    public float musicVolume() {
+        return musicVolume;
+    }
+
+    /** Sets the volume of the sound effects (0 to 1) and keeps it for the next run. */
+    public void setEffectsVolume(float volume) {
+        effectsVolume = clamp(volume);
+        save("effectsVolume", effectsVolume);
+    }
+
+    /** Sets the volume of the music (0 to 1) and keeps it for the next run. */
+    public void setMusicVolume(float volume) {
+        musicVolume = clamp(volume);
+        save("musicVolume", musicVolume);
+    }
+
+    static float clamp(float v) {
+        return Float.isNaN(v) ? DEFAULT_VOLUME : Math.max(0f, Math.min(1f, v));
+    }
+
+    private static float saved(String key) {
+        try {
+            return clamp(java.util.prefs.Preferences.userNodeForPackage(Sfx.class).getFloat(key, DEFAULT_VOLUME));
+        } catch (Exception | Error e) {
+            return DEFAULT_VOLUME; // no place to keep settings: start at half
+        }
+    }
+
+    private static void save(String key, float value) {
+        try {
+            java.util.prefs.Preferences.userNodeForPackage(Sfx.class).putFloat(key, value);
+        } catch (Exception | Error e) {
+            // can't keep it; it still works for this run
+        }
+    }
+
     public void setMusicOn(boolean on) {
         musicOn = on;
     }
@@ -93,7 +137,7 @@ public final class Sfx {
         float[] data = bank.get(sound);
         synchronized (voices) {
             if (data != null && voices.size() < MAX_VOICES) {
-                voices.add(new Voice(data, gain, pitch));
+                voices.add(new Voice(data, gain * effectsVolume, pitch));
             }
         }
     }
@@ -141,7 +185,7 @@ public final class Sfx {
             }
             float[] m = music;
             if (m != null) {
-                float target = musicOn ? MUSIC_VOLUME : 0f;
+                float target = musicOn ? MUSIC_VOLUME * musicVolume : 0f;
                 for (int i = 0; i < frames; i++) {
                     musicGain += (target - musicGain) * 0.00008f; // slow fade in and out
                     if (musicGain > 0.0005f) {
