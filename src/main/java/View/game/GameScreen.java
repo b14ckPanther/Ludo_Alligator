@@ -7,6 +7,7 @@ import Model.Move;
 import Model.MultiplierDie;
 import Model.Piece;
 import Model.Player;
+import Model.PlayerColor;
 import Model.Question;
 import Model.Surprise;
 import Model.TurnPhase;
@@ -459,6 +460,9 @@ public final class GameScreen extends Screen implements GameListener {
     public void pieceMoved(Piece piece, int from, int to) {
         sequencer.add(done -> boardView.animateMove(piece, from, to, () -> {
             players.repaint();
+            if (to == game.board().finishIndex()) {
+                boardView.toast(nameOf(piece.color()) + " brought a piece home", Theme.player(piece.color()));
+            }
             done.run();
         }));
     }
@@ -468,6 +472,7 @@ public final class GameScreen extends Screen implements GameListener {
         sequencer.add(done -> {
             players.repaint();
             turnCard.flash();
+            boardView.toast(player.name() + " finished in place " + rank, Theme.GOLD);
             Anim.delay(600, done);
         });
     }
@@ -476,8 +481,19 @@ public final class GameScreen extends Screen implements GameListener {
     public void captured(Piece attacker, Piece victim) {
         sequencer.add(done -> {
             Sfx.get().play(Sfx.Sound.CAPTURE);
+            boardView.toast(nameOf(attacker.color()) + " captured " + nameOf(victim.color()) + "!",
+                    Theme.player(attacker.color()));
             boardView.animateCapture(attacker, victim, done);
         });
+    }
+
+    private String nameOf(PlayerColor color) {
+        for (Player p : game.players()) {
+            if (p.color() == color) {
+                return p.name();
+            }
+        }
+        return color.displayName();
     }
 
     /** Opens the question card once the move onto the question square was shown (P-QUE-3). */

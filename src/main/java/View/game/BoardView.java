@@ -53,6 +53,7 @@ import java.util.function.Consumer;
 public final class BoardView extends JComponent {
     private static final double PIECE_SIZE = 0.74;
     private static final double TRAIL_TIME = 0.34;
+    private static final double TOAST_TIME = 2.4;
     private static final Color DUST_COLOR = new Color(0xCDBFA6);
     static final Color SURPRISE_FILL = new Color(0x8B5CF6);
 
@@ -107,6 +108,9 @@ public final class BoardView extends JComponent {
     private double landedAt = -10;
     private double drop = 1;
     private double deviceScale = 1;
+    private String toastText;
+    private Color toastColor = Color.WHITE;
+    private double toastAt = -10;
     private final Random random = new Random();
     private final Map<Piece, Integer> dropOrder = new IdentityHashMap<>();
 
@@ -161,6 +165,15 @@ public final class BoardView extends JComponent {
         repaint();
     }
 
+    /** A short message over the top of the board for a big moment, like a capture. It goes away by itself. */
+    public void toast(String text, Color color) {
+        toastText = text;
+        toastColor = color;
+        toastAt = time();
+        wake();
+        repaint();
+    }
+
     /** The player whose castle glows. */
     public void setTurn(PlayerColor color) {
         turn = color;
@@ -200,7 +213,8 @@ public final class BoardView extends JComponent {
         while (!trail.isEmpty() && t - trail.peekFirst()[2] > TRAIL_TIME) {
             trail.removeFirst();
         }
-        boolean busy = lively() || !movable.isEmpty() || !sparks.isEmpty() || !trail.isEmpty() || t - landedAt < 0.4;
+        boolean busy = lively() || !movable.isEmpty() || !sparks.isEmpty() || !trail.isEmpty() || t - landedAt < 0.4
+                || t - toastAt < TOAST_TIME;
         if (!busy) {
             pulse.stop();
         }
@@ -621,6 +635,7 @@ public final class BoardView extends JComponent {
         paintPieces(g);
         paintCapture(g);
         paintSparks(g);
+        paintToast(g);
         paintTip(g);
         g.dispose();
     }
@@ -980,6 +995,38 @@ public final class BoardView extends JComponent {
         g.setColor(Theme.alpha(captureColor, (float) (1 - captureT)));
         g.setStroke(new BasicStroke((float) (cell * 0.12 * (1 - captureT) + 1)));
         g.draw(new Ellipse2D.Double(x - r, y - r, r * 2, r * 2));
+    }
+
+    private void paintToast(Graphics2D g0) {
+        double age = time() - toastAt;
+        if (toastText == null || age >= TOAST_TIME) {
+            return;
+        }
+        // drops in with a small overshoot, stays, then fades
+        double in = Anim.reducedMotion() ? 1 : Anim.Ease.OUT_BACK.apply(Anim.clamp01(age / 0.3));
+        float out = (float) Anim.clamp01((TOAST_TIME - age) / 0.35);
+        Graphics2D g = (Graphics2D) g0.create();
+        java.awt.Font font = Theme.ui(700, 16f);
+        java.awt.FontMetrics fm = g.getFontMetrics(font);
+        double w = fm.stringWidth(toastText) + 58;
+        double h = 42;
+        double x = (getWidth() - w) / 2;
+        double y = py(0) + cell * 0.3 - (1 - in) * 30;
+        g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, out * (float) Anim.clamp01(age / 0.12)));
+        g.setColor(new Color(0, 0, 0, 60));
+        g.fill(new RoundRectangle2D.Double(x - 2, y + 4, w + 4, h, h, h));
+        g.setColor(new Color(6, 23, 27, 240));
+        g.fill(new RoundRectangle2D.Double(x, y, w, h, h, h));
+        g.setColor(Theme.alpha(toastColor, 0.9f));
+        g.setStroke(new BasicStroke(2f));
+        g.draw(new RoundRectangle2D.Double(x + 1, y + 1, w - 2, h - 2, h - 2, h - 2));
+        g.setPaint(new RadialGradientPaint(new Point2D.Double(x + 24, y + h / 2), 14f, new float[]{0f, 1f},
+                new Color[]{Theme.mix(toastColor, Color.WHITE, 0.5f), toastColor}));
+        g.fill(new Ellipse2D.Double(x + 15, y + h / 2 - 8, 16, 16));
+        g.setFont(font);
+        g.setColor(Theme.CHALK);
+        g.drawString(toastText, (float) (x + 42), (float) (y + (h - fm.getHeight()) / 2 + fm.getAscent()));
+        g.dispose();
     }
 
     /** Idle effects on the special squares and the glow round the current player's castle. */
