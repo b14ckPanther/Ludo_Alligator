@@ -681,11 +681,26 @@ public final class GameScreen extends Screen implements GameListener {
                     g.setColor(Theme.alpha(Theme.player(p.color()), 0.14f));
                     g.fill(new RoundRectangle2D.Double(8, y + 2, w - 16, 34, 14, 14));
                 }
-                g.setColor(Theme.player(p.color()));
-                g.fill(new Ellipse2D.Double(18, y + 12, 12, 12));
+                // a small pawn as the player's picture
+                Piece3D.draw(g, Piece3D.pawn(Theme.player(p.color()), (int) Math.round(8 * g.getTransform().getScaleX())),
+                        24, y + 28, 8);
+                if (current) {
+                    g.setColor(Theme.player(p.color()));
+                    g.fill(new RoundRectangle2D.Double(8, y + 9, 3, 20, 3, 3));
+                }
+                // how far the player is: one part of the bar for every piece that is home
+                double barW = w - 40 - 112;
+                long done = game.finishedCount(p);
+                g.setColor(new Color(255, 255, 255, 18));
+                g.fill(new RoundRectangle2D.Double(40, y + 31, barW, 3, 3, 3));
+                if (done > 0) {
+                    g.setPaint(new GradientPaint(40, 0, Theme.playerDeep(p.color()), (float) (40 + barW), 0,
+                            Theme.mix(Theme.player(p.color()), Color.WHITE, 0.3f)));
+                    g.fill(new RoundRectangle2D.Double(40, y + 31, barW * done / 4.0, 3, 3, 3));
+                }
                 g.setFont(Theme.ui(current ? 700 : 600, 15f));
                 g.setColor(p.hasFinished() ? Theme.CHALK_DIM : Theme.CHALK);
-                g.drawString(p.name(), 40, y + 24);
+                g.drawString(p.name(), 40, y + 23);
                 if (p.isComputer()) {
                     // computer players get a small robot after the name (US-19)
                     double bx = 40 + g.getFontMetrics().stringWidth(p.name()) + 8;
