@@ -24,6 +24,8 @@ import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.RenderingHints;
+import java.awt.image.BufferedImage;
 import java.awt.GridBagLayout;
 import java.awt.RadialGradientPaint;
 import java.awt.event.ActionEvent;
@@ -70,14 +72,29 @@ public final class HowToPlayScreen extends Screen {
                 Graphics2D g = Theme.quality(g0);
                 int w = getWidth();
                 int h = getHeight();
-                g.setColor(new Color(4, 14, 18, 172));
-                g.fill(new Rectangle2D.Double(0, 0, w, h));
-                float r = (float) (Math.max(w, h) * 0.6);
-                g.setPaint(new RadialGradientPaint(new Point2D.Double(w * 0.3, h * 0.5), r, new float[]{0f, 1f},
-                        new Color[]{Theme.alpha(light, 0.13f), Theme.alpha(light, 0f)}));
-                g.fill(new Rectangle2D.Double(0, 0, w, h));
+                // drawn once per size and color at a quarter size: it is soft, so nobody sees the difference
+                String key = w + "x" + h + ":" + light.getRGB();
+                if (shade == null || !key.equals(shadeKey)) {
+                    int q = 4;
+                    shade = new BufferedImage(Math.max(1, w / q), Math.max(1, h / q), BufferedImage.TYPE_INT_ARGB);
+                    Graphics2D sg = Theme.quality(shade.createGraphics());
+                    sg.scale(1.0 / q, 1.0 / q);
+                    sg.setColor(new Color(4, 14, 18, 172));
+                    sg.fill(new Rectangle2D.Double(0, 0, w, h));
+                    float r = (float) (Math.max(w, h) * 0.6);
+                    sg.setPaint(new RadialGradientPaint(new Point2D.Double(w * 0.3, h * 0.5), r, new float[]{0f, 1f},
+                            new Color[]{Theme.alpha(light, 0.13f), Theme.alpha(light, 0f)}));
+                    sg.fill(new Rectangle2D.Double(0, 0, w, h));
+                    sg.dispose();
+                    shadeKey = key;
+                }
+                g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+                g.drawImage(shade, 0, 0, w, h, null);
                 g.dispose();
             }
+
+            private BufferedImage shade;
+            private String shadeKey = "";
         };
         content.setOpaque(false);
         content.setBorder(BorderFactory.createEmptyBorder(MainFrame.titleBarInset() + 14, 44, 20, 44));
@@ -237,6 +254,11 @@ public final class HowToPlayScreen extends Screen {
     @Override
     public boolean requestFocusInWindow() {
         return next.requestFocusInWindow();
+    }
+
+    @Override
+    public boolean coversBackdrop() {
+        return true; // the room picture fills the window
     }
 
     @Override
