@@ -1,0 +1,185 @@
+package View.screens;
+
+import View.ui.Anim;
+import View.ui.Theme;
+
+import javax.imageio.ImageIO;
+import javax.swing.JComponent;
+import javax.swing.SwingUtilities;
+import javax.swing.Timer;
+import java.awt.AlphaComposite;
+import java.awt.Color;
+import java.awt.GradientPaint;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.MouseInfo;
+import java.awt.Point;
+import java.awt.PointerInfo;
+import java.awt.RadialGradientPaint;
+import java.awt.RenderingHints;
+import java.awt.geom.Ellipse2D;
+import java.awt.geom.Point2D;
+import java.awt.geom.Rectangle2D;
+import java.awt.image.BufferedImage;
+import java.io.InputStream;
+import java.util.Random;
+
+/**
+ * The picture behind the Home screen: a game room at night with four lanterns in
+ * the player colors. It moves a little with the mouse, the lanterns sway and
+ * glow, the candle flickers and fireflies fly around, so the room feels alive.
+ * The picture is loaded in the background, so Home opens at once.
+ */
+final class HomeRoom extends JComponent {
+    /** Where the lanterns hang in the picture (0..1 of its width and height), red, green, yellow, blue. */
+    private static final double[][] LANTERNS = {{0.438, 0.060}, {0.607, 0.093}, {0.777, 0.117}, {0.919, 0.125}};
+    private static final Color[] LANTERN_COLORS = {
+        new Color(0xFF5A4A), new Color(0x7BE07A), new Color(0xFFC24A), new Color(0x5AA8FF)};
+    /** The candle lamp on the table. */
+    private static final double[] CANDLE = {0.658, 0.555};
+    private static final int FIREFLIES = 26;
+
+    private final Timer timer = new Timer(1000 / 30, e -> tick());
+    private final long born = System.nanoTime();
+    private final double[][] flies = new double[FIREFLIES][5]; // x, y, speed, phase, size
+    private volatile BufferedImage room;
+    private double mouseX;
+    private double mouseY;
+    private float shown;
+    private boolean loading;
+
+    HomeRoom() {
+        setOpaque(true);
+        Random r = new Random(11);
+        for (double[] f : flies) {
+            f[0] = r.nextDouble();
+            f[1] = 0.25 + r.nextDouble() * 0.7;
+            f[2] = 0.006 + r.nextDouble() * 0.012;
+            f[3] = r.nextDouble() * Math.PI * 2;
+            f[4] = 1.5 + r.nextDouble() * 2.2;
+        }
+    }
+
+    private void load() {
+        try (InputStream in = HomeRoom.class.getResourceAsStream("/images/home-room.jpg")) {
+            if (in != null) {
+                BufferedImage img = ImageIO.read(in);
+                SwingUtilities.invokeLater(() -> {
+                    room = img;
+                    Anim.run(900, Anim.Ease.OUT_CUBIC, t -> {
+                        shown = (float) t;
+                        repaint();
+                    });
+                });
+            }
+        } catch (Exception ignored) {
+            // no picture: the plain dark background stays
+        }
+    }
+
+    void start() {
+        // the picture is read a moment after Home opens, so it does not slow down the first frame
+        if (!loading) {
+            loading = true;
+            Anim.delay(300, () -> {
+                Thread loader = new Thread(this::load, "home-room");
+                loader.setDaemon(true);
+                loader.start();
+            });
+        }
+        if (!Anim.reducedMotion()) {
+            timer.start();
+        }
+    }
+
+    void stop() {
+        timer.stop();
+    }
+
+    private void tick() {
+        PointerInfo pointer = MouseInfo.getPointerInfo();
+        if (pointer != null && isShowing()) {
+            Point p = pointer.getLocation();
+            SwingUtilities.convertPointFromScreen(p, this);
+            double tx = Math.max(-1, Math.min(1, (p.x / (double) Math.max(1, getWidth())) * 2 - 1));
+            double ty = Math.max(-1, Math.min(1, (p.y / (double) Math.max(1, getHeight())) * 2 - 1));
+            mouseX += (tx - mouseX) * 0.06;
+            mouseY += (ty - mouseY) * 0.06;
+        }
+        for (double[] f : flies) {
+            f[0] += f[2] * 0.12 * Math.cos(f[3]);
+            f[1] -= f[2] * 0.05;
+            f[3] += 0.03;
+            if (f[1] < 0.15 || f[0] < -0.05 || f[0] > 1.05) {
+                f[0] = Math.random();
+                f[1] = 0.95;
+            }
+        }
+        repaint();
+    }
+
+    @Override
+    protected void paintComponent(Graphics g0) {
+        Graphics2D g = Theme.quality(g0);
+        int w = getWidth();
+        int h = getHeight();
+        g.setPaint(new GradientPaint(0, 0, Theme.INK_2, 0, h, Theme.INK));
+        g.fill(new Rectangle2D.Double(0, 0, w, h));
+        BufferedImage img = room;
+        if (img == null) {
+            g.dispose();
+            return;
+        }
+        double t = (System.nanoTime() - born) / 1e9;
+
+        // the picture covers the window, a bit bigger so it can move with the mouse
+        double scale = Math.max(w / (double) img.getWidth(), h / (double) img.getHeight()) * 1.05;
+        double iw = img.getWidth() * scale;
+        double ih = img.getHeight() * scale;
+        double ix = (w - iw) / 2 - mouseX * w * 0.012;
+        double iy = (h - ih) / 2 - mouseY * h * 0.012;
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+        Graphics2D gi = (Graphics2D) g.create();
+        gi.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, shown));
+        gi.drawImage(img, (int) ix, (int) iy, (int) iw, (int) ih, null);
+
+        // lanterns: a soft glow that breathes and swings a little
+        for (int i = 0; i < LANTERNS.length; i++) {
+            double sway = Math.sin(t * 0.9 + i * 1.7) * iw * 0.003;
+            double lx = ix + LANTERNS[i][0] * iw + sway;
+            double ly = iy + LANTERNS[i][1] * ih;
+            float pulse = (float) (0.30 + 0.12 * Math.sin(t * 1.6 + i * 2.1));
+            glow(gi, lx, ly, iw * 0.07, LANTERN_COLORS[i], pulse);
+        }
+        // the candle on the table flickers
+        float flicker = (float) (0.28 + 0.10 * Math.sin(t * 11) * Math.sin(t * 7.3 + 1));
+        glow(gi, ix + CANDLE[0] * iw, iy + CANDLE[1] * ih, iw * 0.06, new Color(0xFFB547), flicker);
+
+        // fireflies
+        for (double[] f : flies) {
+            double fx = ix + f[0] * iw;
+            double fy = iy + f[1] * ih;
+            float a = (float) (0.35 + 0.65 * Math.max(0, Math.sin(t * 2.2 + f[3] * 3)));
+            glow(gi, fx, fy, f[4] * 5, new Color(0xFFE9A0), a * 0.5f);
+            gi.setColor(new Color(1f, 0.95f, 0.7f, a));
+            gi.fill(new Ellipse2D.Double(fx - f[4] / 2, fy - f[4] / 2, f[4], f[4]));
+        }
+        gi.dispose();
+
+        // darker on the left so the title and buttons are easy to read
+        g.setPaint(new GradientPaint(0, 0, new Color(4, 14, 18, 225), (float) (w * 0.48), 0, new Color(4, 14, 18, 0)));
+        g.fill(new Rectangle2D.Double(0, 0, w * 0.48, h));
+        // and a little darker at the bottom, under the board
+        g.setPaint(new GradientPaint(0, (float) (h * 0.6), new Color(4, 14, 18, 0), 0, h, new Color(4, 14, 18, 150)));
+        g.fill(new Rectangle2D.Double(0, h * 0.6, w, h * 0.4));
+        g.dispose();
+    }
+
+    private static void glow(Graphics2D g, double cx, double cy, double r, Color c, float alpha) {
+        alpha = Math.max(0f, Math.min(1f, alpha));
+        g.setPaint(new RadialGradientPaint(new Point2D.Double(cx, cy), (float) r, new float[]{0f, 1f},
+                new Color[]{new Color(c.getRed(), c.getGreen(), c.getBlue(), (int) (255 * alpha)),
+                    new Color(c.getRed(), c.getGreen(), c.getBlue(), 0)}));
+        g.fill(new Ellipse2D.Double(cx - r, cy - r, r * 2, r * 2));
+    }
+}

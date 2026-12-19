@@ -16,15 +16,17 @@ import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTextArea;
+import javax.swing.Timer;
 import java.awt.AlphaComposite;
 import java.awt.BorderLayout;
+import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
-import java.awt.GridLayout;
+import java.awt.LinearGradientPaint;
 
 /**
  * First screen of the game. From here the player starts a new game (P-SET-1),
@@ -33,11 +35,32 @@ import java.awt.GridLayout;
 public final class HomeScreen extends Screen {
     private final Wordmark wordmark = new Wordmark();
     private final JPanel right = new JPanel(new BorderLayout());
-    private final JPanel buttons = new JPanel();
+    private final HomeRoom homeRoom = new HomeRoom();
+    private final LiveBoard liveBoard = new LiveBoard();
+    /** How far each menu button has come in: 0 is hidden to the left, 1 is in its place. */
+    private final double[] entered = {1, 1, 1, 1, 1};
+    private final JPanel buttons = new JPanel() {
+        @Override
+        protected void paintChildren(Graphics g) {
+            int button = 0;
+            for (Component c : getComponents()) {
+                double in = c instanceof GameButton ? entered[Math.min(button++, entered.length - 1)] : 1;
+                if (in <= 0.001) {
+                    continue;
+                }
+                Graphics2D gc = (Graphics2D) g.create();
+                gc.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, (float) Anim.clamp01(in)));
+                gc.translate(c.getX() - (1 - in) * 30, c.getY());
+                c.paint(gc);
+                gc.dispose();
+            }
+        }
+    };
     private final GameButton play;
 
     public HomeScreen(Runnable onPlay, Runnable onGuide, Runnable onHistory, Runnable onAdmin, Runnable onExit) {
-        JPanel grid = new JPanel(new GridLayout(1, 2));
+        // the menu keeps its width, the board gets the rest of the window
+        JPanel grid = new JPanel(new BorderLayout(24, 0));
         grid.setOpaque(false);
         grid.setBorder(BorderFactory.createEmptyBorder(MainFrame.titleBarInset() + 30, 72, 48, 40));
 
@@ -85,9 +108,31 @@ public final class HomeScreen extends Screen {
         left.add(foot);
 
         right.setOpaque(false);
-        grid.add(left);
-        grid.add(right);
-        add(grid, BorderLayout.CENTER);
+        left.setPreferredSize(new Dimension(500, 10));
+        grid.add(left, BorderLayout.WEST);
+        grid.add(right, BorderLayout.CENTER);
+
+        // the board is drawn behind the menu over the whole window, so its light
+        // and shadow are not cut off; the board itself stays right of the menu
+        liveBoard.keepClear(MainFrame.titleBarInset() + 30, 72 + 500 + 24, 48, 40);
+        JPanel stack = new JPanel(null) {
+            @Override
+            public void doLayout() {
+                for (Component c : getComponents()) {
+                    c.setBounds(0, 0, getWidth(), getHeight());
+                }
+            }
+
+            @Override
+            public boolean isOptimizedDrawingEnabled() {
+                return false; // the two layers lie on top of each other
+            }
+        };
+        stack.setOpaque(false);
+        stack.add(grid);
+        stack.add(liveBoard);
+        stack.add(homeRoom);
+        add(stack, BorderLayout.CENTER);
     }
 
     private void addButton(JComponent button) {
@@ -103,6 +148,25 @@ public final class HomeScreen extends Screen {
     public void onShow() {
         wordmark.reveal();
         play.requestFocusInWindow();
+        liveBoard.start();
+        homeRoom.start();
+        // the buttons come in from the left, one after the other
+        for (int i = 0; i < entered.length; i++) {
+            int k = i;
+            entered[k] = 0;
+            Anim.delay(380 + i * 75, () -> Anim.run(460, Anim.Ease.OUT_CUBIC, t -> {
+                entered[k] = t;
+                buttons.repaint();
+            }));
+        }
+    }
+
+    @Override
+    public void onHide() {
+        liveBoard.stop();
+        homeRoom.stop();
+        wordmark.rest();
+        java.util.Arrays.fill(entered, 1);
     }
 
     /**
@@ -111,6 +175,16 @@ public final class HomeScreen extends Screen {
      */
     private static final class Wordmark extends JComponent {
         private final double[] drop = {0, 0, 0, 0};
+        /** Where the light that sweeps over the letters is: 0 left, 1 right, -1 when there is none. */
+        private double sweep = -1;
+        /** Every few seconds a light sweeps over the title and the letters hop one after the other. */
+        private final Timer idle = new Timer(6500, e -> Anim.run(1300, Anim.Ease.IN_OUT_CUBIC, t -> {
+            sweep = t;
+            repaint();
+        }, () -> {
+            sweep = -1;
+            repaint();
+        }));
 
         Wordmark() {
             setPreferredSize(new Dimension(560, 150));
@@ -126,6 +200,15 @@ public final class HomeScreen extends Screen {
                     repaint();
                 }));
             }
+            if (!Anim.reducedMotion()) {
+                idle.setInitialDelay(3200);
+                idle.restart();
+            }
+        }
+
+        /** Stops the title's own animation (when another screen is shown). */
+        void rest() {
+            idle.stop();
         }
 
         @Override
@@ -140,7 +223,8 @@ public final class HomeScreen extends Screen {
             double base = fm.getAscent() - 6;
             for (int i = 0; i < word.length(); i++) {
                 String ch = String.valueOf(word.charAt(i));
-                double y = base - (1 - drop[i]) * 60;
+                double hop = sweep < 0 ? 0 : Math.sin(Math.PI * Anim.clamp01(sweep * 1.9 - i * 0.26)) * 9;
+                double y = base - (1 - drop[i]) * 60 - hop;
                 Graphics2D gl = (Graphics2D) g.create();
                 gl.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, (float) Anim.clamp01(drop[i])));
                 // shadow: the same letter drawn a few times, a bit lower and darker each time
@@ -150,6 +234,15 @@ public final class HomeScreen extends Screen {
                 }
                 gl.setColor(Theme.player(colors[i]));
                 gl.drawString(ch, (float) x, (float) y);
+                if (sweep >= 0) {
+                    // a slanted band of light, only inside the letter
+                    gl.clip(f.createGlyphVector(gl.getFontRenderContext(), ch).getOutline((float) x, (float) y));
+                    float at = (float) (-120 + sweep * 660);
+                    gl.setPaint(new LinearGradientPaint(at, 0, at + 110, 40, new float[]{0f, 0.5f, 1f},
+                            new Color[]{new Color(255, 255, 255, 0), new Color(255, 255, 255, 150),
+                                new Color(255, 255, 255, 0)}));
+                    gl.fillRect((int) at - 40, 0, 240, getHeight());
+                }
                 gl.dispose();
                 x += fm.stringWidth(ch) - 4;
             }
