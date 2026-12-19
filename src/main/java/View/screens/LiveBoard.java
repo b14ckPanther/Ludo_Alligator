@@ -11,7 +11,6 @@ import Model.Piece;
 import Model.Player;
 import Model.PlayerColor;
 import Model.Square;
-import Model.SquareType;
 import Model.TurnPhase;
 import View.ui.Anim;
 import View.ui.Render3D;
@@ -27,9 +26,12 @@ import java.awt.GradientPaint;
 import java.awt.RenderingHints;
 import java.awt.Color;
 import java.awt.Dimension;
+import java.awt.Font;
+import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.GraphicsEnvironment;
+import java.awt.Insets;
 import java.awt.MouseInfo;
 import java.awt.Point;
 import java.awt.PointerInfo;
@@ -37,6 +39,7 @@ import java.awt.geom.AffineTransform;
 import java.awt.geom.Ellipse2D;
 import java.awt.geom.Path2D;
 import java.awt.geom.Point2D;
+import java.awt.geom.RoundRectangle2D;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -125,6 +128,11 @@ final class LiveBoard extends JComponent {
     /** Something that happens a bit later, when a piece lands. */
     private record Later(long at, Runnable what) { }
 
+    /** A line of the short news list in the corner of the screen. */
+    private record News(String text, PlayerColor color, long at) { }
+
+    private final List<News> news = new ArrayList<>();
+
     private static final int MAX_SPARKS = 140;
     private final List<Spark> sparks = new ArrayList<>();
     private final List<Ring> rings = new ArrayList<>();
@@ -186,6 +194,21 @@ final class LiveBoard extends JComponent {
     private long shownAt;
     /** The mouse inside this component, or null when it is not known. */
     private Point mouse;
+    /** Parts of the component that the board keeps away from (the menu is drawn there). */
+    private Insets clear = new Insets(0, 0, 0, 0);
+
+    /** The board and its displays stay out of these edges; lights and shadows may still fall there. */
+    void keepClear(int top, int left, int bottom, int right) {
+        clear = new Insets(top, left, bottom, right);
+    }
+
+    private double areaWidth() {
+        return getWidth() - clear.left - clear.right;
+    }
+
+    private double areaHeight() {
+        return getHeight() - clear.top - clear.bottom;
+    }
 
     LiveBoard() {
         setOpaque(false);
@@ -222,9 +245,11 @@ final class LiveBoard extends JComponent {
             // the camera goes slowly left and right around the board
             double wantTurn = TURN + 0.2 * Math.sin((System.currentTimeMillis() - shownAt) / 1000.0 * 0.21);
             double wantTilt = TILT;
-            if (mouse != null && getWidth() > 0) {
-                double mx = Math.max(-1.6, Math.min(1.6, (mouse.x - getWidth() / 2.0) / (getWidth() / 2.0)));
-                double my = Math.max(-1.2, Math.min(1.2, (mouse.y - getHeight() / 2.0) / (getHeight() / 2.0)));
+            if (mouse != null && areaWidth() > 0) {
+                double mx = Math.max(-1.6, Math.min(1.6,
+                        (mouse.x - clear.left - areaWidth() / 2) / (areaWidth() / 2)));
+                double my = Math.max(-1.2, Math.min(1.2,
+                        (mouse.y - clear.top - areaHeight() / 2) / (areaHeight() / 2)));
                 wantTurn -= mx * 0.09;
                 wantTilt += my * 0.04;
             }
@@ -261,7 +286,9 @@ final class LiveBoard extends JComponent {
             double want = game.currentPlayer().color() == colors[i] ? 1 : 0;
             turnLight[i] += (want - turnLight[i]) * (Anim.reducedMotion() ? 1 : 0.07);
         }
-        repaint();
+        // only the part right of the menu changes 60 times a second
+        int from = Math.max(0, clear.left - 60);
+        repaint(from, 0, getWidth() - from, getHeight());
     }
 
     private Point mouseHere() {
@@ -303,13 +330,21 @@ final class LiveBoard extends JComponent {
                 PlayerColor who = game.currentPlayer().color();
                 DiceRoll roll = game.roll();
                 throwDie(who, roll.step());
+                if (roll.isSix()) {
+                    say(who, who.displayName() + " rolled a six");
+                }
             }
             case CHOOSE_MOVE -> {
                 Map<Piece, Integer> before = positions();
+                PlayerColor who = game.currentPlayer().color();
                 game.play(brain.chooseMove(game, game.legalMoves()));
                 animate(before);
+                tell(who, before);
             }
-            case GAME_OVER -> newGame();
+            case GAME_OVER -> {
+                newGame();
+                news.clear();
+            }
             default -> { }
         }
         repaint();
@@ -332,6 +367,30 @@ final class LiveBoard extends JComponent {
                 dieNumbers[k++] = v;
                 dieNumbers[k++] = 7 - v;
             }
+        }
+    }
+
+    /** Puts what the last move did into the news list. */
+    private void tell(PlayerColor who, Map<Piece, Integer> before) {
+        before.forEach((piece, from) -> {
+            int to = piece.position();
+            if (to == from) {
+                return;
+            }
+            if (to == Piece.IN_CASTLE) {
+                say(who, who.displayName() + " captured " + piece.color().displayName());
+            } else if (to >= board.finishIndex()) {
+                say(who, who.displayName() + " brought a piece home");
+            } else if (from == Piece.IN_CASTLE) {
+                say(who, who.displayName() + " left the castle");
+            }
+        });
+    }
+
+    private void say(PlayerColor who, String text) {
+        news.add(new News(text, who, System.currentTimeMillis()));
+        if (news.size() > 3) {
+            news.remove(0);
         }
     }
 
@@ -547,7 +606,7 @@ final class LiveBoard extends JComponent {
         sharp = Math.max(1, g.getTransform().getScaleX());
         // the board's diagonal must fit the width, its flattened diagonal the height
         double diagonal = n * Math.sqrt(2);
-        unit = Math.min(getWidth() * 0.82 / diagonal, getHeight() * 0.7 / (diagonal * TILT));
+        unit = Math.min(areaWidth() * 0.82 / diagonal, areaHeight() * 0.7 / (diagonal * TILT));
         if (unit < 2) {
             g.dispose();
             return;
@@ -558,8 +617,8 @@ final class LiveBoard extends JComponent {
             spritesFor = wanted;
             pawns.clear();
         }
-        cx = getWidth() / 2.0;
-        cy = getHeight() * 0.47;
+        cx = clear.left + areaWidth() / 2;
+        cy = clear.top + areaHeight() * 0.47;
         double baseTurn = turn;
         if (!Anim.reducedMotion()) {
             double t = (System.currentTimeMillis() - shownAt) / 1000.0;
@@ -578,9 +637,7 @@ final class LiveBoard extends JComponent {
         paintFloor(g);
         paintSlab(g);
         paintCastles(g);
-        for (Square sq : board.squares()) {
-            paintSquare(g, sq);
-        }
+        paintSquares(g);
         paintCenter(g);
         paintShine(g);
         paintRings(g);
@@ -590,7 +647,106 @@ final class LiveBoard extends JComponent {
             paintMotes(g, (System.currentTimeMillis() - shownAt) / 1000.0, true);
         }
         turn = baseTurn;
+        paintHud(g);
         g.dispose();
+    }
+
+    /**
+     * The small displays over the picture, like in a game: a "live demo" sign, whose turn
+     * it is with the last roll, how many pieces each player has home, and the last news.
+     */
+    private void paintHud(Graphics2D g) {
+        long now = System.currentTimeMillis();
+        double t = (now - shownAt) / 1000.0;
+        float in = Anim.reducedMotion() ? 1f : (float) Anim.clamp01((intro - 0.55) * 2.4);
+        g.setComposite(AlphaComposite.SrcOver.derive(in));
+        Font caps = Theme.ui(700, 11.5f);
+        FontMetrics fm = g.getFontMetrics(caps);
+        int h = 28;
+        int x = clear.left + 4;
+        int y = clear.top + 2;
+
+        // live demo
+        int w = fm.stringWidth("LIVE DEMO") + 38;
+        plate(g, x, y, w, h);
+        double beat = Anim.reducedMotion() ? 1 : 0.5 + 0.5 * Math.sin(t * 3.2);
+        glow(g, Theme.DANGER, x + 16, y + h / 2.0, 9 + 3 * beat, 9 + 3 * beat, 0.7 * beat);
+        g.setColor(Theme.DANGER);
+        g.fill(new Ellipse2D.Double(x + 12, y + h / 2.0 - 4, 8, 8));
+        g.setFont(caps);
+        g.setColor(Theme.CHALK);
+        g.drawString("LIVE DEMO", x + 27, y + h / 2 + fm.getAscent() / 2 - 1);
+        x += w + 8;
+
+        // whose turn it is, with the last roll
+        Player current = game.currentPlayer();
+        Color color = Theme.player(current.color());
+        boolean rolled = game.phase() == TurnPhase.CHOOSE_MOVE && die != null && die.color() == current.color();
+        String label = current.color().displayName().toUpperCase() + (rolled ? " MOVES" : " TO ROLL");
+        w = fm.stringWidth(label) + (rolled ? 66 : 38);
+        plate(g, x, y, w, h);
+        glow(g, color, x + 16, y + h / 2.0, 13, 13, 0.8);
+        g.setColor(color);
+        g.fill(new Ellipse2D.Double(x + 11, y + h / 2.0 - 5, 10, 10));
+        g.setColor(Theme.CHALK);
+        g.drawString(label, x + 28, y + h / 2 + fm.getAscent() / 2 - 1);
+        if (rolled) {
+            double dx = x + w - 28;
+            double dy = y + 5;
+            g.setColor(Theme.CHALK);
+            g.fill(new RoundRectangle2D.Double(dx, dy, 18, 18, 6, 6));
+            g.setColor(Theme.INK);
+            for (int[] dot : DOTS[die.value() - 1]) {
+                g.fill(new Ellipse2D.Double(dx + 9 + dot[0] * 5 - 1.7, dy + 9 + dot[1] * 5 - 1.7, 3.4, 3.4));
+            }
+        }
+
+        // pieces at home, one small row per player
+        List<Player> players = game.players();
+        w = 56 + players.size() * 52;
+        x = getWidth() - clear.right - w - 4;
+        plate(g, x, y, w, h);
+        g.setColor(Theme.CHALK_DIM);
+        g.drawString("HOME", x + 13, y + h / 2 + fm.getAscent() / 2 - 1);
+        for (int i = 0; i < players.size(); i++) {
+            Color pc = Theme.player(players.get(i).color());
+            long home = game.finishedCount(players.get(i));
+            for (int k = 0; k < Player.PIECES; k++) {
+                double px = x + 56 + i * 52 + k * 10;
+                g.setColor(k < home ? pc : Theme.alpha(pc, 0.28f));
+                g.fill(new RoundRectangle2D.Double(px, y + h / 2.0 - 5, 7, 10, 3, 3));
+            }
+        }
+
+        // the last news, the newest at the bottom
+        Font text = Theme.ui(600, 13f);
+        FontMetrics tm = g.getFontMetrics(text);
+        g.setFont(text);
+        int line = getHeight() - clear.bottom - 6 - news.size() * 30;
+        for (int i = 0; i < news.size(); i++) {
+            News item = news.get(i);
+            double age = (now - item.at()) / 1000.0;
+            double enter = Anim.reducedMotion() ? 1 : 1 - Math.pow(1 - Anim.clamp01(age / 0.35), 3);
+            double strength = (i == news.size() - 1 ? 1 : 0.55) * enter * Anim.clamp01(9 - age);
+            g.setComposite(AlphaComposite.SrcOver.derive((float) Anim.clamp01(in * strength)));
+            int nx = clear.left + 4 - (int) Math.round((1 - enter) * 18);
+            int nw = tm.stringWidth(item.text()) + 34;
+            plate(g, nx, line, nw, 26);
+            g.setColor(Theme.player(item.color()));
+            g.fill(new RoundRectangle2D.Double(nx + 10, line + 7, 4, 12, 4, 4));
+            g.setColor(Theme.CHALK);
+            g.drawString(item.text(), nx + 22, line + 13 + tm.getAscent() / 2 - 1);
+            line += 30;
+        }
+    }
+
+    /** The dark see-through plate behind a display. */
+    private static void plate(Graphics2D g, double x, double y, double w, double h) {
+        RoundRectangle2D.Double shape = new RoundRectangle2D.Double(x, y, w, h, h, h);
+        g.setColor(new Color(6, 23, 27, 175));
+        g.fill(shape);
+        g.setColor(Theme.LINE_STRONG);
+        g.draw(shape);
     }
 
     /** Small lights that drift slowly upwards around the board. A few of them pass in front of it. */
@@ -769,20 +925,46 @@ final class LiveBoard extends JComponent {
         return p;
     }
 
-    private void paintSquare(Graphics2D g, Square sq) {
-        Color fill = switch (sq.type()) {
-            case START, HOME -> Theme.playerLight(sq.owner());
-            case SAFE -> Theme.mix(Theme.GOLD, Theme.TILE, 0.55f);
-            default -> Theme.TILE;
-        };
-        if (sq.type() == SquareType.FINISH) {
-            return; // the center triangles cover the finish
+    /**
+     * The squares of the route. The two white arms of the cross are filled in one go and
+     * the lines between the squares are drawn as long lines, which is much faster than
+     * drawing every square on its own; only the colored squares are filled one by one.
+     */
+    private void paintSquares(Graphics2D g) {
+        g.setColor(Theme.TILE);
+        g.fill(quad(6, 0, 3, n));
+        g.fill(quad(0, 6, n, 3));
+        for (Square sq : board.squares()) {
+            Color fill = switch (sq.type()) {
+                case START, HOME -> Theme.playerLight(sq.owner());
+                case SAFE -> Theme.mix(Theme.GOLD, Theme.TILE, 0.55f);
+                default -> null;
+            };
+            if (fill != null) {
+                g.setColor(fill);
+                g.fill(quad(sq.col(), sq.row(), 1, 1));
+            }
         }
-        Path2D.Double tile = quad(sq.col() + 0.06, sq.row() + 0.06, 0.88, 0.88);
-        g.setColor(fill);
-        g.fill(tile);
+        g.setStroke(new BasicStroke((float) Math.max(1, unit * 0.07)));
         g.setColor(Theme.TILE_LINE);
-        g.draw(tile);
+        Path2D.Double lines = new Path2D.Double();
+        for (int i = 0; i <= n; i++) {
+            line(lines, 6, i, 9, i);
+            line(lines, i, 6, i, 9);
+        }
+        for (int i = 6; i <= 9; i++) {
+            line(lines, i, 0, i, n);
+            line(lines, 0, i, n, i);
+        }
+        g.draw(lines);
+        g.setStroke(new BasicStroke(1f));
+    }
+
+    private void line(Path2D.Double path, double x1, double y1, double x2, double y2) {
+        Point2D.Double a = project(x1, y1);
+        Point2D.Double b = project(x2, y2);
+        path.moveTo(a.x, a.y);
+        path.lineTo(b.x, b.y);
     }
 
     /** The four colored triangles in the middle, where the pieces finish. */
