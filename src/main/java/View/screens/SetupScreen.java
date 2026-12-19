@@ -35,7 +35,6 @@ import java.awt.AlphaComposite;
 import java.awt.BasicStroke;
 import java.awt.BorderLayout;
 import java.awt.Color;
-import java.awt.Component;
 import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
@@ -85,9 +84,9 @@ public final class SetupScreen extends Screen {
     private final Status status = new Status();
     private final Consumer<GameConfig> onStart;
     private Difficulty difficulty = Difficulty.EASY;
-    private final List<Reveal> reveals = new ArrayList<>();
     private final GameButton start;
-    private Reveal startReveal;
+    private final Reveal startReveal;
+    private final Reveal headerReveal;
     private final SetupRoom room = new SetupRoom(this::repaint);
     /** The pawn pictures, one for each color. They are made in the background and are null until then. */
     private final Piece3D.Sprite[] pawns = new Piece3D.Sprite[PlayerColor.values().length];
@@ -138,7 +137,7 @@ public final class SetupScreen extends Screen {
         for (Difficulty d : Difficulty.values()) {
             LevelTile tile = new LevelTile(d);
             tiles.add(tile);
-            tileRow.add(reveal(tile, 0, 26));
+            tileRow.add(tile);
         }
 
         JPanel footer = new JPanel(new BorderLayout(18, 0));
@@ -147,10 +146,11 @@ public final class SetupScreen extends Screen {
         start = new GameButton("Start game", Icon.PLAY, GameButton.Variant.PRIMARY).size(60, 18f);
         start.setPreferredSize(new Dimension(250, 60));
         start.onClick(this::tryStart);
-        startReveal = reveal(start, 0, 24);
+        startReveal = new Reveal(start, 0, 0);
         footer.add(startReveal, BorderLayout.EAST);
 
-        JComponent header = reveal(header(onBack), 0, -18);
+        headerReveal = new Reveal(header(onBack), 0, -8);
+        JComponent header = headerReveal;
 
         // the rows share the height of the window: the seats get what the others leave
         JPanel root = new JPanel(null) {
@@ -187,12 +187,6 @@ public final class SetupScreen extends Screen {
 
         updateSeats();
         makePawns();
-    }
-
-    private Reveal reveal(Component content, int dx, int dy) {
-        Reveal r = new Reveal(content, dx, dy);
-        reveals.add(r);
-        return r;
     }
 
     private double time() {
@@ -241,12 +235,12 @@ public final class SetupScreen extends Screen {
     public void onShow() {
         room.start();
         // the title first, then the seats one after the other, then the boards and Start
-        reveals.get(reveals.size() - 1).play(0);
+        headerReveal.play(0);
         for (int i = 0; i < seats.size(); i++) {
             seats.get(i).enter(120 + i * 85);
         }
         for (int i = 0; i < tiles.size(); i++) {
-            reveals.get(i).play(400 + i * 70);
+            tiles.get(i).enter(400 + i * 70);
         }
         startReveal.play(620);
         if (!Anim.reducedMotion()) {
@@ -398,6 +392,12 @@ public final class SetupScreen extends Screen {
         return false;
     }
 
+    /** Makes what is drawn next more see-through, on top of a fade that is already going on. */
+    static void fade(Graphics2D g, double alpha) {
+        float now = g.getComposite() instanceof AlphaComposite ac ? ac.getAlpha() : 1f;
+        g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, (float) Anim.clamp01(now * alpha)));
+    }
+
     /** Wider letter spacing, for the small labels in capitals. */
     private static Font spaced(Font font, double tracking) {
         return font.deriveFont(Map.of(TextAttribute.TRACKING, (float) tracking));
@@ -498,6 +498,8 @@ public final class SetupScreen extends Screen {
         /** How far the board is turned. It only moves on while this level is the chosen one. */
         private double turn = 0.5;
         private double lastTime = -1;
+        /** 0 = hidden, 1 = in place. Used when the screen opens. */
+        private double appear = 1;
         private final Skin skin = new Skin();
 
         LevelTile(Difficulty level) {
@@ -572,6 +574,19 @@ public final class SetupScreen extends Screen {
                 @Override
                 public void focusLost(FocusEvent e) { repaint(); }
             });
+        }
+
+        /** The tile fades in and grows the last bit into its place. */
+        void enter(int delay) {
+            if (Anim.reducedMotion()) {
+                return;
+            }
+            appear = 0;
+            repaint();
+            Anim.delay(delay, () -> Anim.run(460, Anim.Ease.OUT_EXPO, t -> {
+                appear = t;
+                repaint();
+            }));
         }
 
         /** The arrow keys go to the level before or after this one and choose it. */
@@ -649,10 +664,14 @@ public final class SetupScreen extends Screen {
 
             // the tile comes up a little under the mouse and when it is chosen
             g.translate(0, 4 - hover * 2 - on * 2);
-            if (bump != 1) {
+            double k = bump * (0.93 + 0.07 * appear);
+            if (k != 1) {
                 g.translate(w / 2.0, ch / 2.0);
-                g.scale(bump, bump);
+                g.scale(k, k);
                 g.translate(-w / 2.0, -ch / 2.0);
+            }
+            if (appear < 1) {
+                fade(g, appear);
             }
             boolean still = (on == 0 || on == 1) && (hover == 0 || hover == 1);
             if (still) {
@@ -678,8 +697,10 @@ public final class SetupScreen extends Screen {
             double thick = Math.max(4, half * 0.1);
             MiniBoard.paint(g, level, area / 2 + 4, ch * 0.47 - on * 3 + bob, half, turn, 0.56, thick,
                     Theme.mix(accent(), Color.WHITE, 0.2f), 0.84f + 0.16f * Math.max(on, hover));
+            // the dice lie in front of the board and end where the text begins
             double die = Math.max(17, half * 0.4);
-            paintDice(g, area - half * 0.34, ch - 14 - die / 2, die);
+            double first = area - die * 0.5 - (level == Difficulty.EASY ? die * 0.5 : die * 1.3);
+            paintDice(g, first, ch - 14 - die / 2, die);
         }
 
         /** The tile itself: the plate, the name, the level bars and the facts. The board only if it stands still. */
@@ -752,7 +773,7 @@ public final class SetupScreen extends Screen {
     private static void paintDie(Graphics2D g0, double cx, double cy, double size, double turn, Color face, Color ink,
                                  int value, String text, float alpha) {
         Graphics2D g = (Graphics2D) g0.create();
-        g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, alpha));
+        fade(g, alpha);
         g.translate(cx, cy);
         g.rotate(turn);
         double r = size / 2;
@@ -796,10 +817,10 @@ public final class SetupScreen extends Screen {
         private static final int PAD = 14;
         final int index;
         final JTextField name;
-        final Swatches swatches = new Swatches();
+        final Swatches swatches;
         final Segmented<Boolean> who;
         final GameButton remove;
-        final Join join = new Join();
+        final Join join;
         PlayerColor color;
         /** True while a player sits here. */
         boolean taken;
@@ -823,6 +844,8 @@ public final class SetupScreen extends Screen {
             this.index = index;
             this.color = color;
             setOpaque(false);
+            swatches = new Swatches();
+            join = new Join();
 
             name = Field.text("Player name");
             name.setText(initialName);
@@ -1000,9 +1023,13 @@ public final class SetupScreen extends Screen {
                 super.paint(g0);
                 return;
             }
+            // the card grows the last bit into its place, so it never leaves the seat
             Graphics2D g = (Graphics2D) g0.create();
             g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, (float) Anim.clamp01(appear)));
-            g.translate(dx, (1 - appear) * 30);
+            double k = 0.93 + 0.07 * appear;
+            g.translate(getWidth() / 2.0 + dx, getHeight() / 2.0);
+            g.scale(k, k);
+            g.translate(-getWidth() / 2.0, -getHeight() / 2.0);
             super.paint(g);
             g.dispose();
         }
@@ -1164,7 +1191,7 @@ public final class SetupScreen extends Screen {
             g.fill(new Ellipse2D.Double(cx - foot * 1.12 * near, gy - foot * 0.36 * near, foot * 2.24 * near, foot * 0.72 * near));
             if (sprite != null) {
                 Graphics2D gp = (Graphics2D) g.create();
-                gp.setComposite(AlphaComposite.SrcOver.derive((float) Anim.clamp01(drop * 2.2)));
+                fade(gp, drop * 2.2);
                 Piece3D.draw(gp, sprite, cx, gy - up, foot);
                 gp.dispose();
             }
