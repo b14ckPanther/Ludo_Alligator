@@ -209,6 +209,11 @@ abstract class AuthScreen extends Screen {
     }
 
     @Override
+    public boolean coversBackdrop() {
+        return true; // the night room fills the window
+    }
+
+    @Override
     public void onShow() {
         room.start();
         emblem.start();
