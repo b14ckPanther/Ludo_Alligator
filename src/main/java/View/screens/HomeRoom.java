@@ -61,7 +61,7 @@ final class HomeRoom extends JComponent {
     }
 
     /** The picture is read from the jar once and kept, so the Setup screen can use it too. */
-    private static BufferedImage picture;
+    private static volatile BufferedImage picture;
 
     /** The room picture, or null if it is not in the jar. Slow the first time: call it from a background thread. */
     static synchronized BufferedImage picture() {
@@ -104,8 +104,14 @@ final class HomeRoom extends JComponent {
     }
 
     void start() {
+        // read before (by Home or another screen): show it at once
+        BufferedImage kept = picture;
+        if (room == null && kept != null) {
+            room = kept;
+            shown = 1;
+        }
         // the picture is read a moment after Home opens, so it does not slow down the first frame
-        if (!loading) {
+        if (!loading && room == null) {
             loading = true;
             Anim.delay(300, () -> {
                 Thread loader = new Thread(this::load, "home-room");
