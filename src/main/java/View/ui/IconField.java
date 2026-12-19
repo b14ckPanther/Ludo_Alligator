@@ -33,7 +33,7 @@ import java.awt.geom.Path2D;
 import java.awt.geom.RoundRectangle2D;
 
 /**
- * A text field with an icon in front, used on the admin sign-in screens.
+ * A text field with an icon in front (or none), used on the admin screens.
  * The password kind also has an eye button that shows or hides what was
  * typed, and tells when Caps Lock is on.
  */
@@ -41,7 +41,7 @@ public final class IconField extends JPanel {
     private static final char DOT = '\u2022';
     private static final int HEIGHT = 54;
     /** Room around the box for the light of the focus ring. */
-    private static final int PAD = 3;
+    static final int PAD = 3;
 
     private final JTextField input;
     private final Icon icon;
@@ -50,10 +50,17 @@ public final class IconField extends JPanel {
     private boolean focused;
     private boolean error;
     private boolean capsLock;
+    private boolean good;
+    private String tag;
 
     /** A normal text field. */
     public static IconField text(Icon icon, String placeholder) {
         return new IconField(new JTextField(), icon, placeholder);
+    }
+
+    /** A text field with no icon in front. */
+    public static IconField plain(String placeholder) {
+        return new IconField(new JTextField(), null, placeholder);
     }
 
     /** A password field: dots instead of letters, with the eye button. */
@@ -67,7 +74,7 @@ public final class IconField extends JPanel {
         this.icon = icon;
         this.placeholder = placeholder;
         setOpaque(false);
-        setBorder(BorderFactory.createEmptyBorder(PAD, PAD + 46, PAD, PAD + 8));
+        setBorder(BorderFactory.createEmptyBorder(PAD, PAD + (icon == null ? 16 : 46), PAD, PAD + 8));
         setCursor(Cursor.getPredefinedCursor(Cursor.TEXT_CURSOR));
 
         input.setOpaque(false);
@@ -159,6 +166,36 @@ public final class IconField extends JPanel {
         }
     }
 
+    /** A green border, for the field that holds the right answer. */
+    public void setGood(boolean good) {
+        if (this.good != good) {
+            this.good = good;
+            repaint();
+        }
+    }
+
+    /** A short green note at the end of the field, or none for null. */
+    public void setTag(String tag) {
+        this.tag = tag;
+        int room = tag == null ? 0 : getFontMetrics(Theme.ui(800, 10.5f)).stringWidth(tag) + 26;
+        input.setBorder(BorderFactory.createEmptyBorder(0, 0, 0, room));
+        repaint();
+    }
+
+    public void setText(String text) {
+        input.setText(text);
+    }
+
+    /** True while the field shows the red border. */
+    public boolean hasError() {
+        return error;
+    }
+
+    /** Shakes the field from side to side, to point at a mistake in it. */
+    public void shake() {
+        Shake.run(this);
+    }
+
     /** A field that can't be typed in, for the moment after a sign-in that worked. */
     public void setEditable(boolean editable) {
         input.setEditable(editable);
@@ -206,25 +243,14 @@ public final class IconField extends JPanel {
         Graphics2D g = Theme.quality(g0);
         int w = getWidth();
         int h = getHeight();
-        RoundRectangle2D box = new RoundRectangle2D.Double(PAD + 0.5, PAD + 0.5, w - 2 * PAD - 1, h - 2 * PAD - 1, 16, 16);
-        g.setColor(new Color(2, 10, 13, focused ? 130 : 105));
-        g.fill(box);
-        Color ring = error ? Theme.DANGER : focused ? Theme.alpha(Theme.CHALK, 0.8f) : Theme.LINE_STRONG;
-        if (focused || error) {
-            // a soft light around the box
-            g.setColor(Theme.alpha(error ? Theme.DANGER : Theme.CHALK, 0.16f));
-            g.setStroke(new BasicStroke(4f));
-            g.draw(new RoundRectangle2D.Double(PAD - 0.5, PAD - 0.5, w - 2 * PAD + 1, h - 2 * PAD + 1, 18, 18));
+        paintBox(g, w, h, focused, error, good);
+        if (icon != null) {
+            Color iconColor = error ? Theme.DANGER : focused ? Theme.CHALK : Theme.CHALK_FAINT;
+            Icons.draw(g, icon, PAD + 16, (h - 19) / 2.0, 19, iconColor);
+            g.setColor(Theme.alpha(Color.WHITE, 0.10f));
+            g.setStroke(new BasicStroke(1f));
+            g.draw(new Line2D.Double(PAD + 44.5, PAD + 13, PAD + 44.5, h - PAD - 13));
         }
-        g.setColor(ring);
-        g.setStroke(new BasicStroke(focused || error ? 1.6f : 1f));
-        g.draw(box);
-
-        Color iconColor = error ? Theme.DANGER : focused ? Theme.CHALK : Theme.CHALK_FAINT;
-        Icons.draw(g, icon, PAD + 16, (h - 19) / 2.0, 19, iconColor);
-        g.setColor(Theme.alpha(Color.WHITE, 0.10f));
-        g.setStroke(new BasicStroke(1f));
-        g.draw(new Line2D.Double(PAD + 44.5, PAD + 13, PAD + 44.5, h - PAD - 13));
 
         g.setFont(input.getFont());
         FontMetrics fm = g.getFontMetrics();
@@ -234,18 +260,46 @@ public final class IconField extends JPanel {
             g.drawString(placeholder, input.getX(), baseline);
         }
         if (capsLock) {
-            String note = "CAPS";
-            g.setFont(Theme.ui(800, 10.5f));
-            FontMetrics small = g.getFontMetrics();
-            double noteW = small.stringWidth(note) + 16;
-            double x = input.getX() + input.getWidth() - noteW - 4;
-            double y = (h - 20) / 2.0;
-            g.setColor(Theme.alpha(Theme.GOLD, 0.16f));
-            g.fill(new RoundRectangle2D.Double(x, y, noteW, 20, 20, 20));
-            g.setColor(Theme.GOLD);
-            g.drawString(note, (float) (x + 8), (float) (y + (20 - small.getHeight()) / 2.0 + small.getAscent()));
+            paintPill(g, "CAPS", Theme.GOLD, input.getX() + input.getWidth() - 4, h);
+        } else if (tag != null) {
+            paintPill(g, tag, Theme.SUCCESS, input.getX() + input.getWidth() - 4, h);
         }
         g.dispose();
+    }
+
+    /** A small note in a pill that ends at {@code right}, in the middle of the field's height. */
+    private static void paintPill(Graphics2D g, String note, Color color, double right, int h) {
+        g.setFont(Theme.ui(800, 10.5f));
+        FontMetrics small = g.getFontMetrics();
+        double noteW = small.stringWidth(note) + 16;
+        double x = right - noteW;
+        double y = (h - 20) / 2.0;
+        g.setColor(Theme.alpha(color, 0.16f));
+        g.fill(new RoundRectangle2D.Double(x, y, noteW, 20, 20, 20));
+        g.setColor(color);
+        g.drawString(note, (float) (x + 8), (float) (y + (20 - small.getHeight()) / 2.0 + small.getAscent()));
+    }
+
+    /**
+     * The dark box of a field with its border: light while the field has the
+     * focus, red for a mistake, green for the right answer. {@link IconArea}
+     * paints the same box.
+     */
+    static void paintBox(Graphics2D g, int w, int h, boolean focused, boolean error, boolean good) {
+        RoundRectangle2D box = new RoundRectangle2D.Double(PAD + 0.5, PAD + 0.5, w - 2 * PAD - 1, h - 2 * PAD - 1, 16, 16);
+        g.setColor(new Color(2, 10, 13, focused ? 130 : 105));
+        g.fill(box);
+        Color ring = error ? Theme.DANGER : focused ? Theme.alpha(Theme.CHALK, 0.8f)
+                : good ? Theme.alpha(Theme.SUCCESS, 0.6f) : Theme.LINE_STRONG;
+        if (focused || error) {
+            // a soft light around the box
+            g.setColor(Theme.alpha(error ? Theme.DANGER : Theme.CHALK, 0.16f));
+            g.setStroke(new BasicStroke(4f));
+            g.draw(new RoundRectangle2D.Double(PAD - 0.5, PAD - 0.5, w - 2 * PAD + 1, h - 2 * PAD + 1, 18, 18));
+        }
+        g.setColor(ring);
+        g.setStroke(new BasicStroke(focused || error ? 1.6f : 1f));
+        g.draw(box);
     }
 
     private boolean isEmpty() {
