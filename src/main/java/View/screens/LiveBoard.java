@@ -70,7 +70,8 @@ final class LiveBoard extends JComponent {
     private final int n = board.size();
     private final Timer player = new Timer(STEP_MS, e -> step());
     /** Redraws about 60 times a second while the screen is shown. */
-    private final Timer frames = new Timer(16, e -> tick());
+    // 30 frames a second is smooth for a background and leaves time for clicks and hover
+    private final Timer frames = new Timer(33, e -> tick());
     private final Map<Piece, Hop> hops = new IdentityHashMap<>();
     private Game game;
     private ComputerPlayer brain;
