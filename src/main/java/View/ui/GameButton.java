@@ -207,7 +207,8 @@ public class GameButton extends A11yComponent {
         if (focused && isEnabled()) {
             g.setColor(Theme.alpha(Theme.CHALK, 0.85f));
             g.setStroke(new BasicStroke(2f));
-            g.draw(new RoundRectangle2D.Double(-2, -2, w + 3, h + 3, arc + 4, arc + 4));
+            // drawn just inside the button, so the parent never cuts it off
+            g.draw(new RoundRectangle2D.Double(1, 1, w - 2, h - 2, Math.max(0, arc - 2), Math.max(0, arc - 2)));
         }
 
         g.setFont(font);

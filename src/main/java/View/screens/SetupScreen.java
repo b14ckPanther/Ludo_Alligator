@@ -127,7 +127,22 @@ public final class SetupScreen extends Screen {
         // right card: one row per player
         Surface right = new Surface(new BorderLayout(), 28);
         right.setBorder(BorderFactory.createEmptyBorder(24, 26, 24, 26));
-        right.add(section("Players"), BorderLayout.NORTH);
+        // "All computers": one click to watch a whole game played by the computer (US-19)
+        JPanel playersHead = new JPanel(new BorderLayout());
+        playersHead.setOpaque(false);
+        playersHead.add(section("Players"), BorderLayout.WEST);
+        GameButton allComputers = new GameButton("All computers", Icon.BOT, GameButton.Variant.GHOST).size(32, 13f);
+        allComputers.setToolTipText("Every player is the computer: watch a whole game");
+        allComputers.onClick(() -> {
+            for (Seat seat : seats) {
+                if (!seat.who.value()) {
+                    seat.who.setValue(true);
+                    seat.hop();
+                }
+            }
+        });
+        playersHead.add(allComputers, BorderLayout.EAST);
+        right.add(playersHead, BorderLayout.NORTH);
         seatList.setOpaque(false);
         seatList.setLayout(new BoxLayout(seatList, BoxLayout.Y_AXIS));
         seatList.setBorder(BorderFactory.createEmptyBorder(12, 0, 0, 0));
