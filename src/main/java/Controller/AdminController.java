@@ -15,6 +15,7 @@ import View.screens.AdminSignInScreen;
 import View.screens.PasswordScreen;
 import View.screens.QuestionEditorScreen;
 import View.screens.QuestionListScreen;
+import View.ui.Anim;
 
 import javax.swing.Timer;
 import java.awt.AWTEvent;
@@ -59,12 +60,18 @@ final class AdminController {
 
     private AdminAuth.Result signIn(String username, char[] password) {
         AdminAuth.Result result = auth.signIn(username, password);
-        if (result.status() == AdminAuth.Status.MUST_CHANGE_PASSWORD) {
+        if (result.ok()) {
             startSession();
-            frame.showScreen(new PasswordScreen(true, this::changePassword, this::signOut));
-        } else if (result.status() == AdminAuth.Status.SIGNED_IN) {
-            startSession();
-            showAdminHome();
+            boolean mustChange = result.status() == AdminAuth.Status.MUST_CHANGE_PASSWORD;
+            // the sign-in screen shows its padlock opening for a moment, then the next screen comes;
+            // after the default password that is always the new password screen (A-AUT-2)
+            Anim.delay(AdminSignInScreen.OPEN_MILLIS, () -> {
+                if (mustChange) {
+                    frame.showScreen(new PasswordScreen(true, this::changePassword, this::signOut));
+                } else {
+                    showAdminHome();
+                }
+            });
         }
         return result;
     }
@@ -75,7 +82,8 @@ final class AdminController {
         }
         String problem = auth.changePassword(password, repeat);
         if (problem == null) {
-            showAdminHome();
+            // the screen shows that the password was saved, then the admin area opens
+            Anim.delay(PasswordScreen.SAVED_MILLIS, this::showAdminHome);
         }
         return problem;
     }
