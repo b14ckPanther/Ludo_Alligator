@@ -60,33 +60,47 @@ final class HomeRoom extends JComponent {
         }
     }
 
-    private void load() {
-        try (InputStream in = HomeRoom.class.getResourceAsStream("/images/home-room.jpg")) {
-            if (in != null) {
-                BufferedImage img = ImageIO.read(in);
-                // scale it for the window here too, so the first frame with it doesn't have to
-                int w = getWidth();
-                int h = getHeight();
-                BufferedImage ready = null;
-                if (w > 0 && h > 0) {
-                    double scale = Math.max(w / (double) img.getWidth(), h / (double) img.getHeight()) * 1.05;
-                    ready = scaleTo(img, (int) (img.getWidth() * scale), (int) (img.getHeight() * scale));
+    /** The picture is read from the jar once and kept, so the Setup screen can use it too. */
+    private static BufferedImage picture;
+
+    /** The room picture, or null if it is not in the jar. Slow the first time: call it from a background thread. */
+    static synchronized BufferedImage picture() {
+        if (picture == null) {
+            try (InputStream in = HomeRoom.class.getResourceAsStream("/images/home-room.jpg")) {
+                if (in != null) {
+                    picture = ImageIO.read(in);
                 }
-                BufferedImage prepared = ready;
-                SwingUtilities.invokeLater(() -> {
-                    room = img;
-                    if (prepared != null && scaledImage == null) {
-                        scaledImage = prepared;
-                    }
-                    Anim.run(900, Anim.Ease.OUT_CUBIC, t -> {
-                        shown = (float) t;
-                        repaint();
-                    });
-                });
+            } catch (Exception ignored) {
+                // no picture: the plain dark background stays
             }
-        } catch (Exception ignored) {
-            // no picture: the plain dark background stays
         }
+        return picture;
+    }
+
+    private void load() {
+        BufferedImage img = picture();
+        if (img == null) {
+            return;
+        }
+        // scale it for the window here too, so the first frame with it doesn't have to
+        int w = getWidth();
+        int h = getHeight();
+        BufferedImage ready = null;
+        if (w > 0 && h > 0) {
+            double scale = Math.max(w / (double) img.getWidth(), h / (double) img.getHeight()) * 1.05;
+            ready = scaleTo(img, (int) (img.getWidth() * scale), (int) (img.getHeight() * scale));
+        }
+        BufferedImage prepared = ready;
+        SwingUtilities.invokeLater(() -> {
+            room = img;
+            if (prepared != null && scaledImage == null) {
+                scaledImage = prepared;
+            }
+            Anim.run(900, Anim.Ease.OUT_CUBIC, t -> {
+                shown = (float) t;
+                repaint();
+            });
+        });
     }
 
     void start() {
