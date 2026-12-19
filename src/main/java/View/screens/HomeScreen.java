@@ -24,7 +24,6 @@ import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
-import java.awt.GridLayout;
 
 /**
  * First screen of the game. From here the player starts a new game (P-SET-1),
@@ -38,7 +37,8 @@ public final class HomeScreen extends Screen {
     private final GameButton play;
 
     public HomeScreen(Runnable onPlay, Runnable onGuide, Runnable onHistory, Runnable onAdmin, Runnable onExit) {
-        JPanel grid = new JPanel(new GridLayout(1, 2));
+        // the menu keeps its width, the board gets the rest of the window
+        JPanel grid = new JPanel(new BorderLayout(24, 0));
         grid.setOpaque(false);
         grid.setBorder(BorderFactory.createEmptyBorder(MainFrame.titleBarInset() + 30, 72, 48, 40));
 
@@ -87,8 +87,9 @@ public final class HomeScreen extends Screen {
 
         right.setOpaque(false);
         right.add(liveBoard, BorderLayout.CENTER);
-        grid.add(left);
-        grid.add(right);
+        left.setPreferredSize(new Dimension(500, 10));
+        grid.add(left, BorderLayout.WEST);
+        grid.add(right, BorderLayout.CENTER);
         add(grid, BorderLayout.CENTER);
     }
 

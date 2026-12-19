@@ -19,19 +19,25 @@ import View.ui.Theme;
 import javax.swing.JComponent;
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;
+import java.awt.AlphaComposite;
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.GraphicsEnvironment;
+import java.awt.LinearGradientPaint;
+import java.awt.MultipleGradientPaint;
 import java.awt.MouseInfo;
 import java.awt.Point;
 import java.awt.PointerInfo;
+import java.awt.RadialGradientPaint;
 import java.awt.geom.AffineTransform;
+import java.awt.geom.Arc2D;
 import java.awt.geom.Ellipse2D;
 import java.awt.geom.Path2D;
 import java.awt.geom.Point2D;
+import java.awt.geom.Rectangle2D;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.IdentityHashMap;
@@ -96,10 +102,29 @@ final class LiveBoard extends JComponent {
 
     private Die die;
 
-    /** A piece on its way: it hops from point to point, one square at a time. */
-    private record Hop(List<Point2D.Double> points, long start, int msPerHop, double height) {
-        long end() {
+    /** Part of every hop that the piece spends on the square, pushing off. */
+    private static final double PUSH = 0.22;
+    /** How long a piece wobbles after its last landing. */
+    private static final int SETTLE_MS = 320;
+
+    /**
+     * A piece on its way. It pushes off, flies in an arc from square to square
+     * and lands softly. A captured piece lifts off, fades and comes back in its castle.
+     */
+    private record Hop(List<Point2D.Double> points, long start, int msPerHop, double height, boolean captured) {
+        long landed() {
             return start + (long) msPerHop * (points.size() - 1);
+        }
+
+        long end() {
+            return landed() + (captured ? 0 : SETTLE_MS);
+        }
+    }
+
+    /** How a piece is drawn in one frame. */
+    private record Pose(double x, double y, double z, double stretch, double scale, double alpha, double lean) {
+        static Pose standing(Point2D.Double p) {
+            return new Pose(p.x, p.y, 0, 1, 1, 1, 0);
         }
     }
 
@@ -234,55 +259,94 @@ final class LiveBoard extends JComponent {
     /** Starts a hop for every piece that changed place in the last move. */
     private void animate(Map<Piece, Integer> before) {
         long now = System.currentTimeMillis();
+        long[] arrive = {now};
         before.forEach((piece, from) -> {
             int to = piece.position();
-            if (to == from) {
+            if (to == from || to == Piece.IN_CASTLE) {
                 return;
             }
             List<Point2D.Double> path = new ArrayList<>();
-            if (to == Piece.IN_CASTLE) {
-                // captured: one high jump straight back to the castle
-                path.add(routeSpot(piece, from));
-                path.add(spot(piece));
-                hops.put(piece, new Hop(path, now + 450, 520, unit * 2.2));
-                return;
-            }
+            Hop hop;
             if (from == Piece.IN_CASTLE) {
+                // out of the castle: one long, higher jump
                 path.add(castleSpot(piece));
                 path.add(routeSpot(piece, 0));
+                hop = new Hop(path, now, 520, 1.5, false);
             } else {
                 for (int i = from; i <= to; i++) {
                     path.add(routeSpot(piece, i));
                 }
+                hop = new Hop(path, now, path.size() > 5 ? 210 : 250, 0.62, false);
             }
-            hops.put(piece, new Hop(path, now, 150, unit * 0.7));
+            hops.put(piece, hop);
+            arrive[0] = Math.max(arrive[0], hop.landed());
+        });
+        before.forEach((piece, from) -> {
+            if (piece.position() == Piece.IN_CASTLE && from != Piece.IN_CASTLE) {
+                // captured: it leaves the square when the other piece lands on it
+                List<Point2D.Double> path = List.of(routeSpot(piece, from), castleSpot(piece));
+                hops.put(piece, new Hop(path, arrive[0] - 60, 760, 1.3, true));
+            }
         });
         frames.start();
     }
 
-    /** Where a piece is drawn right now, and how high above the board. */
-    private double[] drawnAt(Piece piece, long now) {
+    /** How a piece is drawn right now. */
+    private Pose pose(Piece piece, long now) {
         Hop hop = hops.get(piece);
-        if (hop == null || now >= hop.end()) {
-            if (hop != null) {
-                hops.remove(piece);
-                if (hops.isEmpty() && Anim.reducedMotion()) {
-                    frames.stop();
-                }
+        if (hop != null && now >= hop.end()) {
+            hops.remove(piece);
+            hop = null;
+            if (hops.isEmpty() && Anim.reducedMotion()) {
+                frames.stop();
             }
-            Point2D.Double p = spot(piece);
-            return new double[]{p.x, p.y, 0};
         }
+        if (hop == null) {
+            return Pose.standing(spot(piece));
+        }
+        List<Point2D.Double> points = hop.points();
         if (now < hop.start()) {
-            Point2D.Double p = hop.points().get(0);
-            return new double[]{p.x, p.y, 0};
+            return Pose.standing(points.get(0));
+        }
+        if (hop.captured()) {
+            return capturedPose(hop, (now - hop.start()) / (double) hop.msPerHop());
+        }
+        if (now >= hop.landed()) {
+            // landed for good: squash, then a small wobble that dies out
+            double s = (now - hop.landed()) / (double) SETTLE_MS;
+            double wobble = Math.exp(-5 * s) * (0.08 * Math.cos(3 * Math.PI * s) - 0.2 * Math.sin(3 * Math.PI * s));
+            Point2D.Double last = points.get(points.size() - 1);
+            return new Pose(last.x, last.y, 0, 1 + wobble, 1, 1, 0);
         }
         double t = (now - hop.start()) / (double) hop.msPerHop();
-        int i = Math.min((int) t, hop.points().size() - 2);
-        double f = t - i;
-        Point2D.Double a = hop.points().get(i);
-        Point2D.Double b = hop.points().get(i + 1);
-        return new double[]{a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f, Math.sin(Math.PI * f) * hop.height()};
+        int i = Math.min((int) t, points.size() - 2);
+        double part = t - i;
+        Point2D.Double a = points.get(i);
+        Point2D.Double b = points.get(i + 1);
+        if (part < PUSH) {
+            // on the square: bend down and push off
+            double g = part / PUSH;
+            double from = i == 0 ? 1 : 1.08;
+            return new Pose(a.x, a.y, 0, from + (1.08 - from) * g - 0.26 * Math.sin(Math.PI * g), 1, 1, 0);
+        }
+        double f = (part - PUSH) / (1 - PUSH);
+        double arc = 4 * f * (1 - f);
+        double side = Math.max(-1, Math.min(1, (project(b.x, b.y).x - project(a.x, a.y).x) / unit));
+        return new Pose(a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f, arc * hop.height(),
+                1.08 - 0.04 * arc, 1, 1, side * 0.16 * arc);
+    }
+
+    /** A captured piece: up and away from its square, then growing back in its castle. */
+    private Pose capturedPose(Hop hop, double t) {
+        if (t < 0.42) {
+            double u = t / 0.42;
+            Point2D.Double p = hop.points().get(0);
+            return new Pose(p.x, p.y, hop.height() * (1 - Math.pow(1 - u, 3)), 1 + 0.2 * u, 1 - 0.55 * u * u,
+                    1 - u * u, 0);
+        }
+        double u = (t - 0.42) / 0.58;
+        Point2D.Double p = hop.points().get(1);
+        return new Pose(p.x, p.y, 0.7 * (1 - u) * (1 - u), 1, Anim.Ease.OUT_BACK.apply(u), Math.min(1, u * 3), 0);
     }
 
     boolean isRunning() {
@@ -322,7 +386,7 @@ final class LiveBoard extends JComponent {
         Graphics2D g = Theme.quality(g0);
         // the board's diagonal must fit the width, its flattened diagonal the height
         double diagonal = n * Math.sqrt(2);
-        unit = Math.min(getWidth() * 0.9 / diagonal, getHeight() * 0.74 / (diagonal * TILT));
+        unit = Math.min(getWidth() * 0.96 / diagonal, getHeight() * 0.78 / (diagonal * TILT));
         cx = getWidth() / 2.0;
         cy = getHeight() / 2.0;
         double baseTurn = turn;
@@ -333,7 +397,7 @@ final class LiveBoard extends JComponent {
             turn = baseTurn - (1 - intro) * 1.1;
             unit *= 0.7 + 0.3 * intro;
             cy += (1 - intro) * unit * 3;
-            g.setComposite(java.awt.AlphaComposite.getInstance(java.awt.AlphaComposite.SRC_OVER,
+            g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER,
                     (float) Anim.clamp01(intro * 1.6)));
         }
 
@@ -441,26 +505,25 @@ final class LiveBoard extends JComponent {
     /** The pieces as small standing pawns, the ones further back drawn first. */
     private void paintPieces(Graphics2D g) {
         long now = System.currentTimeMillis();
-        Map<Piece, double[]> drawn = new IdentityHashMap<>();
+        Map<Piece, Pose> drawn = new IdentityHashMap<>();
         List<Piece> all = new ArrayList<>();
         for (Player p : game.players()) {
             for (Piece piece : p.pieces()) {
                 all.add(piece);
-                drawn.put(piece, drawnAt(piece, now));
+                drawn.put(piece, pose(piece, now));
             }
         }
-        all.sort(Comparator.comparingDouble(p -> project(drawn.get(p)[0], drawn.get(p)[1]).y));
+        all.sort(Comparator.comparingDouble(p -> project(drawn.get(p).x(), drawn.get(p).y()).y));
         // the die is drawn between the pieces behind it and the pieces in front of it
         double[] dieAt = dieNow(now);
         boolean diePainted = dieAt == null;
         for (Piece piece : all) {
-            double[] d = drawn.get(piece);
-            Point2D.Double at = project(d[0], d[1]);
-            if (!diePainted && at.y > project(dieAt[0], dieAt[1]).y) {
+            Pose pose = drawn.get(piece);
+            if (!diePainted && project(pose.x(), pose.y()).y > project(dieAt[0], dieAt[1]).y) {
                 paintDie(g, dieAt);
                 diePainted = true;
             }
-            paintPawn(g, at.x, at.y, d[2], piece.color());
+            paintPawn(g, pose, piece.color());
         }
         if (!diePainted) {
             paintDie(g, dieAt);
@@ -576,28 +639,95 @@ final class LiveBoard extends JComponent {
                 z + (nrm[2] + u[2] * su + w[2] * sw) * h);
     }
 
-    /** A pawn standing on (x, y), lifted by height pixels; its shadow stays on the board. */
-    private void paintPawn(Graphics2D g, double x, double y, double height, PlayerColor color) {
-        double r = unit * 0.36;
-        double shadow = Math.max(0.4, 1 - height / (unit * 3));
-        g.setColor(new Color(0, 0, 0, (int) (80 * shadow)));
-        g.fill(new Ellipse2D.Double(x - r * shadow, y - r * 0.45 * shadow, r * 2 * shadow, r * 0.9 * shadow));
-        double top = y - height;
+    /**
+     * A pawn: a round foot, a body that gets narrow towards the neck and a ball as head.
+     * The light comes from the upper left, so the right side is darker and the head has a bright spot.
+     */
+    private void paintPawn(Graphics2D g0, Pose pose, PlayerColor color) {
+        double r = unit * 0.4 * pose.scale();
+        if (r < 0.6 || pose.alpha() <= 0.01) {
+            return;
+        }
+        Point2D.Double ground = project(pose.x(), pose.y());
+        float alpha = (float) Anim.clamp01(pose.alpha());
+        double flat = tilt; // how flat a circle lying on the board looks
+        // shadow on the board: a wide soft one and a small dark one right under the foot
+        double near = 1 / (1 + pose.z() * 1.6);
+        double wide = r * (1.25 + 0.3 * (1 - near));
+        g0.setColor(new Color(0, 0, 0, (int) (36 * near * alpha)));
+        g0.fill(new Ellipse2D.Double(ground.x - wide + r * 0.2, ground.y - wide * flat + r * 0.1, wide * 2, wide * 2 * flat));
+        double tight = r * (0.55 + 0.4 * near);
+        g0.setColor(new Color(0, 0, 0, (int) (80 * near * alpha)));
+        g0.fill(new Ellipse2D.Double(ground.x - tight + r * 0.08, ground.y - tight * flat + r * 0.04, tight * 2,
+                tight * 2 * flat));
+
+        Graphics2D g = (Graphics2D) g0.create();
+        if (alpha < 1 && g.getComposite() instanceof AlphaComposite now) {
+            g.setComposite(now.derive(now.getAlpha() * alpha));
+        }
+        g.translate(ground.x, ground.y - pose.z() * unit * Math.sqrt(1 - tilt * tilt));
+        g.shear(-pose.lean(), 0);
+        g.scale(1 / Math.sqrt(pose.stretch()), pose.stretch());
+
         Color base = Theme.player(color);
         Color deep = Theme.playerDeep(color);
-        g.setColor(deep);
-        g.fill(new Ellipse2D.Double(x - r, top - r * 0.55, r * 2, r * 0.9));
+        Color light = Theme.mix(base, Color.WHITE, 0.4f);
+        LinearGradientPaint round = new LinearGradientPaint((float) -r, 0, (float) r, 0,
+                new float[]{0f, 0.38f, 1f}, new Color[]{light, base, deep});
+
+        // foot
+        double thick = r * 0.3;
+        g.setPaint(round);
+        g.fill(new Ellipse2D.Double(-r, -r * flat, r * 2, r * 2 * flat));
+        g.fill(new Rectangle2D.Double(-r, -thick, r * 2, thick));
+        g.setColor(Theme.mix(base, Color.WHITE, 0.24f));
+        g.fill(new Ellipse2D.Double(-r, -thick - r * flat, r * 2, r * 2 * flat));
+
+        // body
+        double wideAt = -thick;
+        double br = r * 0.74;
+        double nr = r * 0.27;
+        double neck = -r * 1.95;
         Path2D.Double body = new Path2D.Double();
-        body.moveTo(x - r * 0.95, top - r * 0.1);
-        body.curveTo(x - r * 0.5, top - r * 1.2, x - r * 0.35, top - r * 1.6, x, top - r * 1.75);
-        body.curveTo(x + r * 0.35, top - r * 1.6, x + r * 0.5, top - r * 1.2, x + r * 0.95, top - r * 0.1);
+        body.moveTo(-br, wideAt);
+        body.curveTo(-br * 0.6, wideAt - r * 0.6, -nr * 1.15, neck + r * 0.6, -nr, neck);
+        body.lineTo(nr, neck);
+        body.curveTo(nr * 1.15, neck + r * 0.6, br * 0.6, wideAt - r * 0.6, br, wideAt);
+        body.curveTo(br, wideAt + br * flat * 1.33, -br, wideAt + br * flat * 1.33, -br, wideAt);
         body.closePath();
-        g.setColor(base);
+        g.setPaint(round);
         g.fill(body);
-        double head = r * 0.62;
-        g.fill(new Ellipse2D.Double(x - head, top - r * 2.35, head * 2, head * 2));
-        g.setColor(new Color(255, 255, 255, 120));
-        g.fill(new Ellipse2D.Double(x - head * 0.45, top - r * 2.2, head * 0.6, head * 0.45));
+        // a thin line of light down the left side
+        Path2D.Double shine = new Path2D.Double();
+        shine.moveTo(-br * 0.5, wideAt - r * 0.22);
+        shine.curveTo(-br * 0.34, wideAt - r * 0.7, -nr * 0.75, neck + r * 0.75, -nr * 0.5, neck + r * 0.3);
+        g.setStroke(new BasicStroke((float) (r * 0.11), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g.setColor(new Color(255, 255, 255, 80));
+        g.draw(shine);
+
+        // collar
+        double cr = r * 0.44;
+        g.setColor(deep);
+        g.fill(new Ellipse2D.Double(-cr, neck - cr * flat + r * 0.07, cr * 2, cr * 2 * flat));
+        g.setColor(Theme.mix(base, Color.WHITE, 0.2f));
+        g.fill(new Ellipse2D.Double(-cr, neck - cr * flat - r * 0.02, cr * 2, cr * 2 * flat));
+
+        // head
+        double hr = r * 0.6;
+        double hy = neck - hr * 0.74;
+        g.setPaint(new RadialGradientPaint(new Point2D.Double(0, hy), (float) (hr * 1.05),
+                new Point2D.Double(-hr * 0.36, hy - hr * 0.4), new float[]{0f, 0.5f, 1f},
+                new Color[]{Theme.mix(base, Color.WHITE, 0.62f), base, deep},
+                MultipleGradientPaint.CycleMethod.NO_CYCLE));
+        g.fill(new Ellipse2D.Double(-hr, hy - hr, hr * 2, hr * 2));
+        // light from behind on the dark edge, and the bright spot
+        g.setStroke(new BasicStroke((float) (r * 0.08), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g.setColor(new Color(255, 255, 255, 70));
+        double rim = hr * 0.9;
+        g.draw(new Arc2D.Double(-rim, hy - rim, rim * 2, rim * 2, -60, 75, Arc2D.OPEN));
+        g.setColor(new Color(255, 255, 255, 200));
+        g.fill(new Ellipse2D.Double(-hr * 0.6, hy - hr * 0.68, hr * 0.46, hr * 0.32));
+        g.dispose();
     }
 
     /** Turns a point 90 degrees clockwise around the board center, once per turn (as on the game screen). */
