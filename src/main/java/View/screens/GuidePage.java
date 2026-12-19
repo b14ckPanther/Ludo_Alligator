@@ -14,6 +14,8 @@ import java.awt.FontMetrics;
 import java.awt.GradientPaint;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.geom.AffineTransform;
+import java.awt.image.BufferedImage;
 import java.awt.GraphicsConfiguration;
 import java.awt.RadialGradientPaint;
 import java.awt.font.TextAttribute;
@@ -35,7 +37,7 @@ final class GuidePage extends A11yComponent {
     private static final int ARC = 36;
 
     private final Map<GuideChapter, GuideScene> scenes = new EnumMap<>(GuideChapter.class);
-    private final Timer timer = new Timer(1000 / 50, e -> tick());
+    private final Timer timer = new Timer(1000 / 30, e -> tick());
     private GuideChapter chapter = GuideChapter.GOAL;
     private GuideChapter leaving;
     /** The moment of its picture at which the old chapter was left; it stays like that while it slides out. */
@@ -144,10 +146,18 @@ final class GuidePage extends A11yComponent {
             round++;
         }
         int step = scene.step(sceneTime(), round);
+        boolean textMoves = leaving != null;
         for (int i = 0; i < lit.length; i++) {
+            double before = lit[i];
             lit[i] += ((i == step ? 1 : 0) - lit[i]) * 0.14;
+            textMoves |= Math.abs(lit[i] - before) > 0.002;
         }
-        repaint();
+        if (textMoves) {
+            repaint();
+        } else {
+            // only the picture moves: the text column stays as it is
+            repaint(0, 0, (int) Math.round(getWidth() * 0.56) + 8, getHeight());
+        }
     }
 
     @Override
@@ -167,22 +177,13 @@ final class GuidePage extends A11yComponent {
         Color accent = leaving == null ? chapter.accent()
                 : Theme.mix(leaving.accent(), chapter.accent(), (float) Anim.clamp01(arrived * 1.4));
 
-        // the card: dark glass, a light in the chapter's color behind the picture
-        g.setColor(new Color(5, 19, 23, 196));
-        g.fill(card);
+        // the card: dark glass with a light in the chapter's color, drawn once per size and color
+        double scale = g.getTransform().getScaleX();
+        BufferedImage glass = glass(w, h, sceneW, accent, scale, card);
+        AffineTransform back = AffineTransform.getScaleInstance(1 / scale, 1 / scale);
+        g.drawImage(glass, back, null);
         Graphics2D gc = (Graphics2D) g.create();
         gc.clip(card);
-        double r = Math.max(sceneW, h) * 0.75;
-        Point2D.Double c = new Point2D.Double(sceneW * 0.5, h * 0.56);
-        gc.setPaint(new RadialGradientPaint(c, (float) r, new float[]{0f, 0.6f, 1f},
-                new Color[]{Theme.alpha(accent, 0.20f), Theme.alpha(accent, 0.05f), Theme.alpha(accent, 0f)}));
-        gc.fill(new Ellipse2D.Double(c.x - r, c.y - r, r * 2, r * 2));
-        gc.setPaint(new GradientPaint(0, 0, new Color(255, 255, 255, 16), 0, h * 0.5f, new Color(255, 255, 255, 0)));
-        gc.fillRect(0, 0, w, h);
-        // the side with the text is a little darker, so it reads well
-        gc.setPaint(new GradientPaint((float) (sceneW - 60), 0, new Color(4, 14, 18, 0), (float) (sceneW + 40), 0,
-                new Color(4, 14, 18, 120)));
-        gc.fillRect((int) (sceneW - 60), 0, (int) (w - sceneW + 60), h);
 
         if (leaving != null && arrived < 0.5) {
             paintPage(gc, leaving, w, h, sceneW, 1 - arrived * 2, -direction * arrived * 2 * 46, leftAt, false);
@@ -195,6 +196,38 @@ final class GuidePage extends A11yComponent {
         g.setColor(Theme.LINE_STRONG);
         g.draw(card);
         g.dispose();
+    }
+
+    private BufferedImage glassImage;
+    private String glassKey = "";
+
+    private BufferedImage glass(int w, int h, double sceneW, Color accent, double scale, RoundRectangle2D card) {
+        String key = w + "x" + h + "@" + scale + ":" + accent.getRGB();
+        if (glassImage != null && key.equals(glassKey)) {
+            return glassImage;
+        }
+        BufferedImage img = new BufferedImage(Math.max(1, (int) Math.ceil(w * scale)), Math.max(1, (int) Math.ceil(h * scale)),
+                BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = Theme.quality(img.createGraphics());
+        g.scale(scale, scale);
+        g.setColor(new Color(5, 19, 23, 196));
+        g.fill(card);
+        g.clip(card);
+        double r = Math.max(sceneW, h) * 0.75;
+        Point2D.Double c = new Point2D.Double(sceneW * 0.5, h * 0.56);
+        g.setPaint(new RadialGradientPaint(c, (float) r, new float[]{0f, 0.6f, 1f},
+                new Color[]{Theme.alpha(accent, 0.20f), Theme.alpha(accent, 0.05f), Theme.alpha(accent, 0f)}));
+        g.fill(new Ellipse2D.Double(c.x - r, c.y - r, r * 2, r * 2));
+        g.setPaint(new GradientPaint(0, 0, new Color(255, 255, 255, 16), 0, h * 0.5f, new Color(255, 255, 255, 0)));
+        g.fillRect(0, 0, w, h);
+        // the side with the text is a little darker, so it reads well
+        g.setPaint(new GradientPaint((float) (sceneW - 60), 0, new Color(4, 14, 18, 0), (float) (sceneW + 40), 0,
+                new Color(4, 14, 18, 120)));
+        g.fillRect((int) (sceneW - 60), 0, (int) (w - sceneW + 60), h);
+        g.dispose();
+        glassImage = img;
+        glassKey = key;
+        return img;
     }
 
     /**
