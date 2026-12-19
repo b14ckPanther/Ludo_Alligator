@@ -53,4 +53,13 @@ class SfxSampleTest {
             assertTrue(v >= -1f && v <= 1f);
         }
     }
+
+    @Test
+    void volumeStartsAtHalfAndStaysBetweenZeroAndOne() {
+        assertEquals(0.5f, Sfx.DEFAULT_VOLUME);
+        assertEquals(0f, Sfx.clamp(-2f));
+        assertEquals(1f, Sfx.clamp(7f));
+        assertEquals(0.3f, Sfx.clamp(0.3f));
+        assertEquals(Sfx.DEFAULT_VOLUME, Sfx.clamp(Float.NaN));
+    }
 }
