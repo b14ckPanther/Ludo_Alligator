@@ -150,7 +150,9 @@ public final class GameController implements GameScreen.Actions, GameListener {
         }
         computerBusy = true;
         TurnPhase phase = game.phase();
-        Anim.delay(phase == TurnPhase.ANSWER_QUESTION ? 1400 : 650, () -> {
+        // a short pause so people can follow; shorter at a higher computer speed
+        int wait = (int) ((phase == TurnPhase.ANSWER_QUESTION ? 1500 : 450) * screen.pace());
+        Anim.delay(wait, () -> {
             computerBusy = false;
             if (game.isPaused() || game.phase() != phase || !game.currentPlayer().isComputer()
                     || !screen.sequencer().isIdle()) {

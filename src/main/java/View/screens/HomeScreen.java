@@ -36,7 +36,9 @@ import java.awt.LinearGradientPaint;
 public final class HomeScreen extends Screen {
     private final Wordmark wordmark = new Wordmark();
     private final JPanel right = new JPanel(new BorderLayout());
-    private final SoundCard soundCard = new SoundCard();
+    /** Made on the first click of Sound, so Home opens faster (PER-1). */
+    private SoundCard soundCard;
+    private JPanel stack;
     private final HomeRoom homeRoom = new HomeRoom();
     private final LiveBoard liveBoard = new LiveBoard();
     /** How far each menu button has come in: 0 is hidden to the left, 1 is in its place. */
@@ -101,7 +103,7 @@ public final class HomeScreen extends Screen {
         addButton(history);
         addButton(adminButton);
         GameButton soundButton = new GameButton("Sound", Icon.SOUND, GameButton.Variant.SECONDARY).size(50, 15f)
-                .onClick(soundCard::open);
+                .onClick(this::openSound);
         addButton(soundButton);
         addButton(exit);
         left.add(buttons);
@@ -116,7 +118,7 @@ public final class HomeScreen extends Screen {
         // the board is drawn behind the menu over the whole window, so its light
         // and shadow are not cut off; the board itself stays right of the menu
         liveBoard.keepClear(MainFrame.titleBarInset() + 30, 72 + 500 + 24, 48, 40);
-        JPanel stack = new JPanel(null) {
+        stack = new JPanel(null) {
             @Override
             public void doLayout() {
                 for (Component c : getComponents()) {
@@ -130,7 +132,6 @@ public final class HomeScreen extends Screen {
             }
         };
         stack.setOpaque(false);
-        stack.add(soundCard);
         stack.add(grid);
         stack.add(liveBoard);
         stack.add(homeRoom);
@@ -167,7 +168,9 @@ public final class HomeScreen extends Screen {
     public void onHide() {
         liveBoard.stop();
         homeRoom.stop();
-        soundCard.close();
+        if (soundCard != null) {
+            soundCard.close();
+        }
         wordmark.rest();
         java.util.Arrays.fill(entered, 1);
     }
@@ -251,5 +254,15 @@ public final class HomeScreen extends Screen {
             }
             g.dispose();
         }
+    }
+
+    /** Opens the volume card; the first time, it is made and put on top of the screen. */
+    private void openSound() {
+        if (soundCard == null) {
+            soundCard = new SoundCard();
+            stack.add(soundCard, 0);
+            soundCard.setBounds(0, 0, stack.getWidth(), stack.getHeight());
+        }
+        soundCard.open();
     }
 }
