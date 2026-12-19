@@ -24,4 +24,13 @@ public abstract class Screen extends JPanel {
     public boolean coversBackdrop() {
         return false;
     }
+
+    /**
+     * True if this screen shows the same picture as the screen before it.
+     * The window then only fades from one to the other and does not move the
+     * new screen in, so the picture behind them stays still.
+     */
+    public boolean keepsPlaceAfter(Screen previous) {
+        return false;
+    }
 }
