@@ -64,8 +64,20 @@ final class HomeRoom extends JComponent {
         try (InputStream in = HomeRoom.class.getResourceAsStream("/images/home-room.jpg")) {
             if (in != null) {
                 BufferedImage img = ImageIO.read(in);
+                // scale it for the window here too, so the first frame with it doesn't have to
+                int w = getWidth();
+                int h = getHeight();
+                BufferedImage ready = null;
+                if (w > 0 && h > 0) {
+                    double scale = Math.max(w / (double) img.getWidth(), h / (double) img.getHeight()) * 1.05;
+                    ready = scaleTo(img, (int) (img.getWidth() * scale), (int) (img.getHeight() * scale));
+                }
+                BufferedImage prepared = ready;
                 SwingUtilities.invokeLater(() -> {
                     room = img;
+                    if (prepared != null && scaledImage == null) {
+                        scaledImage = prepared;
+                    }
                     Anim.run(900, Anim.Ease.OUT_CUBIC, t -> {
                         shown = (float) t;
                         repaint();
@@ -115,11 +127,18 @@ final class HomeRoom extends JComponent {
                 f[1] = 0.95;
             }
         }
-        repaint();
+        // the board in front repaints the room too; only ask again if it hasn't lately
+        if (System.nanoTime() - lastPaint > 30_000_000L) {
+            repaint();
+        }
     }
+
+    /** When the room was last painted, for whatever reason. */
+    private long lastPaint;
 
     @Override
     protected void paintComponent(Graphics g0) {
+        lastPaint = System.nanoTime();
         Graphics2D g = Theme.quality(g0);
         int w = getWidth();
         int h = getHeight();
@@ -138,10 +157,10 @@ final class HomeRoom extends JComponent {
         double ih = img.getHeight() * scale;
         double ix = (w - iw) / 2 - mouseX * w * 0.012;
         double iy = (h - ih) / 2 - mouseY * h * 0.012;
-        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
         Graphics2D gi = (Graphics2D) g.create();
         gi.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, shown));
-        gi.drawImage(img, (int) ix, (int) iy, (int) iw, (int) ih, null);
+        // the picture is scaled once per window size, then only copied (smooth on big screens)
+        gi.drawImage(scaled(img, (int) iw, (int) ih), (int) ix, (int) iy, null);
 
         // lanterns: a soft glow that breathes and swings a little
         for (int i = 0; i < LANTERNS.length; i++) {
@@ -175,11 +194,52 @@ final class HomeRoom extends JComponent {
         g.dispose();
     }
 
+    /** The room picture at the size last asked for; made again only when the window size changes. */
+    private BufferedImage scaledImage;
+
+    private BufferedImage scaled(BufferedImage img, int w, int h) {
+        if (scaledImage == null || scaledImage.getWidth() != w || scaledImage.getHeight() != h) {
+            scaledImage = scaleTo(img, w, h);
+        }
+        return scaledImage;
+    }
+
+    private static BufferedImage scaleTo(BufferedImage img, int w, int h) {
+        BufferedImage out = new BufferedImage(Math.max(1, w), Math.max(1, h), BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = out.createGraphics();
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+        g.drawImage(img, 0, 0, w, h, null);
+        g.dispose();
+        return out;
+    }
+
+    /** One soft white glow, made once and tinted per color; drawing it is much cheaper than a gradient. */
+    private static final java.util.Map<Integer, BufferedImage> GLOWS = new java.util.HashMap<>();
+
+    private static BufferedImage glowSprite(Color c) {
+        return GLOWS.computeIfAbsent(c.getRGB(), k -> {
+            int size = 64;
+            BufferedImage img = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
+            Graphics2D g = img.createGraphics();
+            g.setPaint(new RadialGradientPaint(new Point2D.Double(size / 2.0, size / 2.0), size / 2f,
+                    new float[]{0f, 1f}, new Color[]{new Color(c.getRed(), c.getGreen(), c.getBlue(), 255),
+                        new Color(c.getRed(), c.getGreen(), c.getBlue(), 0)}));
+            g.fillRect(0, 0, size, size);
+            g.dispose();
+            return img;
+        });
+    }
+
     private static void glow(Graphics2D g, double cx, double cy, double r, Color c, float alpha) {
         alpha = Math.max(0f, Math.min(1f, alpha));
-        g.setPaint(new RadialGradientPaint(new Point2D.Double(cx, cy), (float) r, new float[]{0f, 1f},
-                new Color[]{new Color(c.getRed(), c.getGreen(), c.getBlue(), (int) (255 * alpha)),
-                    new Color(c.getRed(), c.getGreen(), c.getBlue(), 0)}));
-        g.fill(new Ellipse2D.Double(cx - r, cy - r, r * 2, r * 2));
+        if (alpha <= 0.01f || r < 0.5) {
+            return;
+        }
+        Graphics2D gg = (Graphics2D) g.create();
+        gg.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER,
+                alpha * (g.getComposite() instanceof AlphaComposite a ? a.getAlpha() : 1f)));
+        gg.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+        gg.drawImage(glowSprite(c), (int) (cx - r), (int) (cy - r), (int) (r * 2), (int) (r * 2), null);
+        gg.dispose();
     }
 }

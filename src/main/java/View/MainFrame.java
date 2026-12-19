@@ -11,6 +11,7 @@ import javax.swing.JRootPane;
 import java.awt.AlphaComposite;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
+import java.awt.Component;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Image;
@@ -86,6 +87,12 @@ public final class MainFrame extends JFrame {
                 stage.repaint();
             });
         }
+        // the moving background is only needed when the new screen lets it show through
+        if (next.coversBackdrop()) {
+            stage.backdrop.stop();
+        } else {
+            stage.backdrop.start();
+        }
         next.onShow();
         stage.repaint();
         next.requestFocusInWindow();
@@ -110,6 +117,10 @@ public final class MainFrame extends JFrame {
 
         @Override
         protected void paintComponent(Graphics g) {
+            Component screen = getComponentCount() > 0 ? getComponent(0) : null;
+            if (snapshot == null && screen instanceof Screen s && s.coversBackdrop()) {
+                return; // hidden behind the screen anyway
+            }
             Graphics2D g2 = (Graphics2D) g.create();
             backdrop.paint(g2, getWidth(), getHeight());
             g2.dispose();
