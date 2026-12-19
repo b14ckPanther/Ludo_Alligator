@@ -27,7 +27,6 @@ import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
-import java.awt.GridLayout;
 import java.awt.LinearGradientPaint;
 
 /**
@@ -41,7 +40,7 @@ public final class HomeScreen extends Screen {
     private final HomeRoom homeRoom = new HomeRoom();
     private final LiveBoard liveBoard = new LiveBoard();
     /** How far each menu button has come in: 0 is hidden to the left, 1 is in its place. */
-    private final double[] entered = {1, 1, 1, 1, 1};
+    private final double[] entered = {1, 1, 1, 1, 1, 1};
     private final JPanel buttons = new JPanel() {
         @Override
         protected void paintChildren(Graphics g) {
@@ -101,21 +100,13 @@ public final class HomeScreen extends Screen {
         addButton(guide);
         addButton(history);
         addButton(adminButton);
-        // Sound and Exit share the last row
-        GameButton soundButton = new GameButton("Sound", Icon.SOUND, GameButton.Variant.GHOST).size(50, 15f)
+        GameButton soundButton = new GameButton("Sound", Icon.SOUND, GameButton.Variant.SECONDARY).size(50, 15f)
                 .onClick(soundCard::open);
-        JPanel lastRow = new JPanel(new GridLayout(1, 2, 10, 0));
-        lastRow.setOpaque(false);
-        lastRow.add(soundButton);
-        lastRow.add(exit);
-        addButton(lastRow);
+        addButton(soundButton);
+        addButton(exit);
         left.add(buttons);
         left.add(Box.createVerticalGlue());
 
-        JLabel foot = Text.label("University of Haifa, Department of Information Systems", Theme.ui(500, 12.5f),
-                Theme.CHALK_FAINT);
-        foot.setAlignmentX(Component.LEFT_ALIGNMENT);
-        left.add(foot);
 
         right.setOpaque(false);
         left.setPreferredSize(new Dimension(500, 10));
