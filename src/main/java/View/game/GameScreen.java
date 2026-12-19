@@ -7,6 +7,7 @@ import Model.Move;
 import Model.MultiplierDie;
 import Model.Piece;
 import Model.Player;
+import Model.PlayerColor;
 import Model.Question;
 import Model.Surprise;
 import Model.TurnPhase;
@@ -391,6 +392,8 @@ public final class GameScreen extends Screen implements GameListener {
     @Override
     public void onShow() {
         boardView.playIntro();
+        boardView.setTurn(game.currentPlayer().color());
+        boardView.setAmbient(!game.isPaused());
         clockTimer.start();
         frame.focusBackdrop(game.currentPlayer().color());
     }
@@ -398,6 +401,7 @@ public final class GameScreen extends Screen implements GameListener {
     @Override
     public void onHide() {
         clockTimer.stop();
+        boardView.setAmbient(false);
         questionDialog.close();
         surpriseCard.setVisible(false);
         pauseMenu.close();
@@ -417,6 +421,7 @@ public final class GameScreen extends Screen implements GameListener {
             rollResult.setText(" ");
             boardView.hideTip();
             frame.focusBackdrop(player.color());
+            boardView.setTurn(player.color());
             turnCard.flash();
             Sfx.get().play(Sfx.Sound.TURN, 0.6f, 1f + player.color().ordinal() * 0.06f);
             setRollEnabled(false);
@@ -455,6 +460,9 @@ public final class GameScreen extends Screen implements GameListener {
     public void pieceMoved(Piece piece, int from, int to) {
         sequencer.add(done -> boardView.animateMove(piece, from, to, () -> {
             players.repaint();
+            if (to == game.board().finishIndex()) {
+                boardView.toast(nameOf(piece.color()) + " brought a piece home", Theme.player(piece.color()));
+            }
             done.run();
         }));
     }
@@ -464,6 +472,7 @@ public final class GameScreen extends Screen implements GameListener {
         sequencer.add(done -> {
             players.repaint();
             turnCard.flash();
+            boardView.toast(player.name() + " finished in place " + rank, Theme.GOLD);
             Anim.delay(600, done);
         });
     }
@@ -472,8 +481,19 @@ public final class GameScreen extends Screen implements GameListener {
     public void captured(Piece attacker, Piece victim) {
         sequencer.add(done -> {
             Sfx.get().play(Sfx.Sound.CAPTURE);
+            boardView.toast(nameOf(attacker.color()) + " captured " + nameOf(victim.color()) + "!",
+                    Theme.player(attacker.color()));
             boardView.animateCapture(attacker, victim, done);
         });
+    }
+
+    private String nameOf(PlayerColor color) {
+        for (Player p : game.players()) {
+            if (p.color() == color) {
+                return p.name();
+            }
+        }
+        return color.displayName();
     }
 
     /** Opens the question card once the move onto the question square was shown (P-QUE-3). */
@@ -514,6 +534,7 @@ public final class GameScreen extends Screen implements GameListener {
     /** Shows or hides the pause menu right away, not after the queued animations (P-CTL-2). */
     @Override
     public void pauseChanged(boolean paused) {
+        boardView.setAmbient(!paused);
         if (paused) {
             questionDialog.pause();
             pauseMenu.open();
@@ -676,11 +697,26 @@ public final class GameScreen extends Screen implements GameListener {
                     g.setColor(Theme.alpha(Theme.player(p.color()), 0.14f));
                     g.fill(new RoundRectangle2D.Double(8, y + 2, w - 16, 34, 14, 14));
                 }
-                g.setColor(Theme.player(p.color()));
-                g.fill(new Ellipse2D.Double(18, y + 12, 12, 12));
+                // a small pawn as the player's picture
+                Piece3D.draw(g, Piece3D.pawn(Theme.player(p.color()), (int) Math.round(8 * g.getTransform().getScaleX())),
+                        24, y + 28, 8);
+                if (current) {
+                    g.setColor(Theme.player(p.color()));
+                    g.fill(new RoundRectangle2D.Double(8, y + 9, 3, 20, 3, 3));
+                }
+                // how far the player is: one part of the bar for every piece that is home
+                double barW = w - 40 - 112;
+                long done = game.finishedCount(p);
+                g.setColor(new Color(255, 255, 255, 18));
+                g.fill(new RoundRectangle2D.Double(40, y + 31, barW, 3, 3, 3));
+                if (done > 0) {
+                    g.setPaint(new GradientPaint(40, 0, Theme.playerDeep(p.color()), (float) (40 + barW), 0,
+                            Theme.mix(Theme.player(p.color()), Color.WHITE, 0.3f)));
+                    g.fill(new RoundRectangle2D.Double(40, y + 31, barW * done / 4.0, 3, 3, 3));
+                }
                 g.setFont(Theme.ui(current ? 700 : 600, 15f));
                 g.setColor(p.hasFinished() ? Theme.CHALK_DIM : Theme.CHALK);
-                g.drawString(p.name(), 40, y + 24);
+                g.drawString(p.name(), 40, y + 23);
                 if (p.isComputer()) {
                     // computer players get a small robot after the name (US-19)
                     double bx = 40 + g.getFontMetrics().stringWidth(p.name()) + 8;
