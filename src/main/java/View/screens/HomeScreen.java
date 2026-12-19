@@ -150,6 +150,11 @@ public final class HomeScreen extends Screen {
     }
 
     @Override
+    public boolean coversBackdrop() {
+        return true; // the room picture fills the window
+    }
+
+    @Override
     public void onShow() {
         wordmark.reveal();
         play.requestFocusInWindow();

@@ -16,4 +16,12 @@ public abstract class Screen extends JPanel {
 
     /** Called right before the screen is replaced by another one. */
     public void onHide() { }
+
+    /**
+     * True if the screen paints its own picture over the whole window, so the
+     * animated background behind it can't be seen and doesn't need to move.
+     */
+    public boolean coversBackdrop() {
+        return false;
+    }
 }
