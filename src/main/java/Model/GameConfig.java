@@ -103,9 +103,6 @@ public final class GameConfig {
                     throw new SetupException("Each color can be taken only once", SetupException.Field.COLOR, i);
                 }
             }
-            if (seats.stream().allMatch(Seat::computer)) {
-                throw new SetupException("At least one player must be a person", SetupException.Field.PLAYER_COUNT);
-            }
             return new GameConfig(difficulty, new ArrayList<>(seats));
         }
     }
