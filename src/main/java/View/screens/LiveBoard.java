@@ -12,14 +12,21 @@ import Model.PlayerColor;
 import Model.Square;
 import Model.SquareType;
 import Model.TurnPhase;
+import View.ui.Anim;
 import View.ui.Theme;
 
 import javax.swing.JComponent;
+import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.GraphicsEnvironment;
+import java.awt.MouseInfo;
+import java.awt.Point;
+import java.awt.PointerInfo;
+import java.awt.geom.AffineTransform;
 import java.awt.geom.Ellipse2D;
 import java.awt.geom.Path2D;
 import java.awt.geom.Point2D;
@@ -49,8 +56,8 @@ final class LiveBoard extends JComponent {
     private final Board board = BoardFactory.create(Difficulty.EASY, new Random(7));
     private final int n = board.size();
     private final Timer player = new Timer(STEP_MS, e -> step());
-    /** Redraws about 60 times a second while something moves. */
-    private final Timer frames = new Timer(16, e -> repaint());
+    /** Redraws about 60 times a second while the screen is shown. */
+    private final Timer frames = new Timer(16, e -> tick());
     private final Map<Piece, Hop> hops = new IdentityHashMap<>();
     private Game game;
     private ComputerPlayer brain;
@@ -66,6 +73,16 @@ final class LiveBoard extends JComponent {
     private double cx;
     private double cy;
     private double unit;
+
+    // the board floats: it turns a little towards the mouse and moves slowly up and down
+    private double turn = TURN;
+    private double tilt = TILT;
+    private double lift;
+    /** 0 when the screen opens, 1 when the board has arrived. */
+    private double intro = 1;
+    private long shownAt;
+    /** The mouse inside this component, or null when it is not known. */
+    private Point mouse;
 
     LiveBoard() {
         setOpaque(false);
@@ -87,6 +104,47 @@ final class LiveBoard extends JComponent {
     /** Starts the demo game (when Home is shown). */
     void start() {
         player.start();
+        shownAt = System.currentTimeMillis();
+        if (Anim.reducedMotion()) {
+            return;
+        }
+        frames.start();
+        Anim.run(1100, Anim.Ease.OUT_CUBIC, t -> intro = t);
+    }
+
+    /** One frame: follows the mouse a little, lets the board float and redraws. */
+    private void tick() {
+        if (!Anim.reducedMotion()) {
+            mouse = mouseHere();
+            double wantTurn = TURN;
+            double wantTilt = TILT;
+            if (mouse != null && getWidth() > 0) {
+                double mx = Math.max(-1.6, Math.min(1.6, (mouse.x - getWidth() / 2.0) / (getWidth() / 2.0)));
+                double my = Math.max(-1.2, Math.min(1.2, (mouse.y - getHeight() / 2.0) / (getHeight() / 2.0)));
+                wantTurn = TURN - mx * 0.09;
+                wantTilt = TILT + my * 0.045;
+            }
+            turn += (wantTurn - turn) * 0.06;
+            tilt += (wantTilt - tilt) * 0.06;
+        }
+        repaint();
+    }
+
+    private Point mouseHere() {
+        if (GraphicsEnvironment.isHeadless() || !isShowing()) {
+            return null;
+        }
+        try {
+            PointerInfo info = MouseInfo.getPointerInfo();
+            if (info == null) {
+                return null;
+            }
+            Point p = info.getLocation();
+            SwingUtilities.convertPointFromScreen(p, this);
+            return p;
+        } catch (RuntimeException e) {
+            return null;
+        }
     }
 
     /** Stops it, so nothing runs while another screen is open. */
@@ -159,7 +217,7 @@ final class LiveBoard extends JComponent {
         if (hop == null || now >= hop.end()) {
             if (hop != null) {
                 hops.remove(piece);
-                if (hops.isEmpty()) {
+                if (hops.isEmpty() && Anim.reducedMotion()) {
                     frames.stop();
                 }
             }
@@ -190,9 +248,9 @@ final class LiveBoard extends JComponent {
     Point2D.Double project(double x, double y) {
         double dx = x - n / 2.0;
         double dy = y - n / 2.0;
-        double rx = dx * Math.cos(TURN) - dy * Math.sin(TURN);
-        double ry = dx * Math.sin(TURN) + dy * Math.cos(TURN);
-        return new Point2D.Double(cx + rx * unit, cy + ry * unit * TILT);
+        double rx = dx * Math.cos(turn) - dy * Math.sin(turn);
+        double ry = dx * Math.sin(turn) + dy * Math.cos(turn);
+        return new Point2D.Double(cx + rx * unit, cy - lift + ry * unit * tilt);
     }
 
     /** The four corners of a board area, projected. */
@@ -215,9 +273,20 @@ final class LiveBoard extends JComponent {
         Graphics2D g = Theme.quality(g0);
         // the board's diagonal must fit the width, its flattened diagonal the height
         double diagonal = n * Math.sqrt(2);
-        unit = Math.min(getWidth() * 0.9 / diagonal, getHeight() * 0.8 / (diagonal * TILT));
+        unit = Math.min(getWidth() * 0.9 / diagonal, getHeight() * 0.74 / (diagonal * TILT));
         cx = getWidth() / 2.0;
         cy = getHeight() / 2.0;
+        double baseTurn = turn;
+        if (!Anim.reducedMotion()) {
+            double t = (System.currentTimeMillis() - shownAt) / 1000.0;
+            lift = unit * (0.22 + 0.16 * Math.sin(t * 1.1));
+            // on opening the board swings in from the side and grows to its size
+            turn = baseTurn - (1 - intro) * 1.1;
+            unit *= 0.7 + 0.3 * intro;
+            cy += (1 - intro) * unit * 3;
+            g.setComposite(java.awt.AlphaComposite.getInstance(java.awt.AlphaComposite.SRC_OVER,
+                    (float) Anim.clamp01(intro * 1.6)));
+        }
 
         paintSlab(g);
         paintCastles(g);
@@ -226,6 +295,7 @@ final class LiveBoard extends JComponent {
         }
         paintCenter(g);
         paintPieces(g);
+        turn = baseTurn;
         g.dispose();
     }
 
@@ -233,12 +303,20 @@ final class LiveBoard extends JComponent {
     private void paintSlab(Graphics2D g) {
         double depth = unit * 0.9;
         Path2D.Double top = quad(0, 0, n, n);
-        // a soft shadow on the table
-        g.setColor(new Color(0, 0, 0, 70));
-        g.fill(top.createTransformedShape(java.awt.geom.AffineTransform.getTranslateInstance(unit * 0.4, depth * 2.2)));
+        // a soft shadow on the table: it stays down while the board floats, and gets lighter as the board rises
+        Point2D.Double mid = project(n / 2.0, n / 2.0);
+        double ground = mid.y + lift + depth * 2.4;
+        for (int k = 0; k < 4; k++) {
+            double grow = 1.0 + k * 0.035 + lift / (unit * 14);
+            AffineTransform at = AffineTransform.getTranslateInstance(mid.x + unit * 0.4, ground);
+            at.scale(grow, grow);
+            at.translate(-mid.x, -mid.y);
+            g.setColor(new Color(0, 0, 0, (int) Math.max(8, 30 - lift / unit * 22)));
+            g.fill(top.createTransformedShape(at));
+        }
         for (int k = 8; k >= 1; k--) {
             g.setColor(Theme.mix(Theme.SLAB_EDGE, Theme.INK, 0.15f + k * 0.04f));
-            g.fill(top.createTransformedShape(java.awt.geom.AffineTransform.getTranslateInstance(0, depth * k / 8.0)));
+            g.fill(top.createTransformedShape(AffineTransform.getTranslateInstance(0, depth * k / 8.0)));
         }
         g.setColor(Theme.SLAB);
         g.fill(top);
