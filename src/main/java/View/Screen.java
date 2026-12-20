@@ -33,4 +33,17 @@ public abstract class Screen extends JPanel {
     public boolean keepsPlaceAfter(Screen previous) {
         return false;
     }
+
+    /**
+     * What would be lost if the game closed now, said in the "Leave Ludo?"
+     * question; null if nothing.
+     */
+    public String leaveWarning() {
+        return null;
+    }
+
+    /** An option changed (for example the graphics quality); the screen follows at once. */
+    public void settingsChanged() {
+        repaint();
+    }
 }
