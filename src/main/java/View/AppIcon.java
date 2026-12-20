@@ -11,13 +11,65 @@ import java.awt.geom.Ellipse2D;
 import java.awt.geom.GeneralPath;
 import java.awt.geom.Point2D;
 import java.awt.geom.RoundRectangle2D;
+import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.HashMap;
+import java.util.Map;
+import javax.imageio.ImageIO;
 
-/** Window and dock icon, drawn in code: four colored triangles with a piece in the middle. */
+/**
+ * Window and dock icon: the alligator captain picture in images/app-icon.png.
+ * If the picture can't be read, the old icon drawn in code is used, so the game always has one.
+ */
 public final class AppIcon {
+    private static final String PICTURE = "/images/app-icon.png";
+    private static final Map<Integer, BufferedImage> SIZES = new HashMap<>();
+    private static BufferedImage picture;
+    private static boolean loaded;
+
     private AppIcon() { }
 
-    public static BufferedImage render(int size) {
+    /** The icon at size x size pixels; each size is made once. */
+    public static synchronized BufferedImage render(int size) {
+        return SIZES.computeIfAbsent(size, s -> {
+            BufferedImage art = picture();
+            return art != null ? scale(art, s) : drawn(s);
+        });
+    }
+
+    private static BufferedImage picture() {
+        if (!loaded) {
+            loaded = true;
+            try (InputStream in = AppIcon.class.getResourceAsStream(PICTURE)) {
+                picture = in == null ? null : ImageIO.read(in);
+            } catch (IOException e) {
+                picture = null;
+            }
+        }
+        return picture;
+    }
+
+    /** Halves the picture step by step, so small sizes stay sharp instead of grainy. */
+    private static BufferedImage scale(BufferedImage art, int size) {
+        BufferedImage img = art;
+        int w = art.getWidth();
+        do {
+            w = Math.max(size, w / 2);
+            BufferedImage next = new BufferedImage(w, w, BufferedImage.TYPE_INT_ARGB);
+            Graphics2D g = next.createGraphics();
+            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+            g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
+            g.drawImage(img, 0, 0, w, w, null);
+            g.dispose();
+            img = next;
+        } while (w > size);
+        return img;
+    }
+
+    /** The old icon, drawn in code: four colored triangles with a piece in the middle. */
+    static BufferedImage drawn(int size) {
         BufferedImage img = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = Theme.quality(img.getGraphics());
         double s = size;
