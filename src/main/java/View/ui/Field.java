@@ -30,7 +30,7 @@ public final class Field {
     }
 
     public static JPasswordField password(String placeholder) {
-        JPasswordField f = new JPasswordField() {
+        JPasswordField f = new SecretField() {
             @Override protected void paintComponent(Graphics g) {
                 paintShell(this, g, getPassword().length == 0 ? placeholder : null);
                 super.paintComponent(g);

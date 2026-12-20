@@ -146,6 +146,9 @@ public final class Text {
                 g.dispose();
             }
 
+            // a long list still has a thumb that can be seen and grabbed
+            @Override protected Dimension getMinimumThumbSize() { return new Dimension(10, 36); }
+
             @Override protected JButton createDecreaseButton(int o) { return zero(); }
             @Override protected JButton createIncreaseButton(int o) { return zero(); }
 
