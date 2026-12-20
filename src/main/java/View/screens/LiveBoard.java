@@ -1,5 +1,7 @@
 package View.screens;
 
+import View.ui.Quality;
+import View.ui.StillFrame;
 import Model.Board;
 import Model.BoardFactory;
 import Model.ComputerPlayer;
@@ -242,8 +244,11 @@ final class LiveBoard extends JComponent {
                 repaint();
             });
         }
-        player.start();
         shownAt = System.currentTimeMillis();
+        if (Quality.low()) {
+            return; // Low quality: the board stands still, nothing is played on it
+        }
+        player.start();
         if (Anim.reducedMotion()) {
             return;
         }
@@ -323,6 +328,7 @@ final class LiveBoard extends JComponent {
 
     /** Stops it, so nothing runs while another screen is open. */
     void stop() {
+        still.clear();
         player.stop();
         frames.stop();
         hops.clear();
@@ -461,7 +467,7 @@ final class LiveBoard extends JComponent {
     }
 
     private void later(long at, Runnable what) {
-        if (!Anim.reducedMotion()) {
+        if (Quality.particles()) {
             later.add(new Later(at, what));
         }
     }
@@ -617,6 +623,19 @@ final class LiveBoard extends JComponent {
         if (!ready) {
             return;
         }
+        if (Quality.low()) {
+            // Low quality: the board stands still, so it is drawn once and then copied
+            still.paint(g0, getWidth(), getHeight(), this::paintBoard);
+            return;
+        }
+        still.clear();
+        paintBoard(g0);
+    }
+
+    /** Low quality keeps one picture of the board here. */
+    private final StillFrame still = new StillFrame();
+
+    private void paintBoard(Graphics g0) {
         Graphics2D g = Theme.quality(g0);
         g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
         sharp = Math.max(1, g.getTransform().getScaleX());
