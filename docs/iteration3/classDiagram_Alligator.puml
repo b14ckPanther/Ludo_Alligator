@@ -448,7 +448,17 @@ package View {
   class ResultsScreen {
     + setMessage(text : String, error : boolean)
   }
-  class HistoryScreen
+  class HistoryScreen {
+    .. iteration 3 ..
+    summary cards, colored rows
+  }
+  class HistoryStats <<new in iteration 3>> <<record>> {
+    + games : int
+    + average : long
+    + topWinner : String
+    + fastest : long
+    ~ {static} of(records : List<GameRecord>) : HistoryStats
+  }
   class BoardView {
     + setMovable(moves : List<Move>)
     + animateMove(p : Piece, from : int, to : int, done : Runnable)
@@ -476,10 +486,29 @@ package View {
     .. iteration 3 ..
     Sound on/off, Music on/off
   }
-  abstract class CardScreen
+  abstract class NightScreen <<new in iteration 3>> {
+    night room behind the admin screens and History
+  }
+  abstract class AuthScreen <<new in iteration 3>> {
+    sign-in card with the lock
+  }
   class AdminSignInScreen
   class PasswordScreen
-  class AdminHomeScreen
+  class AdminHomeScreen {
+    .. iteration 3 ..
+    tiles: questions, password, sign out
+    session time left
+  }
+  class BankStatus <<new in iteration 3>> <<record>> {
+    + counts : Map<QuestionLevel, Integer>
+    + minimum : int
+  }
+  class PasswordCheck <<new in iteration 3>> <<record>> {
+    + longEnough : boolean
+    + letter : boolean
+    + digit : boolean
+    + strength : int
+  }
   class QuestionListScreen {
     search, level filter, Edit, Delete
   }
@@ -494,6 +523,45 @@ package View {
     + {static} text(s : Square) : String
   }
   class HowToPlayScreen <<new in iteration 3>>
+  class GuidePage <<new in iteration 3>> {
+    one chapter: text and moving picture
+  }
+  enum GuideChapter <<new in iteration 3>> {
+    eight chapters of the guide
+  }
+  abstract class GuideScene <<new in iteration 3>> {
+    ~ {static} of(c : GuideChapter) : GuideScene
+    ~ length() : double
+    ~ step(t : double, round : int) : int
+  }
+  class GuideBoardScenes <<new in iteration 3>>
+  class GuideCardScenes <<new in iteration 3>>
+  class GuideTrack <<new in iteration 3>> {
+    chapter list on the left
+  }
+  class GuideText <<new in iteration 3>>
+  class GuideArt <<new in iteration 3>>
+  class GuideBackdrop <<new in iteration 3>>
+  class HomeRoom <<new in iteration 3>> {
+    3D room behind Home and Setup
+  }
+  class LiveBoard <<new in iteration 3>> {
+    demo board on Home
+  }
+  class SetupRoom <<new in iteration 3>>
+  class MiniBoard <<new in iteration 3>>
+  class Skin <<new in iteration 3>>
+  class NightRoom <<new in iteration 3>>
+  class Note <<new in iteration 3>>
+  class HintPill <<new in iteration 3>>
+  class FinishLayout <<new in iteration 3>> {
+    ~ {static} spot(c : PlayerColor, index : int, count : int, n : int) : Point2D
+    1 to 4 pieces side by side
+  }
+  class Piece3D <<new in iteration 3>> {
+    3D pawn picture
+  }
+  class AppIcon
 
   package "View.ui" as ui {
     class Theme
@@ -513,6 +581,56 @@ package View {
     }
     class Synth <<new in iteration 3>> {
       makes every sound in code
+    }
+    abstract class A11yComponent
+    class Text
+    class Settings <<new in iteration 3>> {
+      + {static} graphics() : Graphics
+      + {static} motion() : Motion
+      + {static} window() : Window
+      saved with java.util.prefs
+    }
+    class Quality <<new in iteration 3>> {
+      + {static} low() : boolean
+      + {static} glass() : boolean
+      + {static} particles() : boolean
+    }
+    class OptionsCard <<new in iteration 3>> {
+      Sound, Graphics and Display tabs
+    }
+    class LeaveDialog <<new in iteration 3>> {
+      + {static} asks() : boolean
+      "Leave Ludo?" before closing
+    }
+    class VolumeSlider <<new in iteration 3>>
+    class Glass <<new in iteration 3>> {
+      + {static} paint(g, w, h, arc)
+    }
+    class FrameClock <<new in iteration 3>> {
+      one 60 fps clock for all animations
+      + start()
+      + stop()
+    }
+    class StillFrame <<new in iteration 3>>
+    class Render3D <<new in iteration 3>> {
+      + {static} lathe(profile, segments) : Mesh
+      + {static} render(mesh, ...) : BufferedImage
+    }
+    class Reveal <<new in iteration 3>>
+    class Shake <<new in iteration 3>> {
+      + {static} run(c : JComponent)
+    }
+    class SmoothScroll <<new in iteration 3>> {
+      + {static} install(pane : JScrollPane)
+    }
+    class SecretField <<new in iteration 3>> {
+      draws its own dots, caret after the last one
+    }
+    class IconField <<new in iteration 3>>
+    class IconArea <<new in iteration 3>>
+    class LockEmblem <<new in iteration 3>> {
+      + wrong()
+      + showTries(left : int, of : int)
     }
   }
 }
@@ -599,13 +717,14 @@ Screen <|-- HomeScreen
 Screen <|-- SetupScreen
 Screen <|-- GameScreen
 Screen <|-- ResultsScreen
-Screen <|-- HistoryScreen
-Screen <|-- CardScreen
-CardScreen <|-- AdminSignInScreen
-CardScreen <|-- PasswordScreen
-CardScreen <|-- AdminHomeScreen
-Screen <|-- QuestionListScreen
-Screen <|-- QuestionEditorScreen
+Screen <|-- NightScreen
+NightScreen <|-- HistoryScreen
+NightScreen <|-- AuthScreen
+AuthScreen <|-- AdminSignInScreen
+AuthScreen <|-- PasswordScreen
+NightScreen <|-- AdminHomeScreen
+NightScreen <|-- QuestionListScreen
+NightScreen <|-- QuestionEditorScreen
 GameScreen +-- Actions
 GameScreen ..|> GameListener
 GameScreen --> Game : reads
@@ -628,4 +747,59 @@ GameRecord --> PlayerColor
 BoardView --> Game : reads
 SetupScreen ..> GameConfig : builds
 HistoryScreen ..> GameRecord
+' ---------------- iteration 3 (end) relations
+NightScreen *-- NightRoom
+AuthScreen *-- LockEmblem
+AuthScreen ..> Note
+HistoryScreen ..> HistoryStats
+HistoryStats ..> GameRecord
+AdminHomeScreen ..> BankStatus
+BankStatus --> QuestionLevel
+PasswordScreen ..> PasswordCheck
+AdminHomeScreen ..> HintPill
+QuestionEditorScreen *-- IconField
+QuestionEditorScreen *-- IconArea
+IconField ..> SecretField
+QuestionListScreen ..> SmoothScroll
+HistoryScreen ..> SmoothScroll
+HowToPlayScreen *-- GuideTrack
+HowToPlayScreen *-- GuidePage
+HowToPlayScreen *-- GuideBackdrop
+GuidePage --> GuideChapter
+GuidePage *-- GuideScene
+GuidePage ..> GuideText
+GuideScene <|-- GuideBoardScenes
+GuideScene <|-- GuideCardScenes
+GuideScene ..> GuideArt
+GuideBackdrop ..> HomeRoom
+HomeScreen *-- HomeRoom
+HomeScreen *-- LiveBoard
+HomeScreen ..> OptionsCard : opens
+SetupScreen *-- SetupRoom
+SetupScreen *-- MiniBoard
+SetupScreen ..> Skin
+SetupRoom ..> HomeRoom
+HomeRoom ..> StillFrame
+LiveBoard ..> StillFrame
+HomeRoom ..> FrameClock
+LiveBoard ..> FrameClock
+GuidePage ..> FrameClock
+BoardView ..> FinishLayout
+BoardView ..> Piece3D
+Piece3D ..> Render3D
+OptionsCard ..> Settings
+OptionsCard *-- VolumeSlider
+OptionsCard ..> Glass
+OptionsCard ..> Sfx
+Quality ..> Settings
+MainFrame *-- LeaveDialog
+MainFrame ..> AppIcon
+MainFrame ..> Settings : fullscreen / window
+LeaveDialog ..> Glass
+A11yComponent <|-- VolumeSlider
+A11yComponent <|-- LockEmblem
+A11yComponent <|-- Note
+A11yComponent <|-- HintPill
+A11yComponent <|-- GuidePage
+A11yComponent <|-- GuideTrack
 @enduml
