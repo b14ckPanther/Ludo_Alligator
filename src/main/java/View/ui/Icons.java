@@ -17,7 +17,7 @@ import java.awt.geom.RoundRectangle2D;
 public final class Icons {
     public enum Icon {
         PLAY, HISTORY, LOCK, UNLOCK, STAR, GIFT, HASH, ARROW, PAUSE, SOUND, SOUND_OFF, MUSIC, MUSIC_OFF,
-        CLOSE, CHECK, TRASH, PLUS, BOT, USER, BACK, SEARCH, CROWN, CLOCK, QUESTION, EDIT, LOGOUT, KEY, FLAG, SHIELD, DICE
+        CLOSE, CHECK, TRASH, PLUS, BOT, USER, BACK, SEARCH, CROWN, CLOCK, QUESTION, EDIT, LOGOUT, KEY, FLAG, SHIELD, DICE, GEAR
     }
 
     private Icons() { }
@@ -184,6 +184,18 @@ public final class Icons {
                 s.curveTo(7, 18.5, 4, 13, 4, 5.5);
                 s.closePath();
                 g.fill(s);
+            }
+            case GEAR -> {
+                // a cog: a round body with eight teeth and a hole in the middle
+                java.awt.geom.Area cog = new java.awt.geom.Area(new Ellipse2D.Double(5, 5, 14, 14));
+                for (int i = 0; i < 8; i++) {
+                    java.awt.geom.AffineTransform turn = java.awt.geom.AffineTransform.getRotateInstance(
+                            i * Math.PI / 4, 12, 12);
+                    cog.add(new java.awt.geom.Area(turn.createTransformedShape(
+                            new RoundRectangle2D.Double(10, 1.8, 4, 5, 1.4, 1.4))));
+                }
+                cog.subtract(new java.awt.geom.Area(new Ellipse2D.Double(8.6, 8.6, 6.8, 6.8)));
+                g.fill(cog);
             }
             case DICE -> {
                 g.draw(new RoundRectangle2D.Double(3.5, 3.5, 17, 17, 5, 5));
