@@ -138,8 +138,10 @@ final class GuideCardScenes {
                 double on = lit(i, t);
                 if (on > 0.01) {
                     // the board of the level; the next one grows out of it
-                    GuideArt.light(g, planes[i], levels[i].gridSize(), levels[i].gridSize(), colorOf(levels[i]), on);
                     Graphics2D gb = faded(g, on);
+                    // the light, drawn once; fading it is the same as a weaker light
+                    still(gb, "light" + i, pixels, gi -> GuideArt.light(gi, planes[level], levels[level].gridSize(),
+                            levels[level].gridSize(), colorOf(levels[level]), 1));
                     double grow = 0.94 + 0.06 * Anim.Ease.OUT_CUBIC.apply(on);
                     gb.translate(0, MIDDLE);
                     gb.scale(grow, grow);
@@ -305,8 +307,11 @@ final class GuideCardScenes {
             boolean right = round % 2 == 0;
             int chosen = right ? RIGHT : WRONG;
             Color verdict = right ? Theme.SUCCESS : Theme.DANGER;
-            GuideArt.light(g, plane, COLS, 2, Theme.LEVEL_MEDIUM, 1);
-            still(g, "board", pixels, this::paintBoard);
+            // the light under the board is part of the still picture
+            still(g, "board", pixels, gi -> {
+                GuideArt.light(gi, plane, COLS, 2, Theme.LEVEL_MEDIUM, 1);
+                paintBoard(gi);
+            });
             Graphics2D gp = plane.on(g);
             double wave = GuideArt.span(t, LAND, LAND + 0.8);
             GuideArt.squareRing(gp, 4, 1, Theme.LEVEL_MEDIUM, 0.3 * wave, wave > 0 ? 1 - wave : 0, false);
@@ -488,8 +493,11 @@ final class GuideCardScenes {
         void paint(Graphics2D g, double t, int round, double pixels) {
             Surprise drawn = ORDER[round % ORDER.length];
             Color accent = good(drawn) ? Theme.GOLD : Theme.DANGER;
-            GuideArt.light(g, plane, 5, 2, GuideArt.SURPRISE, 1);
-            still(g, "board", pixels, this::paintBoard);
+            // the light under the board is part of the still picture
+            still(g, "board", pixels, gi -> {
+                GuideArt.light(gi, plane, 5, 2, GuideArt.SURPRISE, 1);
+                paintBoard(gi);
+            });
             Graphics2D gp = plane.on(g);
             double wave = GuideArt.span(t, LAND, LAND + 0.8);
             GuideArt.squareRing(gp, 2, 1, GuideArt.SURPRISE, 0.3 * wave, wave > 0 ? 1 - wave : 0, false);
@@ -670,8 +678,11 @@ final class GuideCardScenes {
         @Override
         void paint(Graphics2D g, double t, int round, double pixels) {
             boolean paused = t >= PAUSE;
-            GuideArt.light(g, plane, 5, 3, ORANGE, 1);
-            still(g, "board", pixels, this::paintBoard);
+            // the light under the board is part of the still picture
+            still(g, "board", pixels, gi -> {
+                GuideArt.light(gi, plane, 5, 3, ORANGE, 1);
+                paintBoard(gi);
+            });
             if (t >= TIP && t < TO_KEY + 0.3) {
                 Graphics2D gp = plane.on(g);
                 GuideArt.squareRing(gp, 2, 1, Theme.CHALK, 0, 0.8, false);

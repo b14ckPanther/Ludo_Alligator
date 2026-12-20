@@ -60,17 +60,20 @@ abstract class GuideScene {
 
     /**
      * Draws a part of the scene that never changes. It is painted once into an
-     * image and the image is reused, so every frame stays cheap.
+     * image with exactly the pixels of the screen, and from then on the image
+     * is only copied, so every frame stays cheap. When the part is drawn
+     * bigger or smaller for a moment (a board that grows), the same image is
+     * stretched instead of painted again.
      */
     protected final void still(Graphics2D g, String key, double pixels, Consumer<Graphics2D> painter) {
-        double q = Math.max(0.5, Math.min(3, Math.round(pixels * 8) / 8.0));
-        if (q != stillPixels) {
+        double q = Math.max(0.25, Math.min(6, pixels));
+        if (Math.abs(q - stillPixels) > 1e-9) {
             stills.clear();
             stillPixels = q;
         }
         BufferedImage image = stills.computeIfAbsent(key, k -> {
             BufferedImage made = new BufferedImage((int) Math.ceil(WIDTH * q), (int) Math.ceil(HEIGHT * q),
-                    BufferedImage.TYPE_INT_ARGB);
+                    BufferedImage.TYPE_INT_ARGB_PRE);
             Graphics2D raw = made.createGraphics();
             Graphics2D gi = Theme.quality(raw);
             gi.scale(q, q);
@@ -80,6 +83,18 @@ abstract class GuideScene {
             raw.dispose();
             return made;
         });
+        AffineTransform at = g.getTransform();
+        boolean straight = at.getShearX() == 0 && at.getShearY() == 0
+                && Math.abs(at.getScaleX() - q) < 1e-6 && Math.abs(at.getScaleY() - q) < 1e-6;
+        if (straight) {
+            // the image has the pixels of the screen: copy it, at the nearest whole pixel
+            Graphics2D gd = (Graphics2D) g.create();
+            gd.setTransform(new AffineTransform());
+            gd.drawImage(image, (int) Math.round(at.getTranslateX() - WIDTH / 2 * q),
+                    (int) Math.round(at.getTranslateY() - HEIGHT / 2 * q), null);
+            gd.dispose();
+            return;
+        }
         AffineTransform place = AffineTransform.getTranslateInstance(-WIDTH / 2, -HEIGHT / 2);
         place.scale(1 / q, 1 / q);
         g.drawImage(image, place, null);
