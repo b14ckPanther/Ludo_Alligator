@@ -45,13 +45,18 @@ public final class Sfx {
     private float musicGain;
     private volatile boolean effectsOn = !"off".equalsIgnoreCase(System.getProperty("sound"));
     private volatile boolean musicOn = effectsOn;
+    /** True while the intro and the loading screen are up: the music waits for the main menu. */
+    private volatile boolean musicHeld;
     /** Volume of the sound effects and of the music, 0 to 1. Half by default, kept between runs. */
     private volatile float effectsVolume = saved("effectsVolume");
     private volatile float musicVolume = saved("musicVolume");
     private volatile boolean ready;
+    /** True once the sounds are made, or once it is clear there is no audio device to make them for. */
+    private volatile boolean loaded;
 
     private Sfx() {
         if (!effectsOn) {
+            loaded = true;
             return; // -Dsound=off: don't even open the audio line
         }
         Thread start = new Thread(this::run, "ludo-sound");
@@ -62,6 +67,16 @@ public final class Sfx {
     /** The one sound player. */
     public static Sfx get() {
         return INSTANCE;
+    }
+
+    /** Holds the music back (true) or lets it fade in (false). */
+    public void holdMusic(boolean held) {
+        musicHeld = held;
+    }
+
+    /** True once the sounds are ready to play (or there will be none); the loading screen waits for this. */
+    public boolean loaded() {
+        return loaded;
     }
 
     public boolean effectsOn() {
@@ -159,11 +174,13 @@ public final class Sfx {
             line.open(format, 4096 * 4);
             line.start();
         } catch (Exception | LinkageError e) {
+            loaded = true;
             return; // no audio device: stay silent
         }
         makeSounds();
         recordedSounds();
         ready = true;
+        loaded = true;
         Thread score = new Thread(() -> {
             float[] track = sample("music", 0.7f);
             music = track != null ? track : Synth.ambientScore(RATE);
@@ -185,7 +202,7 @@ public final class Sfx {
             }
             float[] m = music;
             if (m != null) {
-                float target = musicOn ? MUSIC_VOLUME * musicVolume : 0f;
+                float target = musicOn && !musicHeld ? MUSIC_VOLUME * musicVolume : 0f;
                 for (int i = 0; i < frames; i++) {
                     musicGain += (target - musicGain) * 0.00008f; // slow fade in and out
                     if (musicGain > 0.0005f) {
