@@ -9,6 +9,7 @@ import java.util.prefs.Preferences;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** The options: what they are the first time, that they are kept, and what Low quality changes. */
@@ -49,11 +50,12 @@ class SettingsTest {
         Settings.setWindow(Settings.Window.WINDOWED);
         Settings.setGraphics(Settings.Graphics.LOW);
         Settings.setMotion(Settings.Motion.REDUCED);
+        assertEquals(Settings.Window.WINDOWED, Settings.window()); // a window for this run
         Settings.reload(); // as if the game was opened again
-        assertEquals(Settings.Window.WINDOWED, Settings.window());
+        assertEquals(Settings.Window.FULLSCREEN, Settings.window()); // every start is fullscreen
         assertEquals(Settings.Graphics.LOW, Settings.graphics());
         assertEquals(Settings.Motion.REDUCED, Settings.motion());
-        assertEquals("WINDOWED", Settings.node().get("window", null));
+        assertNull(Settings.node().get("window", null));
     }
 
     @Test
