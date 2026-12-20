@@ -80,7 +80,8 @@ public final class MainFrame extends JFrame {
         root.putClientProperty("apple.awt.windowTitleVisible", false);
         setContentPane(stage);
 
-        List<Image> icons = List.of(AppIcon.render(16), AppIcon.render(32), AppIcon.render(64), AppIcon.render(256));
+        List<Image> icons = List.of(AppIcon.render(16), AppIcon.render(32), AppIcon.render(48), AppIcon.render(64),
+                AppIcon.render(128), AppIcon.render(256), AppIcon.render(512));
         setIconImages(icons);
         try {
             if (Taskbar.isTaskbarSupported() && Taskbar.getTaskbar().isSupported(Taskbar.Feature.ICON_IMAGE)) {

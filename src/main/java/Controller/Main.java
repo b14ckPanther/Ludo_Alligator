@@ -1,12 +1,14 @@
 package Controller;
 
 import Model.DataFiles;
+import View.AppIcon;
 import View.MainFrame;
 
 import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 import java.awt.GraphicsEnvironment;
+import java.awt.Taskbar;
 import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.nio.charset.StandardCharsets;
@@ -32,6 +34,7 @@ public final class Main {
         Thread.setDefaultUncaughtExceptionHandler((thread, error) -> report(error));
         System.setProperty("apple.awt.application.name", "Ludo");
         System.setProperty("awt.useSystemAAFontSettings", "on");
+        showDockIcon();
 
         SwingUtilities.invokeLater(() -> {
             try {
@@ -48,6 +51,20 @@ public final class Main {
                 System.exit(1);
             }
         });
+    }
+
+    /** Puts our icon in the Dock before the window is built, so the Java cup is not seen while the game loads. */
+    private static void showDockIcon() {
+        if (GraphicsEnvironment.isHeadless()) {
+            return;
+        }
+        try {
+            if (Taskbar.isTaskbarSupported() && Taskbar.getTaskbar().isSupported(Taskbar.Feature.ICON_IMAGE)) {
+                Taskbar.getTaskbar().setIconImage(AppIcon.render(512));
+            }
+        } catch (UnsupportedOperationException | SecurityException e) {
+            // no dock / taskbar icon on this system
+        }
     }
 
     /** Writes the error to data/error.log and tells the player in a message window. */
