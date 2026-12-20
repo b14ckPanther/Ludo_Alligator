@@ -1,5 +1,6 @@
 package View.screens;
 
+import View.ui.Quality;
 import Model.PlayerColor;
 import View.MainFrame;
 import View.Screen;
@@ -220,7 +221,7 @@ public final class ResultsScreen extends Screen {
         }
 
         void play() {
-            if (Anim.reducedMotion()) {
+            if (Quality.still()) {
                 clock = 1000;
                 repaintAll.run();
                 return;

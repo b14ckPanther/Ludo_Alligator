@@ -34,8 +34,11 @@ public class Surface extends JPanel {
         RoundRectangle2D shape = new RoundRectangle2D.Double(0.5, 0.5, w - 1, h - 1, radius, radius);
         g.setColor(new Color(6, 23, 27, 150));
         g.fill(shape);
-        g.setPaint(new GradientPaint(0, 0, new Color(255, 255, 255, 20), 0, h, new Color(255, 255, 255, 6)));
-        g.fill(shape);
+        if (!Quality.low()) {
+            // a soft light from the top, like glass; Low quality keeps the flat fill
+            g.setPaint(new GradientPaint(0, 0, new Color(255, 255, 255, 20), 0, h, new Color(255, 255, 255, 6)));
+            g.fill(shape);
+        }
         if (tint != null) {
             g.setPaint(new GradientPaint(0, 0, Theme.alpha(tint, 0.22f), 0, h * 0.8f, Theme.alpha(tint, 0f)));
             g.fill(shape);
