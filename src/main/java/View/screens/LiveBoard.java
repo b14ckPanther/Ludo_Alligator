@@ -15,6 +15,7 @@ import Model.PlayerColor;
 import Model.Square;
 import Model.TurnPhase;
 import View.ui.Anim;
+import View.ui.FrameClock;
 import View.ui.Render3D;
 import View.ui.Theme;
 
@@ -71,9 +72,8 @@ final class LiveBoard extends JComponent {
     private final Board board = BoardFactory.create(Difficulty.EASY, new Random(7));
     private final int n = board.size();
     private final Timer player = new Timer(STEP_MS, e -> step());
-    /** Redraws about 60 times a second while the screen is shown. */
-    // 30 frames a second is smooth for a background and leaves time for clicks and hover
-    private final Timer frames = new Timer(33, e -> tick());
+    /** Redraws on the frame clock while the screen is shown, in the same frame as the room behind. */
+    private final FrameClock frames = new FrameClock(this::tick);
     private final Map<Piece, Hop> hops = new IdentityHashMap<>();
     private Game game;
     private ComputerPlayer brain;
@@ -258,6 +258,9 @@ final class LiveBoard extends JComponent {
 
     /** One frame: follows the mouse a little, lets the board float and redraws. */
     private void tick() {
+        // the easing steps were made for 30 ticks a second: k scales them to the time that really passed
+        long tickNow = System.currentTimeMillis();
+        double k = Math.min(3, Math.max(0, (tickNow - lastTick) / 1000.0 * 30));
         if (!Anim.reducedMotion()) {
             mouse = mouseHere();
             // the camera goes slowly left and right around the board
@@ -271,8 +274,8 @@ final class LiveBoard extends JComponent {
                 wantTurn -= mx * 0.09;
                 wantTilt += my * 0.04;
             }
-            turn += (wantTurn - turn) * 0.06;
-            tilt += (wantTilt - tilt) * 0.06;
+            turn += (wantTurn - turn) * Math.min(1, 0.06 * k);
+            tilt += (wantTilt - tilt) * Math.min(1, 0.06 * k);
         }
         long now = System.currentTimeMillis();
         double dt = Math.min(0.05, (now - lastTick) / 1000.0);
@@ -302,7 +305,7 @@ final class LiveBoard extends JComponent {
         PlayerColor[] colors = PlayerColor.values();
         for (int i = 0; i < colors.length; i++) {
             double want = game.currentPlayer().color() == colors[i] ? 1 : 0;
-            turnLight[i] += (want - turnLight[i]) * (Anim.reducedMotion() ? 1 : 0.07);
+            turnLight[i] += (want - turnLight[i]) * (Anim.reducedMotion() ? 1 : Math.min(1, 0.07 * k));
         }
         // only the part right of the menu changes 60 times a second
         int from = Math.max(0, clear.left - 60);
@@ -1119,14 +1122,32 @@ final class LiveBoard extends JComponent {
         double pixels = unit * size * sharp;
         int box = (int) Math.ceil(pixels * DIE_HALF * 3.7) + 4;
         int body = Theme.player(die.color()).getRGB() & 0xFFFFFF;
-        BufferedImage picture = Render3D.render(dieMesh, m, pixels, box, box, box / 2.0, box / 2.0,
-                (x, y, z) -> dieColor(body, x, y, z), 2);
+        // worked out in 3D only when the die looks different: while it lies still the camera
+        // turns so slowly that the same picture is used for several frames
+        StringBuilder key = new StringBuilder().append(box).append(':').append(body).append(':')
+                .append(Math.round(pixels * 4)).append(java.util.Arrays.toString(dieNumbers));
+        for (double e : m) {
+            key.append(',').append(Math.round(e * 256));
+        }
+        BufferedImage picture = dieKey.equals(key.toString()) ? diePicture : null;
+        if (picture == null) {
+            // while it tumbles fast nobody sees fine edges: a quarter of the work
+            boolean tumbling = Math.abs(at[3]) + Math.abs(at[4]) > 0.08;
+            picture = Render3D.render(dieMesh, m, pixels, box, box, box / 2.0, box / 2.0,
+                    (x, y, z) -> dieColor(body, x, y, z), tumbling ? 1 : 2);
+            diePicture = picture;
+            dieKey = key.toString();
+        }
         Point2D.Double middle = project(at[0], at[1], at[2]);
         AffineTransform place = AffineTransform.getTranslateInstance(middle.x, middle.y);
         place.scale(1 / sharp, 1 / sharp);
         place.translate(-box / 2.0, -box / 2.0);
         g.drawImage(picture, place, null);
     }
+
+    /** The last picture of the die, and what it was made for. */
+    private BufferedImage diePicture;
+    private String dieKey = "";
 
     /** The color of a point of the die: white inside a dot, the player's color everywhere else. */
     private int dieColor(int body, double x, double y, double z) {
