@@ -102,7 +102,7 @@ public final class Sfx {
 
     private static float saved(String key) {
         try {
-            return clamp(java.util.prefs.Preferences.userNodeForPackage(Sfx.class).getFloat(key, DEFAULT_VOLUME));
+            return clamp(Settings.node().getFloat(key, DEFAULT_VOLUME));
         } catch (Exception | Error e) {
             return DEFAULT_VOLUME; // no place to keep settings: start at half
         }
@@ -110,7 +110,7 @@ public final class Sfx {
 
     private static void save(String key, float value) {
         try {
-            java.util.prefs.Preferences.userNodeForPackage(Sfx.class).putFloat(key, value);
+            Settings.node().putFloat(key, value);
         } catch (Exception | Error e) {
             // can't keep it; it still works for this run
         }
