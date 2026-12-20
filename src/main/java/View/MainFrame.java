@@ -3,15 +3,27 @@ package View;
 import Model.PlayerColor;
 import View.ui.Anim;
 import View.ui.Backdrop;
+import View.ui.LeaveDialog;
+import View.ui.Settings;
 import View.ui.Theme;
 
 import javax.swing.JFrame;
 import javax.swing.JPanel;
+import javax.swing.JComponent;
 import javax.swing.JRootPane;
+import javax.swing.KeyStroke;
+import javax.swing.SwingUtilities;
 import java.awt.AlphaComposite;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.Component;
+import java.awt.Desktop;
+import java.awt.GraphicsDevice;
+import java.awt.Rectangle;
+import java.awt.event.InputEvent;
+import java.awt.event.KeyEvent;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Image;
@@ -26,16 +38,40 @@ import java.util.List;
  * fades in, and the animated background stays behind all of them.
  */
 public final class MainFrame extends JFrame {
+    private static final boolean MAC = System.getProperty("os.name", "").toLowerCase().contains("mac");
     private final Stage stage = new Stage();
+    private final LeaveDialog leaveDialog = new LeaveDialog();
     private Screen current;
+    /** What Leave does; the game sets it to close everything. */
+    private Runnable exitAction = this::dispose;
+    /** True while the window covers the whole screen. */
+    private boolean fullscreen;
+    /** Where the window was before it went fullscreen, to put it back there. */
+    private Rectangle windowedBounds;
 
     public MainFrame() {
         super("Ludo - Alligator");
-        setDefaultCloseOperation(EXIT_ON_CLOSE);
+        // the close button asks first ("Leave Ludo?"); dispose() still closes it at once
+        setDefaultCloseOperation(DO_NOTHING_ON_CLOSE);
+        addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowClosing(WindowEvent e) {
+                requestExit();
+            }
+
+            @Override
+            public void windowOpened(WindowEvent e) {
+                if (fullscreen) {
+                    coverScreen();
+                }
+            }
+        });
         setMinimumSize(new Dimension(1120, 700));
         Dimension screen = Toolkit.getDefaultToolkit().getScreenSize();
         setSize(Math.min(1400, screen.width - 80), Math.min(900, screen.height - 80));
         setLocationRelativeTo(null);
+        windowedBounds = getBounds();
+        setGlassPane(leaveDialog);
 
         // on macOS the content goes under a transparent title bar
         JRootPane root = getRootPane();
@@ -54,11 +90,142 @@ public final class MainFrame extends JFrame {
             // no dock / taskbar icon on this system
         }
         stage.backdrop.start();
+
+        // F11 (and Control-Command-F on macOS) switches between fullscreen and a window
+        JComponent keys = getRootPane();
+        keys.registerKeyboardAction(e -> toggleFullscreen(), KeyStroke.getKeyStroke(KeyEvent.VK_F11, 0),
+                JComponent.WHEN_IN_FOCUSED_WINDOW);
+        if (MAC) {
+            keys.registerKeyboardAction(e -> toggleFullscreen(), KeyStroke.getKeyStroke(KeyEvent.VK_F,
+                    InputEvent.META_DOWN_MASK | InputEvent.CTRL_DOWN_MASK), JComponent.WHEN_IN_FOCUSED_WINDOW);
+        }
+        // Cmd+Q on macOS asks too
+        try {
+            if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.APP_QUIT_HANDLER)) {
+                Desktop.getDesktop().setQuitHandler((e, response) -> {
+                    response.cancelQuit();
+                    SwingUtilities.invokeLater(this::requestExit);
+                });
+            }
+        } catch (UnsupportedOperationException | SecurityException e) {
+            // no quit menu on this system
+        }
+
+        Settings.onChange(() -> SwingUtilities.invokeLater(this::followSettings));
+        setFullscreen(Settings.window() == Settings.Window.FULLSCREEN);
+    }
+
+    /** What happens when the player picks Leave (or closes without being asked). */
+    public void setExitAction(Runnable action) {
+        exitAction = action;
+    }
+
+    /**
+     * The player wants to close the game: from Exit on Home, the close button
+     * or Cmd+Q. Asks "Leave Ludo?" first, unless started with -Dconfirm.exit=false.
+     */
+    public void requestExit() {
+        if (!LeaveDialog.asks()) {
+            exitAction.run();
+            return;
+        }
+        if (!leaveDialog.isOpen()) {
+            leaveDialog.open(current == null ? null : current.leaveWarning(), exitAction);
+        }
+    }
+
+    /** The question asked before the game closes (for tests and screenshots). */
+    public LeaveDialog leaveDialog() {
+        return leaveDialog;
+    }
+
+    public boolean isFullscreen() {
+        return fullscreen;
+    }
+
+    private void toggleFullscreen() {
+        Settings.setWindow(fullscreen ? Settings.Window.WINDOWED : Settings.Window.FULLSCREEN);
+    }
+
+    /** An option changed: the window, the background and the screen follow at once. */
+    private void followSettings() {
+        setFullscreen(Settings.window() == Settings.Window.FULLSCREEN);
+        if (current == null || !current.coversBackdrop()) {
+            stage.backdrop.stop();
+            stage.backdrop.start();
+        }
+        if (current != null) {
+            current.settingsChanged();
+        }
+        stage.repaint();
+    }
+
+    /**
+     * Fullscreen is a window without borders that covers the whole screen.
+     * On macOS it is also made the screen's fullscreen window, so the menu
+     * bar and the Dock go away. A window's border can only be added or taken
+     * away while it is not shown, so a shown window is closed and opened
+     * again; the screen in it stays as it was.
+     */
+    public void setFullscreen(boolean on) {
+        if (on == fullscreen && isUndecorated() == on) {
+            return;
+        }
+        GraphicsDevice device = device();
+        if (on && !fullscreen) {
+            windowedBounds = getBounds();
+        }
+        if (!on && device != null && device.getFullScreenWindow() == this) {
+            device.setFullScreenWindow(null);
+        }
+        boolean shown = isVisible();
+        if (isDisplayable()) {
+            dispose();
+        }
+        setUndecorated(on);
+        fullscreen = on;
+        if (on) {
+            if (device != null) {
+                setBounds(device.getDefaultConfiguration().getBounds());
+            }
+        } else if (windowedBounds != null) {
+            setBounds(windowedBounds);
+        }
+        if (shown) {
+            setVisible(true);
+            if (on) {
+                coverScreen();
+            }
+            toFront();
+            if (current != null) {
+                current.requestFocusInWindow();
+            }
+        }
+        stage.revalidate();
+        stage.repaint();
+    }
+
+    /** On macOS: the window becomes the screen's fullscreen window (no menu bar, no Dock). */
+    private void coverScreen() {
+        GraphicsDevice device = device();
+        if (MAC && device != null && device.isFullScreenSupported() && device.getFullScreenWindow() != this) {
+            device.setFullScreenWindow(this);
+        }
+    }
+
+    private GraphicsDevice device() {
+        if (java.awt.GraphicsEnvironment.isHeadless()) {
+            return null;
+        }
+        java.awt.GraphicsConfiguration config = getGraphicsConfiguration();
+        return config != null ? config.getDevice()
+                : java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().getDefaultScreenDevice();
     }
 
     /** Space to leave at the top on macOS, so content is not under the window buttons. */
     public static int titleBarInset() {
-        return System.getProperty("os.name", "").toLowerCase().contains("mac") ? 28 : 0;
+        // fullscreen has no title bar
+        return MAC && Settings.window() == Settings.Window.WINDOWED ? 28 : 0;
     }
 
     /** Replaces the current screen with {@code next}. */

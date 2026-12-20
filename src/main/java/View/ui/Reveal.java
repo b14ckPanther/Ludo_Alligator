@@ -44,7 +44,7 @@ public final class Reveal extends JPanel {
 
     /** One band of light from left to right. */
     public void shine() {
-        if (Anim.reducedMotion() || t < 1) {
+        if (Quality.still() || t < 1) {
             return;
         }
         Anim.run(900, Anim.Ease.IN_OUT_CUBIC, v -> {

@@ -1,5 +1,6 @@
 package View.game;
 
+import View.ui.Quality;
 import Model.Board;
 import Model.Game;
 import Model.Move;
@@ -181,7 +182,7 @@ public final class BoardView extends JComponent {
     }
 
     private boolean lively() {
-        return ambient && !Anim.reducedMotion();
+        return ambient && Quality.particles();
     }
 
     private double time() {
@@ -375,7 +376,7 @@ public final class BoardView extends JComponent {
             double e = Anim.Ease.IN_OUT_CUBIC.apply(t);
             walkAt = new Point2D.Double(Anim.lerp(a.x, b.x, e), Anim.lerp(a.y, b.y, e));
             hop = Math.sin(Math.PI * t) * height;
-            if (!Anim.reducedMotion()) {
+            if (Quality.particles()) {
                 trailColor = Theme.player(piece.color());
                 trail.addLast(new double[]{walkAt.x, walkAt.y - hop, time()});
                 wake();
@@ -389,7 +390,7 @@ public final class BoardView extends JComponent {
         walking = null;
         walkAt = null;
         hop = 0;
-        if (!Anim.reducedMotion()) {
+        if (Quality.particles()) {
             // squash and a little dust where the piece comes down
             landed = piece;
             landedAt = time();
@@ -412,7 +413,7 @@ public final class BoardView extends JComponent {
 
     /** Gold and colored sparkles when a piece reaches the finish. */
     private void burstFinish(Piece piece) {
-        if (Anim.reducedMotion()) {
+        if (!Quality.particles()) {
             return;
         }
         Point2D.Double at = finishSpot(piece.color(), 2);
@@ -446,7 +447,7 @@ public final class BoardView extends JComponent {
         Point2D.Double at = pointOf(victim);
         captureAt = at;
         captureColor = Theme.player(attacker.color());
-        if (!Anim.reducedMotion()) {
+        if (Quality.particles()) {
             // the captured piece breaks into bits of its own color
             Color own = Theme.player(victim.color());
             for (int i = 0; i < 22; i++) {

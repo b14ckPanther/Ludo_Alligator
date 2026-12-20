@@ -1,5 +1,6 @@
 package View.screens;
 
+import View.ui.Quality;
 import Model.Difficulty;
 import Model.GameConfig;
 import Model.PlayerColor;
@@ -243,7 +244,7 @@ public final class SetupScreen extends Screen {
             tiles.get(i).enter(400 + i * 70);
         }
         startReveal.play(620);
-        if (!Anim.reducedMotion()) {
+        if (!Quality.still()) {
             lastShine = time() - 2.2;
             life.start();
         }
