@@ -176,7 +176,7 @@ public final class HistoryScreen extends NightScreen {
         level = chosen;
         shown = chosen.isEmpty() ? all : all.stream().filter(r -> r.difficulty() == chosen.get()).toList();
         HistoryStats stats = HistoryStats.of(shown);
-        played.set(stats.games(), String::valueOf, null);
+        played.set(stats.games(), HistoryScreen::count, null);
         average.set(stats.games() == 0 ? -1 : stats.average(), Theme::formatDuration, null);
         fastest.set(stats.fastest(), Theme::formatDuration, null);
         if (stats.topWinner() == null) {
@@ -196,13 +196,13 @@ public final class HistoryScreen extends NightScreen {
             return "No games saved yet";
         }
         if (chosen.isEmpty()) {
-            return allCount == 1 ? "Showing the only game" : "Showing all " + allCount + " games";
+            return allCount == 1 ? "Showing the only game" : "Showing all " + count(allCount) + " games";
         }
         String name = chosen.get().displayName().toLowerCase(Locale.ROOT);
         if (shownCount == 0) {
-            return "No " + name + " games out of " + allCount;
+            return "No " + name + " games out of " + count(allCount);
         }
-        return "Showing " + shownCount + " " + name + (shownCount == 1 ? " game" : " games") + " of " + allCount;
+        return "Showing " + count(shownCount) + " " + name + (shownCount == 1 ? " game" : " games") + " of " + count(allCount);
     }
 
     /** The numbers count up from 0, unless motion is reduced. */
@@ -275,6 +275,11 @@ public final class HistoryScreen extends NightScreen {
     }
 
     // ------------------------------------------------------------ helpers
+
+    /** A number with a comma every three digits: 10,000. */
+    static String count(long n) {
+        return String.format(Locale.ENGLISH, "%,d", n);
+    }
 
     static Color levelColor(Difficulty d) {
         return switch (d) {
@@ -402,7 +407,7 @@ public final class HistoryScreen extends NightScreen {
         /** The player with the most wins, in their color, with the number of wins. */
         void setName(String name, PlayerColor color, int wins) {
             this.value = wins;
-            this.format = n -> n + (n == 1 ? " win" : " wins");
+            this.format = n -> count(n) + (n == 1 ? " win" : " wins");
             this.name = name;
             this.nameColor = color == null ? Theme.GOLD : Theme.player(color);
             named();
@@ -482,9 +487,12 @@ public final class HistoryScreen extends NightScreen {
                 String wins = format.apply(now);
                 g.setFont(Theme.ui(600, 13f));
                 FontMetrics wfm = g.getFontMetrics();
-                int winsW = wfm.stringWidth(wins);
                 g.setFont(Theme.display(800, 18f));
                 FontMetrics big = g.getFontMetrics();
+                if (big.stringWidth(name) + 8 + wfm.stringWidth(wins) > w - nx - 14) {
+                    wins = count(now); // the name first: only the number when room is short
+                }
+                int winsW = wfm.stringWidth(wins);
                 String shownName = Text.fit(name, (int) Math.max(20, w - nx - 14 - winsW - 8), big::stringWidth);
                 g.setColor(Theme.CHALK);
                 g.drawString(shownName, (float) nx, (float) base - 2);
@@ -937,10 +945,19 @@ public final class HistoryScreen extends NightScreen {
         }
 
         double x2 = mx + m + 9;
-        double dot = 9;
-        g.setColor(color);
-        g.fill(new Ellipse2D.Double(x2, mid - dot / 2, dot, dot));
-        x2 += dot + 7;
+        if (chipW < 160) {
+            // little room: the player's color goes around the medal, so the name keeps its room
+            g.setColor(color);
+            g.setStroke(new BasicStroke(2.2f));
+            g.draw(new Ellipse2D.Double(mx - 1.5, my - 1.5, m + 3, m + 3));
+            g.setStroke(new BasicStroke(1f));
+            x2 -= 2;
+        } else {
+            double dot = 9;
+            g.setColor(color);
+            g.fill(new Ellipse2D.Double(x2, mid - dot / 2, dot, dot));
+            x2 += dot + 7;
+        }
         boolean computer = r.computers().get(i);
         double end = x + chipW - 12 - (computer ? 20 : 0);
         g.setFont(Theme.ui(i == 0 ? 700 : 600, 14f));
