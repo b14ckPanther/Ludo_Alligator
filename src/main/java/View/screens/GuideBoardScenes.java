@@ -122,8 +122,11 @@ final class GuideBoardScenes {
 
         @Override
         void paint(Graphics2D g, double t, int round, double pixels) {
-            GuideArt.light(g, plane, n, n, Theme.GOLD, 1);
-            still(g, "board", pixels, this::paintBoard);
+            // the light under the board is part of the still picture
+            still(g, "board", pixels, gi -> {
+                GuideArt.light(gi, plane, n, n, Theme.GOLD, 1);
+                paintBoard(gi);
+            });
             int hops = way.length - 1;
             double go = GuideArt.span(t, ROUND, HOME);
             double u = t < ROUND ? GuideArt.span(t, OUT, OUT + 0.8)
@@ -227,8 +230,11 @@ final class GuideBoardScenes {
 
         @Override
         void paint(Graphics2D g, double t, int round, double pixels) {
-            GuideArt.light(g, plane, SHOWN, SHOWN, RED, 1);
-            still(g, "board", pixels, this::paintBoard);
+            // the light under the board is part of the still picture
+            still(g, "board", pixels, gi -> {
+                GuideArt.light(gi, plane, SHOWN, SHOWN, RED, 1);
+                paintBoard(gi);
+            });
             boolean picking = t >= FOUR + 0.2 && t < MOVE;
             Graphics2D gp = plane.on(g);
             if (picking) {
@@ -352,8 +358,11 @@ final class GuideBoardScenes {
 
         @Override
         void paint(Graphics2D g, double t, int round, double pixels) {
-            GuideArt.light(g, plane, COLS, ROW + 1, BLUE, 1);
-            still(g, "board", pixels, this::paintBoard);
+            // the light under the board is part of the still picture
+            still(g, "board", pixels, gi -> {
+                GuideArt.light(gi, plane, COLS, ROW + 1, BLUE, 1);
+                paintBoard(gi);
+            });
             Graphics2D gp = plane.on(g);
             double safe = GuideArt.span(t, SHARE, SHARE + 0.9);
             GuideArt.squareRing(gp, 6, ROW, Theme.GOLD, 0.3 * safe, safe > 0 ? 1 - safe : 0, false);
@@ -505,8 +514,11 @@ final class GuideBoardScenes {
 
         @Override
         void paint(Graphics2D g, double t, int round, double pixels) {
-            GuideArt.light(g, plane, COLS, ROWS, GREEN, 1);
-            still(g, "board", pixels, this::paintBoard);
+            // the light under the board is part of the still picture
+            still(g, "board", pixels, gi -> {
+                GuideArt.light(gi, plane, COLS, ROWS, GREEN, 1);
+                paintBoard(gi);
+            });
             double bump = Math.sin(Math.PI * GuideArt.span(t, STOP, STOP + 0.45));
             Graphics2D gp = plane.on(g);
             GuideArt.blockRing(gp, 5, ROWS - 1, PlayerColor.GREEN, GuideArt.span(t, BUILT, BUILT + 0.6));

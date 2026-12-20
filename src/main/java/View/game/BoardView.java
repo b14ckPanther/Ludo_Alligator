@@ -416,7 +416,7 @@ public final class BoardView extends JComponent {
         if (!Quality.particles()) {
             return;
         }
-        Point2D.Double at = finishSpot(piece.color(), 2);
+        Point2D.Double at = FinishLayout.middle(piece.color(), n);
         Color c = Theme.player(piece.color());
         Spark ring = new Spark(Spark.RING, at.x, at.y, Theme.GOLD);
         ring.life = 0.7;
@@ -485,7 +485,7 @@ public final class BoardView extends JComponent {
     /** Center of a route square (the finish uses the middle of the color's triangle). */
     private Point2D.Double routePoint(Piece piece, int index) {
         if (index == board.finishIndex()) {
-            return finishSpot(piece.color(), 2);
+            return finishSpot(piece);
         }
         Square sq = board.route(piece.color()).get(index);
         return new Point2D.Double(sq.col() + 0.5, sq.row() + 0.5);
@@ -538,10 +538,37 @@ public final class BoardView extends JComponent {
         return rot(off + slots[slot][0], off + slots[slot][1], color.quadrant());
     }
 
-    /** Where finished pieces are drawn, inside the color's triangle in the middle. */
-    Point2D.Double finishSpot(PlayerColor color, int slot) {
-        double[][] spots = {{6.55, 7.05}, {6.55, 7.95}, {7.05, 7.5}, {6.95, 7.5}};
-        return rot(off + spots[slot][0], off + spots[slot][1], color.quadrant());
+    /**
+     * Where a finished piece is drawn, inside the color's triangle in the
+     * middle: its place among the pieces of its color that are there (see
+     * {@link FinishLayout}), so they stand side by side and never on each other.
+     */
+    Point2D.Double finishSpot(Piece piece) {
+        int[] place = finishPlace(piece);
+        return FinishLayout.spot(piece.color(), place[0], place[1], n);
+    }
+
+    /**
+     * Which place a piece takes in the finish and how many share it: the
+     * pieces of its color that are there (or arriving, like this one) in the
+     * order of their numbers.
+     */
+    private int[] finishPlace(Piece piece) {
+        int index = 0;
+        int count = 1;
+        for (Player p : game.players()) {
+            for (Piece other : p.pieces()) {
+                if (other == piece || other.color() != piece.color() || shown.get(other) != board.finishIndex()
+                        || other == walking) {
+                    continue;
+                }
+                count++;
+                if (other.number() < piece.number()) {
+                    index++;
+                }
+            }
+        }
+        return new int[]{index, count};
     }
 
     /**
@@ -557,7 +584,7 @@ public final class BoardView extends JComponent {
             return castleSlot(piece.color(), piece.number());
         }
         if (at == board.finishIndex()) {
-            return finishSpot(piece.color(), piece.number());
+            return finishSpot(piece);
         }
         Square square = board.route(piece.color()).get(at);
         List<Piece> here = piecesOn(square);
@@ -581,7 +608,7 @@ public final class BoardView extends JComponent {
             return 1;
         }
         if (at == board.finishIndex()) {
-            return 0.55;
+            return FinishLayout.scale(finishPlace(piece)[1]);
         }
         return piecesOn(board.route(piece.color()).get(at)).size() > 1 ? 0.72 : 1;
     }

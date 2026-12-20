@@ -18,6 +18,7 @@ import java.awt.geom.AffineTransform;
 import java.awt.geom.Ellipse2D;
 import java.awt.geom.GeneralPath;
 import java.awt.geom.Point2D;
+import java.awt.geom.Rectangle2D;
 import java.awt.geom.RoundRectangle2D;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
@@ -37,7 +38,7 @@ abstract class GuideScene {
     static final double WIDTH = 660;
     static final double HEIGHT = 480;
 
-    private final Map<String, BufferedImage> stills = new HashMap<>();
+    private final Map<String, Still> stills = new HashMap<>();
     private double stillPixels;
 
     /** Seconds until the scene starts again. */
@@ -60,29 +61,89 @@ abstract class GuideScene {
 
     /**
      * Draws a part of the scene that never changes. It is painted once into an
-     * image and the image is reused, so every frame stays cheap.
+     * image with exactly the pixels of the screen, and from then on the image
+     * is only copied, so every frame stays cheap. When the part is drawn
+     * bigger or smaller for a moment (a board that grows), the same image is
+     * stretched instead of painted again.
      */
     protected final void still(Graphics2D g, String key, double pixels, Consumer<Graphics2D> painter) {
-        double q = Math.max(0.5, Math.min(3, Math.round(pixels * 8) / 8.0));
-        if (q != stillPixels) {
+        double q = Math.max(0.25, Math.min(6, pixels));
+        if (Math.abs(q - stillPixels) > 1e-9) {
             stills.clear();
             stillPixels = q;
         }
-        BufferedImage image = stills.computeIfAbsent(key, k -> {
-            BufferedImage made = new BufferedImage((int) Math.ceil(WIDTH * q), (int) Math.ceil(HEIGHT * q),
-                    BufferedImage.TYPE_INT_ARGB);
+        Still still = stills.computeIfAbsent(key, k -> Still.paint(q, painter));
+        AffineTransform at = g.getTransform();
+        boolean straight = at.getShearX() == 0 && at.getShearY() == 0
+                && Math.abs(at.getScaleX() - q) < 1e-6 && Math.abs(at.getScaleY() - q) < 1e-6;
+        if (straight) {
+            // the image has the pixels of the screen: copy it, at the nearest whole pixel
+            Graphics2D gd = (Graphics2D) g.create();
+            gd.setTransform(new AffineTransform());
+            gd.drawImage(still.image, (int) Math.round(at.getTranslateX() + still.x),
+                    (int) Math.round(at.getTranslateY() + still.y), null);
+            gd.dispose();
+            return;
+        }
+        AffineTransform place = AffineTransform.getTranslateInstance(still.x / q, still.y / q);
+        place.scale(1 / q, 1 / q);
+        g.drawImage(still.image, place, null);
+    }
+
+    /**
+     * How far the scene draws round its middle, in its own units: its box,
+     * and the still parts that reach out of it (a light under a board).
+     */
+    final Rectangle2D reach() {
+        Rectangle2D all = new Rectangle2D.Double(-WIDTH / 2, -HEIGHT / 2, WIDTH, HEIGHT);
+        for (Still still : stills.values()) {
+            all.add(new Rectangle2D.Double(still.x / stillPixels, still.y / stillPixels,
+                    still.image.getWidth() / stillPixels, still.image.getHeight() / stillPixels));
+        }
+        return all;
+    }
+
+    /** A still part, cut to what it really covers; (x, y) is its corner in pixels from the middle of the scene. */
+    private record Still(BufferedImage image, int x, int y) {
+        /** Room round the box for what reaches out of it. */
+        private static final double MARGIN = 160;
+
+        static Still paint(double q, Consumer<Graphics2D> painter) {
+            int w = (int) Math.ceil((WIDTH + MARGIN * 2) * q);
+            int h = (int) Math.ceil((HEIGHT + MARGIN * 2) * q);
+            BufferedImage made = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB_PRE);
             Graphics2D raw = made.createGraphics();
             Graphics2D gi = Theme.quality(raw);
+            gi.translate(w / 2, h / 2);
             gi.scale(q, q);
-            gi.translate(WIDTH / 2, HEIGHT / 2);
             painter.accept(gi);
             gi.dispose();
             raw.dispose();
-            return made;
-        });
-        AffineTransform place = AffineTransform.getTranslateInstance(-WIDTH / 2, -HEIGHT / 2);
-        place.scale(1 / q, 1 / q);
-        g.drawImage(image, place, null);
+            // keep only the part with something in it
+            int[] alpha = made.getAlphaRaster().getPixels(0, 0, w, h, (int[]) null);
+            int minX = w;
+            int minY = h;
+            int maxX = -1;
+            int maxY = -1;
+            for (int y = 0; y < h; y++) {
+                for (int x = 0; x < w; x++) {
+                    if (alpha[y * w + x] != 0) {
+                        minX = Math.min(minX, x);
+                        maxX = Math.max(maxX, x);
+                        minY = Math.min(minY, y);
+                        maxY = Math.max(maxY, y);
+                    }
+                }
+            }
+            if (maxX < 0) {
+                return new Still(new BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB_PRE), 0, 0);
+            }
+            BufferedImage cut = new BufferedImage(maxX - minX + 1, maxY - minY + 1, BufferedImage.TYPE_INT_ARGB_PRE);
+            Graphics2D gc = cut.createGraphics();
+            gc.drawImage(made, -minX, -minY, null);
+            gc.dispose();
+            return new Still(cut, minX - w / 2, minY - h / 2);
+        }
     }
 
     /** Lets go of the images, when the guide is closed. */

@@ -2,6 +2,7 @@ package View.screens;
 
 import View.ui.Quality;
 import View.ui.Anim;
+import View.ui.FrameClock;
 import View.ui.Theme;
 
 import javax.imageio.ImageIO;
@@ -40,7 +41,7 @@ final class HomeRoom extends JComponent {
     private static final double[] CANDLE = {0.658, 0.555};
     private static final int FIREFLIES = 26;
 
-    private final Timer timer = new Timer(1000 / 30, e -> tick());
+    private final FrameClock timer = new FrameClock(this::tick);
     private final long born = System.nanoTime();
     private final double[][] flies = new double[FIREFLIES][5]; // x, y, speed, phase, size
     private volatile BufferedImage room;
@@ -48,6 +49,8 @@ final class HomeRoom extends JComponent {
     private double mouseY;
     private float shown;
     private boolean loading;
+    /** Who repaints when the picture changes: the room itself, or the screen that draws it (see {@link #drawnBy}). */
+    private Runnable changed = this::repaint;
 
     HomeRoom() {
         setOpaque(true);
@@ -99,7 +102,7 @@ final class HomeRoom extends JComponent {
             }
             Anim.run(900, Anim.Ease.OUT_CUBIC, t -> {
                 shown = (float) t;
-                repaint();
+                changed.run();
             });
         });
     }
@@ -130,20 +133,39 @@ final class HomeRoom extends JComponent {
         timer.stop();
     }
 
+    /**
+     * For a screen that keeps the room as a still picture and paints it
+     * itself: it is told when the picture changes (while it fades in).
+     */
+    void drawnBy(Runnable repaint) {
+        changed = repaint;
+    }
+
+    /** True once the picture is in and fully faded in, so a copy of it stays right. */
+    boolean settled() {
+        return room != null && shown >= 1f;
+    }
+
+    private long lastTick;
+
     private void tick() {
+        // the steps below were made for 30 ticks a second: k scales them to the time that really passed
+        long nowTick = System.nanoTime();
+        double k = lastTick == 0 ? 1 : Math.min(3, (nowTick - lastTick) / 1e9 * 30);
+        lastTick = nowTick;
         PointerInfo pointer = MouseInfo.getPointerInfo();
         if (pointer != null && isShowing()) {
             Point p = pointer.getLocation();
             SwingUtilities.convertPointFromScreen(p, this);
             double tx = Math.max(-1, Math.min(1, (p.x / (double) Math.max(1, getWidth())) * 2 - 1));
             double ty = Math.max(-1, Math.min(1, (p.y / (double) Math.max(1, getHeight())) * 2 - 1));
-            mouseX += (tx - mouseX) * 0.06;
-            mouseY += (ty - mouseY) * 0.06;
+            mouseX += (tx - mouseX) * 0.06 * k;
+            mouseY += (ty - mouseY) * 0.06 * k;
         }
         for (double[] f : flies) {
-            f[0] += f[2] * 0.12 * Math.cos(f[3]);
-            f[1] -= f[2] * 0.05;
-            f[3] += 0.03;
+            f[0] += f[2] * 0.12 * Math.cos(f[3]) * k;
+            f[1] -= f[2] * 0.05 * k;
+            f[3] += 0.03 * k;
             if (f[1] < 0.15 || f[0] < -0.05 || f[0] > 1.05) {
                 f[0] = Math.random();
                 f[1] = 0.95;
