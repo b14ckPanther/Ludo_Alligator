@@ -47,9 +47,12 @@ public final class Settings {
         return motion;
     }
 
-    /** Fullscreen the first time the game is opened, then what the player chose last. */
+    /**
+     * Every launch opens fullscreen. Options or F11 switch to a window for this run only;
+     * the choice is not kept, so the next start is fullscreen again.
+     */
     public static synchronized Window window() {
-        if (window == null) window = read("window", Window.FULLSCREEN);
+        if (window == null) window = Window.FULLSCREEN;
         return window;
     }
 
@@ -77,7 +80,6 @@ public final class Settings {
             if (value == window()) return;
             window = value;
         }
-        write("window", value);
         changed();
     }
 
