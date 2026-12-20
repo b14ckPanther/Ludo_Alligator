@@ -3,6 +3,7 @@ package View.screens;
 import View.ui.A11yComponent;
 import View.ui.Anim;
 import View.ui.FrameClock;
+import View.ui.Quality;
 import View.ui.Theme;
 
 import javax.accessibility.AccessibleRole;
@@ -27,7 +28,6 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
 /**
@@ -40,7 +40,7 @@ final class GuidePage extends A11yComponent {
     private static final int ARC = 36;
 
     private final Map<GuideChapter, GuideScene> scenes = new EnumMap<>(GuideChapter.class);
-    private final FrameClock timer = new FrameClock(60, this::tick);
+    private final FrameClock timer = new FrameClock(this::tick);
     private GuideChapter chapter = GuideChapter.GOAL;
     private GuideChapter leaving;
     /** The moment of its picture at which the old chapter was left; it stays like that while it slides out. */
@@ -86,11 +86,13 @@ final class GuidePage extends A11yComponent {
     }
 
     /**
-     * True for Low graphics: the pictures still play, but the pages change
-     * at once and the picture runs at 30 frames a second. Hook for the
-     * Graphics option ({@code Quality.low()}).
+     * True when the pictures stand still at their best moment: with reduced
+     * motion, and with Low graphics. The page change is then short too (the
+     * animations are made shorter by {@link Quality}).
      */
-    static BooleanSupplier low = () -> false;
+    private static boolean still() {
+        return Quality.still();
+    }
 
     /** Turns to a chapter; direction is 1 when going forward and -1 when going back. */
     void show(GuideChapter next, int direction) {
@@ -99,17 +101,6 @@ final class GuidePage extends A11yComponent {
         }
         if (arriving != null) {
             arriving.cancel();
-        }
-        if (low.getAsBoolean()) {
-            chapter = next;
-            sceneStart = System.nanoTime();
-            round = 0;
-            java.util.Arrays.fill(lit, 0);
-            describe();
-            leaving = null;
-            settle();
-            repaint();
-            return;
         }
         leftAt = sceneTime();
         leftRound = round;
@@ -248,8 +239,7 @@ final class GuidePage extends A11yComponent {
         running = true;
         sceneStart = System.nanoTime();
         round = 0;
-        timer.setFps(low.getAsBoolean() ? 30 : 60);
-        if (!Anim.reducedMotion()) {
+        if (!still()) {
             timer.start();
         }
         repaint();
@@ -281,7 +271,7 @@ final class GuidePage extends A11yComponent {
     /** Seconds into the scene; with reduced motion always the one moment that says the most. */
     private double sceneTime() {
         GuideScene scene = scene(chapter);
-        if (Anim.reducedMotion() || !running) {
+        if (still() || !running) {
             return scene.poster();
         }
         return Math.min(scene.length(), (System.nanoTime() - sceneStart) / 1e9);
@@ -337,7 +327,7 @@ final class GuidePage extends A11yComponent {
 
     @Override
     protected void paintComponent(Graphics g0) {
-        if (Anim.reducedMotion() || !running) {
+        if (still() || !running) {
             // a still picture: the step it shows is simply lit
             int step = scene(chapter).step(sceneTime(), round);
             for (int i = 0; i < lit.length; i++) {
@@ -438,7 +428,7 @@ final class GuidePage extends A11yComponent {
         }
         GuideScene scene = scene(chapter);
         double t = sceneTime();
-        double fade = Anim.reducedMotion() ? 1 : GuideArt.window(t, 0, scene.length(), 0.35);
+        double fade = still() ? 1 : GuideArt.window(t, 0, scene.length(), 0.35);
         double k = sceneScale(sceneW, h);
         Graphics2D gs = (Graphics2D) g.create();
         float seen = (float) Anim.clamp01(alpha * fade);
@@ -552,7 +542,9 @@ final class GuidePage extends A11yComponent {
         if (glassBase != null && key.equals(glassBaseKey)) {
             return glassBase;
         }
+        // a new size: what was made ready for the chapters next to this one is made again
         lights.clear();
+        prepareAfterPaint = true;
         BufferedImage img = new BufferedImage(Math.max(1, (int) Math.ceil(w * scale)), Math.max(1, (int) Math.ceil(h * scale)),
                 BufferedImage.TYPE_INT_ARGB_PRE);
         Graphics2D g = Theme.quality(img.createGraphics());

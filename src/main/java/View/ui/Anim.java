@@ -1,17 +1,17 @@
 package View.ui;
 
-import javax.swing.Timer;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.DoubleConsumer;
 
 /**
- * Small helper for animations. All animations share one Swing timer (60 fps)
- * that stops when nothing is animating.
+ * Small helper for animations. All animations run on the {@link FrameClock}
+ * (60 fps), in the same frame as everything else that moves; it stops when
+ * nothing is animating.
  */
 public final class Anim {
     private static final List<Tween> ACTIVE = new ArrayList<>();
-    private static final Timer TIMER = new Timer(1000 / 60, e -> tick());
+    private static final FrameClock TIMER = new FrameClock(Anim::tick);
     private static boolean reducedMotion = Settings.motion() == Settings.Motion.REDUCED;
 
     private Anim() { }
