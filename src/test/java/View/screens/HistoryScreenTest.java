@@ -129,6 +129,8 @@ class HistoryScreenTest {
         assertEquals("Showing the only game", HistoryScreen.statusText(1, 1, Optional.empty()));
         assertEquals("No hard games out of 3", HistoryScreen.statusText(0, 3, Optional.of(Difficulty.HARD)));
         assertEquals("Showing 1 medium game of 3", HistoryScreen.statusText(1, 3, Optional.of(Difficulty.MEDIUM)));
+        assertEquals("Showing all 10,000 games", HistoryScreen.statusText(10_000, 10_000, Optional.empty()));
+        assertEquals("10,000", HistoryScreen.count(10_000));
     }
 
     @Test
