@@ -40,6 +40,8 @@ public final class AppController {
     public AppController(MainFrame frame) {
         this.frame = frame;
         this.admin = new AdminController(frame, questions, this::showHome);
+        // Leave in "Leave Ludo?" (Exit, the close button, Cmd+Q) closes the game
+        frame.setExitAction(this::exit);
         // first launch: make the question bank and the default admin account (SRS 2.1.8)
         try {
             questions.createIfMissing();
@@ -50,7 +52,7 @@ public final class AppController {
     }
 
     public void showHome() {
-        frame.showScreen(new HomeScreen(this::showSetup, this::showGuide, this::showHistory, admin::showSignIn, this::exit));
+        frame.showScreen(new HomeScreen(this::showSetup, this::showGuide, this::showHistory, admin::showSignIn, frame::requestExit));
     }
 
     /** Opens the guide for new players (US-16). */
