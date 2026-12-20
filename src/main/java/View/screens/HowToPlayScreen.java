@@ -82,6 +82,12 @@ public final class HowToPlayScreen extends Screen {
         };
         stack.setOpaque(false);
         stack.add(content);
+        // the page paints the part of the room behind it itself, so its frames stay inside it
+        page.behind(g -> {
+            java.awt.Point at = javax.swing.SwingUtilities.convertPoint(page, 0, 0, stack);
+            g.translate(-at.x, -at.y);
+            backdrop.paint(g, stack.getWidth(), stack.getHeight());
+        });
         room.drawnBy(this::repaint);
         add(stack, BorderLayout.CENTER);
 
