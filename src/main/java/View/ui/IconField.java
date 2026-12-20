@@ -65,7 +65,7 @@ public final class IconField extends JPanel {
 
     /** A password field: dots instead of letters, with the eye button. */
     public static IconField secret(Icon icon, String placeholder) {
-        return new IconField(new JPasswordField(), icon, placeholder);
+        return new IconField(new SecretField(), icon, placeholder);
     }
 
     private IconField(JTextField input, Icon icon, String placeholder) {
