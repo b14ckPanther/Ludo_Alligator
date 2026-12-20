@@ -23,6 +23,23 @@ history.
 
 You need Java 17 or newer (`java -version` to check).
 
+### Minimum requirements
+
+| | Minimum | Recommended |
+|---|---|---|
+| Operating system | Windows 10, macOS 12 or a 64-bit Linux desktop | Windows 11, macOS 14 or newer |
+| Java | Java 17 (JRE or JDK) | Java 21 |
+| Processor | 2 cores, 1.6 GHz | 4 cores, 2.5 GHz |
+| Memory | 2 GB RAM | 4 GB RAM |
+| Screen | 1280 × 720 (the window is at least 1120 × 700) | 1920 × 1080 or a Retina screen |
+| Disk | 50 MB free for the jar and the `data` folder | |
+| Sound | optional; without a sound device the game stays silent | speakers or headphones |
+
+On an older or slower computer, choose **Options → Graphics → Low** on the Home screen.
+
+The game opens fullscreen the first time; **Options → Display** or **F11** (Control-Command-F on macOS)
+switches between fullscreen and a window, and the choice is kept for the next start.
+
 The ready-made jar is in `dist/`. **Double-click `Ludo_Alligator.jar`** to start the game, or from a terminal:
 
 ```
@@ -41,14 +58,18 @@ message window and in `data/error.log`. See the [double-click test](docs/iterati
 
 ## How to play
 
-1. **Play** on the Home screen opens the setup. New players can read **How to play** first.
+1. **Play** on the Home screen opens the setup. New players can read **How to play** first: a short
+   tutorial in eight chapters, each with a moving picture (arrow keys or 1–8 turn the page).
 2. Choose 2, 3 or 4 players, then a name (1–16 characters, all different) and a color for each.
    Choose Easy, Medium or Hard. Medium has an outer ring of 64 squares, a Boost die (1–3) next to the
    step die, and question (?) and surprise (gift) squares. Hard adds a second outer ring of 72 squares
    and rolls the UltraBoost die (1–6): the move is step × (UltraBoost − 1).
-   Each player can be a **Person** or the **Computer** (at least one person). The computer rolls, moves,
-   answers questions and picks a piece to push back on its own; you can pause it like any game.
-3. **Start game**. Turns go clockwise: Red, Green, Yellow, Blue.
+   Each player can be a **Person** or the **Computer**. The computer rolls, moves, answers questions and
+   picks a piece to push back on its own; you can pause it like any game. All of them can be computers,
+   to watch a whole game (**All computers** sets every player at once); the **Computer speed** choice in
+   the game makes their turns Normal, Fast or Turbo.
+   On Setup every player has a seat card; with 2 or 3 players the free seats show **Add player**.
+3. **Start game** (or Enter in a name field). Turns go clockwise: Red, Green, Yellow, Blue.
 
 | Action | Mouse | Keyboard |
 |---|---|---|
@@ -61,6 +82,11 @@ message window and in `data/error.log`. See the [double-click test](docs/iterati
 | Close the answer result | **Continue** | Space or Enter |
 | Pause, then Resume or Quit | **Pause** button (top right) | Esc |
 | Sound effects or music on/off | **Sound** / **Music** in the pause menu | |
+| Fullscreen or window | **Options → Display** on Home | F11 (Control-Command-F on macOS) |
+| Lighter graphics for a slower computer | **Options → Graphics → Low** on Home | |
+| Leave the game | **Exit** on Home, or close the window; **Leave Ludo?** asks first | Enter leaves, Esc stays |
+| Volume of the effects and the music | **Options → Sound** on Home, or the bars in the pause menu | arrow keys on a bar |
+| How fast computer players play | **Normal** / **Fast** / **Turbo** under the clock | |
 
 Rules on the Easy board:
 - A piece leaves its castle only on a six. A six also gives another roll, but a third six in a row
@@ -92,23 +118,34 @@ Surprises on Medium and Hard:
 While the game is paused the clock and the question countdown stop. **Quit game** asks once more,
 then goes back to the Home screen; a game that was quit is not saved to the history.
 
-The game has sound: dice, steps that climb in pitch as a piece walks, captures, questions, right
-and wrong answers, surprises, a piece reaching home and the winner. There is also quiet background
-music. All of it is made in code when the game starts, so the jar has no sound files. Both can be
-turned off in the pause menu, or for a whole run with `java -Dsound=off -jar Ludo_Alligator.jar`.
-On a computer without sound the game simply stays silent.
+The game has sound: the dice, captures, questions, right and wrong answers, a piece reaching home
+and the winner are recorded sounds packed inside the jar, with a music theme; steps that climb in
+pitch as a piece walks, the question ticks and clicks are made in code. The **Effects** and **Music**
+volume bars (under **Options → Sound** on Home and in the pause menu) start at 50% and keep their level for the
+next start. Sound and music can also be turned off in the pause menu, or for a whole run with
+`java -Dsound=off -jar Ludo_Alligator.jar`. On a computer without sound the game simply stays silent.
 
 When the game ends the Results screen shows every place and the game time. The game is saved to
 `data/history.csv` next to the jar, in the course CSV format. After the course columns come the
 color of each place and whether it was a computer player (`yes`/`no`); older rows without them are
-still read. **Game history** on the Home screen lists all saved games, newest first, each place in
-its player's color and with a robot for computer players.
+still read. **Game history** on the Home screen lists all saved games, newest first: four tiles on top
+show the games played, the average length, the most wins and the fastest game, and each game shows its
+level, length and podium, each place in its player's color and with a robot for computer players.
+All / Easy / Medium / Hard shows one level.
+
+**Options** on the Home screen has three tabs: **Sound** (the Effects and Music bars), **Graphics**
+(Quality High or Low, Animations Full or Reduced) and **Display** (Fullscreen or Windowed). Low leaves
+out the moving room, the frosted glass, sparks and confetti, for a slower computer. Every choice is kept
+for the next start.
 
 ## Admin area
 
 **Admin** on the Home screen opens the admin sign-in. The first time, sign in with username
 `admin` and password `admin`; the game then asks for a new password (at least 8 characters,
-with a letter and a digit). After 5 wrong tries, sign-in is locked for 30 seconds.
+with a letter and a digit; each rule is ticked while you type). After 5 wrong tries, sign-in is locked
+for 30 seconds; the dots under the fields show the tries left.
+The admin area shows a tile per level with its number of questions, the bank against its minimum of 30
+and the time left in the session; **Q** opens the questions.
 The admin session ends on **Sign out** or after 10 minutes without a key press or click; the
 sign-in screen then opens again. The question bank can only be read or changed during a session.
 
@@ -200,7 +237,7 @@ Iteration 2 documents: [system report](docs/iteration2/iteration2_report_Alligat
   within 2 s, saving a game within 1 s)
 - [Tests document](docs/iteration3/iteration3_tests_Alligator.pdf): white-box and black-box tests,
   and the results of each student's JUnit class
-- 159 unit tests with JUnit 5.11 in `src/test/java`: run `mvn test` (needs Maven and JDK 17+).
+- 296 unit tests in 41 classes with JUnit 5.11 in `src/test/java`: run `mvn test` (needs Maven and JDK 17+).
   The Jar check workflow also runs them on Windows, macOS and Linux. They cover:
 
   | Test class | What it checks |
@@ -211,8 +248,10 @@ Iteration 2 documents: [system report](docs/iteration2/iteration2_report_Alligat
   | `QuestionDeckTest` | random question of the right level, no repeat until a level is used up |
   | `QuestionSearchTest` | search by text or topic and the level filter |
   | `EncryptedQuestionRepositoryTest` | encrypted file, add, edit, delete and the 30-question minimum |
+  | `DefaultQuestionsTest` | the 40 questions: at least 13 per level, no repeats, every course topic |
   | `AdminSessionTest` | 10-minute session and the question bank proxy |
-  | `GameConfigTest` | game setup rules |
+  | `GameConfigTest` | game setup rules; all players may be computers |
+  | `AllComputersTest` | games with only computer players end on every level |
   | `GamePauseTest` | pause, resume and the stopped clock |
   | `GameSimulationTest` | 100 games per level all end with a full ranking; wrong-phase actions change nothing |
   | `AdminAuthTest` | default password change, password rules, same message for both fields, 30-second lock, salted hash |
@@ -220,8 +259,19 @@ Iteration 2 documents: [system report](docs/iteration2/iteration2_report_Alligat
   | `DoubleBlockTest`, `ThreeSixesTest`, `SurpriseTest` | Double Blocks, a third six in a row, the six surprises |
   | `ComputerPlayerTest` | the computer's choice of move, its answers and push-back target |
   | `CsvHistoryRepositoryTest` | the history file: course columns, color and computer columns, quoting, damaged rows |
-  | `PlayerTest` | a player's pieces, place, computer flag and a lost turn |
+  | `PlayerTest` | a player's pieces, place, computer flag and a lost turn; moving and sending back a piece |
   | `SynthTest` | the sounds made in code |
+  | `SfxSampleTest` | the recorded sound files, resampling and the volume limits |
+  | `SequencerTest` | the game's animations play one after the other |
+  | `GuideChapterTest`, `GuideSceneTest`, `HowToPlayScreenTest` | How to play: its texts match the rules, every picture can be drawn, its keys |
+  | `PasswordCheckTest` | the password rules ticked while typing agree with the model |
+  | `NightRoomTest` | the soft blur of the picture behind the admin screens |
+  | `AdminHomeScreenTest`, `BankStatusTest` | the admin area: greeting, session time, buttons, the Q key; the level tiles and the bank against its minimum |
+  | `QuestionListScreenTest`, `QuestionEditorScreenTest` | the question bank and the question form: counts, search, delete asks twice, the marked field, the save keys |
+  | `TextWrapTest`, `MotionTest`, `SecretFieldTest` | text drawn by the screens, the field shake and gliding list, the password cursor after the last dot |
+  | `HistoryScreenTest` | game history: numbers on top, filter, list, 10,000 games shown in under 2 s |
+  | `SettingsTest`, `LeaveDialogTest` | options kept between runs and what Low changes; when **Leave Ludo?** is asked |
+  | `FinishLayoutTest` | pieces in the finish stand side by side inside their triangle |
   | `PerformanceTest` | 10,000 games and 1,000 questions read and saved within the SRS limits |
 
 ## AI assistance
