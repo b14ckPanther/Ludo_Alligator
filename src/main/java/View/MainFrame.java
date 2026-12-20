@@ -78,6 +78,7 @@ public final class MainFrame extends JFrame {
         stage.add(next, BorderLayout.CENTER);
         stage.revalidate();
         stage.snapshot = snapshot;
+        stage.rise = previous != null && next.keepsPlaceAfter(previous) ? 0 : 24;
         if (snapshot != null) {
             Anim.run(420, Anim.Ease.OUT_CUBIC, t -> {
                 stage.fade = t;
@@ -108,6 +109,8 @@ public final class MainFrame extends JFrame {
         final Backdrop backdrop = new Backdrop(this::repaint);
         BufferedImage snapshot;
         double fade = 1;
+        /** How far below its place the new screen starts while it fades in. */
+        int rise = 24;
 
         Stage() {
             super(new BorderLayout());
@@ -134,7 +137,7 @@ public final class MainFrame extends JFrame {
             }
             Graphics2D g2 = (Graphics2D) g.create();
             g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, (float) fade));
-            g2.translate(0, (1 - fade) * 24);
+            g2.translate(0, (1 - fade) * rise);
             super.paintChildren(g2);
             g2.dispose();
             Graphics2D g3 = (Graphics2D) g.create();

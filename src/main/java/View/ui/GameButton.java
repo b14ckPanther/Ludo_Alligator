@@ -133,6 +133,21 @@ public class GameButton extends A11yComponent {
         });
     }
 
+    /** For a button that paints itself: how far the pointer is over it, 0 to 1. */
+    protected final float hoverAmount() {
+        return hover;
+    }
+
+    /** For a button that paints itself: how far it is pressed in, 0 to 1. */
+    protected final float pressAmount() {
+        return press;
+    }
+
+    /** For a button that paints itself: true while it has to show the focus ring. */
+    protected final boolean showsFocus() {
+        return focused && isEnabled();
+    }
+
     @Override
     public void setEnabled(boolean enabled) {
         super.setEnabled(enabled);

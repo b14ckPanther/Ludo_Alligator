@@ -15,6 +15,9 @@ import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import java.awt.geom.RoundRectangle2D;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.ToIntFunction;
 
 /** Helpers for labels and scroll panes in the game style. */
 public final class Text {
@@ -59,6 +62,59 @@ public final class Text {
         area.setBorder(BorderFactory.createEmptyBorder());
         area.setHighlighter(null);
         return area;
+    }
+
+    /**
+     * Breaks a text into lines that are not wider than {@code width}, for
+     * text we draw ourselves. A line break in the text starts a new line, and
+     * a word that is wider than a whole line is cut.
+     *
+     * @param firstIndent room that is already taken at the start of the first line
+     * @param measure     the width of a piece of text, from the font it is drawn in
+     */
+    public static List<String> wrap(String text, int width, int firstIndent, ToIntFunction<String> measure) {
+        List<String> out = new ArrayList<>();
+        for (String paragraph : text.split("\n")) {
+            StringBuilder line = new StringBuilder();
+            for (String word : paragraph.split(" ")) {
+                int room = width - (out.isEmpty() ? firstIndent : 0);
+                String longer = line.length() == 0 ? word : line + " " + word;
+                if (line.length() > 0 && measure.applyAsInt(longer) > room) {
+                    out.add(line.toString());
+                    line = new StringBuilder(word);
+                    room = width;
+                } else {
+                    line = new StringBuilder(longer);
+                }
+                // one word alone that does not fit: cut it where the line ends
+                while (line.length() > 1 && measure.applyAsInt(line.toString()) > room) {
+                    int fits = line.length() - 1;
+                    while (fits > 1 && measure.applyAsInt(line.substring(0, fits)) > room) {
+                        fits--;
+                    }
+                    out.add(line.substring(0, fits));
+                    line = new StringBuilder(line.substring(fits));
+                    room = width;
+                }
+            }
+            if (line.length() > 0) {
+                out.add(line.toString());
+            }
+        }
+        return out;
+    }
+
+    /** The text, or its start with three dots when it is wider than {@code width}. */
+    public static String fit(String text, int width, ToIntFunction<String> measure) {
+        if (measure.applyAsInt(text) <= width) {
+            return text;
+        }
+        String dots = "...";
+        int keep = text.length();
+        while (keep > 0 && measure.applyAsInt(text.substring(0, keep).stripTrailing() + dots) > width) {
+            keep--;
+        }
+        return text.substring(0, keep).stripTrailing() + dots;
     }
 
     public static String escape(String s) {

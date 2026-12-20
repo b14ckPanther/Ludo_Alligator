@@ -149,6 +149,11 @@ final class NightRoom {
         });
     }
 
+    /** True once the room's picture has come in fully; from then on only the lights change. */
+    boolean settled() {
+        return shown >= 1;
+    }
+
     private void tick() {
         for (double[] f : flies) {
             f[0] += f[2] * 0.12 * Math.cos(f[3]);

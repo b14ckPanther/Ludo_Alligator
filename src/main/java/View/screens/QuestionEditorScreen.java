@@ -3,45 +3,65 @@ package View.screens;
 import Model.Question;
 import Model.QuestionException;
 import Model.QuestionLevel;
-import View.MainFrame;
-import View.Screen;
-import View.ui.Field;
+import View.ui.A11yComponent;
+import View.ui.Anim;
 import View.ui.GameButton;
+import View.ui.IconArea;
+import View.ui.IconField;
 import View.ui.Icons.Icon;
 import View.ui.Segmented;
+import View.ui.Sfx;
 import View.ui.Text;
 import View.ui.Theme;
 
+import javax.accessibility.AccessibleRole;
+import javax.swing.AbstractAction;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.JComponent;
-import javax.swing.JLabel;
 import javax.swing.JPanel;
-import javax.swing.JTextArea;
-import javax.swing.JTextField;
-import javax.swing.event.DocumentEvent;
-import javax.swing.event.DocumentListener;
-import javax.swing.text.JTextComponent;
+import javax.swing.KeyStroke;
+import java.awt.BasicStroke;
 import java.awt.BorderLayout;
+import java.awt.Color;
 import java.awt.Component;
+import java.awt.Container;
+import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
-import java.awt.KeyboardFocusManager;
+import java.awt.FocusTraversalPolicy;
+import java.awt.FontMetrics;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.GridLayout;
+import java.awt.HeadlessException;
+import java.awt.Rectangle;
+import java.awt.Toolkit;
+import java.awt.event.ActionEvent;
+import java.awt.event.FocusAdapter;
+import java.awt.event.FocusEvent;
+import java.awt.event.InputEvent;
+import java.awt.event.KeyEvent;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.awt.geom.Ellipse2D;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
 /**
  * Adds a new question or edits one from the bank (A-QM-3): level, topic,
- * text, the four answers and which one is right.
+ * text, the four answers and which one is right. The right answer is picked
+ * with the round button in front of it.
  *
  * <p>An invalid question is not saved (A-QM-4): everything typed stays in
- * the form, the error line says what is wrong and the field gets a red
- * border and the focus.
+ * the form, the line at the bottom says what is wrong, and the field gets a
+ * red border, a short shake and the focus.
  */
-public final class QuestionEditorScreen extends Screen {
-    private static final int FORM_WIDTH = 760;
+public final class QuestionEditorScreen extends NightScreen {
+    private static final int CARD_W = 1040;
+    private static final int PAD_X = 30;
 
     /** Saves the question; returns null when it was saved, or why it wasn't. */
     public interface Saver {
@@ -51,12 +71,15 @@ public final class QuestionEditorScreen extends Screen {
     private final Question original;
     private final Saver saver;
     private final Segmented<QuestionLevel> level;
-    private final JTextField topic = Field.text("For example: Design patterns");
-    private final JTextArea text = Field.area("Type the question");
-    private final List<JTextField> answers = new ArrayList<>();
-    private final Segmented<Integer> correct;
-    private final JLabel error = Text.label(" ", Theme.ui(600, 14f), Theme.DANGER);
-    private final JPanel form = new JPanel();
+    private final IconField topic = IconField.text(Icon.HASH, "For example: Design patterns").named("Topic");
+    private final IconArea text = new IconArea(Icon.QUESTION, "Type the question").named("Question text");
+    private final List<IconField> answers = new ArrayList<>();
+    private final List<Pick> picks = new ArrayList<>();
+    private final Note error = new Note(Theme.ui(600, 14f), 300).left();
+    private final GameButton save;
+    private final GameButton cancel;
+    /** Index of the answer that is marked as the right one. */
+    private int correct;
 
     /**
      * @param question the question to edit, or null for a new one
@@ -64,105 +87,36 @@ public final class QuestionEditorScreen extends Screen {
      * @param onBack   goes back to the question list
      */
     public QuestionEditorScreen(Question question, Saver onSave, Runnable onBack) {
+        super("Back", Icon.BACK, onBack, true);
         this.original = question;
         this.saver = onSave;
+        correct = question == null ? 0 : question.correctIndex();
         level = new Segmented<>(Arrays.asList(QuestionLevel.values()), QuestionLevel::displayName,
                 question == null ? QuestionLevel.EASY : question.level());
         level.accent(Theme::level);
-        correct = new Segmented<>(List.of(0, 1, 2, 3), i -> String.valueOf(Question.letter(i)),
-                question == null ? 0 : question.correctIndex());
-        correct.accent(i -> Theme.SUCCESS);
-
-        JPanel root = new JPanel(new BorderLayout(0, 18));
-        root.setOpaque(false);
-        root.setBorder(BorderFactory.createEmptyBorder(MainFrame.titleBarInset() + 22, 48, 28, 48));
-        root.add(header(onBack), BorderLayout.NORTH);
-
-        form.setOpaque(false);
-        form.setLayout(new BoxLayout(form, BoxLayout.Y_AXIS));
-        buildForm();
-        for (JTextComponent field : textFields()) {
-            clearFlagWhenTyping(field);
-        }
-        topic.addActionListener(e -> text.requestFocusInWindow());
-        for (int i = 0; i < answers.size() - 1; i++) {
-            JTextField next = answers.get(i + 1);
-            answers.get(i).addActionListener(e -> next.requestFocusInWindow());
-        }
-        answers.get(answers.size() - 1).addActionListener(e -> submit());
-        // a fixed width, so long answers don't stretch the form
-        form.setPreferredSize(new Dimension(FORM_WIDTH, form.getPreferredSize().height));
-        JPanel center = new JPanel(new FlowLayout(FlowLayout.CENTER, 0, 0));
-        center.setOpaque(false);
-        center.add(form);
-        root.add(Text.scroll(center), BorderLayout.CENTER);
-        add(root, BorderLayout.CENTER);
-    }
-
-    private JComponent header(Runnable onBack) {
-        JPanel header = new JPanel(new BorderLayout(16, 0));
-        header.setOpaque(false);
-        JPanel backWrap = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 8));
-        backWrap.setOpaque(false);
-        backWrap.add(new GameButton("Back", Icon.BACK, GameButton.Variant.GHOST).size(40, 14f).onClick(onBack));
-        header.add(backWrap, BorderLayout.WEST);
-        JPanel titles = new JPanel();
-        titles.setOpaque(false);
-        titles.setLayout(new BoxLayout(titles, BoxLayout.Y_AXIS));
-        titles.add(Text.label(original == null ? "New question" : "Edit question #" + original.id(),
-                Theme.display(900, 38f), Theme.CHALK));
-        titles.add(Text.label(original == null
-                        ? "Write the question and its four answers, then mark the right one."
-                        : "Change any field. The game uses the new version from the next question it draws.",
-                Theme.ui(500, 16f), Theme.CHALK_DIM));
-        header.add(titles, BorderLayout.CENTER);
-        return header;
-    }
-
-    private void buildForm() {
-        label("Level");
         level.getAccessibleContext().setAccessibleName("Level");
-        part(left(level, 380), 18);
+        save = new GameButton(original == null ? "Add question" : "Save changes", Icon.CHECK,
+                GameButton.Variant.PRIMARY).size(48, 15f).onClick(this::submit);
+        cancel = new GameButton("Cancel", GameButton.Variant.GHOST).size(48, 15f).onClick(this::goBack);
 
-        label("Topic");
-        topic.getAccessibleContext().setAccessibleName("Topic");
-        part(topic, 18);
+        setHeading(original == null ? "New question" : "Edit question #" + original.id(),
+                original == null ? "It joins the bank as soon as you add it."
+                        : "The game uses the new version from the next question it draws.");
+        setHint(Icon.EDIT, original == null
+                ? "Write the question and its four answers, then mark the right one."
+                : "Change any field. Nothing is saved until you press Save changes.");
 
-        label("Question");
-        text.getAccessibleContext().setAccessibleName("Question text");
-        text.setRows(3);
-        // Tab moves on to the answers instead of typing a tab into the question
-        text.setFocusTraversalKeys(KeyboardFocusManager.FORWARD_TRAVERSAL_KEYS, null);
-        text.setFocusTraversalKeys(KeyboardFocusManager.BACKWARD_TRAVERSAL_KEYS, null);
-        text.setPreferredSize(new Dimension(FORM_WIDTH, 96));
-        text.setMaximumSize(new Dimension(Integer.MAX_VALUE, 96));
-        part(text, 18);
-
-        label("Answers");
-        for (int i = 0; i < Question.ANSWERS; i++) {
-            JTextField answer = Field.text("Answer " + Question.letter(i));
-            answer.getAccessibleContext().setAccessibleName("Answer " + Question.letter(i));
-            answers.add(answer);
-            JPanel row = new JPanel(new BorderLayout(12, 0));
-            row.setOpaque(false);
-            JLabel letter = Text.label(String.valueOf(Question.letter(i)), Theme.display(900, 18f), Theme.CHALK_DIM);
-            letter.setPreferredSize(new Dimension(26, 10));
-            row.add(letter, BorderLayout.WEST);
-            row.add(answer, BorderLayout.CENTER);
-            part(row, 10);
-        }
-        form.add(Box.createVerticalStrut(8));
-
-        label("Right answer");
-        correct.getAccessibleContext().setAccessibleName("Right answer");
-        part(left(correct, 300), 14);
-
-        part(error, 14);
-        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
-        buttons.setOpaque(false);
-        buttons.add(new GameButton(original == null ? "Add question" : "Save changes", Icon.CHECK,
-                GameButton.Variant.PRIMARY).size(48, 15f).onClick(this::submit));
-        part(buttons, 0);
+        JPanel columns = new JPanel(new GridLayout(1, 2, 30, 0));
+        columns.setOpaque(false);
+        columns.add(questionColumn());
+        columns.add(answersColumn());
+        JPanel card = card();
+        card.setLayout(new BorderLayout(0, 18));
+        card.setBorder(BorderFactory.createEmptyBorder(24, PAD_X, 22, PAD_X));
+        card.add(columns, BorderLayout.CENTER);
+        card.add(footer(), BorderLayout.SOUTH);
+        card.setFocusTraversalPolicyProvider(true);
+        card.setFocusTraversalPolicy(new FormOrder());
 
         if (original != null) {
             topic.setText(original.topic());
@@ -171,87 +125,348 @@ public final class QuestionEditorScreen extends Screen {
                 answers.get(i).setText(original.answers().get(i));
             }
         }
-    }
-
-    private void label(String text) {
-        part(Text.label(text, Theme.ui(700, 13f), Theme.CHALK_DIM), 6);
-    }
-
-    /** A choice of the given width on the left of its row (it would stretch to the full row otherwise). */
-    private static JComponent left(JComponent choice, int width) {
-        choice.setPreferredSize(new Dimension(width, 42));
-        JPanel row = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
-        row.setOpaque(false);
-        row.add(choice);
-        return row;
-    }
-
-    /** Adds a row to the form; rows without a fixed size take the full width. */
-    private void part(JComponent c, int gapAfter) {
-        c.setAlignmentX(Component.LEFT_ALIGNMENT);
-        if (!c.isMaximumSizeSet()) {
-            c.setMaximumSize(new Dimension(Integer.MAX_VALUE, c.getPreferredSize().height));
+        // typing in a field takes its red border away
+        topic.onChange(() -> topic.setError(false));
+        text.onChange(() -> text.setError(false));
+        for (IconField answer : answers) {
+            answer.onChange(() -> answer.setError(false));
         }
-        form.add(c);
+        topic.onEnter(text::requestFocusInWindow);
+        for (int i = 0; i < answers.size() - 1; i++) {
+            answers.get(i).onEnter(answers.get(i + 1)::requestFocusInWindow);
+        }
+        answers.get(answers.size() - 1).onEnter(this::submit);
+        markRight(correct, false);
+
+        // Ctrl+S (Cmd+S on a Mac) saves from any field
+        getInputMap(WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke(KeyEvent.VK_S, menuKey()), "save");
+        getActionMap().put("save", new AbstractAction() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                submit();
+            }
+        });
+    }
+
+    /** The key that goes with S to save: Cmd on a Mac, Ctrl elsewhere and where there is no screen to ask. */
+    private static int menuKey() {
+        try {
+            return Toolkit.getDefaultToolkit().getMenuShortcutKeyMaskEx();
+        } catch (HeadlessException e) {
+            return InputEvent.CTRL_DOWN_MASK;
+        }
+    }
+
+    /** The left half of the form: level, topic and the question itself, which takes the height that is left. */
+    private JComponent questionColumn() {
+        JPanel top = new JPanel();
+        top.setOpaque(false);
+        top.setLayout(new BoxLayout(top, BoxLayout.Y_AXIS));
+        part(top, label("Level"), 6);
+        part(top, level, 14);
+        part(top, label("Topic"), 3);
+        part(top, topic, 11);
+        part(top, label("Question"), 3);
+
+        JPanel column = new JPanel(new BorderLayout());
+        column.setOpaque(false);
+        column.add(top, BorderLayout.NORTH);
+        column.add(text, BorderLayout.CENTER);
+        return column;
+    }
+
+    /** The right half: the four answers, each with the button that marks it as the right one. */
+    private JComponent answersColumn() {
+        JPanel column = new JPanel();
+        column.setOpaque(false);
+        column.setLayout(new BoxLayout(column, BoxLayout.Y_AXIS));
+        part(column, label("Answers"), 3);
+        for (int i = 0; i < Question.ANSWERS; i++) {
+            IconField answer = IconField.plain("Answer " + Question.letter(i)).named("Answer " + Question.letter(i));
+            answers.add(answer);
+            Pick pick = new Pick(i);
+            picks.add(pick);
+            JPanel row = new JPanel(new BorderLayout(8, 0));
+            row.setOpaque(false);
+            row.add(pick, BorderLayout.WEST);
+            row.add(answer, BorderLayout.CENTER);
+            part(column, row, 6);
+        }
+        part(column, Text.label("Press the letter in front of the answer that is right.", Theme.ui(500, 13f),
+                Theme.CHALK_DIM), 0);
+        column.add(Box.createVerticalGlue());
+        return column;
+    }
+
+    /** What is wrong on the left, Cancel and Save on the right, under a thin line. */
+    private JComponent footer() {
+        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
+        buttons.setOpaque(false);
+        buttons.add(cancel);
+        buttons.add(Box.createHorizontalStrut(8));
+        buttons.add(save);
+        JPanel footer = new JPanel(new BorderLayout(16, 0)) {
+            @Override
+            protected void paintComponent(Graphics g) {
+                g.setColor(Theme.LINE);
+                g.fillRect(0, 0, getWidth(), 1);
+            }
+        };
+        footer.setOpaque(false);
+        footer.setBorder(BorderFactory.createEmptyBorder(16, 0, 0, 0));
+        footer.add(error, BorderLayout.CENTER);
+        footer.add(buttons, BorderLayout.EAST);
+        return footer;
+    }
+
+    private static JComponent label(String text) {
+        return Text.label(text, Theme.ui(700, 13f), Theme.CHALK_DIM);
+    }
+
+    /** Adds a row to a column; it takes the full width and keeps its own height. */
+    private static void part(JPanel column, JComponent c, int gapAfter) {
+        c.setAlignmentX(Component.LEFT_ALIGNMENT);
+        c.setMaximumSize(new Dimension(Integer.MAX_VALUE, c.getPreferredSize().height));
+        column.add(c);
         if (gapAfter > 0) {
-            form.add(Box.createVerticalStrut(gapAfter));
+            column.add(Box.createVerticalStrut(gapAfter));
+        }
+    }
+
+    /** Marks answer {@code index} as the right one: its button turns green and its field gets a green border. */
+    private void markRight(int index, boolean byUser) {
+        boolean moved = index != correct;
+        correct = index;
+        for (int i = 0; i < picks.size(); i++) {
+            picks.get(i).turn(i == index);
+            answers.get(i).setGood(i == index);
+            answers.get(i).setTag(i == index ? "RIGHT ANSWER" : null);
+        }
+        if (byUser && moved) {
+            Sfx.get().play(Sfx.Sound.CLICK, 0.7f, 1.2f);
         }
     }
 
     /** Builds the question from the fields and hands it to the saver. */
     private void submit() {
         List<String> typed = new ArrayList<>();
-        for (JTextField a : answers) {
-            typed.add(a.getText());
+        for (IconField a : answers) {
+            typed.add(a.text());
         }
-        for (JTextComponent field : textFields()) {
-            Field.flagError(field, false);
+        topic.setError(false);
+        text.setError(false);
+        for (IconField a : answers) {
+            a.setError(false);
         }
         String problem;
         try {
-            Question q = new Question(original == null ? 0 : original.id(), level.value(), topic.getText(),
-                    text.getText(), typed, correct.value());
+            Question q = new Question(original == null ? 0 : original.id(), level.value(), topic.text(),
+                    text.text(), typed, correct);
             problem = saver.save(q);
         } catch (QuestionException e) {
             problem = e.getMessage();
             markField(e);
         }
         if (problem != null) {
-            error.setText(problem);
+            error.say(Note.Kind.ERROR, problem);
+            Sfx.get().play(Sfx.Sound.BLOCKED);
         }
     }
 
-    /** Red border and focus on the field the problem is about; the typed text stays. */
+    /** Red border, a short shake and the focus on the field the problem is about; the typed text stays. */
     private void markField(QuestionException e) {
-        JComponent field = switch (e.field()) {
-            case LEVEL -> level;
-            case TOPIC -> topic;
-            case TEXT -> text;
-            case ANSWER -> answers.get(Math.max(0, e.answer()));
-            case CORRECT -> correct;
-        };
-        if (field instanceof JTextComponent t) {
-            Field.flagError(t, true);
+        switch (e.field()) {
+            case LEVEL -> level.requestFocusInWindow();
+            case TOPIC -> {
+                topic.setError(true);
+                topic.shake();
+                topic.requestFocusInWindow();
+            }
+            case TEXT -> {
+                text.setError(true);
+                text.shake();
+                text.requestFocusInWindow();
+            }
+            case ANSWER -> {
+                IconField answer = answers.get(Math.max(0, e.answer()));
+                answer.setError(true);
+                answer.shake();
+                answer.requestFocusInWindow();
+            }
+            case CORRECT -> picks.get(0).requestFocusInWindow();
         }
-        field.requestFocusInWindow();
     }
 
-    private List<JTextComponent> textFields() {
-        List<JTextComponent> all = new ArrayList<>(List.of(topic, text));
-        all.addAll(answers);
-        return all;
-    }
-
-    private static void clearFlagWhenTyping(JTextComponent field) {
-        field.getDocument().addDocumentListener(new DocumentListener() {
-            @Override public void insertUpdate(DocumentEvent e) { Field.flagError(field, false); }
-            @Override public void removeUpdate(DocumentEvent e) { Field.flagError(field, false); }
-            @Override public void changedUpdate(DocumentEvent e) { }
-        });
+    @Override
+    protected Rectangle cardPlace(int w, int h) {
+        return placeUnderHeader(w, h, CARD_W, card().getPreferredSize().height);
     }
 
     @Override
     public void onShow() {
+        super.onShow();
         topic.requestFocusInWindow();
+    }
+
+    /**
+     * The round button in front of an answer, with the answer's letter. The
+     * four work like radio buttons: one of them is on, a click or Space
+     * turns one on, and the arrow keys move from one to the next.
+     */
+    private final class Pick extends A11yComponent {
+        private static final int SIDE = 38;
+        private final int index;
+        private boolean on;
+        private double lit;
+        private boolean hover;
+        private boolean focused;
+        private Anim.Tween tween;
+
+        Pick(int index) {
+            super(AccessibleRole.RADIO_BUTTON);
+            this.index = index;
+            setOpaque(false);
+            setFocusable(true);
+            setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+            setToolTipText("Mark answer " + Question.letter(index) + " as the right one");
+            addMouseListener(new MouseAdapter() {
+                @Override public void mouseEntered(MouseEvent e) { hover = true; repaint(); }
+                @Override public void mouseExited(MouseEvent e) { hover = false; repaint(); }
+                @Override public void mousePressed(MouseEvent e) {
+                    if (e.getButton() == MouseEvent.BUTTON1) {
+                        requestFocusInWindow();
+                        markRight(index, true);
+                    }
+                }
+            });
+            addFocusListener(new FocusAdapter() {
+                @Override public void focusGained(FocusEvent e) { focused = true; repaint(); }
+                @Override public void focusLost(FocusEvent e) { focused = false; repaint(); }
+            });
+            bind("SPACE", 0);
+            bind("ENTER", 0);
+            bind("UP", -1);
+            bind("LEFT", -1);
+            bind("DOWN", 1);
+            bind("RIGHT", 1);
+        }
+
+        /** The key turns on this button (step 0) or the one before or after it, and moves the focus there. */
+        private void bind(String key, int step) {
+            getInputMap().put(KeyStroke.getKeyStroke(key), key);
+            getActionMap().put(key, new AbstractAction() {
+                @Override
+                public void actionPerformed(ActionEvent e) {
+                    int next = Math.max(0, Math.min(picks.size() - 1, index + step));
+                    markRight(next, true);
+                    picks.get(next).requestFocusInWindow();
+                }
+            });
+        }
+
+        void turn(boolean nowOn) {
+            getAccessibleContext().setAccessibleName("Right answer: " + Question.letter(index)
+                    + (nowOn ? ", selected" : ", not selected"));
+            if (nowOn == on && lit == (nowOn ? 1 : 0)) {
+                return;
+            }
+            on = nowOn;
+            if (tween != null) {
+                tween.cancel();
+            }
+            double from = lit;
+            double to = nowOn ? 1 : 0;
+            tween = Anim.run(220, nowOn ? Anim.Ease.OUT_BACK : Anim.Ease.OUT_CUBIC, t -> {
+                lit = Anim.lerp(from, to, t);
+                repaint();
+            });
+        }
+
+        @Override
+        public Dimension getPreferredSize() {
+            return new Dimension(SIDE + 8, 54);
+        }
+
+        @Override
+        protected void paintComponent(Graphics g0) {
+            Graphics2D g = Theme.quality(g0);
+            double t = Anim.clamp01(lit);
+            double grow = (lit - t) * 10; // a small bounce past its size when it turns on
+            double cx = 4 + SIDE / 2.0;
+            double cy = getHeight() / 2.0;
+            double r = SIDE / 2.0 - 2 + grow;
+            if (t > 0) {
+                g.setColor(Theme.alpha(Theme.SUCCESS, (float) (0.20 * t)));
+                g.fill(new Ellipse2D.Double(cx - r - 3, cy - r - 3, (r + 3) * 2, (r + 3) * 2));
+            }
+            Ellipse2D disc = new Ellipse2D.Double(cx - r, cy - r, r * 2, r * 2);
+            g.setColor(Theme.mix(new Color(2, 10, 13, hover ? 150 : 105), Theme.SUCCESS, (float) t));
+            g.fill(disc);
+            g.setStroke(new BasicStroke(focused ? 2f : 1.2f));
+            g.setColor(focused ? Theme.alpha(Theme.CHALK, 0.9f)
+                    : Theme.mix(hover ? Theme.alpha(Theme.CHALK, 0.6f) : Theme.LINE_STRONG, Theme.SUCCESS, (float) t));
+            g.draw(disc);
+            g.setFont(Theme.ui(800, 15f));
+            FontMetrics fm = g.getFontMetrics();
+            String letter = String.valueOf(Question.letter(index));
+            g.setColor(Theme.mix(hover ? Theme.CHALK : Theme.CHALK_DIM, Theme.INK, (float) t));
+            g.drawString(letter, (float) (cx - fm.stringWidth(letter) / 2.0),
+                    (float) (cy - fm.getHeight() / 2.0 + fm.getAscent()));
+            g.dispose();
+        }
+    }
+
+    /**
+     * The order Tab goes through the form: level, topic, question, the four
+     * answers, then the button of the right answer (one stop for all four,
+     * like radio buttons), Cancel and Save.
+     */
+    private final class FormOrder extends FocusTraversalPolicy {
+        private List<Component> order() {
+            List<Component> order = new ArrayList<>(List.of(level, topic.input(), text.input()));
+            for (IconField answer : answers) {
+                order.add(answer.input());
+            }
+            order.add(picks.get(correct));
+            order.add(cancel);
+            order.add(save);
+            return order;
+        }
+
+        private int indexOf(List<Component> order, Component c) {
+            // any of the four round buttons stands where the one that is on stands
+            return order.indexOf(c instanceof Pick ? picks.get(correct) : c);
+        }
+
+        @Override
+        public Component getComponentAfter(Container root, Component c) {
+            List<Component> order = order();
+            int i = indexOf(order, c);
+            // null after the last one: the focus leaves the card
+            return i < 0 ? order.get(0) : i + 1 < order.size() ? order.get(i + 1) : null;
+        }
+
+        @Override
+        public Component getComponentBefore(Container root, Component c) {
+            List<Component> order = order();
+            int i = indexOf(order, c);
+            return i < 0 ? order.get(order.size() - 1) : i > 0 ? order.get(i - 1) : null;
+        }
+
+        @Override
+        public Component getFirstComponent(Container root) {
+            return order().get(0);
+        }
+
+        @Override
+        public Component getLastComponent(Container root) {
+            List<Component> order = order();
+            return order.get(order.size() - 1);
+        }
+
+        @Override
+        public Component getDefaultComponent(Container root) {
+            return getFirstComponent(root);
+        }
     }
 }

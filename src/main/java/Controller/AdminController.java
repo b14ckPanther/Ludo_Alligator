@@ -92,6 +92,7 @@ final class AdminController {
         try {
             frame.showScreen(new AdminHomeScreen(accounts.load().username(),
                     EncryptedQuestionRepository.countByLevel(questions.findAll()),
+                    session::millisLeft,
                     this::showQuestions,
                     () -> frame.showScreen(new PasswordScreen(false, this::changePassword, this::showAdminHome)),
                     this::signOut));

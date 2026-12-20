@@ -1,7 +1,6 @@
 package View.ui;
 
 import javax.accessibility.AccessibleRole;
-import javax.swing.Timer;
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Dimension;
@@ -19,24 +18,27 @@ import java.awt.geom.Point2D;
 import java.awt.geom.RoundRectangle2D;
 
 /**
- * The round emblem above the admin cards: a padlock (sign-in) or a shield
- * (new password) on a dark disc with a ring around it.
+ * The round emblem above the admin cards: a padlock (sign-in), a shield
+ * (new password) or a key (the admin area) on a dark disc with a ring
+ * around it.
  *
  * <p>The ring tells the state: it turns slowly while the screen waits, shows
  * the tries that are left after a wrong try, runs down like a clock while
  * sign-in is locked, and fills up while the new password meets its rules.
  * The padlock shakes on a wrong try and opens when the sign-in worked.
+ *
+ * <p>The emblem has no timer of its own. The screen paints it again with
+ * every frame of the room behind it, so one timer moves both.
  */
 public final class LockEmblem extends A11yComponent {
     /** What is drawn in the middle. */
-    public enum Glyph { LOCK, SHIELD }
+    public enum Glyph { LOCK, SHIELD, KEY }
 
     private static final int SIZE = 156;
     private static final double DISC = 44;
     private static final double RING = 57;
 
     private final Glyph glyph;
-    private final Timer timer = new Timer(1000 / 30, e -> repaint());
     private final long born = System.nanoTime();
     private double pop = 1;
     private double shake;
@@ -62,24 +64,16 @@ public final class LockEmblem extends A11yComponent {
         this.glyph = glyph;
         setOpaque(false);
         setFocusable(false);
-        getAccessibleContext().setAccessibleName(glyph == Glyph.LOCK ? "Locked" : "Password rules");
+        getAccessibleContext().setAccessibleName(switch (glyph) {
+            case LOCK -> "Locked";
+            case SHIELD -> "Password rules";
+            case KEY -> "Signed in";
+        });
     }
 
     @Override
     public Dimension getPreferredSize() {
         return new Dimension(SIZE, SIZE);
-    }
-
-    /** Starts the slow movement of the ring; call when the screen is shown. */
-    public void start() {
-        if (!Anim.reducedMotion()) {
-            timer.start();
-        }
-    }
-
-    /** Stops the emblem's timer; call when the screen is hidden. */
-    public void stop() {
-        timer.stop();
     }
 
     /** The emblem grows into place when its screen opens. */
@@ -225,8 +219,10 @@ public final class LockEmblem extends A11yComponent {
             paintSeconds(g);
         } else if (glyph == Glyph.LOCK) {
             paintLock(g);
-        } else {
+        } else if (glyph == Glyph.SHIELD) {
             paintShield(g);
+        } else {
+            paintKey(g);
         }
         if (sparks >= 0) {
             paintSparks(g);
@@ -346,6 +342,29 @@ public final class LockEmblem extends A11yComponent {
             g.fill(circle(0, -3.5, 4.2));
             g.fill(new RoundRectangle2D.Double(-1.9, -3, 3.8, 11, 2.6, 2.6));
         }
+    }
+
+    /** The key of the admin area: gold, lying at a slant, with its two teeth down. */
+    private void paintKey(Graphics2D g0) {
+        Graphics2D g = (Graphics2D) g0.create();
+        g.rotate(Math.toRadians(-38));
+        Path2D key = new Path2D.Double();
+        key.append(circle(-12.5, 0, 9.5), false);
+        key.moveTo(-3, 0);
+        key.lineTo(23, 0);
+        key.moveTo(14, 0);
+        key.lineTo(14, 8.5);
+        key.moveTo(22, 0);
+        key.lineTo(22, 6.5);
+        // a dark line under the gold one, so the key stands out from the disc
+        g.setStroke(new BasicStroke(8.4f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g.setColor(new Color(0, 0, 0, 60));
+        g.draw(key);
+        g.setStroke(new BasicStroke(5.4f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g.setPaint(new GradientPaint(0, -12, Theme.mix(Theme.GOLD, Color.WHITE, 0.42f), 0, 12,
+                Theme.mix(Theme.GOLD, Color.BLACK, 0.18f)));
+        g.draw(key);
+        g.dispose();
     }
 
     /** Seconds until sign-in opens again, in the middle of the ring. */
