@@ -116,6 +116,13 @@ public final class MainFrame extends JFrame {
         setFullscreen(Settings.window() == Settings.Window.FULLSCREEN);
     }
 
+    /** Gives the keyboard back to the screen shown, e.g. after the intro had it. */
+    public void focusScreen() {
+        if (current != null) {
+            current.requestFocusInWindow();
+        }
+    }
+
     /** What happens when the player picks Leave (or closes without being asked). */
     public void setExitAction(Runnable action) {
         exitAction = action;

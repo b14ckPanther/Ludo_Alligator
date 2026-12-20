@@ -43,6 +43,11 @@ public final class HomeScreen extends Screen {
     private OptionsCard optionsCard;
     private JPanel stack;
     private final HomeRoom homeRoom = new HomeRoom();
+
+    /** Reads the room picture now, so Home has it ready the first time it opens. Slow: not on the Swing thread. */
+    public static void preloadPicture() {
+        HomeRoom.picture();
+    }
     private final LiveBoard liveBoard = new LiveBoard();
     /** How far each menu button has come in: 0 is hidden to the left, 1 is in its place. */
     private final double[] entered = {1, 1, 1, 1, 1, 1};
