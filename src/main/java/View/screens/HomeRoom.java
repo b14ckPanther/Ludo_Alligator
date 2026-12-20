@@ -47,6 +47,8 @@ final class HomeRoom extends JComponent {
     private double mouseY;
     private float shown;
     private boolean loading;
+    /** Who repaints when the picture changes: the room itself, or the screen that draws it (see {@link #drawnBy}). */
+    private Runnable changed = this::repaint;
 
     HomeRoom() {
         setOpaque(true);
@@ -98,7 +100,7 @@ final class HomeRoom extends JComponent {
             }
             Anim.run(900, Anim.Ease.OUT_CUBIC, t -> {
                 shown = (float) t;
-                repaint();
+                changed.run();
             });
         });
     }
@@ -126,6 +128,19 @@ final class HomeRoom extends JComponent {
 
     void stop() {
         timer.stop();
+    }
+
+    /**
+     * For a screen that keeps the room as a still picture and paints it
+     * itself: it is told when the picture changes (while it fades in).
+     */
+    void drawnBy(Runnable repaint) {
+        changed = repaint;
+    }
+
+    /** True once the picture is in and fully faded in, so a copy of it stays right. */
+    boolean settled() {
+        return room != null && shown >= 1f;
     }
 
     private void tick() {

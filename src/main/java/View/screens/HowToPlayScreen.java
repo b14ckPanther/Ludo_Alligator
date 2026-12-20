@@ -18,19 +18,13 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.KeyStroke;
 import java.awt.BorderLayout;
-import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
-import java.awt.RenderingHints;
-import java.awt.image.BufferedImage;
 import java.awt.GridBagLayout;
-import java.awt.RadialGradientPaint;
 import java.awt.event.ActionEvent;
-import java.awt.geom.Point2D;
-import java.awt.geom.Rectangle2D;
 
 /**
  * The guide for new players (US-16, USE-1), as a small tutorial: eight
@@ -50,8 +44,8 @@ public final class HowToPlayScreen extends Screen {
     private final GameButton previous = new GameButton("Previous", Icon.BACK, GameButton.Variant.SECONDARY).size(50, 15f);
     private final GameButton next = new GameButton("Next", Icon.PLAY, GameButton.Variant.PRIMARY).size(50, 15f);
     private final JLabel count = Text.label(" ", Theme.mono(600, 14f), Theme.CHALK_DIM);
-    /** The color of the light behind everything; it follows the chapter. */
-    private Color light = CHAPTERS[0].accent();
+    /** The room behind the guide, with a light in the chapter's color. */
+    private final GuideBackdrop backdrop = new GuideBackdrop(room, CHAPTERS[0].accent(), this::repaint);
 
     public HowToPlayScreen(Runnable onBack) {
         this(onBack, null);
@@ -65,44 +59,14 @@ public final class HowToPlayScreen extends Screen {
         this.onBack = onBack;
         this.onPlay = onPlay;
 
-        JPanel content = new JPanel(new BorderLayout(0, 14)) {
-            @Override
-            protected void paintComponent(Graphics g0) {
-                // the room stays behind, darker, with a little light in the chapter's color
-                Graphics2D g = Theme.quality(g0);
-                int w = getWidth();
-                int h = getHeight();
-                // drawn once per size and color at a quarter size: it is soft, so nobody sees the difference
-                String key = w + "x" + h + ":" + light.getRGB();
-                if (shade == null || !key.equals(shadeKey)) {
-                    int q = 4;
-                    shade = new BufferedImage(Math.max(1, w / q), Math.max(1, h / q), BufferedImage.TYPE_INT_ARGB);
-                    Graphics2D sg = Theme.quality(shade.createGraphics());
-                    sg.scale(1.0 / q, 1.0 / q);
-                    sg.setColor(new Color(4, 14, 18, 172));
-                    sg.fill(new Rectangle2D.Double(0, 0, w, h));
-                    float r = (float) (Math.max(w, h) * 0.6);
-                    sg.setPaint(new RadialGradientPaint(new Point2D.Double(w * 0.3, h * 0.5), r, new float[]{0f, 1f},
-                            new Color[]{Theme.alpha(light, 0.13f), Theme.alpha(light, 0f)}));
-                    sg.fill(new Rectangle2D.Double(0, 0, w, h));
-                    sg.dispose();
-                    shadeKey = key;
-                }
-                g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
-                g.drawImage(shade, 0, 0, w, h, null);
-                g.dispose();
-            }
-
-            private BufferedImage shade;
-            private String shadeKey = "";
-        };
+        JPanel content = new JPanel(new BorderLayout(0, 14));
         content.setOpaque(false);
         content.setBorder(BorderFactory.createEmptyBorder(MainFrame.titleBarInset() + 14, 44, 20, 44));
         content.add(header(), BorderLayout.NORTH);
         content.add(page, BorderLayout.CENTER);
         content.add(footer(), BorderLayout.SOUTH);
 
-        // the room is behind the guide, over the whole window
+        // the room is behind the guide, over the whole window; it is a still picture here, drawn from a copy
         JPanel stack = new JPanel(null) {
             @Override
             public void doLayout() {
@@ -112,13 +76,13 @@ public final class HowToPlayScreen extends Screen {
             }
 
             @Override
-            public boolean isOptimizedDrawingEnabled() {
-                return false;
+            protected void paintComponent(Graphics g) {
+                backdrop.paint((Graphics2D) g, getWidth(), getHeight());
             }
         };
         stack.setOpaque(false);
         stack.add(content);
-        stack.add(room);
+        room.drawnBy(this::repaint);
         add(stack, BorderLayout.CENTER);
 
         track.onPick(this::showChapter);
@@ -220,11 +184,7 @@ public final class HowToPlayScreen extends Screen {
         Sfx.get().step(index);
         page.show(chapter, index > from ? 1 : -1);
         track.select(chapter);
-        Color before = light;
-        Anim.run(500, Anim.Ease.OUT_CUBIC, t -> {
-            light = Theme.mix(before, chapter.accent(), (float) t);
-            repaint();
-        });
+        backdrop.light(chapter.accent());
         refresh();
     }
 
@@ -273,5 +233,6 @@ public final class HowToPlayScreen extends Screen {
     @Override
     public void onHide() {
         page.stop();
+        backdrop.forget();
     }
 }
