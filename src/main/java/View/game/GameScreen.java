@@ -405,6 +405,12 @@ public final class GameScreen extends Screen implements GameListener {
         side.revalidate();
     }
 
+    /** A game that is still being played is not kept if the window closes (like Quit, P-CTL-2). */
+    @Override
+    public String leaveWarning() {
+        return game.phase() == Model.TurnPhase.GAME_OVER ? null : "This game is not finished and will not be saved.";
+    }
+
     @Override
     public void onShow() {
         boardView.playIntro();

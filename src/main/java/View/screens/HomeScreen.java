@@ -1,5 +1,6 @@
 package View.screens;
 
+import View.ui.Quality;
 import Model.PlayerColor;
 import View.MainFrame;
 import View.Screen;
@@ -7,7 +8,7 @@ import View.ui.Anim;
 import View.ui.GameButton;
 import View.ui.Icons.Icon;
 import View.ui.Text;
-import View.ui.SoundCard;
+import View.ui.OptionsCard;
 import View.ui.Theme;
 
 import javax.swing.BorderFactory;
@@ -38,8 +39,8 @@ import java.awt.LinearGradientPaint;
 public final class HomeScreen extends Screen {
     private final Wordmark wordmark = new Wordmark();
     private final JPanel right = new JPanel(new BorderLayout());
-    /** Made on the first click of Sound, so Home opens faster (PER-1). */
-    private SoundCard soundCard;
+    /** Made on the first click of Options, so Home opens faster (PER-1). */
+    private OptionsCard optionsCard;
     private JPanel stack;
     private final HomeRoom homeRoom = new HomeRoom();
     private final LiveBoard liveBoard = new LiveBoard();
@@ -104,9 +105,9 @@ public final class HomeScreen extends Screen {
         addButton(guide);
         addButton(history);
         addButton(adminButton);
-        GameButton soundButton = new GameButton("Sound", Icon.SOUND, GameButton.Variant.SECONDARY).size(50, 15f)
-                .onClick(this::openSound);
-        addButton(soundButton);
+        GameButton optionsButton = new GameButton("Options", Icon.GEAR, GameButton.Variant.SECONDARY).size(50, 15f)
+                .onClick(this::openOptions);
+        addButton(optionsButton);
         addButton(exit);
         left.add(buttons);
         left.add(Box.createVerticalGlue());
@@ -175,8 +176,8 @@ public final class HomeScreen extends Screen {
     public void onHide() {
         liveBoard.stop();
         homeRoom.stop();
-        if (soundCard != null) {
-            soundCard.close();
+        if (optionsCard != null) {
+            optionsCard.close();
         }
         wordmark.rest();
         java.util.Arrays.fill(entered, 1);
@@ -213,10 +214,15 @@ public final class HomeScreen extends Screen {
                     repaint();
                 }));
             }
-            if (!Anim.reducedMotion()) {
+            if (!Quality.still()) {
                 idle.setInitialDelay(3200);
                 idle.restart();
             }
+        }
+
+        void idleAgain() {
+            idle.setInitialDelay(3200);
+            idle.restart();
         }
 
         /** Stops the title's own animation (when another screen is shown). */
@@ -292,13 +298,32 @@ public final class HomeScreen extends Screen {
         }
     }
 
-    /** Opens the volume card; the first time, it is made and put on top of the screen. */
-    private void openSound() {
-        if (soundCard == null) {
-            soundCard = new SoundCard();
-            stack.add(soundCard, 0);
-            soundCard.setBounds(0, 0, stack.getWidth(), stack.getHeight());
+    /** Opens the Options panel; the first time, it is made and put on top of the screen. */
+    void openOptions() {
+        if (optionsCard == null) {
+            optionsCard = new OptionsCard();
+            stack.add(optionsCard, 0);
+            optionsCard.setBounds(0, 0, stack.getWidth(), stack.getHeight());
         }
-        soundCard.open();
+        optionsCard.open();
+    }
+
+    /** The Options panel, once it was opened (for tests and screenshots). */
+    OptionsCard optionsCard() {
+        return optionsCard;
+    }
+
+    /** Graphics changed in Options: the room and the board start or stop moving at once. */
+    @Override
+    public void settingsChanged() {
+        liveBoard.stop();
+        homeRoom.stop();
+        liveBoard.start();
+        homeRoom.start();
+        wordmark.rest();
+        if (!Quality.still()) {
+            wordmark.idleAgain();
+        }
+        repaint();
     }
 }

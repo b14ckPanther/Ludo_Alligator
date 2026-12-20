@@ -31,7 +31,7 @@ public final class Backdrop {
     }
 
     public void start() {
-        if (!Anim.reducedMotion()) timer.start();
+        if (!Quality.still()) timer.start();
     }
 
     public void stop() { timer.stop(); }
@@ -67,6 +67,9 @@ public final class Backdrop {
                 MultipleGradientPaint.CycleMethod.NO_CYCLE));
         g.fill(new Rectangle2D.Double(0, 0, w, h));
 
+        if (Quality.low()) {
+            return; // no noise texture: a plain background is much cheaper
+        }
         // noise texture
         Graphics2D gg = (Graphics2D) g.create();
         gg.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.05f));

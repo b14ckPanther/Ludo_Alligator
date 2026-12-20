@@ -12,7 +12,7 @@ import java.util.function.DoubleConsumer;
 public final class Anim {
     private static final List<Tween> ACTIVE = new ArrayList<>();
     private static final Timer TIMER = new Timer(1000 / 60, e -> tick());
-    private static boolean reducedMotion = Boolean.getBoolean("reducedMotion");
+    private static boolean reducedMotion = Settings.motion() == Settings.Motion.REDUCED;
 
     private Anim() { }
 
@@ -22,7 +22,11 @@ public final class Anim {
 
     /** Calls update with t going from 0 to 1 during the given time, then calls done. */
     public static Tween run(int millis, Ease ease, DoubleConsumer update, Runnable done) {
-        Tween t = new Tween(reducedMotion ? Math.min(millis, 60) : millis, ease, update, done);
+        return start(Quality.duration(millis), ease, update, done);
+    }
+
+    private static Tween start(int millis, Ease ease, DoubleConsumer update, Runnable done) {
+        Tween t = new Tween(millis, ease, update, done);
         ACTIVE.add(t);
         update.accept(0);
         if (!TIMER.isRunning()) TIMER.start();
@@ -35,7 +39,8 @@ public final class Anim {
 
     /** Runs done after a delay. */
     public static Tween delay(int millis, Runnable done) {
-        return run(millis, Ease.LINEAR, t -> { }, done);
+        // Low graphics shortens animations, not waits (the computer still takes its time)
+        return start(reducedMotion ? Math.min(millis, Quality.REDUCED_LONGEST) : millis, Ease.LINEAR, t -> { }, done);
     }
 
     private static void tick() {

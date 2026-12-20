@@ -1,5 +1,6 @@
 package View.screens;
 
+import View.ui.Quality;
 import View.ui.Anim;
 import View.ui.Theme;
 
@@ -90,7 +91,7 @@ final class NightRoom {
 
     void start() {
         ask(ready);
-        if (!Anim.reducedMotion()) {
+        if (!Quality.still()) {
             timer.start();
         }
     }
@@ -177,6 +178,14 @@ final class NightRoom {
             return;
         }
         keep(g, w, h, card);
+        if (!Quality.glass()) {
+            // Low quality: a plain see-through card, no frosted picture behind it
+            if (plainGlass == null) {
+                plainGlass = glass(w, h, card, false);
+            }
+            g.drawImage(plainGlass, 0, 0, card.width, card.height, null);
+            return;
+        }
         if (shown < 1) {
             if (plainBack == null) {
                 plainBack = still(w, h, card, false);
@@ -204,6 +213,14 @@ final class NightRoom {
             return;
         }
         keep(g, w, h, card);
+        if (!Quality.glass()) {
+            // Low quality: a plain see-through card, no frosted picture behind it
+            if (plainGlass == null) {
+                plainGlass = glass(w, h, card, false);
+            }
+            g.drawImage(plainGlass, 0, 0, card.width, card.height, null);
+            return;
+        }
         if (shown < 1) {
             if (plainGlass == null) {
                 plainGlass = glass(w, h, card, false);
@@ -285,7 +302,7 @@ final class NightRoom {
         Graphics2D g = (Graphics2D) g0.create();
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, shown));
-        double t = Anim.reducedMotion() ? 0 : (System.nanoTime() - born) / 1e9;
+        double t = Quality.still() ? 0 : (System.nanoTime() - born) / 1e9;
         Rectangle2D place = cover(w, h);
         double iw = place.getWidth();
         double ih = place.getHeight();
@@ -297,7 +314,7 @@ final class NightRoom {
         }
         float flicker = (float) (0.26 + 0.09 * Math.sin(t * 11) * Math.sin(t * 7.3 + 1));
         glow(g, place.getX() + CANDLE[0] * iw, place.getY() + CANDLE[1] * ih, iw * 0.06, new Color(0xFFB547), flicker);
-        for (double[] f : flies) {
+        for (double[] f : Quality.low() ? new double[0][] : flies) {
             double fx = place.getX() + f[0] * iw;
             double fy = place.getY() + f[1] * ih;
             float a = (float) (0.3 + 0.7 * Math.max(0, Math.sin(t * 2.2 + f[3] * 3)));

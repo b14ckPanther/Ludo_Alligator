@@ -1,5 +1,6 @@
 package View.game;
 
+import View.ui.Quality;
 import Model.DiceRoll;
 import Model.MultiplierDie;
 import View.ui.Anim;
@@ -83,7 +84,7 @@ public final class DiceView extends JComponent {
     public void arm(boolean armed, Color color) {
         this.armed = armed;
         this.armColor = color;
-        if (armed) {
+        if (armed && !Quality.still()) {
             glowTimer.start();
         } else {
             glowTimer.stop();

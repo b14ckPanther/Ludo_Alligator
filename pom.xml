@@ -38,6 +38,13 @@
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-surefire-plugin</artifactId>
         <version>3.5.2</version>
+        <configuration>
+          <systemPropertyVariables>
+            <!-- tests keep their options apart from the player's, and never ask before closing -->
+            <ludo.prefs>/ludo-alligator-tests</ludo.prefs>
+            <confirm.exit>false</confirm.exit>
+          </systemPropertyVariables>
+        </configuration>
       </plugin>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>

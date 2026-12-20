@@ -1,5 +1,6 @@
 package View.screens;
 
+import View.ui.Quality;
 import View.ui.Anim;
 import View.ui.Theme;
 
@@ -121,12 +122,13 @@ final class HomeRoom extends JComponent {
                 loader.start();
             });
         }
-        if (!Anim.reducedMotion()) {
+        if (!Quality.still()) {
             timer.start();
         }
     }
 
     void stop() {
+        still.clear();
         timer.stop();
     }
 
@@ -174,6 +176,19 @@ final class HomeRoom extends JComponent {
     @Override
     protected void paintComponent(Graphics g0) {
         lastPaint = System.nanoTime();
+        if (Quality.low() && room != null && shown >= 1) {
+            // Low quality: nothing in the room moves, so it is drawn once and then copied
+            still.paint(g0, getWidth(), getHeight(), this::paintRoom);
+            return;
+        }
+        still.clear();
+        paintRoom(g0);
+    }
+
+    /** Low quality keeps one picture of the room here. */
+    private final View.ui.StillFrame still = new View.ui.StillFrame();
+
+    private void paintRoom(Graphics g0) {
         Graphics2D g = Theme.quality(g0);
         int w = getWidth();
         int h = getHeight();
@@ -184,7 +199,7 @@ final class HomeRoom extends JComponent {
             g.dispose();
             return;
         }
-        double t = (System.nanoTime() - born) / 1e9;
+        double t = Quality.still() ? 0 : (System.nanoTime() - born) / 1e9;
 
         // the picture covers the window, a bit bigger so it can move with the mouse
         double scale = Math.max(w / (double) img.getWidth(), h / (double) img.getHeight()) * 1.05;
@@ -209,8 +224,8 @@ final class HomeRoom extends JComponent {
         float flicker = (float) (0.28 + 0.10 * Math.sin(t * 11) * Math.sin(t * 7.3 + 1));
         glow(gi, ix + CANDLE[0] * iw, iy + CANDLE[1] * ih, iw * 0.06, new Color(0xFFB547), flicker);
 
-        // fireflies
-        for (double[] f : flies) {
+        // fireflies (not in Low quality)
+        for (double[] f : Quality.low() ? new double[0][] : flies) {
             double fx = ix + f[0] * iw;
             double fy = iy + f[1] * ih;
             float a = (float) (0.35 + 0.65 * Math.max(0, Math.sin(t * 2.2 + f[3] * 3)));
