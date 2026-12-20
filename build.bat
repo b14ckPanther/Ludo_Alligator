@@ -10,9 +10,20 @@ if exist build rmdir /s /q build
 mkdir build\classes
 if not exist dist mkdir dist
 
+rem JavaFX (intro video only) for Windows, Linux and Apple Silicon Macs, all in the one jar
+echo Adding JavaFX...
+set CP=
+for %%j in (lib\javafx\*.jar) do call set "CP=%%CP%%%%j;"
+pushd build\classes
+for %%j in (..\..\lib\javafx\*.jar) do "%BIN%jar" xf "%%j" || (popd & exit /b 1)
+popd
+if exist build\classes\module-info.class del /q build\classes\module-info.class
+if exist build\classes\javafx-swt.jar del /q build\classes\javafx-swt.jar
+if exist build\classes\META-INF\MANIFEST.MF del /q build\classes\META-INF\MANIFEST.MF
+
 echo Compiling...
 dir /s /b src\main\java\*.java > build\sources.txt
-"%BIN%javac" --release 17 -encoding UTF-8 -d build\classes @build\sources.txt || exit /b 1
+"%BIN%javac" --release 17 -encoding UTF-8 -cp "%CP%" -d build\classes @build\sources.txt || exit /b 1
 if exist src\main\resources xcopy /e /i /y /q src\main\resources build\classes >nul
 
 echo Packaging dist\Ludo_Alligator.jar...

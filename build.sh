@@ -15,8 +15,17 @@ fi
 rm -rf build
 mkdir -p build/classes dist
 
+# JavaFX (intro video only) for Windows, Linux and Apple Silicon Macs, all in the one jar.
+# Elsewhere the intro is skipped and the game starts as usual.
+CP=$(ls lib/javafx/*.jar | tr '\n' ':')
+echo "Adding JavaFX..."
+for j in lib/javafx/*.jar; do
+  (cd build/classes && "${BIN}jar" xf "../../$j")
+done
+rm -rf build/classes/module-info.class build/classes/javafx-swt.jar build/classes/META-INF/MANIFEST.MF
+
 echo "Compiling..."
-"${BIN}javac" --release 17 -encoding UTF-8 -d build/classes $(find src/main/java -name '*.java')
+"${BIN}javac" --release 17 -encoding UTF-8 -cp "$CP" -d build/classes $(find src/main/java -name '*.java')
 cp -R src/main/resources/. build/classes/ 2>/dev/null || true
 
 echo "Packaging dist/Ludo_Alligator.jar..."
