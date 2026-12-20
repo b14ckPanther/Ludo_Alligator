@@ -90,8 +90,8 @@ The launch scripts build the jar first if it is missing: `./run.sh` on macOS and
 
 Good to know:
 
-- **Fullscreen** is the default. **Options → Display** or **F11** (Control-Command-F on macOS) switches to a
-  window, and the choice is kept for the next start.
+- **Fullscreen** on every start. **Options → Display** or **F11** (Control-Command-F on macOS) switches to a
+  window for that run; the next start is fullscreen again.
 - **Slower computer?** Choose **Options → Graphics → Low** on the Home screen.
 - **The trailer** plays on Windows, Apple Silicon Macs and Linux with video codecs installed. Anywhere it can't
   play, or with `java -Dludo.intro=false -jar dist/Ludo_Alligator.jar`, the game goes straight to the loading screen.
@@ -180,7 +180,8 @@ shows one level.
 
 **Options** on the Home screen has three tabs: **Sound** (the Effects and Music bars), **Graphics**
 (Quality High or Low, Animations Full or Reduced) and **Display** (Fullscreen or Windowed). Low leaves
-out the moving room, the frosted glass, sparks and confetti. Every choice is kept for the next start.
+out the moving room, the frosted glass, sparks and confetti. Sound and Graphics are kept for the next start;
+the game always opens fullscreen.
 
 ## Admin area
 
