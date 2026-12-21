@@ -1227,20 +1227,25 @@ final class LiveBoard extends JComponent {
             m[3 + i] = ry * tilt - v[2] * steep;
             m[6 + i] = ry * steep + v[2] * tilt;
         }
-        double pixels = unit * size * sharp;
+        // while it tumbles fast nobody sees fine edges: it is worked out at half the size (a quarter
+        // of the work) and drawn twice as big
+        boolean tumbling = Math.abs(at[3]) + Math.abs(at[4]) > 0.08;
+        double detail = tumbling ? 0.5 : 1;
+        double pixels = unit * size * sharp * detail;
         int box = (int) Math.ceil(pixels * DIE_HALF * 3.7) + 4;
         int body = Theme.player(die.color()).getRGB() & 0xFFFFFF;
         // worked out in 3D only when the die looks different: while it lies still the camera
         // turns so slowly that the same picture is used for several frames
         StringBuilder key = new StringBuilder().append(box).append(':').append(body).append(':')
                 .append(Math.round(pixels * 4)).append(java.util.Arrays.toString(dieNumbers));
+        // lying still it only turns with the slow camera: a new picture about every degree
+        // (less than half a pixel at its size) instead of nearly every frame
+        double steps = tumbling ? 256 : 64;
         for (double e : m) {
-            key.append(',').append(Math.round(e * 256));
+            key.append(',').append(Math.round(e * steps));
         }
         BufferedImage picture = dieKey.equals(key.toString()) ? diePicture : null;
         if (picture == null) {
-            // while it tumbles fast nobody sees fine edges: a quarter of the work
-            boolean tumbling = Math.abs(at[3]) + Math.abs(at[4]) > 0.08;
             picture = Render3D.render(dieMesh, m, pixels, box, box, box / 2.0, box / 2.0,
                     (x, y, z) -> dieColor(body, x, y, z), tumbling ? 1 : 2);
             diePicture = picture;
@@ -1248,7 +1253,7 @@ final class LiveBoard extends JComponent {
         }
         Point2D.Double middle = project(at[0], at[1], at[2]);
         AffineTransform place = AffineTransform.getTranslateInstance(middle.x, middle.y);
-        place.scale(1 / sharp, 1 / sharp);
+        place.scale(1 / (sharp * detail), 1 / (sharp * detail));
         place.translate(-box / 2.0, -box / 2.0);
         g.drawImage(picture, place, null);
     }
