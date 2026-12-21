@@ -337,7 +337,45 @@ final class LiveBoard extends JComponent {
     }
 
     /** Stops it, so nothing runs while another screen is open. */
+    /** When the board was paused (see {@link #pause}), or 0 while it plays. */
+    private long pausedAt;
+
+    /**
+     * Stops the demo game and its moving, if nothing is happening right now (no piece on
+     * its way, no die in the air, no sparks): the picture stays as it is. False when it
+     * was not a calm moment; it can be asked again later.
+     */
+    boolean pause() {
+        if (pausedAt != 0 || !frames.isRunning()) {
+            return pausedAt != 0;
+        }
+        long now = System.currentTimeMillis();
+        boolean dieStill = die == null || now - die.start() > DIE_MS;
+        if (!hops.isEmpty() || !later.isEmpty() || !sparks.isEmpty() || !rings.isEmpty()
+                || !dieStill || shake > 0 || intro < 1) {
+            return false;
+        }
+        player.stop();
+        frames.stop();
+        pausedAt = now;
+        return true;
+    }
+
+    /** Goes on from where {@link #pause} stopped: the board floats on from the same place. */
+    void resume() {
+        if (pausedAt == 0) {
+            return;
+        }
+        long away = System.currentTimeMillis() - pausedAt;
+        shownAt += away; // the floating and the camera are worked out from this time
+        lastTick += away;
+        pausedAt = 0;
+        player.start();
+        frames.start();
+    }
+
     void stop() {
+        pausedAt = 0;
         still.clear();
         base = null;
         drawn = null;
