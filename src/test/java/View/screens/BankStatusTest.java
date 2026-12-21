@@ -1,6 +1,6 @@
 package View.screens;
 
-import Model.EncryptedQuestionRepository;
+import Model.QuestionRepository;
 import Model.QuestionLevel;
 import org.junit.jupiter.api.Test;
 
@@ -23,7 +23,7 @@ class BankStatusTest {
 
     @Test
     void usesTheMinimumOfTheQuestionFile() {
-        assertEquals(EncryptedQuestionRepository.MIN_QUESTIONS, bank(13, 14, 13).minimum());
+        assertEquals(QuestionRepository.MIN_QUESTIONS, bank(13, 14, 13).minimum());
     }
 
     @Test

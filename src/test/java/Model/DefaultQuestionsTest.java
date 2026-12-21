@@ -21,7 +21,7 @@ class DefaultQuestionsTest {
 
     @Test
     void everyLevelHasAtLeastThirteen() {
-        Map<QuestionLevel, Integer> count = EncryptedQuestionRepository.countByLevel(all);
+        Map<QuestionLevel, Integer> count = QuestionRepository.countByLevel(all);
         for (QuestionLevel level : QuestionLevel.values()) {
             assertTrue(count.getOrDefault(level, 0) >= 13, level + " has only " + count.get(level));
         }
