@@ -14,7 +14,7 @@ from the course, surprise squares, computer players, a trailer and an admin area
 ![Java](https://img.shields.io/badge/Java-17-06171B?style=flat-square)
 ![Swing](https://img.shields.io/badge/UI-Swing-06171B?style=flat-square)
 ![JavaFX](https://img.shields.io/badge/JavaFX-21_(intro_video)-06171B?style=flat-square)
-![JUnit](https://img.shields.io/badge/JUnit_5-296_tests-1DB36B?style=flat-square)
+![JUnit](https://img.shields.io/badge/JUnit_5-308_tests-1DB36B?style=flat-square)
 ![Platforms](https://img.shields.io/badge/runs_on-Windows_·_macOS_·_Linux-FFC94A?style=flat-square)
 
 Course project for *Software Engineering and Quality Assurance in Information Systems*, University of Haifa.
@@ -202,12 +202,12 @@ for 30 seconds; the dots under the fields show the tries left.
 - **New question** opens a form for the level, topic, question text, the four answers and the right answer;
   **Edit** on a row opens the same form filled in. A question with an empty field or two equal answers is not
   saved: what you typed stays, the field gets a red border and the line above the button says what is wrong.
-  A saved question is written to the bank file at once, and the game uses it from the next question it draws.
+  A saved question is written to the database at once, and the game uses it from the next question it draws.
 
 | File in `data/` | What is in it |
 |---|---|
 | `history.csv` | finished games, in the course CSV format |
-| `questions.dat` | the question bank, encrypted with AES-256-GCM (40 questions at the start) |
+| `questions.db` | the question bank: an SQLite database with a `questions` table (40 questions at the start); the question text and answers are encrypted with AES-256-GCM |
 | `admin.properties` | the admin username and a salted PBKDF2 hash of the password |
 
 ## How it's built
@@ -228,7 +228,7 @@ for 30 seconds; the dots under the fields show the tries left.
   | Factory | `BoardFactory`: builds the board for a level |
   | Builder | `GameConfig.Builder`: checks the setup before a game starts |
   | Command | `Move`: each move is an object the game carries out |
-  | Repository | `HistoryRepository` / `CsvHistoryRepository`: saved games |
+  | Repository | `QuestionRepository` / `SqliteQuestionRepository`: the question bank; `HistoryRepository` / `CsvHistoryRepository`: saved games |
   | Proxy | `SessionQuestionRepository`: checks the admin session before every question bank call |
   | Singleton | `Sfx`: one sound player for the whole game |
 
@@ -240,8 +240,13 @@ for 30 seconds; the dots under the fields show the tries left.
 - **No lag after loading.** Fonts, pictures, sounds and questions start loading the moment the game is launched,
   while the trailer plays. The main menu is built and drawn under the loading screen, which then fades away
   over it. The trailer, the loading screen and the game share one window, so the screen goes fullscreen once.
-- **Data kept safe.** The question bank is encrypted (AES-256-GCM), the admin password is stored as a salted
-  PBKDF2 hash, and the bank is written to a temporary file first, then moved into place.
+- **Questions in a real database.** The bank is an SQLite database, `data/questions.db`, with one row per
+  question (id, level, topic, question, four answers, right answer) and checks in the table itself, so a wrong
+  level or a missing answer can't be saved. Every save is one transaction. On the first start an older
+  `questions.dat` is moved in, so questions added by the admin are kept.
+- **Data kept safe.** The question text, the answers and the right answer are encrypted cell by cell
+  (AES-256-GCM, each cell tied to its row and column, so a changed or moved cell is refused); id, level and topic
+  stay plain so SQL can count and sort them. The admin password is stored as a salted PBKDF2 hash.
 - **Speed limits checked on every push.** The [Jar check](.github/workflows/jar-check.yml) workflow runs the
   committed jar on Windows, macOS and Linux and checks the limits from the SRS: Home within 5 s, History with
   10,000 games within 2 s and saving a game within 1 s.
@@ -263,6 +268,7 @@ src/main/resources/
   video/        intro.mp4, the trailer
 src/test/java/  unit tests (JUnit 5)
 lib/javafx/     JavaFX 21 for Windows, Linux and Apple Silicon (intro only)
+lib/sqlite/     SQLite JDBC driver for the question database (packed into the jar)
 assets/icons/   the app icon as .ico and .icns
 ci/             jar test used by the GitHub workflow
 docs/           the documents of each iteration, and the pictures in this README
@@ -277,7 +283,7 @@ dist/Ludo_Alligator.jar   the runnable jar
 
 ## Testing
 
-- **296 unit tests in 41 classes** with JUnit 5.11 in `src/test/java`: run `mvn test` (needs Maven and JDK 17+).
+- **308 unit tests in 42 classes** with JUnit 5.11 in `src/test/java`: run `mvn test` (needs Maven and JDK 17+).
   The Jar check workflow also runs them on Windows, macOS and Linux.
 - **Acceptance tests:** [iteration 1](docs/iteration1/acceptance-test.md) (US-1 to US-6) and
   [iteration 2](docs/iteration2/acceptance-test.md) (US-7 to US-12); iteration 3 (US-13 to US-20)
@@ -297,7 +303,8 @@ dist/Ludo_Alligator.jar   the runnable jar
 | `QuestionTest` | valid questions, and which field is wrong when not |
 | `QuestionDeckTest` | random question of the right level, no repeat until a level is used up |
 | `QuestionSearchTest` | search by text or topic and the level filter |
-| `EncryptedQuestionRepositoryTest` | encrypted file, add, edit, delete and the 30-question minimum |
+| `SqliteQuestionRepositoryTest` | the SQLite table and its checks, encrypted cells, a changed cell refused, moving the old file in, add, edit, delete and the 30-question minimum |
+| `EncryptedQuestionRepositoryTest` | the encrypted file of earlier versions, read once to move its questions into the database |
 | `DefaultQuestionsTest` | the 40 questions: at least 13 per level, no repeats, every course topic |
 | `AdminSessionTest` | 10-minute session and the question bank proxy |
 | `GameConfigTest` | game setup rules; all players may be computers |
