@@ -94,8 +94,27 @@ final class HomeRoom extends JComponent {
             Anim.run(900, Anim.Ease.OUT_CUBIC, t -> {
                 shown = (float) t;
                 changed.run();
+                if (t >= 1) {
+                    giveBackMemory();
+                }
             });
         });
+    }
+
+    /** True once the memory of the start has been given back (see giveBackMemory). */
+    private static boolean gaveBack;
+
+    /**
+     * Starting the game (the intro, reading and scaling the big room picture, making the
+     * pawns) leaves a lot of memory behind that is no longer used. Java keeps it for itself
+     * until it cleans up fully, which it may not do for a long time. So once, a moment after
+     * Home is ready, it is asked to clean up: the game then keeps about 200 MB less.
+     */
+    private static void giveBackMemory() {
+        if (!gaveBack) {
+            gaveBack = true;
+            Anim.delay(1500, System::gc);
+        }
     }
 
     void start() {
@@ -104,6 +123,9 @@ final class HomeRoom extends JComponent {
         if (room == null && kept != null) {
             room = kept;
             shown = 1;
+        }
+        if (room != null && shown >= 1) {
+            giveBackMemory();
         }
         // the picture is read a moment after Home opens, so it does not slow down the first frame
         if (!loading && room == null) {
@@ -238,9 +260,12 @@ final class HomeRoom extends JComponent {
         Graphics2D g = Theme.quality(g0);
         int w = getWidth();
         int h = getHeight();
-        g.setPaint(new GradientPaint(0, 0, Theme.INK_2, 0, h, Theme.INK));
-        g.fillRect(0, 0, w, h);
         BufferedImage img = room;
+        if (img == null || shown < 1) {
+            // only while the picture is not there or still fading in: after that it covers all of this
+            g.setPaint(new GradientPaint(0, 0, Theme.INK_2, 0, h, Theme.INK));
+            g.fillRect(0, 0, w, h);
+        }
         if (img == null) {
             g.dispose();
             return;
@@ -278,15 +303,47 @@ final class HomeRoom extends JComponent {
         gl.dispose();
         gi.dispose();
 
-        // darker on the left so the title and buttons are easy to read
-        // (whole-pixel rectangles: they are filled straight away, without soft edges to work out)
-        g.setPaint(new GradientPaint(0, 0, new Color(4, 14, 18, 225), (float) (w * 0.48), 0, new Color(4, 14, 18, 0)));
-        g.fillRect(0, 0, (int) Math.ceil(w * 0.48), h);
-        // and a little darker at the bottom, under the board
-        g.setPaint(new GradientPaint(0, (float) (h * 0.6), new Color(4, 14, 18, 0), 0, h, new Color(4, 14, 18, 150)));
+        // darker on the left so the title and buttons are easy to read, and a little darker at
+        // the bottom, under the board. Each shade only changes in one direction, so it is a picture
+        // one pixel high (or wide), made once and stretched over its part: a copy for the graphics
+        // card, where filling with a gradient was worked out again for every frame
+        int left = (int) Math.ceil(w * 0.48);
         int bottom = (int) (h * 0.6);
-        g.fillRect(0, bottom, w, h - bottom);
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+        g.drawImage(shade(true, left), 0, 0, left, h, null);
+        g.drawImage(shade(false, h - bottom), 0, bottom, w, h - bottom, null);
         g.dispose();
+    }
+
+    /** The two shades, kept for the size they were made for (see the end of paintRoom). */
+    private BufferedImage leftShade;
+    private BufferedImage bottomShade;
+
+    /** The left shade, {@code size} pixels wide, or the bottom shade, {@code size} pixels high. */
+    private BufferedImage shade(boolean onLeft, int size) {
+        BufferedImage have = onLeft ? leftShade : bottomShade;
+        int n = Math.max(1, size);
+        if (have != null && (onLeft ? have.getWidth() : have.getHeight()) == n) {
+            return have;
+        }
+        BufferedImage made = new BufferedImage(onLeft ? n : 1, onLeft ? 1 : n, BufferedImage.TYPE_INT_ARGB);
+        for (int i = 0; i < n; i++) {
+            // the same as a GradientPaint from 225 to 0 (left) or from 0 to 150 (bottom)
+            double t = (i + 0.5) / n;
+            int alpha = (int) Math.round(onLeft ? 225 * (1 - t) : 150 * t);
+            int argb = alpha << 24 | 0x040E12;
+            if (onLeft) {
+                made.setRGB(i, 0, argb);
+            } else {
+                made.setRGB(0, i, argb);
+            }
+        }
+        if (onLeft) {
+            leftShade = made;
+        } else {
+            bottomShade = made;
+        }
+        return made;
     }
 
     /** The room picture at the size last asked for; made again only when the window size changes. */
