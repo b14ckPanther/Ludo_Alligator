@@ -27,6 +27,8 @@ import java.awt.BasicStroke;
 import java.awt.Composite;
 import java.awt.GradientPaint;
 import java.awt.RenderingHints;
+import java.awt.MultipleGradientPaint;
+import java.awt.RadialGradientPaint;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Font;
@@ -130,11 +132,6 @@ final class LiveBoard extends JComponent {
 
     /** Something that happens a bit later, when a piece lands. */
     private record Later(long at, Runnable what) { }
-
-    /** A line of the short news list in the corner of the screen. */
-    private record News(String text, PlayerColor color, long at) { }
-
-    private final List<News> news = new ArrayList<>();
 
     private static final int MAX_SPARKS = 140;
     private final List<Spark> sparks = new ArrayList<>();
@@ -307,9 +304,19 @@ final class LiveBoard extends JComponent {
             double want = game.currentPlayer().color() == colors[i] ? 1 : 0;
             turnLight[i] += (want - turnLight[i]) * (Anim.reducedMotion() ? 1 : Math.min(1, 0.07 * k));
         }
-        // only the part right of the menu changes 60 times a second
-        int from = Math.max(0, clear.left - 60);
-        repaint(from, 0, getWidth() - from, getHeight());
+        // only where the board and what is on it were drawn changes 60 times a second (with a
+        // margin for how far things move in one frame); while the board swings in or shakes,
+        // and before the first frame, the whole part right of the menu
+        java.awt.Rectangle part;
+        if (drawn == null || intro < 1 || shake > 0) {
+            int from = Math.max(0, clear.left - 60);
+            part = new java.awt.Rectangle(from, 0, getWidth() - from, getHeight());
+        } else {
+            int m = (int) Math.ceil(unit * 0.6) + 2;
+            part = new java.awt.Rectangle(drawn.x - m, drawn.y - m, drawn.width + 2 * m, drawn.height + 2 * m);
+        }
+        java.awt.Rectangle more = alsoRepaint.get();
+        repaint(more == null ? part : part.union(more));
     }
 
     private Point mouseHere() {
@@ -332,6 +339,8 @@ final class LiveBoard extends JComponent {
     /** Stops it, so nothing runs while another screen is open. */
     void stop() {
         still.clear();
+        base = null;
+        drawn = null;
         player.stop();
         frames.stop();
         hops.clear();
@@ -350,22 +359,15 @@ final class LiveBoard extends JComponent {
         switch (game.phase()) {
             case ROLL -> {
                 PlayerColor who = game.currentPlayer().color();
-                DiceRoll roll = game.roll();
-                throwDie(who, roll.step());
-                if (roll.isSix()) {
-                    say(who, who.displayName() + " rolled a six");
-                }
+                throwDie(who, game.roll().step());
             }
             case CHOOSE_MOVE -> {
                 Map<Piece, Integer> before = positions();
-                PlayerColor who = game.currentPlayer().color();
                 game.play(brain.chooseMove(game, game.legalMoves()));
                 animate(before);
-                tell(who, before);
             }
             case GAME_OVER -> {
                 newGame();
-                news.clear();
             }
             default -> { }
         }
@@ -389,30 +391,6 @@ final class LiveBoard extends JComponent {
                 dieNumbers[k++] = v;
                 dieNumbers[k++] = 7 - v;
             }
-        }
-    }
-
-    /** Puts what the last move did into the news list. */
-    private void tell(PlayerColor who, Map<Piece, Integer> before) {
-        before.forEach((piece, from) -> {
-            int to = piece.position();
-            if (to == from) {
-                return;
-            }
-            if (to == Piece.IN_CASTLE) {
-                say(who, who.displayName() + " captured " + piece.color().displayName());
-            } else if (to >= board.finishIndex()) {
-                say(who, who.displayName() + " brought a piece home");
-            } else if (from == Piece.IN_CASTLE) {
-                say(who, who.displayName() + " left the castle");
-            }
-        });
-    }
-
-    private void say(PlayerColor who, String text) {
-        news.add(new News(text, who, System.currentTimeMillis()));
-        if (news.size() > 3) {
-            news.remove(0);
         }
     }
 
@@ -632,22 +610,101 @@ final class LiveBoard extends JComponent {
             return;
         }
         still.clear();
-        paintBoard(g0);
+        java.awt.Rectangle clip = g0.getClipBounds();
+        if (clip != null && drawn != null && !clip.intersects(drawn)) {
+            return; // only some of the room behind was repainted (a lantern, the title): nothing of ours is there
+        }
+        // The board itself (many soft-edged shapes) is a picture made only when the camera has
+        // moved (see paintBase); what moves on it is drawn straight on the screen, by the graphics card
+        Graphics2D g = Theme.quality(g0);
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+        double baseTurn = turn;
+        double baseUnit = unit;
+        if (setUp(g)) {
+            drawn = drawnBox();
+            paintUnder(g);
+            paintBase(g);
+            paintMoving(g);
+        }
+        turn = baseTurn;
+        if (unit < 2) {
+            unit = baseUnit;
+        }
+        g.dispose();
+    }
+
+    /**
+     * Where the last frame drew (the board, its shadow and lights on the floor, the pieces,
+     * the die and the sparks). Only this part of the screen is painted again in the next
+     * frame, with a margin for what moved; the rest of the screen stays as it is.
+     */
+    private java.awt.Rectangle drawn;
+    /** Another part of the screen to repaint with the board's (the room's lanterns), or null for none. */
+    private java.util.function.Supplier<java.awt.Rectangle> alsoRepaint = () -> null;
+
+    /** Asks the board to repaint {@code part} with its own part in every frame (see HomeRoom). */
+    void repaintAlso(java.util.function.Supplier<java.awt.Rectangle> part) {
+        alsoRepaint = part;
+    }
+
+    /** True while the board repaints a part of the screen in every frame (and so can repaint other parts with it). */
+    boolean repaintsEveryFrame() {
+        return frames.isRunning() && !Quality.low();
+    }
+
+    /** Everything this frame draws, in this component's coordinates. */
+    private java.awt.Rectangle drawnBox() {
+        java.awt.Rectangle box = baseBox();
+        // the pieces stand up to about two squares above the board
+        int up = (int) Math.ceil(unit * 2.2);
+        box.y -= up;
+        box.height += up;
+        box.add(floorBox());
+        double[] at = dieNow(System.currentTimeMillis());
+        if (at != null) {
+            double r = unit * sizeAt(at[0], at[1], at[2]) * DIE_HALF * 2.6;
+            Point2D.Double air = project(at[0], at[1], at[2]);
+            Point2D.Double ground = project(at[0], at[1]);
+            box.add(new java.awt.Rectangle((int) (air.x - r), (int) (air.y - r), (int) (2 * r) + 1, (int) (2 * r) + 1));
+            box.add(new java.awt.Rectangle((int) (ground.x - r * 1.6), (int) (ground.y - r), (int) (3.2 * r) + 1, (int) (2 * r) + 1));
+        }
+        for (Spark sp : sparks) {
+            Point2D.Double p = project(sp.x, sp.y, sp.z);
+            double r = unit * 0.4 * sp.size * sizeAt(sp.x, sp.y, sp.z) + 2;
+            box.add(new java.awt.Rectangle((int) (p.x - r), (int) (p.y - r), (int) (2 * r) + 1, (int) (2 * r) + 1));
+        }
+        return box;
     }
 
     /** Low quality keeps one picture of the board here. */
     private final StillFrame still = new StillFrame();
 
+    /** The whole picture on one Graphics: used for the still picture of Low quality. */
     private void paintBoard(Graphics g0) {
         Graphics2D g = Theme.quality(g0);
         g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+        double baseTurn = turn;
+        if (setUp(g)) {
+            paintUnder(g);
+            paintStill(g);
+            paintMoving(g);
+        }
+        turn = baseTurn;
+        g.dispose();
+    }
+
+    /**
+     * Works out the size and place of the board for this frame (it floats, swings in when the
+     * screen opens and shakes after a capture) and sets the fade-in on {@code g}.
+     * False when the area is too small to draw anything.
+     */
+    private boolean setUp(Graphics2D g) {
         sharp = Math.max(1, g.getTransform().getScaleX());
         // the board's diagonal must fit the width, its flattened diagonal the height
         double diagonal = n * Math.sqrt(2);
-        unit = Math.min(areaWidth() * 0.82 / diagonal, areaHeight() * 0.7 / (diagonal * TILT));
+        unit = Math.min(areaWidth() * 0.92 / diagonal, areaHeight() * 0.8 / (diagonal * TILT));
         if (unit < 2) {
-            g.dispose();
-            return;
+            return false;
         }
         double wanted = unit * sharp * 1.3;
         if (Math.abs(wanted - spritesFor) > spritesFor * 0.03) {
@@ -656,154 +713,135 @@ final class LiveBoard extends JComponent {
             pawns.clear();
         }
         cx = clear.left + areaWidth() / 2;
-        cy = clear.top + areaHeight() * 0.47;
-        double baseTurn = turn;
+        cy = clear.top + areaHeight() * 0.5;
         if (!Anim.reducedMotion()) {
             double t = (System.currentTimeMillis() - shownAt) / 1000.0;
             lift = unit * (0.22 + 0.16 * Math.sin(t * 1.1));
             // on opening the board swings in from the side and grows to its size
-            turn = baseTurn - (1 - intro) * 1.1;
+            turn = turn - (1 - intro) * 1.1;
             unit *= 0.7 + 0.3 * intro;
             cy += (1 - intro) * unit * 3;
             g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER,
                     (float) Anim.clamp01(intro * 1.6)));
             cx += Math.sin(t * 53) * unit * 0.2 * shake * shake;
             cy += Math.sin(t * 67) * unit * 0.14 * shake * shake;
-            paintMotes(g, t, false);
         }
-
         madeSprite = false;
+        return true;
+    }
+
+    /** Under the board: the lights drifting behind it and its light and shadow on the table. */
+    private void paintUnder(Graphics2D g) {
         paintFloor(g);
+    }
+
+    /** The board itself: it only changes when the camera moves. */
+    private void paintStill(Graphics2D g) {
         paintSlab(g);
         paintCastles(g);
         paintSquares(g);
         paintCenter(g);
         paintShine(g);
+    }
+
+    /** What moves on the board: the rings, the pieces, the die and the sparks. */
+    private void paintMoving(Graphics2D g) {
         paintRings(g);
         paintPieces(g);
         paintSparks(g);
-        if (!Anim.reducedMotion()) {
-            paintMotes(g, (System.currentTimeMillis() - shownAt) / 1000.0, true);
-        }
-        turn = baseTurn;
-        paintHud(g);
-        g.dispose();
     }
+
 
     /**
-     * The small displays over the picture, like in a game: a "live demo" sign, whose turn
-     * it is with the last roll, how many pieces each player has home, and the last news.
+     * The board (slab, castles, squares, middle and shine) as one picture. It is made again
+     * only when the camera has turned or tilted a little (about one pixel at the board's edge);
+     * in the frames between, the picture is turned and moved on the graphics card to where the
+     * board is now, so the board still moves smoothly in every frame. Drawing the board's
+     * many soft-edged shapes is the slow part, and now it happens a few times a second
+     * instead of 60.
      */
-    private void paintHud(Graphics2D g) {
-        long now = System.currentTimeMillis();
-        double t = (now - shownAt) / 1000.0;
-        float in = Anim.reducedMotion() ? 1f : (float) Anim.clamp01((intro - 0.55) * 2.4);
-        g.setComposite(AlphaComposite.SrcOver.derive(in));
-        Font caps = Theme.ui(700, 11.5f);
-        FontMetrics fm = g.getFontMetrics(caps);
-        int h = 28;
-        int x = clear.left + 4;
-        int y = clear.top + 2;
+    private BufferedImage base;
+    /** The camera the base picture was made for: turn, tilt, unit, middle x and y, pixel scale. */
+    private double baseTurn;
+    private double baseTilt;
+    private double baseUnit;
+    private double baseX;
+    private double baseY;
+    private double baseSharp;
+    /** Where the picture's top left corner is, in the coordinates it was made in. */
+    private double baseLeft;
+    private double baseTop;
+    /** How far the camera may move before the picture is made again. */
+    private static final double BASE_TURN = 0.004;
+    private static final double BASE_SCALE = 0.003;
 
-        // live demo
-        int w = fm.stringWidth("LIVE DEMO") + 38;
-        plate(g, x, y, w, h);
-        double beat = Anim.reducedMotion() ? 1 : 0.5 + 0.5 * Math.sin(t * 3.2);
-        glow(g, Theme.DANGER, x + 16, y + h / 2.0, 9 + 3 * beat, 9 + 3 * beat, 0.7 * beat);
-        g.setColor(Theme.DANGER);
-        g.fill(new Ellipse2D.Double(x + 12, y + h / 2.0 - 4, 8, 8));
-        g.setFont(caps);
-        g.setColor(Theme.CHALK);
-        g.drawString("LIVE DEMO", x + 27, y + h / 2 + fm.getAscent() / 2 - 1);
-        x += w + 8;
-
-        // whose turn it is, with the last roll
-        Player current = game.currentPlayer();
-        Color color = Theme.player(current.color());
-        boolean rolled = game.phase() == TurnPhase.CHOOSE_MOVE && die != null && die.color() == current.color();
-        String label = current.color().displayName().toUpperCase() + (rolled ? " MOVES" : " TO ROLL");
-        w = fm.stringWidth(label) + (rolled ? 66 : 38);
-        plate(g, x, y, w, h);
-        glow(g, color, x + 16, y + h / 2.0, 13, 13, 0.8);
-        g.setColor(color);
-        g.fill(new Ellipse2D.Double(x + 11, y + h / 2.0 - 5, 10, 10));
-        g.setColor(Theme.CHALK);
-        g.drawString(label, x + 28, y + h / 2 + fm.getAscent() / 2 - 1);
-        if (rolled) {
-            double dx = x + w - 28;
-            double dy = y + 5;
-            g.setColor(Theme.CHALK);
-            g.fill(new RoundRectangle2D.Double(dx, dy, 18, 18, 6, 6));
-            g.setColor(Theme.INK);
-            for (int[] dot : DOTS[die.value() - 1]) {
-                g.fill(new Ellipse2D.Double(dx + 9 + dot[0] * 5 - 1.7, dy + 9 + dot[1] * 5 - 1.7, 3.4, 3.4));
-            }
+    private void paintBase(Graphics2D g) {
+        double k = base == null ? 0 : unit / baseUnit;
+        boolean stale = base == null || sharp != baseSharp || intro < 1
+                || Math.abs(turn - baseTurn) > BASE_TURN
+                || Math.abs(tilt / baseTilt - 1) > BASE_SCALE
+                || Math.abs(k - 1) > BASE_SCALE;
+        if (stale) {
+            makeBase();
         }
-
-        // pieces at home, one small row per player
-        List<Player> players = game.players();
-        w = 56 + players.size() * 52;
-        x = getWidth() - clear.right - w - 4;
-        plate(g, x, y, w, h);
-        g.setColor(Theme.CHALK_DIM);
-        g.drawString("HOME", x + 13, y + h / 2 + fm.getAscent() / 2 - 1);
-        for (int i = 0; i < players.size(); i++) {
-            Color pc = Theme.player(players.get(i).color());
-            long home = game.finishedCount(players.get(i));
-            for (int k = 0; k < Player.PIECES; k++) {
-                double px = x + 56 + i * 52 + k * 10;
-                g.setColor(k < home ? pc : Theme.alpha(pc, 0.28f));
-                g.fill(new RoundRectangle2D.Double(px, y + h / 2.0 - 5, 7, 10, 3, 3));
-            }
-        }
-
-        // the last news, the newest at the bottom
-        Font text = Theme.ui(600, 13f);
-        FontMetrics tm = g.getFontMetrics(text);
-        g.setFont(text);
-        int line = getHeight() - clear.bottom - 6 - news.size() * 30;
-        for (int i = 0; i < news.size(); i++) {
-            News item = news.get(i);
-            double age = (now - item.at()) / 1000.0;
-            double enter = Anim.reducedMotion() ? 1 : 1 - Math.pow(1 - Anim.clamp01(age / 0.35), 3);
-            double strength = (i == news.size() - 1 ? 1 : 0.55) * enter * Anim.clamp01(9 - age);
-            g.setComposite(AlphaComposite.SrcOver.derive((float) Anim.clamp01(in * strength)));
-            int nx = clear.left + 4 - (int) Math.round((1 - enter) * 18);
-            int nw = tm.stringWidth(item.text()) + 34;
-            plate(g, nx, line, nw, 26);
-            g.setColor(Theme.player(item.color()));
-            g.fill(new RoundRectangle2D.Double(nx + 10, line + 7, 4, 12, 4, 4));
-            g.setColor(Theme.CHALK);
-            g.drawString(item.text(), nx + 22, line + 13 + tm.getAscent() / 2 - 1);
-            line += 30;
-        }
+        // from the picture's camera to this frame's: turned by the difference, flattened by the tilt
+        double d = turn - baseTurn;
+        double c = Math.cos(d);
+        double s = Math.sin(d);
+        k = unit / baseUnit;
+        AffineTransform at = AffineTransform.getTranslateInstance(cx, cy - lift);
+        at.concatenate(new AffineTransform(k * c, k * tilt * s, -k * s / baseTilt, k * tilt * c / baseTilt, 0, 0));
+        at.translate(baseLeft - baseX, baseTop - baseY);
+        at.scale(1 / baseSharp, 1 / baseSharp);
+        g.drawImage(base, at, null);
     }
 
-    /** The dark see-through plate behind a display. */
-    private static void plate(Graphics2D g, double x, double y, double w, double h) {
-        RoundRectangle2D.Double shape = new RoundRectangle2D.Double(x, y, w, h, h, h);
-        g.setColor(new Color(6, 23, 27, 175));
-        g.fill(shape);
-        g.setColor(Theme.LINE_STRONG);
-        g.draw(shape);
+    private void makeBase() {
+        java.awt.Rectangle box = baseBox();
+        int w = (int) Math.ceil(box.width * sharp);
+        int h = (int) Math.ceil(box.height * sharp);
+        if (base == null || base.getWidth() != w || base.getHeight() != h) {
+            base = new BufferedImage(Math.max(1, w), Math.max(1, h), BufferedImage.TYPE_INT_ARGB_PRE);
+        }
+        Graphics2D b = base.createGraphics();
+        b.setComposite(AlphaComposite.Clear);
+        b.fillRect(0, 0, base.getWidth(), base.getHeight());
+        b.setComposite(AlphaComposite.SrcOver);
+        Graphics2D q = Theme.quality(b);
+        q.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+        q.scale(sharp, sharp);
+        q.translate(-box.x, -box.y);
+        paintStill(q);
+        q.dispose();
+        b.dispose();
+        baseTurn = turn;
+        baseTilt = tilt;
+        baseUnit = unit;
+        baseX = cx;
+        baseY = cy - lift;
+        baseSharp = sharp;
+        baseLeft = box.x;
+        baseTop = box.y;
     }
 
-    /** Small lights that drift slowly upwards around the board. A few of them pass in front of it. */
-    private void paintMotes(Graphics2D g, double t, boolean front) {
-        PlayerColor[] colors = PlayerColor.values();
-        for (int i = front ? 0 : 5; i < (front ? 5 : 30); i++) {
-            // every mote has its own place, speed and size, worked out from its number
-            double a = (i * 0.6180339887) % 1;
-            double b = (i * 0.7548776662) % 1;
-            double rise = (t * (0.012 + 0.02 * b) + a * 7) % 1;
-            double x = getWidth() * (b + 0.035 * Math.sin(t * 0.5 + i * 1.7));
-            double y = getHeight() * (1.05 - rise * 1.1);
-            double twinkle = 0.5 + 0.5 * Math.sin(t * (0.8 + a) + i * 2.3);
-            double fade = Math.sin(Math.PI * rise);
-            double r = (front ? 9 : 5) + 9 * a;
-            Color color = i % 4 == 0 ? Theme.GOLD : (i % 3 == 0 ? Color.WHITE : Theme.player(colors[i % colors.length]));
-            glow(g, color, x, y, r, r, (front ? 0.3 : 0.42) * fade * (0.35 + 0.65 * twinkle));
+    /** The board with its sides and a margin for the soft line around it, in pixels of this component. */
+    private java.awt.Rectangle baseBox() {
+        double minX = Double.MAX_VALUE;
+        double minY = Double.MAX_VALUE;
+        double maxX = -Double.MAX_VALUE;
+        double maxY = -Double.MAX_VALUE;
+        for (double z : new double[]{-THICK, 0}) {
+            for (double[] corner : new double[][]{{0, 0}, {n, 0}, {0, n}, {n, n}}) {
+                Point2D.Double p = project(corner[0], corner[1], z);
+                minX = Math.min(minX, p.x);
+                minY = Math.min(minY, p.y);
+                maxX = Math.max(maxX, p.x);
+                maxY = Math.max(maxY, p.y);
+            }
         }
+        int pad = (int) Math.ceil(unit * 0.3) + 3;
+        return new java.awt.Rectangle((int) Math.floor(minX) - pad, (int) Math.floor(minY) - pad,
+                (int) Math.ceil(maxX - minX) + 2 * pad, (int) Math.ceil(maxY - minY) + 2 * pad);
     }
 
     private void paintRings(Graphics2D g) {
@@ -847,7 +885,7 @@ final class LiveBoard extends JComponent {
     }
 
     private static BufferedImage makeGlow(int rgb) {
-        BufferedImage img = new BufferedImage(GLOW, GLOW, BufferedImage.TYPE_INT_ARGB);
+        BufferedImage img = new BufferedImage(GLOW, GLOW, BufferedImage.TYPE_INT_ARGB_PRE);
         double half = GLOW / 2.0;
         for (int y = 0; y < GLOW; y++) {
             for (int x = 0; x < GLOW; x++) {
@@ -864,17 +902,63 @@ final class LiveBoard extends JComponent {
         Point2D.Double mid = project(n / 2.0, n / 2.0, -THICK);
         double table = mid.y + lift + unit * 2.1;
         double span = n * unit * 0.8;
-        glow(g, new Color(0x8FE0D6), mid.x, table, span * 1.6, span * 1.6 * tilt, 0.2);
-        PlayerColor[] colors = PlayerColor.values();
-        for (int i = 0; i < colors.length; i++) {
-            glow(g, Theme.player(colors[i]), mid.x, table, span * 1.45, span * 1.45 * tilt, 0.5 * turnLight[i]);
-        }
         // the higher the board floats, the wider and lighter its shadow
         double high = lift / unit;
         double wide = span * (1.0 + high * 0.3);
-        glow(g, Color.BLACK, mid.x + unit * 0.6, table + unit * 0.2, wide, wide * tilt, 0.9 - high * 0.6);
-        glow(g, Color.BLACK, mid.x + unit * 0.3, table, wide * 0.78, wide * 0.78 * tilt, 0.55 - high * 0.4);
+        // the lights are much bigger than the board and only soft colour: they are drawn small
+        // into one picture, and that is drawn once at full size (five times less to work out)
+        double rx = floorRx(span, wide);
+        double ry = rx * tilt + unit;
+        double q = sharp * 0.125;
+        int fw = (int) Math.ceil(rx * 2 * q);
+        int fh = (int) Math.ceil(ry * 2 * q);
+        if (fw < 1 || fh < 1) {
+            return;
+        }
+        Graphics2D to = g;
+        if (floor == null || floor.getWidth() < fw || floor.getHeight() < fh
+                || floor.validate(to.getDeviceConfiguration()) == java.awt.image.VolatileImage.IMAGE_INCOMPATIBLE) {
+            floor = to.getDeviceConfiguration().createCompatibleVolatileImage(Math.max(fw, floor == null ? 0 : floor.getWidth()),
+                    Math.max(fh, floor == null ? 0 : floor.getHeight()), java.awt.Transparency.TRANSLUCENT);
+        }
+        Graphics2D f = floor.createGraphics();
+        f.setComposite(AlphaComposite.Clear);
+        f.fillRect(0, 0, floor.getWidth(), floor.getHeight());
+        f.setComposite(AlphaComposite.SrcOver);
+        f.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+        f.scale(q, q);
+        f.translate(rx - mid.x, ry - table);
+        glow(f, new Color(0x8FE0D6), mid.x, table, span * 1.25, span * 1.25 * tilt, 0.2);
+        PlayerColor[] colors = PlayerColor.values();
+        for (int i = 0; i < colors.length; i++) {
+            glow(f, Theme.player(colors[i]), mid.x, table, span * 1.15, span * 1.15 * tilt, 0.5 * turnLight[i]);
+        }
+        glow(f, Color.BLACK, mid.x + unit * 0.6, table + unit * 0.2, wide, wide * tilt, 0.9 - high * 0.6);
+        glow(f, Color.BLACK, mid.x + unit * 0.3, table, wide * 0.78, wide * 0.78 * tilt, 0.55 - high * 0.4);
+        f.dispose();
+        AffineTransform at = AffineTransform.getTranslateInstance(mid.x - rx, table - ry);
+        at.scale(1 / q, 1 / q);
+        Graphics2D tt = (Graphics2D) to.create(); tt.transform(at); tt.drawImage(floor, 0, 0, fw, fh, 0, 0, fw, fh, null); tt.dispose();
     }
+
+    /** How far the lights on the floor reach to each side of the board's middle. */
+    private double floorRx(double span, double wide) {
+        return Math.max(span * 1.25, wide + unit);
+    }
+
+    /** Where {@link #paintFloor} draws. */
+    private java.awt.Rectangle floorBox() {
+        Point2D.Double mid = project(n / 2.0, n / 2.0, -THICK);
+        double table = mid.y + lift + unit * 2.1;
+        double span = n * unit * 0.8;
+        double wide = span * (1.0 + lift / unit * 0.3);
+        double rx = floorRx(span, wide);
+        double ry = rx * tilt + unit;
+        return new java.awt.Rectangle((int) (mid.x - rx) - 1, (int) (table - ry) - 1, (int) (2 * rx) + 3, (int) (2 * ry) + 3);
+    }
+
+    /** The lights under the board, drawn small (see {@link #paintFloor}). */
+    private java.awt.image.VolatileImage floor;
 
     /** The board itself: its sides that we can see, darker towards the bottom, and its top. */
     private void paintSlab(Graphics2D g) {
@@ -917,13 +1001,37 @@ final class LiveBoard extends JComponent {
 
     /** The board is shiny: a wide soft spot of light lies on it and moves as the camera moves. */
     private void paintShine(Graphics2D g) {
-        Graphics2D gg = (Graphics2D) g.create();
-        gg.clip(quad(0, 0, n, n));
         Point2D.Double mid = project(n / 2.0, n / 2.0);
         double span = n * unit;
         double slide = (turn - TURN) * span * 0.9;
-        glow(gg, Color.WHITE, mid.x - span * 0.2 + slide, mid.y - span * 0.14 * tilt, span * 0.55, span * 0.4, 0.5);
-        gg.dispose();
+        double x = mid.x - span * 0.2 + slide;
+        double y = mid.y - span * 0.14 * tilt;
+        double rx = span * 0.55;
+        double ry = span * 0.4;
+        // the same soft spot as glow() makes, as a gradient that fills the board's shape: one
+        // fill with a smooth edge, instead of a big picture cut to the board (much slower)
+        Composite old = g.getComposite();
+        float base = old instanceof AlphaComposite ac ? ac.getAlpha() : 1f;
+        g.setComposite(AlphaComposite.SrcOver.derive(base * 0.5f));
+        AffineTransform oval = AffineTransform.getTranslateInstance(x, y);
+        oval.scale(1, ry / rx);
+        oval.translate(-x, -y);
+        g.setPaint(new RadialGradientPaint(new Point2D.Double(x, y), (float) rx, new Point2D.Double(x, y),
+                SHINE_STOPS, SHINE_COLORS, MultipleGradientPaint.CycleMethod.NO_CYCLE,
+                MultipleGradientPaint.ColorSpaceType.SRGB, oval));
+        g.fill(quad(0, 0, n, n));
+        g.setComposite(old);
+    }
+
+    /** Where the shine fades, worked out like the soft spots of glow(): (1 - d) to the power 1.9. */
+    private static final float[] SHINE_STOPS = new float[9];
+    private static final Color[] SHINE_COLORS = new Color[9];
+    static {
+        for (int i = 0; i < SHINE_STOPS.length; i++) {
+            float d = i / (float) (SHINE_STOPS.length - 1);
+            SHINE_STOPS[i] = d;
+            SHINE_COLORS[i] = new Color(255, 255, 255, (int) Math.round(255 * Math.pow(1 - d, 1.9)));
+        }
     }
 
     private void paintCastles(Graphics2D g) {
@@ -1175,7 +1283,9 @@ final class LiveBoard extends JComponent {
             return body; // on a round edge
         }
         for (int[] dot : DOTS[dieNumbers[side] - 1]) {
-            if (Math.hypot(u - dot[0] * 0.25, v - dot[1] * 0.25) < 0.092) {
+            double du = u - dot[0] * 0.25;
+            double dv = v - dot[1] * 0.25;
+            if (du * du + dv * dv < 0.092 * 0.092) { // inside the dot (no square root: this runs for every pixel)
                 return 0xFFFFFF;
             }
         }

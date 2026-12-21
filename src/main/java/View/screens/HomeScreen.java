@@ -143,6 +143,9 @@ public final class HomeScreen extends Screen {
         stack.add(grid);
         stack.add(liveBoard);
         stack.add(homeRoom);
+        // one repaint a frame for the board and the lanterns behind it
+        liveBoard.repaintAlso(homeRoom::lights);
+        homeRoom.lightsRepaintedBy(liveBoard::repaintsEveryFrame);
         add(stack, BorderLayout.CENTER);
     }
 
