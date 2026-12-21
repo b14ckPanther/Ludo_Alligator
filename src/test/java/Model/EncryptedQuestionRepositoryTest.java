@@ -15,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** The encrypted question bank: starting questions, save and delete rules (DB-4, A-QM-6, A-QM-7). */
+/** The encrypted question file of earlier versions: starting questions, save and delete rules (A-QM-6, A-QM-7). */
 class EncryptedQuestionRepositoryTest {
     @TempDir
     Path dir;
@@ -83,19 +83,19 @@ class EncryptedQuestionRepositoryTest {
     @Test
     void deleteRefusedAtThirtyQuestions() {
         // delete down to the minimum first
-        while (repo.findAll().size() > EncryptedQuestionRepository.MIN_QUESTIONS) {
+        while (repo.findAll().size() > QuestionRepository.MIN_QUESTIONS) {
             repo.delete(repo.findAll().get(repo.findAll().size() - 1).id());
         }
         int id = repo.findAll().get(0).id();
         IllegalStateException e = assertThrows(IllegalStateException.class, () -> repo.delete(id));
-        assertEquals(EncryptedQuestionRepository.deleteProblem(repo.findAll(), id), e.getMessage());
+        assertEquals(QuestionRepository.deleteProblem(repo.findAll(), id), e.getMessage());
         assertEquals(30, repo.findAll().size());
     }
 
     @Test
     void deleteWorksAboveThirty() {
         Question extra = repo.save(newQuestion(QuestionLevel.EASY, "Extra?"));
-        assertNull(EncryptedQuestionRepository.deleteProblem(repo.findAll(), extra.id()));
+        assertNull(QuestionRepository.deleteProblem(repo.findAll(), extra.id()));
         repo.delete(extra.id());
         assertEquals(START, repo.findAll().size());
         assertTrue(repo.findAll().stream().noneMatch(q -> q.id() == extra.id()));
@@ -110,13 +110,13 @@ class EncryptedQuestionRepositoryTest {
         }
         bank.add(newQuestion(QuestionLevel.MEDIUM, "Medium?").withId(32));
         bank.add(newQuestion(QuestionLevel.HARD, "Hard?").withId(33));
-        assertTrue(EncryptedQuestionRepository.deleteProblem(bank, 32).contains("last medium"));
-        assertNull(EncryptedQuestionRepository.deleteProblem(bank, 5));
+        assertTrue(QuestionRepository.deleteProblem(bank, 32).contains("last medium"));
+        assertNull(QuestionRepository.deleteProblem(bank, 5));
     }
 
     @Test
     void countsQuestionsPerLevel() {
-        var counts = EncryptedQuestionRepository.countByLevel(repo.findAll());
+        var counts = QuestionRepository.countByLevel(repo.findAll());
         assertEquals(14, counts.get(QuestionLevel.EASY));
         assertEquals(13, counts.get(QuestionLevel.MEDIUM));
         assertEquals(13, counts.get(QuestionLevel.HARD));

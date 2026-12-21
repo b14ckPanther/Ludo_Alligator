@@ -7,21 +7,19 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.EnumMap;
 import java.util.List;
-import java.util.Map;
 
 /**
- * The question bank in an encrypted file, questions.dat in the data folder
- * (DB-4, SEC-1). If the file is missing it is made with the 40 starting
- * questions (SRS 2.1.8).
+ * The question bank of earlier versions: an encrypted file, questions.dat in
+ * the data folder (SEC-1). The game now keeps the bank in an SQLite database
+ * ({@link SqliteQuestionRepository}); this file is only read once, to move
+ * its questions into the database. If the file is missing it is made with
+ * the 40 starting questions (SRS 2.1.8).
  *
  * <p>Inside the encryption every question is one line, fields split by tabs:
  * id, level, topic, text, answers A-D, index of the right answer.
  */
 public final class EncryptedQuestionRepository implements QuestionRepository {
-    /** The bank never gets smaller than this (A-QM-6). */
-    public static final int MIN_QUESTIONS = 30;
     private static final String HEADER = "# Ludo Alligator question bank 1";
 
     private final Path file;
@@ -75,50 +73,12 @@ public final class EncryptedQuestionRepository implements QuestionRepository {
         if (i < 0) {
             throw new IllegalArgumentException("There is no question #" + id);
         }
-        String problem = deleteProblem(all, id);
+        String problem = QuestionRepository.deleteProblem(all, id);
         if (problem != null) {
             throw new IllegalStateException(problem);
         }
         all.remove(i);
         write(all);
-    }
-
-    /**
-     * Why question {@code id} can't be deleted from {@code questions}, or null
-     * if it can (A-QM-6): the bank keeps at least {@link #MIN_QUESTIONS}
-     * questions and at least one question of every level. The admin screen
-     * asks this first, so it can explain before asking to confirm.
-     */
-    public static String deleteProblem(List<Question> questions, int id) {
-        Question question = null;
-        for (Question q : questions) {
-            if (q.id() == id) {
-                question = q;
-            }
-        }
-        if (question == null) {
-            return "There is no question #" + id + ".";
-        }
-        if (questions.size() <= MIN_QUESTIONS) {
-            return "The bank needs at least " + MIN_QUESTIONS + " questions. Add a question before deleting one.";
-        }
-        if (countByLevel(questions).get(question.level()) <= 1) {
-            return "This is the last " + question.level().displayName().toLowerCase()
-                    + " question. A level can't be left empty.";
-        }
-        return null;
-    }
-
-    /** Number of questions of every level (A-QM-1). */
-    public static Map<QuestionLevel, Integer> countByLevel(List<Question> questions) {
-        Map<QuestionLevel, Integer> counts = new EnumMap<>(QuestionLevel.class);
-        for (QuestionLevel level : QuestionLevel.values()) {
-            counts.put(level, 0);
-        }
-        for (Question q : questions) {
-            counts.merge(q.level(), 1, Integer::sum);
-        }
-        return counts;
     }
 
     private static int indexOf(List<Question> all, int id) {

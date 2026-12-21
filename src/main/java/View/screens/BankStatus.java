@@ -1,6 +1,6 @@
 package View.screens;
 
-import Model.EncryptedQuestionRepository;
+import Model.QuestionRepository;
 import Model.QuestionLevel;
 
 import java.util.Map;
@@ -21,7 +21,7 @@ record BankStatus(Map<QuestionLevel, Integer> counts, int minimum) {
 
     /** The bank with the minimum of the question file. */
     static BankStatus of(Map<QuestionLevel, Integer> counts) {
-        return new BankStatus(counts, EncryptedQuestionRepository.MIN_QUESTIONS);
+        return new BankStatus(counts, QuestionRepository.MIN_QUESTIONS);
     }
 
     int count(QuestionLevel level) {

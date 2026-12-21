@@ -24,6 +24,14 @@ for j in lib/javafx/*.jar; do
 done
 rm -rf build/classes/module-info.class build/classes/javafx-swt.jar build/classes/META-INF/MANIFEST.MF
 
+# SQLite driver for the question database, with its native part for Linux, macOS and Windows
+# (64-bit Intel and ARM); the other systems it supports are left out to keep the jar small
+echo "Adding SQLite..."
+(cd build/classes && "${BIN}jar" xf ../../lib/sqlite/sqlite-jdbc-*.jar)
+N=build/classes/org/sqlite/native
+rm -rf "$N/FreeBSD" "$N/Linux-Musl" "$N/Linux-Android" "$N/Linux/arm" "$N/Linux/armv6" "$N/Linux/armv7" \
+  "$N/Linux/ppc64" "$N/Linux/riscv64" "$N/Linux/x86" "$N/Windows/armv7" "$N/Windows/x86" build/classes/META-INF/MANIFEST.MF
+
 echo "Compiling..."
 "${BIN}javac" --release 17 -encoding UTF-8 -cp "$CP" -d build/classes $(find src/main/java -name '*.java')
 cp -R src/main/resources/. build/classes/ 2>/dev/null || true

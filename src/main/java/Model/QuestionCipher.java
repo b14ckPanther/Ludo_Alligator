@@ -68,7 +68,8 @@ final class QuestionCipher {
         }
     }
 
-    private static SecretKeySpec key(byte[] salt) throws GeneralSecurityException {
+    /** The AES key for {@code salt}, made from the game's passphrase (slow on purpose: PBKDF2). */
+    static SecretKeySpec key(byte[] salt) throws GeneralSecurityException {
         PBEKeySpec spec = new PBEKeySpec(PASSPHRASE, salt, KEY_ITERATIONS, 256);
         try {
             byte[] key = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).getEncoded();

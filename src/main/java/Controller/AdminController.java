@@ -4,7 +4,6 @@ import Model.AdminAccountStore;
 import Model.AdminAuth;
 import Model.AdminSession;
 import Model.DataFiles;
-import Model.EncryptedQuestionRepository;
 import Model.Question;
 import Model.QuestionRepository;
 import Model.SessionException;
@@ -91,7 +90,7 @@ final class AdminController {
     private void showAdminHome() {
         try {
             frame.showScreen(new AdminHomeScreen(accounts.load().username(),
-                    EncryptedQuestionRepository.countByLevel(questions.findAll()),
+                    QuestionRepository.countByLevel(questions.findAll()),
                     session::millisLeft,
                     this::showQuestions,
                     () -> frame.showScreen(new PasswordScreen(false, this::changePassword, this::showAdminHome)),

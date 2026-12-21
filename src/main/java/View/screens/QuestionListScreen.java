@@ -1,6 +1,6 @@
 package View.screens;
 
-import Model.EncryptedQuestionRepository;
+import Model.QuestionRepository;
 import Model.Question;
 import Model.QuestionLevel;
 import Model.QuestionSearch;
@@ -565,7 +565,7 @@ public final class QuestionListScreen extends NightScreen {
 
         /** The second confirmation (A-QM-5), unless the delete would be refused anyway (A-QM-6). */
         private void askAgain() {
-            String refused = EncryptedQuestionRepository.deleteProblem(all, q.id());
+            String refused = QuestionRepository.deleteProblem(all, q.id());
             if (refused != null) {
                 showProblem(refused);
                 return;

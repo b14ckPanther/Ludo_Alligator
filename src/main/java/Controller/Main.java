@@ -1,7 +1,7 @@
 package Controller;
 
 import Model.DataFiles;
-import Model.EncryptedQuestionRepository;
+import Model.SqliteQuestionRepository;
 import View.AppIcon;
 import View.IntroVideo;
 import View.MainFrame;
@@ -54,7 +54,7 @@ public final class Main {
         // fonts, pictures, sounds and questions load from now on, while the intro plays
         Sfx.get().holdMusic(true);
         SplashScreen.startLoading(List.of(new SplashScreen.Step("Loading questions",
-                () -> new EncryptedQuestionRepository(DataFiles.questionsFile()).findAll())));
+                () -> new SqliteQuestionRepository(DataFiles.questionsDatabase(), DataFiles.questionsFile()).findAll())));
 
         SwingUtilities.invokeLater(() -> {
             try {
@@ -133,7 +133,7 @@ public final class Main {
     private static void makeDataFiles() {
         Thread files = new Thread(() -> {
             try {
-                new EncryptedQuestionRepository(DataFiles.questionsFile()).createIfMissing();
+                new SqliteQuestionRepository(DataFiles.questionsDatabase(), DataFiles.questionsFile()).createIfMissing();
             } catch (RuntimeException e) {
                 // AppController tries again and the player is told when a question is needed
             }

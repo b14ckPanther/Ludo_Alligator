@@ -94,7 +94,7 @@ jobs:
           Start-Sleep -Seconds 12
           $java = Get-Process javaw -ErrorAction SilentlyContinue
           if (-not $java) { Write-Error "The game did not start"; exit 1 }
-          if (-not (Test-Path dc\data\questions.dat)) { Write-Error "No data folder next to the jar"; exit 1 }
+          if (-not (Test-Path dc\data\questions.db)) { Write-Error "No data folder next to the jar"; exit 1 }
           Write-Host "Game is running and made dc\data next to the jar"
           Stop-Process -Id $java.Id
 
@@ -106,7 +106,7 @@ jobs:
           (cd / && java -jar "$JAR" > /dev/null 2>&1 &)
           sleep 12
           pgrep -f "dc/Ludo_Alligator.jar" > /dev/null || { echo "The game did not start"; exit 1; }
-          test -f dc/data/questions.dat || { echo "No data folder next to the jar"; exit 1; }
+          test -f dc/data/questions.db || { echo "No data folder next to the jar"; exit 1; }
           echo "Game is running and made dc/data next to the jar"
           pkill -f "dc/Ludo_Alligator.jar"
 

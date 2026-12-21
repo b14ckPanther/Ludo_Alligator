@@ -66,7 +66,12 @@ public final class DataFiles {
         return folder().resolve("history.csv");
     }
 
-    /** The encrypted question bank (DB-4). */
+    /** The question bank: an SQLite database (DB-4). */
+    public static Path questionsDatabase() {
+        return folder().resolve("questions.db");
+    }
+
+    /** The encrypted question bank of earlier versions, moved into the database on the first start. */
     public static Path questionsFile() {
         return folder().resolve("questions.dat");
     }

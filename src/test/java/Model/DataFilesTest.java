@@ -39,6 +39,7 @@ class DataFilesTest {
     @Test
     void filesAreInTheDataFolder() {
         assertEquals(DataFiles.folder(), DataFiles.questionsFile().getParent());
+        assertEquals(DataFiles.folder(), DataFiles.questionsDatabase().getParent());
         assertEquals(DataFiles.folder(), DataFiles.historyFile().getParent());
         assertEquals(DataFiles.folder(), DataFiles.adminFile().getParent());
     }
