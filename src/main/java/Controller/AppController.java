@@ -5,7 +5,7 @@ import Model.ComputerPlayer;
 import Model.CsvHistoryRepository;
 import Model.DataFiles;
 import Model.Difficulty;
-import Model.EncryptedQuestionRepository;
+import Model.SqliteQuestionRepository;
 import Model.Game;
 import Model.GameConfig;
 import Model.GameRecord;
@@ -33,7 +33,8 @@ public final class AppController {
     private final MainFrame frame;
     private final Random random = new Random();
     private final HistoryRepository history = new CsvHistoryRepository(DataFiles.historyFile());
-    private final EncryptedQuestionRepository questions = new EncryptedQuestionRepository(DataFiles.questionsFile());
+    private final SqliteQuestionRepository questions =
+            new SqliteQuestionRepository(DataFiles.questionsDatabase(), DataFiles.questionsFile());
     private final AdminController admin;
     private GameConfig lastConfig;
 
