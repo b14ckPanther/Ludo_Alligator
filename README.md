@@ -14,7 +14,7 @@ from the course, surprise squares, computer players, a trailer and an admin area
 ![Java](https://img.shields.io/badge/Java-17-06171B?style=flat-square)
 ![Swing](https://img.shields.io/badge/UI-Swing-06171B?style=flat-square)
 ![JavaFX](https://img.shields.io/badge/JavaFX-21_(intro_video)-06171B?style=flat-square)
-![JUnit](https://img.shields.io/badge/JUnit_5-308_tests-1DB36B?style=flat-square)
+![JUnit](https://img.shields.io/badge/JUnit_5-313_tests-1DB36B?style=flat-square)
 ![Platforms](https://img.shields.io/badge/runs_on-Windows_·_macOS_·_Linux-FFC94A?style=flat-square)
 
 Course project for *Software Engineering and Quality Assurance in Information Systems*, University of Haifa.
@@ -214,7 +214,8 @@ for 30 seconds; the dots under the fields show the tries left.
 
 - **MVC, one package per layer.** `Model` holds the game state and the rules and has no Swing code, `View`
   holds the window and the screens, and `Controller` connects them. A game can be played to the end without
-  a window, which is how the tests play hundreds of games.
+  a window, which is how the tests play hundreds of games. `ArchitectureTest` checks these rules on the
+  source code, so a class that breaks them fails the build.
 - **Design patterns (SDP 6.2).** In iteration 2 each of us owned one pattern, explained in the
   [design patterns document](docs/iteration2/iteration2_dp_Alligator.pdf): Factory (Aya), Strategy (Nour),
   Observer (Lama) and Proxy (Sleeman). In iteration 3 the Hard board only needed a new board size in the
@@ -283,7 +284,7 @@ dist/Ludo_Alligator.jar   the runnable jar
 
 ## Testing
 
-- **308 unit tests in 42 classes** with JUnit 5.11 in `src/test/java`: run `mvn test` (needs Maven and JDK 17+).
+- **313 unit tests in 43 classes** with JUnit 5.11 in `src/test/java`: run `mvn test` (needs Maven and JDK 17+).
   The Jar check workflow also runs them on Windows, macOS and Linux.
 - **Acceptance tests:** [iteration 1](docs/iteration1/acceptance-test.md) (US-1 to US-6) and
   [iteration 2](docs/iteration2/acceptance-test.md) (US-7 to US-12); iteration 3 (US-13 to US-20)
@@ -330,6 +331,7 @@ dist/Ludo_Alligator.jar   the runnable jar
 | `SettingsTest`, `LeaveDialogTest` | options kept between runs and what Low changes; when **Leave Ludo?** is asked |
 | `FinishLayoutTest` | pieces in the finish stand side by side inside their triangle |
 | `PerformanceTest` | 10,000 games and 1,000 questions read and saved within the SRS limits |
+| `ArchitectureTest` | the MVC rules: Model uses no View, Controller, Swing or AWT; View never calls the Controller; every class is in one of the three packages |
 
 </details>
 
