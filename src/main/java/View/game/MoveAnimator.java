@@ -1,0 +1,167 @@
+package View.game;
+
+import Model.Board;
+import Model.Piece;
+import View.ui.Anim;
+import View.ui.Quality;
+import View.ui.Sfx;
+import View.ui.Theme;
+
+import java.awt.Color;
+import java.awt.geom.Point2D;
+
+/**
+ * Plays the moves on the board: a piece walks square by square, jumps out
+ * of its castle or back into it, lands with a squash, and a capture shakes
+ * the board. It keeps the piece that is moving right now and tells the view
+ * where to draw it.
+ */
+final class MoveAnimator {
+    private final BoardView view;
+    private final Board board;
+    private final BoardEffects effects;
+    private final PiecePainter pieces;
+
+    /** Piece that is moving right now, with its position between two squares. */
+    private Piece walking;
+    private Point2D.Double walkAt;
+    private double hop;
+    /** How fast moves are shown: 1 for a person, less (faster) for a computer player. */
+    private double pace = 1;
+
+    MoveAnimator(BoardView view, BoardEffects effects, PiecePainter pieces) {
+        this.view = view;
+        this.board = view.board;
+        this.effects = effects;
+        this.pieces = pieces;
+    }
+
+    /** The piece that is moving right now, or null. */
+    Piece walking() {
+        return walking;
+    }
+
+    /** Where the moving piece is right now, or null. */
+    Point2D.Double walkAt() {
+        return walkAt;
+    }
+
+    /** How high the moving piece is in the air, in squares. */
+    double hop() {
+        return hop;
+    }
+
+    /** Sets how fast the next moves are shown (1 = normal, 0.5 = twice as fast). */
+    void setPace(double pace) {
+        this.pace = Math.max(0.1, Math.min(1, pace));
+    }
+
+    /**
+     * Walks a piece from one route index to another, one square at a time,
+     * and calls done when it has arrived.
+     */
+    void animateMove(Piece piece, int from, int to, Runnable done) {
+        if (to == Piece.IN_CASTLE) {
+            // captured: a high jump back to its place in the castle
+            Point2D.Double a = view.pointOf(piece);
+            Point2D.Double b = view.castleSlot(piece.color(), piece.number());
+            Sfx.get().play(Sfx.Sound.STEP, 0.35f, 0.7f);
+            effects.clearTrail();
+            jump(piece, a, b, 2.6, (int) (650 * pace), () -> land(piece, to, done));
+            return;
+        }
+        if (from == Piece.IN_CASTLE) {
+            // out of the castle: one jump onto the start square
+            Point2D.Double a = view.castleSlot(piece.color(), piece.number());
+            Point2D.Double b = view.routePoint(piece, 0);
+            Sfx.get().play(Sfx.Sound.ENTER);
+            effects.clearTrail();
+            jump(piece, a, b, 1.2, (int) (420 * pace), () -> land(piece, to, done));
+            return;
+        }
+        int steps = Math.max(1, to - from);
+        int perSquare = (int) (Math.max(70, Math.min(160, 1800.0 / steps)) * pace);
+        effects.clearTrail();
+        step(piece, from, from, to, perSquare, done);
+    }
+
+    private void step(Piece piece, int first, int at, int to, int ms, Runnable done) {
+        if (at >= to) {
+            if (to == board.finishIndex()) {
+                Sfx.get().play(Sfx.Sound.PIECE_HOME);
+                burstFinish(piece);
+            }
+            land(piece, to, done);
+            return;
+        }
+        Sfx.get().step(at - first);
+        Point2D.Double a = view.routePoint(piece, at);
+        Point2D.Double b = view.routePoint(piece, at + 1);
+        jump(piece, a, b, 0.42, ms, () -> {
+            view.show(piece, at + 1);
+            step(piece, first, at + 1, to, ms, done);
+        });
+    }
+
+    /** Moves the piece in a small arc from a to b. */
+    private void jump(Piece piece, Point2D.Double a, Point2D.Double b, double height, int ms, Runnable done) {
+        walking = piece;
+        Anim.run(ms, Anim.Ease.LINEAR, t -> {
+            double e = Anim.Ease.IN_OUT_CUBIC.apply(t);
+            walkAt = new Point2D.Double(Anim.lerp(a.x, b.x, e), Anim.lerp(a.y, b.y, e));
+            hop = Math.sin(Math.PI * t) * height;
+            if (Quality.particles()) {
+                effects.addTrail(Theme.player(piece.color()), walkAt.x, walkAt.y - hop, view.time());
+                view.wake();
+            }
+            view.repaint();
+        }, done);
+    }
+
+    private void land(Piece piece, int to, Runnable done) {
+        view.show(piece, to);
+        walking = null;
+        walkAt = null;
+        hop = 0;
+        if (Quality.particles()) {
+            // squash and a little dust where the piece comes down
+            pieces.squash(piece, view.time());
+            effects.dust(view.pointOf(piece));
+            view.wake();
+        }
+        view.repaint();
+        done.run();
+    }
+
+    /** Gold and colored sparkles when a piece reaches the finish. */
+    private void burstFinish(Piece piece) {
+        if (!Quality.particles()) {
+            return;
+        }
+        effects.finishBurst(FinishLayout.middle(piece.color(), view.n), Theme.player(piece.color()));
+        view.wake();
+    }
+
+    /**
+     * Short effect where a capture happened: a ring in the attacker's color
+     * grows and fades, and the board shakes a little.
+     */
+    void animateCapture(Piece attacker, Piece victim, Runnable done) {
+        Point2D.Double at = view.pointOf(victim);
+        Color color = Theme.player(attacker.color());
+        effects.startCapture(at, color);
+        if (Quality.particles()) {
+            // the captured piece breaks into bits of its own color
+            effects.captureBurst(at, Theme.player(victim.color()), color);
+            view.wake();
+        }
+        Anim.run(420, Anim.Ease.OUT_CUBIC, t -> {
+            effects.captureStep(t);
+            view.repaint();
+        }, () -> {
+            effects.endCapture();
+            view.repaint();
+            done.run();
+        });
+    }
+}
