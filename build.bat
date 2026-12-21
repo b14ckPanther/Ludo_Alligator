@@ -21,6 +21,16 @@ if exist build\classes\module-info.class del /q build\classes\module-info.class
 if exist build\classes\javafx-swt.jar del /q build\classes\javafx-swt.jar
 if exist build\classes\META-INF\MANIFEST.MF del /q build\classes\META-INF\MANIFEST.MF
 
+rem SQLite driver for the question database, with its native part for Linux, macOS and Windows
+rem (64-bit Intel and ARM); the other systems it supports are left out to keep the jar small
+echo Adding SQLite...
+pushd build\classes
+for %%j in (..\..\lib\sqlite\*.jar) do "%BIN%jar" xf "%%j" || (popd & exit /b 1)
+popd
+set "N=build\classes\org\sqlite\native"
+for %%d in (FreeBSD Linux-Musl Linux-Android Linux\arm Linux\armv6 Linux\armv7 Linux\ppc64 Linux\riscv64 Linux\x86 Windows\armv7 Windows\x86) do if exist "%N%\%%d" rmdir /s /q "%N%\%%d"
+if exist build\classes\META-INF\MANIFEST.MF del /q build\classes\META-INF\MANIFEST.MF
+
 echo Compiling...
 dir /s /b src\main\java\*.java > build\sources.txt
 "%BIN%javac" --release 17 -encoding UTF-8 -cp "%CP%" -d build\classes @build\sources.txt || exit /b 1
