@@ -39,7 +39,7 @@ final class HomeRoom extends JComponent {
     private static final double[] CANDLE = {0.658, 0.555};
 
     private final FrameClock timer = new FrameClock(this::tick);
-    private final long born = System.nanoTime();
+    private long born = System.nanoTime();
     private volatile BufferedImage room;
     private double mouseX;
     private double mouseY;
@@ -144,6 +144,28 @@ final class HomeRoom extends JComponent {
     void stop() {
         still.clear();
         timer.stop();
+        pausedAt = 0;
+    }
+
+    /** When the room was paused (see {@link #pause}), or 0 while it moves. */
+    private long pausedAt;
+
+    /** The lanterns and the candle stop where they are (Home has not been used for a while). */
+    void pause() {
+        if (pausedAt == 0 && timer.isRunning()) {
+            timer.stop();
+            pausedAt = System.nanoTime();
+        }
+    }
+
+    /** They go on from the same place, without a jump. */
+    void resume() {
+        if (pausedAt != 0) {
+            born += System.nanoTime() - pausedAt;
+            lastTick = 0;
+            pausedAt = 0;
+            timer.start();
+        }
     }
 
     /**

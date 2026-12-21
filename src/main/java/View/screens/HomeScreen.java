@@ -163,12 +163,63 @@ public final class HomeScreen extends Screen {
         return true; // the room picture fills the window
     }
 
+    /** How long Home may stay untouched before it stops moving. */
+    private static final long IDLE_MS = 20_000;
+    /** When the mouse moved or a key was pressed last. */
+    private long lastUse;
+    private java.awt.Point lastPointer;
+    private boolean resting;
+    /** Looks four times a second whether the mouse has moved (also outside the window). */
+    private final Timer idleCheck = new Timer(250, e -> checkIdle());
+    /** Any key or mouse button in the game's window counts as use. */
+    private final java.awt.event.AWTEventListener used = e -> wake();
+
+    /**
+     * When nobody has used Home for 20 seconds, the demo game, the room and the title stop
+     * moving, at a calm moment, and the picture stays as it is: a screen nobody watches
+     * then costs almost nothing. The first move of the mouse or a key brings it all back,
+     * on from where it stopped.
+     */
+    private void checkIdle() {
+        java.awt.PointerInfo info = java.awt.MouseInfo.getPointerInfo();
+        java.awt.Point now = info == null ? null : info.getLocation();
+        if (now != null && !now.equals(lastPointer)) {
+            lastPointer = now;
+            wake();
+            return;
+        }
+        if (!resting && System.currentTimeMillis() - lastUse > IDLE_MS && liveBoard.pause()) {
+            homeRoom.pause();
+            wordmark.rest();
+            resting = true;
+        }
+    }
+
+    private void wake() {
+        lastUse = System.currentTimeMillis();
+        if (resting) {
+            resting = false;
+            liveBoard.resume();
+            homeRoom.resume();
+            if (!Quality.still()) {
+                wordmark.idleAgain();
+            }
+        }
+    }
+
     @Override
     public void onShow() {
         wordmark.reveal();
         play.requestFocusInWindow();
         liveBoard.start();
         homeRoom.start();
+        resting = false;
+        lastUse = System.currentTimeMillis();
+        lastPointer = null;
+        idleCheck.start();
+        java.awt.Toolkit.getDefaultToolkit().addAWTEventListener(used,
+                java.awt.AWTEvent.KEY_EVENT_MASK | java.awt.AWTEvent.MOUSE_EVENT_MASK
+                        | java.awt.AWTEvent.MOUSE_WHEEL_EVENT_MASK);
         // the buttons come in from the left, one after the other
         for (int i = 0; i < entered.length; i++) {
             int k = i;
@@ -182,6 +233,9 @@ public final class HomeScreen extends Screen {
 
     @Override
     public void onHide() {
+        idleCheck.stop();
+        java.awt.Toolkit.getDefaultToolkit().removeAWTEventListener(used);
+        resting = false;
         liveBoard.stop();
         homeRoom.stop();
         if (optionsCard != null) {
@@ -324,6 +378,8 @@ public final class HomeScreen extends Screen {
     /** Graphics changed in Options: the room and the board start or stop moving at once. */
     @Override
     public void settingsChanged() {
+        resting = false;
+        lastUse = System.currentTimeMillis();
         liveBoard.stop();
         homeRoom.stop();
         liveBoard.start();
