@@ -48,13 +48,16 @@ class PerformanceTest {
 
     @Test
     void aBankOfAThousandQuestionsIsReadAndSavedQuickly() {
-        EncryptedQuestionRepository repo = new EncryptedQuestionRepository(dir.resolve("questions.dat"));
+        // a thousand questions in the old file, moved into a new database on the first start
+        EncryptedQuestionRepository old = new EncryptedQuestionRepository(dir.resolve("questions.dat"));
         List<Question> bank = new ArrayList<>();
         for (int i = 1; i <= 999; i++) {
             bank.add(new Question(i, QuestionLevel.values()[i % 3], "Testing", "Question number " + i + "?",
                     List.of("A", "B", "C", "D"), i % 4));
         }
-        repo.write(bank);
+        old.write(bank);
+        SqliteQuestionRepository repo = new SqliteQuestionRepository(dir.resolve("questions.db"), dir.resolve("questions.dat"));
+        assertTimeout(Duration.ofSeconds(3), repo::createIfMissing);
         assertEquals(999, assertTimeout(Duration.ofSeconds(1), repo::findAll).size());
         Question added = assertTimeout(Duration.ofSeconds(1),
                 () -> repo.save(new Question(0, QuestionLevel.EASY, "Testing", "The 1000th?", List.of("A", "B", "C", "D"), 0)));
