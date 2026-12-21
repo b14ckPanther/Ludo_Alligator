@@ -6,6 +6,7 @@ import org.junit.jupiter.api.io.TempDir;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.sql.DriverManager;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -47,7 +48,12 @@ class PerformanceTest {
     }
 
     @Test
-    void aBankOfAThousandQuestionsIsReadAndSavedQuickly() {
+    void aBankOfAThousandQuestionsIsReadAndSavedQuickly() throws Exception {
+        // The first time SQLite is opened, its driver unpacks and loads its own small program
+        // (once per run of Java; on Windows the virus scanner may check it first, which can take
+        // seconds). That happens before the game window opens, so it is done here before the
+        // clock starts: the limits below are for reading and saving the questions.
+        DriverManager.getConnection("jdbc:sqlite::memory:").close();
         // a thousand questions in the old file, moved into a new database on the first start
         EncryptedQuestionRepository old = new EncryptedQuestionRepository(dir.resolve("questions.dat"));
         List<Question> bank = new ArrayList<>();
