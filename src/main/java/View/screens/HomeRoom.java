@@ -19,17 +19,15 @@ import java.awt.Point;
 import java.awt.PointerInfo;
 import java.awt.RadialGradientPaint;
 import java.awt.RenderingHints;
-import java.awt.geom.Ellipse2D;
 import java.awt.geom.Point2D;
-import java.awt.geom.Rectangle2D;
 import java.awt.image.BufferedImage;
 import java.io.InputStream;
-import java.util.Random;
+import java.util.function.BooleanSupplier;
 
 /**
  * The picture behind the Home screen: a game room at night with four lanterns in
  * the player colors. It moves a little with the mouse, the lanterns sway and
- * glow, the candle flickers and fireflies fly around, so the room feels alive.
+ * glow and the candle flickers, so the room feels alive.
  * The picture is loaded in the background, so Home opens at once.
  */
 final class HomeRoom extends JComponent {
@@ -39,11 +37,9 @@ final class HomeRoom extends JComponent {
         new Color(0xFF5A4A), new Color(0x7BE07A), new Color(0xFFC24A), new Color(0x5AA8FF)};
     /** The candle lamp on the table. */
     private static final double[] CANDLE = {0.658, 0.555};
-    private static final int FIREFLIES = 26;
 
     private final FrameClock timer = new FrameClock(this::tick);
     private final long born = System.nanoTime();
-    private final double[][] flies = new double[FIREFLIES][5]; // x, y, speed, phase, size
     private volatile BufferedImage room;
     private double mouseX;
     private double mouseY;
@@ -51,17 +47,12 @@ final class HomeRoom extends JComponent {
     private boolean loading;
     /** Who repaints when the picture changes: the room itself, or the screen that draws it (see {@link #drawnBy}). */
     private Runnable changed = this::repaint;
+    /** The picture's offset from the mouse when the room was last painted in full, in points. */
+    private double paintedX = Double.NaN;
+    private double paintedY = Double.NaN;
 
     HomeRoom() {
         setOpaque(true);
-        Random r = new Random(11);
-        for (double[] f : flies) {
-            f[0] = r.nextDouble();
-            f[1] = 0.25 + r.nextDouble() * 0.7;
-            f[2] = 0.006 + r.nextDouble() * 0.012;
-            f[3] = r.nextDouble() * Math.PI * 2;
-            f[4] = 1.5 + r.nextDouble() * 2.2;
-        }
     }
 
     /** The picture is read from the jar once and kept, so the Setup screen can use it too. */
@@ -141,6 +132,7 @@ final class HomeRoom extends JComponent {
         changed = repaint;
     }
 
+
     /** True once the picture is in and fully faded in, so a copy of it stays right. */
     boolean settled() {
         return room != null && shown >= 1f;
@@ -162,27 +154,74 @@ final class HomeRoom extends JComponent {
             mouseX += (tx - mouseX) * 0.06 * k;
             mouseY += (ty - mouseY) * 0.06 * k;
         }
-        for (double[] f : flies) {
-            f[0] += f[2] * 0.12 * Math.cos(f[3]) * k;
-            f[1] -= f[2] * 0.05 * k;
-            f[3] += 0.03 * k;
-            if (f[1] < 0.15 || f[0] < -0.05 || f[0] > 1.05) {
-                f[0] = Math.random();
-                f[1] = 0.95;
-            }
+        BufferedImage img = room;
+        int w = getWidth();
+        int h = getHeight();
+        if (img == null || w <= 0 || h <= 0) {
+            return;
         }
-        // the board in front repaints the room too; only ask again if it hasn't lately
-        if (System.nanoTime() - lastPaint > 30_000_000L) {
+        double scale = Math.max(w / (double) img.getWidth(), h / (double) img.getHeight()) * 1.05;
+        double iw = img.getWidth() * scale;
+        double ih = img.getHeight() * scale;
+        double ox = mouseX * w * 0.012;
+        double oy = mouseY * h * 0.012;
+        if (Quality.still()) {
+            return; // nothing in the room moves
+        }
+        if (shown < 1 || Double.isNaN(paintedX)
+                || Math.abs(ox - paintedX) >= 0.25 || Math.abs(oy - paintedY) >= 0.25) {
+            // the picture moved with the mouse (or is fading in): all of it
+            paintedX = ox;
+            paintedY = oy;
             repaint();
+            return;
+        }
+        // otherwise only the lanterns and the candle change: just around them
+        double ix = (w - iw) / 2 - paintedX;
+        double iy = (h - ih) / 2 - paintedY;
+        double r = iw * 0.07 + iw * 0.003 + 2;
+        java.awt.Rectangle lights = null;
+        for (double[] at : LANTERNS) {
+            java.awt.Rectangle one = new java.awt.Rectangle((int) (ix + at[0] * iw - r), (int) (iy + at[1] * ih - r),
+                    (int) (2 * r) + 2, (int) (2 * r) + 2);
+            lights = lights == null ? one : lights.union(one);
+        }
+        double c = iw * 0.06 + 2;
+        java.awt.Rectangle candle = new java.awt.Rectangle((int) (ix + CANDLE[0] * iw - c), (int) (iy + CANDLE[1] * ih - c),
+                (int) (2 * c) + 2, (int) (2 * c) + 2);
+        lights = lights.union(candle);
+        if (board != null && board.getAsBoolean()) {
+            // the board repaints this part together with its own, as one area: two areas
+            // would each be painted (and shown) on their own, which costs twice
+            this.lights = lights;
+        } else {
+            this.lights = null;
+            repaint(lights);
         }
     }
 
-    /** When the room was last painted, for whatever reason. */
-    private long lastPaint;
+    /** Where the lanterns and the candle are, for the board to repaint with its own part (see {@link #lights()}). */
+    private java.awt.Rectangle lights;
+    /** True while the board in front repaints every frame (see {@link #lightsRepaintedBy}). */
+    private BooleanSupplier board;
+
+    /**
+     * The board in front repaints every frame while {@code running} is true: the
+     * room then leaves the repaint of its lanterns and candle to the board,
+     * which gets where they are from {@link #lights()}.
+     */
+    void lightsRepaintedBy(BooleanSupplier running) {
+        board = running;
+    }
+
+    /** Where the lanterns and the candle need a repaint this frame, or null when the room does it itself. */
+    java.awt.Rectangle lights() {
+        return lights;
+    }
+
 
     @Override
     protected void paintComponent(Graphics g0) {
-        lastPaint = System.nanoTime();
         if (Quality.low() && room != null && shown >= 1) {
             // Low quality: nothing in the room moves, so it is drawn once and then copied
             still.paint(g0, getWidth(), getHeight(), this::paintRoom);
@@ -200,7 +239,7 @@ final class HomeRoom extends JComponent {
         int w = getWidth();
         int h = getHeight();
         g.setPaint(new GradientPaint(0, 0, Theme.INK_2, 0, h, Theme.INK));
-        g.fill(new Rectangle2D.Double(0, 0, w, h));
+        g.fillRect(0, 0, w, h);
         BufferedImage img = room;
         if (img == null) {
             g.dispose();
@@ -212,42 +251,41 @@ final class HomeRoom extends JComponent {
         double scale = Math.max(w / (double) img.getWidth(), h / (double) img.getHeight()) * 1.05;
         double iw = img.getWidth() * scale;
         double ih = img.getHeight() * scale;
-        double ix = (w - iw) / 2 - mouseX * w * 0.012;
-        double iy = (h - ih) / 2 - mouseY * h * 0.012;
+        // where the mouse had moved the picture when it was last repainted in full (see tick):
+        // a repaint of only the lanterns must put the picture in exactly the same place
+        double ix = (w - iw) / 2 - (Double.isNaN(paintedX) ? mouseX * w * 0.012 : paintedX);
+        double iy = (h - ih) / 2 - (Double.isNaN(paintedY) ? mouseY * h * 0.012 : paintedY);
         Graphics2D gi = (Graphics2D) g.create();
         gi.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, shown));
         // the picture is scaled once per window size, then only copied (smooth on big screens)
         gi.drawImage(scaled(img, (int) iw, (int) ih), (int) ix, (int) iy, null);
 
+        // the lights are drawn in screen pixels, all with the same settings (see GlowAtlas)
+        Graphics2D gl = View.ui.GlowAtlas.pixels(gi);
+        double px = View.ui.GlowAtlas.scale(gi);
         // lanterns: a soft glow that breathes and swings a little
         for (int i = 0; i < LANTERNS.length; i++) {
             double sway = Math.sin(t * 0.9 + i * 1.7) * iw * 0.003;
             double lx = ix + LANTERNS[i][0] * iw + sway;
             double ly = iy + LANTERNS[i][1] * ih;
             float pulse = (float) (0.30 + 0.12 * Math.sin(t * 1.6 + i * 2.1));
-            glow(gi, lx, ly, iw * 0.07, LANTERN_COLORS[i], pulse);
+            glow(gl, px, lx, ly, iw * 0.07, LANTERN_COLORS[i], pulse);
         }
         // the candle on the table flickers
         float flicker = (float) (0.28 + 0.10 * Math.sin(t * 11) * Math.sin(t * 7.3 + 1));
-        glow(gi, ix + CANDLE[0] * iw, iy + CANDLE[1] * ih, iw * 0.06, new Color(0xFFB547), flicker);
+        glow(gl, px, ix + CANDLE[0] * iw, iy + CANDLE[1] * ih, iw * 0.06, CANDLE_COLOR, flicker);
 
-        // fireflies (not in Low quality)
-        for (double[] f : Quality.low() ? new double[0][] : flies) {
-            double fx = ix + f[0] * iw;
-            double fy = iy + f[1] * ih;
-            float a = (float) (0.35 + 0.65 * Math.max(0, Math.sin(t * 2.2 + f[3] * 3)));
-            glow(gi, fx, fy, f[4] * 5, new Color(0xFFE9A0), a * 0.5f);
-            gi.setColor(new Color(1f, 0.95f, 0.7f, a));
-            gi.fill(new Ellipse2D.Double(fx - f[4] / 2, fy - f[4] / 2, f[4], f[4]));
-        }
+        gl.dispose();
         gi.dispose();
 
         // darker on the left so the title and buttons are easy to read
+        // (whole-pixel rectangles: they are filled straight away, without soft edges to work out)
         g.setPaint(new GradientPaint(0, 0, new Color(4, 14, 18, 225), (float) (w * 0.48), 0, new Color(4, 14, 18, 0)));
-        g.fill(new Rectangle2D.Double(0, 0, w * 0.48, h));
+        g.fillRect(0, 0, (int) Math.ceil(w * 0.48), h);
         // and a little darker at the bottom, under the board
         g.setPaint(new GradientPaint(0, (float) (h * 0.6), new Color(4, 14, 18, 0), 0, h, new Color(4, 14, 18, 150)));
-        g.fill(new Rectangle2D.Double(0, h * 0.6, w, h * 0.4));
+        int bottom = (int) (h * 0.6);
+        g.fillRect(0, bottom, w, h - bottom);
         g.dispose();
     }
 
@@ -287,16 +325,10 @@ final class HomeRoom extends JComponent {
         });
     }
 
-    private static void glow(Graphics2D g, double cx, double cy, double r, Color c, float alpha) {
-        alpha = Math.max(0f, Math.min(1f, alpha));
-        if (alpha <= 0.01f || r < 0.5) {
-            return;
-        }
-        Graphics2D gg = (Graphics2D) g.create();
-        gg.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER,
-                alpha * (g.getComposite() instanceof AlphaComposite a ? a.getAlpha() : 1f)));
-        gg.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
-        gg.drawImage(glowSprite(c), (int) (cx - r), (int) (cy - r), (int) (r * 2), (int) (r * 2), null);
-        gg.dispose();
+    private static final Color CANDLE_COLOR = new Color(0xFFB547);
+
+    /** A soft round light of radius {@code r} around {@code cx, cy} (points), on {@code g} in screen pixels. */
+    private static void glow(Graphics2D g, double px, double cx, double cy, double r, Color c, float alpha) {
+        View.ui.GlowAtlas.of(glowSprite(c)).draw(g, (cx - r) * px, (cy - r) * px, r * 2 * px, r * 2 * px, alpha);
     }
 }
