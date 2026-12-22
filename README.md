@@ -85,7 +85,7 @@ The launch scripts build the jar first if it is missing: `./run.sh` on macOS and
 | Processor | 2 cores, 1.6 GHz | 4 cores, 2.5 GHz |
 | Memory | 2 GB RAM | 4 GB RAM |
 | Screen | 1280 × 720 (the window is at least 1120 × 700) | 1920 × 1080 or a Retina screen |
-| Disk | 100 MB free for the jar and the `data` folder | |
+| Disk | 50 MB free for the jar and the `data` folder (the jar is about 35 MB) | |
 | Sound | optional; without a sound device the game stays silent | speakers or headphones |
 
 Good to know:
