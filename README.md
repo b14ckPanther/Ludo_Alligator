@@ -348,8 +348,12 @@ dist/Ludo_Alligator.jar   the runnable jar
 | `ComputerPlayerTest` | the computer's choice of move, its answers and push-back target |
 | `CsvHistoryRepositoryTest` | the history file: course columns, color and computer columns, quoting, damaged rows |
 | `PlayerTest` | a player's pieces, place, computer flag and a lost turn; moving and sending back a piece |
-| `ProjectionTest`, `CameraTest`, `DamascusArtTest` | the Damascus board: squares and mouse at an angle, the camera, every picture is there |
-| `CaptureCutInTest` | the capture scene: faces, sounds and pictures for every pair, skipping goes on with the game once |
+| `StartRollTest`, `StartRollCardTest` | who starts: the highest roll, only tied players roll again, a fair chance for everyone; the die lands on its number |
+| `ProjectionTest`, `CameraTest`, `DamascusArtTest` | the tables: squares and mouse at an angle, the camera, a board of every size and every picture is there |
+| `CaptureCutInTest` | the capture scene: faces, sounds and pictures for every pair, every breaking piece lies inside the scene, skipping goes on with the game once |
+| `LineCutInTest`, `FilmSceneTest`, `MovieTest` | the short scenes and the films: every voice, picture and sound is there, skipping, a missing film |
+| `SurpriseCardTest`, `SplashScreenTest` | a surprise a computer closes early; Space and the window keys in the loading film |
+| `DamascusGateTest`, `ResultsScreenTest` | the four men at the gate, the podium in a small window and the light on the winner |
 | `SynthTest` | the sounds made in code |
 | `SfxSampleTest` | the recorded sound files, resampling and the volume limits |
 | `SequencerTest` | the game's animations play one after the other |
