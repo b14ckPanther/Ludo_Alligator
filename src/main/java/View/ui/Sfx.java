@@ -12,6 +12,7 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * The one sound player of the game (Singleton, US-20).
@@ -40,6 +41,8 @@ public final class Sfx {
 
     private final Map<Sound, float[]> bank = new EnumMap<>(Sound.class);
     private final List<Voice> voices = new ArrayList<>();
+    /** Recorded voices and hits of the anime scenes, by file name. They are read when they are first needed. */
+    private final Map<String, float[]> clips = new ConcurrentHashMap<>();
     private volatile float[] music;
     private int musicPos;
     private float musicGain;
@@ -155,6 +158,40 @@ public final class Sfx {
                 voices.add(new Voice(data, gain * effectsVolume, pitch));
             }
         }
+    }
+
+    /** Reads these clips now, so they play without a delay later. */
+    public void loadClips(List<String> names) {
+        for (String name : names) {
+            clip(name);
+        }
+    }
+
+    /** Plays the file /sounds/name.wav, for example a voice of an anime scene. */
+    public void playClip(String name, float gain) {
+        if (!ready || !effectsOn) {
+            return;
+        }
+        float[] data = clip(name);
+        synchronized (voices) {
+            if (data.length > 1 && voices.size() < MAX_VOICES) {
+                voices.add(new Voice(data, gain * effectsVolume, 1));
+            }
+        }
+    }
+
+    /** Stops all clips that are playing. Other sounds go on. */
+    public void stopClips() {
+        synchronized (voices) {
+            voices.removeIf(v -> clips.containsValue(v.data));
+        }
+    }
+
+    private float[] clip(String name) {
+        return clips.computeIfAbsent(name, n -> {
+            float[] data = sample(n, 1f);
+            return data == null ? new float[0] : data;
+        });
     }
 
     /** One step of a moving piece; the tone climbs a scale as the piece goes on. */
