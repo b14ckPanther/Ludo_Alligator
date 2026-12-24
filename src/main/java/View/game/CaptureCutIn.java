@@ -12,6 +12,7 @@ import java.awt.Color;
 import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.awt.Shape;
 import java.awt.event.MouseAdapter;
@@ -22,11 +23,13 @@ import java.awt.geom.AffineTransform;
 import java.awt.geom.Path2D;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
+import java.io.InputStream;
 import java.net.URL;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Properties;
 import java.util.Random;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
@@ -494,10 +497,28 @@ final class CaptureCutIn extends JComponent {
     }
 
     private static final Map<String, Picture> SMASHES = new ConcurrentHashMap<>();
+    /** Where each picture lies in the scene. Not kept in the picture: making it smaller would change it. */
+    private static final Properties PLACES = places();
+
+    private static Properties places() {
+        Properties places = new Properties();
+        try (InputStream in = CaptureCutIn.class.getResourceAsStream("/damascus/smash/places.properties")) {
+            places.load(in);
+        } catch (IOException | NullPointerException e) {
+            throw new IllegalStateException("Missing places of the breaking pieces", e);
+        }
+        return places;
+    }
 
     /** A picture of the smash scene. It is kept without its empty sides, to save memory. */
     static BufferedImage smashPicture(String name) {
         return smash(name).image;
+    }
+
+    /** Where a picture lies in the smash scene. */
+    static Rectangle smashPlace(String name) {
+        Picture p = smash(name);
+        return new Rectangle(p.x, p.y, p.image.getWidth(), p.image.getHeight());
     }
 
     private static Picture smash(String name) {
@@ -506,9 +527,9 @@ final class CaptureCutIn extends JComponent {
             if (n.equals("back")) {
                 return new Picture(copy(raw, 0, 0, raw.getWidth(), raw.getHeight(), BufferedImage.TYPE_INT_RGB), 0, 0);
             }
-            // the first two pixels hold where the picture lies in the scene
-            int x = raw.getRGB(0, 0) & 0xFFFF;
-            int y = raw.getRGB(1, 0) & 0xFFFF;
+            String[] place = PLACES.getProperty(n).split(",");
+            int x = Integer.parseInt(place[0]);
+            int y = Integer.parseInt(place[1]);
             return new Picture(copy(raw, 0, 1, raw.getWidth(), raw.getHeight() - 1, BufferedImage.TYPE_INT_ARGB_PRE), x, y);
         });
     }

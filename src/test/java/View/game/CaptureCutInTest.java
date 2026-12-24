@@ -4,6 +4,7 @@ import Model.PlayerColor;
 import org.junit.jupiter.api.Test;
 
 import java.awt.Graphics2D;
+import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
 import java.util.Locale;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -31,6 +32,23 @@ class CaptureCutInTest {
         for (String clip : CaptureCutIn.clips()) {
             assertNotNull(getClass().getResource("/sounds/" + clip + ".wav"), clip);
         }
+    }
+
+    @Test
+    void everyBreakingPieceLiesInsideTheScene() {
+        for (PlayerColor color : PlayerColor.values()) {
+            String name = color.name().toLowerCase(Locale.ROOT);
+            assertInside("hit-" + name);
+            assertInside("whole-" + name);
+            for (int i = 0; i < 14; i++) {
+                assertInside("break-" + name + "-" + i);
+            }
+        }
+    }
+
+    private static void assertInside(String name) {
+        Rectangle place = CaptureCutIn.smashPlace(name);
+        assertTrue(new Rectangle(0, 0, 1920, 620).contains(place), name + " lies at " + place);
     }
 
     @Test

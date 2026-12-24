@@ -1,5 +1,5 @@
 """Makes the pictures of the smash ready for the game. smash_finish.py RENDERS OUT
-The empty sides are cut off; the first two pixels of a picture hold where it lies in the scene."""
+The empty sides are cut off; places.properties holds where each picture lies in the scene."""
 import glob
 import os
 import sys
@@ -8,6 +8,7 @@ from PIL import Image, ImageFilter
 
 src, out = sys.argv[1:3]
 os.makedirs(out, exist_ok=True)
+places = []
 
 
 def cel(a, steps, color):
@@ -38,6 +39,8 @@ for file in sorted(glob.glob(os.path.join(src, "*.png"))):
     x0, y0, x1, y1 = Image.fromarray((np.asarray(im)[..., 3] > 6).astype(np.uint8) * 255).getbbox()
     cut = Image.new("RGBA", (x1 - x0, y1 - y0 + 1))
     cut.paste(im.crop((x0, y0, x1, y1)), (0, 1))
-    for i, v in enumerate((x0, y0)):
-        cut.putpixel((i, 0), (0, v >> 8, v & 255, 255))
+    places.append(f"{name}={x0},{y0}")
     cut.save(os.path.join(out, name + ".png"), optimize=True)
+
+with open(os.path.join(out, "places.properties"), "w") as file:
+    file.write("# where each picture lies in the smash scene: left,top\n" + "\n".join(sorted(places)) + "\n")
