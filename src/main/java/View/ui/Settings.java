@@ -22,11 +22,15 @@ public final class Settings {
     /** The window covers the whole screen, or is a normal window. */
     public enum Window { FULLSCREEN, WINDOWED }
 
+    /** The board the game is played on: the classic one, or the Damascus night. */
+    public enum Board { CLASSIC, DAMASCUS }
+
     static final String NODE = "/View/ui";
     private static final List<Runnable> LISTENERS = new ArrayList<>();
     private static Graphics graphics;
     private static Motion motion;
     private static Window window;
+    private static Board board;
 
     private Settings() { }
 
@@ -54,6 +58,20 @@ public final class Settings {
     public static synchronized Window window() {
         if (window == null) window = Window.FULLSCREEN;
         return window;
+    }
+
+    public static synchronized Board board() {
+        if (board == null) board = read("board", Board.CLASSIC);
+        return board;
+    }
+
+    public static void setBoard(Board value) {
+        synchronized (Settings.class) {
+            if (value == board()) return;
+            board = value;
+        }
+        write("board", value);
+        changed();
     }
 
     public static void setGraphics(Graphics value) {
@@ -97,6 +115,7 @@ public final class Settings {
         graphics = null;
         motion = null;
         window = null;
+        board = null;
     }
 
     private static void changed() {

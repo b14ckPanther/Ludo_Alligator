@@ -23,11 +23,12 @@ import java.awt.event.MouseAdapter;
 import java.util.List;
 
 /**
- * The Options panel, opened from the Home screen. Three parts, picked with
+ * The Options panel, opened from the Home screen. Four parts, picked with
  * the tabs at the top:
  * <ul>
  *   <li>Sound: the volume of the effects and the music.</li>
  *   <li>Graphics: High or Low quality, full or reduced animations.</li>
+ *   <li>Board: the classic board or the Damascus night.</li>
  *   <li>Display: fullscreen or a window.</li>
  * </ul>
  * Every option works at once and is kept for the next run. Esc, Done or a
@@ -38,7 +39,7 @@ public final class OptionsCard extends JComponent {
 
     /** The parts of the panel, in the order of the tabs. */
     public enum Section {
-        SOUND("Sound"), GRAPHICS("Graphics"), DISPLAY("Display");
+        SOUND("Sound"), GRAPHICS("Graphics"), BOARD("Board"), DISPLAY("Display");
 
         private final String title;
 
@@ -60,6 +61,8 @@ public final class OptionsCard extends JComponent {
             m -> m == Settings.Motion.FULL ? "Full" : "Reduced", Settings.motion());
     private final Segmented<Settings.Window> window = new Segmented<>(List.of(Settings.Window.values()),
             w -> w == Settings.Window.FULLSCREEN ? "Fullscreen" : "Windowed", Settings.window());
+    private final Segmented<Settings.Board> board = new Segmented<>(List.of(Settings.Board.values()),
+            b -> b == Settings.Board.CLASSIC ? "Classic" : "Damascus", Settings.board());
     private final CardLayout pages = new CardLayout();
     private final JPanel body = new JPanel(pages);
     private final Runnable follow = this::follow;
@@ -124,6 +127,7 @@ public final class OptionsCard extends JComponent {
         body.setOpaque(false);
         body.add(soundPage(), Section.SOUND.name());
         body.add(graphicsPage(), Section.GRAPHICS.name());
+        body.add(boardPage(), Section.BOARD.name());
         body.add(displayPage(), Section.DISPLAY.name());
         add(card, body, 18);
 
@@ -155,6 +159,17 @@ public final class OptionsCard extends JComponent {
         add(page, name("Animations"), 8);
         add(page, motion, 6);
         add(page, hint("Reduced makes every movement very short."), 0);
+        return page;
+    }
+
+    private JPanel boardPage() {
+        JPanel page = page();
+        board.getAccessibleContext().setAccessibleName("Board");
+        board.onChange(Settings::setBoard);
+        add(page, name("Board"), 8);
+        add(page, board, 6);
+        add(page, hint("Damascus is a night in an old courtyard: a wooden board with mother of pearl, "
+                + "brass pieces and lantern light. The rules are the same. It is used from the next game on."), 0);
         return page;
     }
 
@@ -217,6 +232,7 @@ public final class OptionsCard extends JComponent {
         quality.setValue(Settings.graphics());
         motion.setValue(Settings.motion());
         window.setValue(Settings.window());
+        board.setValue(Settings.board());
         repaint();
     }
 
