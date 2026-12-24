@@ -43,8 +43,10 @@ public class GameButton extends A11yComponent {
     private float press;
     private boolean focused;
     private Anim.Tween hoverTween;
-    private Font font = Theme.ui(700, 15f);
+    private Font font = Theme.display(700, 15f);
     private int height = 46;
+    private final StillFrame still = new StillFrame();
+    private String stillOf;
 
     public GameButton(String text, Icon icon, Variant variant) {
         super(javax.accessibility.AccessibleRole.PUSH_BUTTON);
@@ -97,7 +99,7 @@ public class GameButton extends A11yComponent {
 
     public GameButton size(int height, float fontSize) {
         this.height = height;
-        this.font = Theme.ui(700, fontSize);
+        this.font = Theme.display(700, fontSize);
         revalidate();
         return this;
     }
@@ -173,8 +175,24 @@ public class GameButton extends A11yComponent {
         return new Dimension(Integer.MAX_VALUE, height);
     }
 
+    /** A button that does not move is kept as a picture: over a living scene it is copied in every frame. */
     @Override
     protected void paintComponent(Graphics g0) {
+        boolean moving = press > 0 || (hover > 0 && hover < 1);
+        if (moving) {
+            paintButton(g0);
+            return;
+        }
+        String now = text + "/" + icon + "/" + variant + "/" + accent + "/" + hover + "/" + focused + "/" + isEnabled()
+                + "/" + font.getSize2D();
+        if (!now.equals(stillOf)) {
+            still.clear();
+            stillOf = now;
+        }
+        still.paint(g0, getWidth(), getHeight(), this::paintButton);
+    }
+
+    private void paintButton(Graphics g0) {
         Graphics2D g = Theme.quality(g0);
         int w = getWidth();
         int h = getHeight();
