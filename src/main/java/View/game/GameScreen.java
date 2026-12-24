@@ -173,18 +173,10 @@ public final class GameScreen extends Screen implements GameListener {
         layers.add(film, JLayeredPane.MODAL_LAYER);
         CaptureCutIn.prepare();
         startRollCard.onRoll(actions::rollForStart);
-        startRollCard.behind(g -> {
-            frame.paintBackdrop(g);
-            base.paint(g);
-        });
-        cutIn.behind(g -> {
-            frame.paintBackdrop(g);
-            base.paint(g);
-        });
-        lineCutIn.behind(g -> {
-            frame.paintBackdrop(g);
-            base.paint(g);
-        });
+        // the picture of the board fills the whole window, so the backdrop is not painted under it
+        startRollCard.behind(base::paint);
+        cutIn.behind(base::paint);
+        lineCutIn.behind(base::paint);
         // the pause menu lies over everything, the question card included
         pauseMenu = new PauseMenu(actions::resume, actions::quit);
         layers.add(pauseMenu, JLayeredPane.POPUP_LAYER);
