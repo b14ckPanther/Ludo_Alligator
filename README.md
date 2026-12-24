@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/readme/ludo.gif" alt="The trailer, the main menu, then four computer players on the Hard board" width="100%" />
+<img src="docs/readme/ludo.gif" alt="The alligator attacks, the main menu, a capture scene and the final fight" width="100%" />
 
 <img src="docs/readme/title.svg" alt="Ludo – Group Alligator. The classic board game, with questions, surprises and an alligator." width="100%" />
 
@@ -46,24 +46,32 @@ computer players, sound, the intro trailer, game history and the admin area for 
 
 <table>
 <tr>
-<td width="50%"><img src="docs/readme/intro.webp" alt="A frame of the trailer: the alligator on a giant Ludo board" width="100%"><br><b>The trailer.</b> Plays on every launch; hold Space for 0.7 s to skip it.</td>
-<td width="50%"><img src="docs/readme/loading.webp" alt="The loading screen: icon, title, four hopping pieces and a gold bar" width="100%"><br><b>Loading.</b> Fonts, pictures, sounds and questions, with a real progress bar.</td>
+<td width="50%"><img src="docs/readme/home.webp" alt="The main menu: four men walk through the gate of an old Damascus quarter" width="100%"><br><b>Home.</b> Four men, one board, one night in the old city.</td>
+<td width="50%"><img src="docs/readme/setup.webp" alt="The setup screen with four seat cards, three levels and three tables" width="100%"><br><b>New game.</b> A seat per player, then the level and the table.</td>
 </tr>
 <tr>
-<td><img src="docs/readme/home.webp" alt="The Home screen with a live demo game on a 3D board" width="100%"><br><b>Home.</b> A computer game plays itself on the board while you choose.</td>
-<td><img src="docs/readme/setup.webp" alt="The setup screen with four seat cards and the three boards" width="100%"><br><b>New game.</b> A seat card per player: name, color, person or computer.</td>
+<td><img src="docs/readme/who-starts.webp" alt="Four cards with a die each; Sleeman rolled the highest number" width="100%"><br><b>Who starts.</b> Everyone rolls, the highest number begins.</td>
+<td><img src="docs/readme/capture.webp" alt="A capture scene in a band over the board" width="100%"><br><b>Captures.</b> The attacker talks and their piece breaks the other one.</td>
 </tr>
 <tr>
-<td><img src="docs/readme/question.webp" alt="A question card over the Medium board" width="100%"><br><b>Questions.</b> Land on a ? square and answer within 45 seconds.</td>
-<td><img src="docs/readme/hard.webp" alt="Four computer players on the Hard board" width="100%"><br><b>The Hard board.</b> Three rings and the UltraBoost die.</td>
+<td><img src="docs/readme/courtyard.webp" alt="The Courtyard table at night with glass lanterns" width="100%"><br><b>Courtyard.</b> An old courtyard at night, with lanterns of colored glass.</td>
+<td><img src="docs/readme/bab-al-hara.webp" alt="The Bab al-Hara table at sunset with the alligator behind it" width="100%"><br><b>Bab al-Hara.</b> Sunset at the gate of the quarter, and the alligator is awake.</td>
 </tr>
 <tr>
-<td><img src="docs/readme/results.webp" alt="The results podium with the winner" width="100%"><br><b>Results.</b> The podium, the game time, and the game saved to the history.</td>
+<td><img src="docs/readme/coffeehouse.webp" alt="The Coffeehouse table with brass pots and lamps" width="100%"><br><b>Coffeehouse.</b> Brass, smoke and lamps on a Hard board.</td>
+<td><img src="docs/readme/question.webp" alt="A question card over a Medium board" width="100%"><br><b>Questions.</b> Land on a ? square and answer within 45 seconds.</td>
+</tr>
+<tr>
+<td><img src="docs/readme/loading.webp" alt="The alligator with open jaws in the loading film" width="100%"><br><b>Loading.</b> A short film while the pictures, sounds and questions load.</td>
+<td><img src="docs/readme/final-fight.webp" alt="The four men in front of the chained alligator" width="100%"><br><b>The final fight.</b> Four men save the quarter before the podium is shown.</td>
+</tr>
+<tr>
+<td><img src="docs/readme/results.webp" alt="The podium with the winner in the light" width="100%"><br><b>Results.</b> The podium, the game time, and the game saved to the history.</td>
 <td><img src="docs/readme/guide.webp" alt="How to play, chapter one" width="100%"><br><b>How to play.</b> Eight short chapters, each with a moving picture.</td>
 </tr>
 <tr>
-<td><img src="docs/readme/admin.webp" alt="The admin area with a tile per level" width="100%"><br><b>Admin area.</b> The question bank per level and the session time left.</td>
-<td><img src="docs/readme/questions.webp" alt="The question bank list with search and level filter" width="100%"><br><b>Question bank.</b> Search, add, edit and delete questions.</td>
+<td><img src="docs/readme/history.webp" alt="The list of saved games with four tiles on top" width="100%"><br><b>Game history.</b> Every finished game, with the podium and the length.</td>
+<td><img src="docs/readme/questions.webp" alt="The question bank with search and a level filter" width="100%"><br><b>Question bank.</b> The admin searches, adds, edits and deletes questions.</td>
 </tr>
 </table>
 
