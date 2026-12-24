@@ -114,6 +114,9 @@ public final class GameScreen extends Screen implements GameListener {
     private final StartRollCard startRollCard = new StartRollCard();
     /** The anime scene of a capture, only on the Damascus board. */
     private final CaptureCutIn cutIn = new CaptureCutIn();
+    private final FilmScene film = new FilmScene();
+    /** The hunt is shown for the first bad surprise of a game only. */
+    private boolean huntShown;
     /** True while "Who starts first" is paused; the game itself has not started yet then. */
     private boolean startRollPaused;
     private final PauseMenu pauseMenu;
@@ -160,6 +163,7 @@ public final class GameScreen extends Screen implements GameListener {
         layers.add(surpriseCard, JLayeredPane.MODAL_LAYER);
         layers.add(startRollCard, JLayeredPane.MODAL_LAYER);
         layers.add(cutIn, JLayeredPane.MODAL_LAYER);
+        layers.add(film, JLayeredPane.MODAL_LAYER);
         CaptureCutIn.prepare();
         startRollCard.onRoll(actions::rollForStart);
         startRollCard.behind(g -> {
@@ -289,7 +293,9 @@ public final class GameScreen extends Screen implements GameListener {
                 if (isPaused()) {
                     return;
                 }
-                if (cutIn.isOpen()) {
+                if (film.isOpen()) {
+                    film.skip();
+                } else if (cutIn.isOpen()) {
                     cutIn.skip();
                 } else if (startRollCard.isOpen()) {
                     startRollCard.roll();
@@ -336,7 +342,9 @@ public final class GameScreen extends Screen implements GameListener {
         getActionMap().put("pause", new AbstractAction() {
             @Override
             public void actionPerformed(ActionEvent e) {
-                if (!isPaused()) {
+                if (film.isOpen()) {
+                    film.skip();
+                } else if (!isPaused()) {
                     actions.pause();
                 } else if (pauseMenu.isConfirmingQuit()) {
                     pauseMenu.confirm(false);
@@ -535,6 +543,7 @@ public final class GameScreen extends Screen implements GameListener {
         surpriseCard.setVisible(false);
         startRollCard.drop();
         cutIn.close();
+        film.close();
         boardView.hold(false);
         pauseMenu.close();
         dice.arm(false, Theme.CHALK);
@@ -665,6 +674,25 @@ public final class GameScreen extends Screen implements GameListener {
             if (player.isComputer()) {
                 whenPlaying((int) (2600 * pace), surpriseCard::closeByItself);
             }
+        });
+        if (!huntShown && !SurpriseCard.isGood(surprise)) {
+            huntShown = true;
+            sequencer.add(done -> playFilm(FilmScene.Film.PURSUIT, done));
+        }
+    }
+
+    /** The four heroes beat the alligator; {@code done} runs after it. */
+    public void playFinal(Runnable done) {
+        playFilm(FilmScene.Film.FINAL, done);
+    }
+
+    /** The board stands still under the film. */
+    private void playFilm(FilmScene.Film which, Runnable done) {
+        boardView.hideTip();
+        boardView.hold(true);
+        film.play(which, () -> {
+            boardView.hold(false);
+            done.run();
         });
     }
 

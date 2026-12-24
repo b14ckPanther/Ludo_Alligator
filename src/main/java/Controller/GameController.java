@@ -137,11 +137,11 @@ public final class GameController implements GameScreen.Actions, GameListener {
         }
     }
 
-    /** When the game is over, let the last move finish on screen, wait a moment, then show the results. */
+    /** When the game is over, let the last move finish on screen, wait a moment, then show the last film and the results. */
     @Override
     public void gameOver(List<Player> ranking) {
         game.removeListener(this);
-        screen.sequencer().whenIdle(() -> Anim.delay(900, () -> app.showResults(game)));
+        screen.sequencer().whenIdle(() -> Anim.delay(900, () -> screen.playFinal(() -> app.showResults(game))));
     }
 
     /**
