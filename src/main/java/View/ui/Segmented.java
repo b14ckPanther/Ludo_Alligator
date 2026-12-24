@@ -14,7 +14,6 @@ import java.awt.event.FocusAdapter;
 import java.awt.event.FocusEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
-import java.awt.geom.RoundRectangle2D;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
@@ -117,23 +116,26 @@ public class Segmented<T> extends A11yComponent {
         int h = getHeight();
         double seg = w / (double) options.size();
         g.setColor(new Color(0, 0, 0, 70));
-        g.fill(new RoundRectangle2D.Double(0, 0, w, h, h, h));
-        g.setColor(Theme.LINE);
-        g.draw(new RoundRectangle2D.Double(0.5, 0.5, w - 1, h - 1, h, h));
+        g.fill(DamascusCard.plate(0, 0, w, h, 10));
+        g.setColor(Theme.alpha(DamascusCard.BRASS, 0.5f));
+        g.draw(DamascusCard.plate(0.5, 0.5, w - 1, h - 1, 10));
         Color acc = accent.apply(options.get(selected));
+        if (acc.equals(Theme.CHALK)) {
+            acc = DamascusCard.BRASS; // no color of its own: brass, like the main buttons
+        }
         g.setColor(acc);
-        g.fill(new RoundRectangle2D.Double(thumb * seg + 3, 3, seg - 6, h - 6, h - 6, h - 6));
+        g.fill(DamascusCard.plate(thumb * seg + 3, 3, seg - 6, h - 6, 8));
         if (focused) {
             g.setColor(Theme.alpha(Theme.CHALK, 0.8f));
             g.setStroke(new BasicStroke(2f));
-            g.draw(new RoundRectangle2D.Double(-1.5, -1.5, w + 2, h + 2, h + 3, h + 3));
+            g.draw(DamascusCard.plate(1, 1, w - 2, h - 2, 10));
         }
         g.setFont(Theme.ui(600, 14f));
         FontMetrics fm = g.getFontMetrics();
         for (int i = 0; i < options.size(); i++) {
             String s = label.apply(options.get(i));
             boolean on = i == selected;
-            Color ink = on ? (GameButton.luminance(acc) > 0.6 ? Theme.INK : Color.WHITE) : Theme.CHALK_DIM;
+            Color ink = on ? (GameButton.luminance(acc) > 0.45 ? Theme.INK : Color.WHITE) : Theme.CHALK_DIM;
             double x = i * seg + (seg - fm.stringWidth(s)) / 2;
             if (icons != null) {
                 x += (ICON + ICON_GAP) / 2.0;
