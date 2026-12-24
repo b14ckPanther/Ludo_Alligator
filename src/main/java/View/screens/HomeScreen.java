@@ -86,10 +86,7 @@ public final class HomeScreen extends Screen {
         wordmark.setAlignmentX(Component.LEFT_ALIGNMENT);
         left.add(wordmark);
         left.add(Box.createVerticalStrut(4));
-        JLabel kicker = Text.label("Group Alligator", Theme.ui(600, 16f), Theme.GOLD);
-        kicker.setAlignmentX(Component.LEFT_ALIGNMENT);
-        left.add(kicker);
-        left.add(Box.createVerticalStrut(18));
+        left.add(Box.createVerticalStrut(12));
         JTextArea blurb = Text.wrapping("Four men, one board, one night in the old city. "
                 + "Roll a six to leave your castle, break the pieces in your way and be the first "
                 + "to bring all four home.", Theme.ui(400, 17f), Theme.CHALK, 430);
@@ -259,12 +256,11 @@ public final class HomeScreen extends Screen {
     }
 
     /**
-     * The big "LUDO" title in brass, with the name of our group in Arabic over it,
+     * The big "LUDO" title in brass, with the name of our group over it,
      * and the letters drop in one after the other when the screen opens.
      */
     private static final class Wordmark extends JComponent {
-        /** "Al-timsah", the alligator: the name of our group. */
-        private static final String NAME = "\u0627\u0644\u062A\u0645\u0633\u0627\u062D";
+        private static final String GROUP = "GROUP ALLIGATOR";
         private final double[] drop = {0, 0, 0, 0};
         /** Where the light that sweeps over the letters is: 0 left, 1 right, -1 when there is none. */
         private double sweep = -1;
@@ -278,8 +274,8 @@ public final class HomeScreen extends Screen {
         }));
 
         Wordmark() {
-            setPreferredSize(new Dimension(560, 236));
-            setMaximumSize(new Dimension(620, 236));
+            setPreferredSize(new Dimension(560, 178));
+            setMaximumSize(new Dimension(620, 178));
         }
 
         void reveal() {
@@ -347,17 +343,24 @@ public final class HomeScreen extends Screen {
             String word = "LUDO";
             PlayerColor[] colors = PlayerColor.values();
             double x = 0;
-            // the name of our group in Arabic over the title
+            // the name of our group over the title, as wide as the title
             Graphics2D ga = (Graphics2D) g.create();
             ga.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, (float) Anim.clamp01(drop[0])));
-            ga.setFont(Theme.arabic(70f));
-            ga.setColor(new Color(0, 0, 0, 170));
-            ga.drawString(NAME, 6, 75);
-            ga.setPaint(new LinearGradientPaint(0, 20, 0, 92, new float[]{0f, 0.5f, 1f},
-                    new Color[]{new Color(0xFFF0C2), new Color(0xF0B84C), new Color(0xC98A2C)}));
-            ga.drawString(NAME, 3, 71);
+            ga.setFont(Theme.display(700, 19f));
+            FontMetrics small = ga.getFontMetrics();
+            double gap = (fm.stringWidth(word) - 10.0 - small.stringWidth(GROUP)) / (GROUP.length() - 1);
+            double gx = 6;
+            for (int i = 0; i < GROUP.length(); i++) {
+                String ch = String.valueOf(GROUP.charAt(i));
+                ga.setColor(new Color(0, 0, 0, 170));
+                ga.drawString(ch, (float) gx + 1.5f, 27.5f);
+                ga.setPaint(new LinearGradientPaint(0, 8, 0, 26, new float[]{0f, 1f},
+                        new Color[]{new Color(0xFFE9B0), new Color(0xD9962F)}));
+                ga.drawString(ch, (float) gx, 26f);
+                gx += small.stringWidth(ch) + gap;
+            }
             ga.dispose();
-            double base = fm.getAscent() + 80;
+            double base = fm.getAscent() + 22;
             for (int i = 0; i < word.length(); i++) {
                 String ch = String.valueOf(word.charAt(i));
                 double hop = sweep < 0 ? 0 : Math.sin(Math.PI * Anim.clamp01(sweep * 1.9 - i * 0.26)) * 9;

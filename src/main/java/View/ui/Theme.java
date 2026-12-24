@@ -119,11 +119,6 @@ public final class Theme {
         return font("JetBrainsMono-" + weight, size, Font.MONOSPACED, Font.PLAIN);
     }
 
-    /** Arabic letters like on an old shop sign, for the name of the Damascus nights. */
-    public static Font arabic(float size) {
-        return font("ArefRuqaa-700", size, Font.SERIF, Font.BOLD);
-    }
-
     /** Hebrew manga letters for the anime scenes. */
     public static Font manga(float size) {
         return font("Karantina-700", size, Font.SANS_SERIF, Font.BOLD);
