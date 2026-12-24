@@ -120,8 +120,9 @@ public final class GameScreen extends Screen implements GameListener {
     private final CaptureCutIn cutIn = new CaptureCutIn();
     private final FilmScene film = new FilmScene();
     private final LineCutIn lineCutIn = new LineCutIn();
-    /** Who had a turn and who rolled a six already: their scenes are shown once in a game. */
-    private final Set<PlayerColor> hadTurn = EnumSet.noneOf(PlayerColor.class);
+    /** The lines said at the start of a turn in this game; each one is said once, by one player. */
+    private final Set<LineCutIn.Line> turnLines = EnumSet.noneOf(LineCutIn.Line.class);
+    /** Who rolled a six already: that scene is shown once for each player. */
     private final Set<PlayerColor> hadSix = EnumSet.noneOf(PlayerColor.class);
     /** The hunt is shown for the first bad surprise of a game only. */
     private boolean huntShown;
@@ -580,12 +581,10 @@ public final class GameScreen extends Screen implements GameListener {
             setRollEnabled(false);
             players.repaint();
             boardView.repaint();
-            boolean opening = hadTurn.isEmpty();
-            boolean first = hadTurn.add(player.color());
-            if (opening) {
-                Anim.delay(260, () -> speak(player, LineCutIn.Line.OPENING, done));
-            } else if (first && !player.isComputer()) {
-                Anim.delay(260, () -> speak(player, LineCutIn.Line.TURN, done));
+            LineCutIn.Line line = LineCutIn.atTurn(turnLines, player.isComputer());
+            if (line != null) {
+                turnLines.add(line);
+                Anim.delay(260, () -> speak(player, line, done));
             } else {
                 Anim.delay((int) (260 * pace), done);
             }
