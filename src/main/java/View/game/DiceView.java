@@ -4,6 +4,7 @@ import View.ui.Quality;
 import Model.DiceRoll;
 import Model.MultiplierDie;
 import View.ui.Anim;
+import View.ui.Settings;
 import View.ui.Sfx;
 import View.ui.Theme;
 
@@ -19,8 +20,11 @@ import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.awt.RenderingHints;
+import java.awt.geom.AffineTransform;
 import java.awt.geom.Ellipse2D;
 import java.awt.geom.RoundRectangle2D;
+import java.awt.image.BufferedImage;
 import java.util.Random;
 
 /**
@@ -152,10 +156,20 @@ public final class DiceView extends JComponent {
             g.fill(new RoundRectangle2D.Double(x - 14, y - 14, total + 28, size + 28, size * 0.5, size * 0.5));
         }
         double bounce = (1 - settle) * 0.12;
-        paintDie(g, x, y - tumble * size * 0.18, size, 1 + bounce);
-        if (two) {
+        boolean damascus = Settings.board() == Settings.Board.DAMASCUS;
+        if (damascus) {
+            paintBrass(g, "die", blank ? 0 : face, x + size / 2, y + size / 2, size * (1 + bounce));
+        } else {
+            paintDie(g, x, y - tumble * size * 0.18, size, 1 + bounce);
+        }
+        if (two && damascus) {
+            paintBrass(g, !blank && multiplier == MultiplierDie.BOOST ? "boost" : "mult", blank ? 0 : multFace,
+                    x + size * 1.5 + gap, y + size / 2, size * (1 + bounce));
+        } else if (two) {
             // the Boost die: violet with the number on it
             paintNumberDie(g, x + size + gap, y - tumble * size * 0.22, size, 1 + bounce, new Color(0x9B7BFF));
+        }
+        if (two) {
             g.setFont(Theme.ui(700, 11f));
             FontMetrics fm = g.getFontMetrics();
             g.setColor(Theme.CHALK_DIM);
@@ -164,6 +178,22 @@ public final class DiceView extends JComponent {
             g.drawString(label, (float) (x + size + gap + (size - fm.stringWidth(label)) / 2), (float) (y + size + 16));
         }
         g.dispose();
+    }
+
+    /** The 3D dice of the Damascus board: pictures of a die that turns, then the rolled side on top. */
+    private void paintBrass(Graphics2D g, String kind, int number, double cx, double cy, double size) {
+        boolean flying = tumble > 0.06;
+        String name = flying ? String.format("%s-roll-%02d", kind.equals("boost") ? "mult" : kind,
+                (int) (tumble * DamascusArt.ROLL_FRAMES * 1.5) % DamascusArt.ROLL_FRAMES) : kind + "-" + number;
+        BufferedImage picture = DamascusArt.small(name);
+        double w = size * 1.72;
+        double jump = Math.abs(Math.sin(tumble * Math.PI * 2.5)) * tumble * size * 0.45;
+        double s = size * (1.1 - jump / size * 0.5);
+        g.setColor(new Color(0, 0, 0, 100));
+        g.fill(new Ellipse2D.Double(cx - s * 0.5, cy + size * 0.36, s, size * 0.2));
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+        g.drawImage(picture, new AffineTransform(w / picture.getWidth(), 0, 0, w / picture.getWidth(),
+                cx - w / 2, cy - jump - w / 2), null);
     }
 
     /** A colored die that shows its face as a number (used for the multiplier die). */
