@@ -5,6 +5,7 @@ import View.ui.Anim;
 import View.ui.DamascusCard;
 import View.ui.Settings;
 import View.ui.Sfx;
+import View.ui.Skin;
 import View.ui.Theme;
 
 import javax.accessibility.AccessibleRole;
@@ -82,6 +83,7 @@ final class SetupBoardPick extends JPanel {
     private final class Card extends A11yComponent {
         private final Settings.Board board;
         private float hover;
+        private final Skin skin = new Skin();
 
         Card(Settings.Board board) {
             super(AccessibleRole.RADIO_BUTTON);
@@ -138,9 +140,18 @@ final class SetupBoardPick extends JPanel {
 
         @Override
         protected void paintComponent(Graphics g0) {
-            Graphics2D g = Theme.quality(g0);
-            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
             boolean on = Settings.board() == board;
+            Graphics2D g = Theme.quality(g0);
+            if (hover > 0 && hover < 1) {
+                paintCard(g, on); // it moves: a new picture for every frame would cost more
+            } else {
+                skin.paint(g, getWidth(), getHeight(), on + "/" + hover + "/" + isFocusOwner(), gs -> paintCard(gs, on));
+            }
+            g.dispose();
+        }
+
+        private void paintCard(Graphics2D g, boolean on) {
+            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
             int w = getWidth();
             int h = getHeight();
             Shape plate = DamascusCard.plate(1.5, 1.5, w - 3, h - 3, 10);
@@ -166,7 +177,6 @@ final class SetupBoardPick extends JPanel {
             g.setFont(Theme.ui(700, 13.5f));
             g.setColor(on ? Theme.CHALK : Theme.CHALK_DIM);
             g.drawString(board.title(), 13, h - 12);
-            g.dispose();
         }
     }
 }
