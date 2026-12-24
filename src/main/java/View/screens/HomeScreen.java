@@ -9,6 +9,7 @@ import View.ui.GameButton;
 import View.ui.Icons.Icon;
 import View.ui.Text;
 import View.ui.OptionsCard;
+import View.ui.StillFrame;
 import View.ui.Theme;
 
 import javax.swing.BorderFactory;
@@ -261,6 +262,10 @@ public final class HomeScreen extends Screen {
      */
     private static final class Wordmark extends JComponent {
         private static final String GROUP = "GROUP ALLIGATOR";
+        /** The line the big letters stand on, and the extra room between them. */
+        private static final double BASE = 146;
+        private static final double SPACE = 4;
+        private final StillFrame group = new StillFrame();
         private final double[] drop = {0, 0, 0, 0};
         /** Where the light that sweeps over the letters is: 0 left, 1 right, -1 when there is none. */
         private double sweep = -1;
@@ -334,10 +339,26 @@ public final class HomeScreen extends Screen {
             return img;
         }
 
+        private void paintGroup(Graphics2D g, double wide) {
+            g.setFont(Theme.display(700, 20f));
+            FontMetrics small = g.getFontMetrics();
+            double gap = (wide - small.stringWidth(GROUP)) / (GROUP.length() - 1);
+            double x = 7;
+            for (int i = 0; i < GROUP.length(); i++) {
+                String ch = String.valueOf(GROUP.charAt(i));
+                g.setColor(new Color(0, 0, 0, 170));
+                g.drawString(ch, (float) x + 1.5f, 27.5f);
+                g.setPaint(new LinearGradientPaint(0, 8, 0, 26, new float[]{0f, 1f},
+                        new Color[]{new Color(0xFFE9B0), new Color(0xD9962F)}));
+                g.drawString(ch, (float) x, 26f);
+                x += small.stringWidth(ch) + gap;
+            }
+        }
+
         @Override
         protected void paintComponent(Graphics g0) {
             Graphics2D g = Theme.quality(g0);
-            Font f = Theme.display(900, 118f);
+            Font f = Theme.display(900, 124f);
             g.setFont(f);
             FontMetrics fm = g.getFontMetrics();
             String word = "LUDO";
@@ -346,21 +367,10 @@ public final class HomeScreen extends Screen {
             // the name of our group over the title, as wide as the title
             Graphics2D ga = (Graphics2D) g.create();
             ga.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, (float) Anim.clamp01(drop[0])));
-            ga.setFont(Theme.display(700, 19f));
-            FontMetrics small = ga.getFontMetrics();
-            double gap = (fm.stringWidth(word) - 10.0 - small.stringWidth(GROUP)) / (GROUP.length() - 1);
-            double gx = 6;
-            for (int i = 0; i < GROUP.length(); i++) {
-                String ch = String.valueOf(GROUP.charAt(i));
-                ga.setColor(new Color(0, 0, 0, 170));
-                ga.drawString(ch, (float) gx + 1.5f, 27.5f);
-                ga.setPaint(new LinearGradientPaint(0, 8, 0, 26, new float[]{0f, 1f},
-                        new Color[]{new Color(0xFFE9B0), new Color(0xD9962F)}));
-                ga.drawString(ch, (float) gx, 26f);
-                gx += small.stringWidth(ch) + gap;
-            }
+            double wide = fm.stringWidth(word) + SPACE * 3 - 14;
+            group.paint(ga, 560, 40, gp -> paintGroup(Theme.quality(gp), wide));
             ga.dispose();
-            double base = fm.getAscent() + 22;
+            double base = BASE;
             for (int i = 0; i < word.length(); i++) {
                 String ch = String.valueOf(word.charAt(i));
                 double hop = sweep < 0 ? 0 : Math.sin(Math.PI * Anim.clamp01(sweep * 1.9 - i * 0.26)) * 9;
@@ -383,7 +393,7 @@ public final class HomeScreen extends Screen {
                     gl.fillRect((int) at - 40, 0, 240, getHeight());
                 }
                 gl.dispose();
-                x += fm.stringWidth(ch) - 4;
+                x += fm.stringWidth(ch) + SPACE;
             }
             g.dispose();
         }
