@@ -246,7 +246,7 @@ final class SetupLevelTile extends A11yComponent {
         double area = boardArea(w, ch);
         double half = Math.min(area / 2.75, (ch - 34) / 1.7);
         // the camera moves slowly over the real board of this level
-        BufferedImage board = DamascusGate.read("../setup/" + level.name().toLowerCase(Locale.ROOT) + ".jpg");
+        BufferedImage board = DamascusGate.read("/damascus/setup/" + level.name().toLowerCase(Locale.ROOT) + ".jpg");
         double wide = area - 8;
         double high = ch - 16;
         double k = Math.max(wide / board.getWidth(), high / board.getHeight()) * (1.12 + 0.06 * Math.sin(turn) + 0.05 * hover);
