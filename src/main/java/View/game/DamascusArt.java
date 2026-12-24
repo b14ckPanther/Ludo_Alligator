@@ -88,6 +88,22 @@ public final class DamascusArt {
 
     /** The face in a ring of brass, on the color of the player. */
     public static void medallion(Graphics2D g0, PlayerColor color, double cx, double cy, double r) {
+        double sharp = Math.max(1, g0.getTransform().getScaleX());
+        int size = (int) Math.ceil(r); // kept for whole sizes; between two sizes the picture is stretched a little
+        int box = size * 2 + 4;
+        BufferedImage ready = Kept.get("medallion/" + color + "/" + size + "/" + sharp, () -> {
+            BufferedImage img = new BufferedImage((int) Math.ceil(box * sharp), (int) Math.ceil(box * sharp), BufferedImage.TYPE_INT_ARGB);
+            Graphics2D g = Theme.quality(img.createGraphics());
+            g.scale(sharp, sharp);
+            makeMedallion(g, color, box / 2.0, box / 2.0, size);
+            g.dispose();
+            return img;
+        });
+        double k = r / size * box / ready.getWidth();
+        g0.drawImage(ready, new AffineTransform(k, 0, 0, k, cx - ready.getWidth() * k / 2, cy - ready.getHeight() * k / 2), null);
+    }
+
+    private static void makeMedallion(Graphics2D g0, PlayerColor color, double cx, double cy, double r) {
         Graphics2D g = (Graphics2D) g0.create();
         Ellipse2D ring = new Ellipse2D.Double(cx - r, cy - r, r * 2, r * 2);
         Color c = Theme.player(color);
