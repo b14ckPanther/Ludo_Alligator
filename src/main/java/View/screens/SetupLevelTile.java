@@ -5,6 +5,7 @@ import View.ui.A11yComponent;
 import View.ui.Anim;
 import View.ui.Icons;
 import View.ui.Icons.Icon;
+import View.ui.Settings;
 import View.ui.Sfx;
 import View.ui.Theme;
 
@@ -226,7 +227,7 @@ final class SetupLevelTile extends A11yComponent {
         }
         boolean still = (on == 0 || on == 1) && (hover == 0 || hover == 1);
         if (still) {
-            skin.paint(g, w, ch, on + "/" + hover + "/" + hasFocus() + "/" + live, gs -> paintTile(gs, w, ch, !live));
+            skin.paint(g, w, ch, Settings.board() + "/" + on + "/" + hover + "/" + hasFocus() + "/" + live, gs -> paintTile(gs, w, ch, !live));
         } else {
             paintTile(g, w, ch, !live);
         }
@@ -246,7 +247,7 @@ final class SetupLevelTile extends A11yComponent {
         double area = boardArea(w, ch);
         double half = Math.min(area / 2.75, (ch - 34) / 1.7);
         // the camera moves slowly over the real board of this level
-        BufferedImage board = DamascusGate.read("/damascus/setup/" + level.name().toLowerCase(Locale.ROOT) + ".jpg");
+        BufferedImage board = SetupBoardPick.picture(Settings.board(), level.name().toLowerCase(Locale.ROOT));
         double wide = area - 8;
         double high = ch - 16;
         double k = Math.max(wide / board.getWidth(), high / board.getHeight()) * (1.12 + 0.06 * Math.sin(turn) + 0.05 * hover);

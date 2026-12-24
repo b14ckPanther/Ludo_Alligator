@@ -3,8 +3,11 @@ package View.game;
 import Model.BoardFactory;
 import Model.Difficulty;
 import Model.PlayerColor;
+import View.ui.Settings;
 import org.junit.jupiter.api.Test;
 
+import java.awt.image.BufferedImage;
+import java.util.Locale;
 import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -41,6 +44,22 @@ class DamascusArtTest {
         for (int i = 0; i < DamascusArt.ROLL_FRAMES; i++) {
             assertNotNull(DamascusArt.small(String.format("die-roll-%02d", i)));
             assertNotNull(DamascusArt.small(String.format("mult-roll-%02d", i)));
+        }
+    }
+
+    /** Every table can be played on every level, and Setup can show it. */
+    @Test
+    void everyTableHasABoardOfEverySize() {
+        for (Settings.Board table : Settings.Board.values()) {
+            for (Difficulty level : Difficulty.values()) {
+                int size = BoardFactory.create(level, new Random(3)).size();
+                BufferedImage picture = DamascusArt.board(table, size, "normal");
+                assertEquals(3200, picture.getWidth(), table + " " + level);
+                assertEquals(2000, picture.getHeight(), table + " " + level);
+                String start = table == Settings.Board.COURTYARD ? "" : table.key() + "-";
+                assertNotNull(getClass().getResource("/damascus/setup/" + start + level.name().toLowerCase(Locale.ROOT)
+                        + ".jpg"), table + " " + level);
+            }
         }
     }
 }

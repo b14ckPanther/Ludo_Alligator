@@ -54,6 +54,7 @@ import java.util.function.Consumer;
 public final class SetupScreen extends Screen {
 
     private final Segmented<Integer> count;
+    private final SetupBoardPick boardPick;
     private final List<SetupLevelTile> tiles = new ArrayList<>();
     private final List<SetupSeat> seats = new ArrayList<>();
     private final SetupStatus status = new SetupStatus(this);
@@ -119,8 +120,13 @@ public final class SetupScreen extends Screen {
         start = new GameButton("Start game", Icon.PLAY, GameButton.Variant.PRIMARY).size(60, 18f);
         start.setPreferredSize(new Dimension(250, 60));
         start.onClick(this::tryStart);
+        boardPick = new SetupBoardPick(() -> tiles.forEach(SetupLevelTile::repaint));
+        JPanel choices = new JPanel(new BorderLayout(18, 0));
+        choices.setOpaque(false);
+        choices.add(boardPick, BorderLayout.CENTER);
         startReveal = new Reveal(start, 0, 0);
-        footer.add(startReveal, BorderLayout.EAST);
+        choices.add(startReveal, BorderLayout.EAST);
+        footer.add(choices, BorderLayout.EAST);
 
         headerReveal = new Reveal(header(onBack), 0, -8);
         JComponent header = headerReveal;
@@ -216,6 +222,7 @@ public final class SetupScreen extends Screen {
         room.paint(g, getWidth(), getHeight(), 0);
         seats.forEach(seat -> seat.paintComponent(g));
         tiles.forEach(tile -> tile.paintComponent(g));
+        boardPick.ahead(g);
     }
 
     @Override
@@ -263,7 +270,7 @@ public final class SetupScreen extends Screen {
         titleBox.setLayout(new BoxLayout(titleBox, BoxLayout.Y_AXIS));
         titleBox.add(Box.createVerticalGlue());
         titleBox.add(Text.label("New game", Theme.display(900, 31f), Theme.CHALK));
-        titleBox.add(Text.label("Take your seats, then pick a board.", Theme.ui(500, 15f), Theme.CHALK_DIM));
+        titleBox.add(Text.label("Take your seats, then pick a level and a table.", Theme.ui(500, 15f), Theme.CHALK_DIM));
         titleBox.add(Box.createVerticalGlue());
         header.add(titleBox, BorderLayout.CENTER);
 

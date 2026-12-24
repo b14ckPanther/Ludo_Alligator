@@ -5,6 +5,7 @@ import Model.PlayerColor;
 import Model.Square;
 import View.ui.Anim;
 import View.ui.Quality;
+import View.ui.Settings;
 import View.ui.Theme;
 
 import javax.swing.SwingUtilities;
@@ -44,15 +45,20 @@ final class DamascusBoard {
     private static final Color GOLD_DUST = new Color(0xFFD27A);
     /** The room the side panel needs on the right, in pixels. */
     private static final int SIDE = 418;
-    /** Flames that flicker: x, y and radius in the picture, from 0 to 1. */
-    private static final double[][] FLAMES = {{0.172, 0.26, 0.10}, {0.463, 0.23, 0.10}, {0.035, 0.19, 0.13},
+    /** Flames that flicker on every table: x, y and radius in the picture, from 0 to 1. */
+    private static final double[][] COURTYARD_FLAMES = {{0.172, 0.26, 0.10}, {0.463, 0.23, 0.10}, {0.035, 0.19, 0.13},
             {0.366, 0.17, 0.12}, {0.0, 0.36, 0.09}, {0.69, 0.17, 0.12}};
+    private static final double[][] SUNSET_FLAMES = {{0.196, 0.055, 0.16}, {0.914, 0.30, 0.13}};
+    private static final double[][] COFFEEHOUSE_FLAMES = {{0.049, 0.04, 0.09}, {0.316, 0.035, 0.09}, {0.602, 0.03, 0.09},
+            {0.945, 0.05, 0.09}, {0.306, 0.23, 0.05}, {0.662, 0.24, 0.05}, {0.592, 0.225, 0.04}, {0.849, 0.235, 0.05}};
     /** Size of the picture of a piece in squares, and where its foot is in it. */
     private static final double SPRITE = 2.5;
     private static final double FOOT = 0.785;
     private static final int GLEAMS = 9;
 
     private final BoardView view;
+    private final Settings.Board look;
+    private final double[][] flames;
     private final Camera camera = new Camera();
     private final Random random = new Random();
     private final double[][] dust = new double[46][];
@@ -75,8 +81,14 @@ final class DamascusBoard {
     private Point2D.Double hitAt;
     private double hitTime = -10;
 
-    DamascusBoard(BoardView view) {
+    DamascusBoard(BoardView view, Settings.Board look) {
         this.view = view;
+        this.look = look;
+        this.flames = switch (look) {
+            case COURTYARD -> COURTYARD_FLAMES;
+            case SUNSET -> SUNSET_FLAMES;
+            case COFFEEHOUSE -> COFFEEHOUSE_FLAMES;
+        };
         for (int i = 0; i < dust.length; i++) {
             dust[i] = new double[]{random.nextDouble(), random.nextDouble(), 0.3 + random.nextDouble(),
                     random.nextDouble() * 10, 0.4 + random.nextDouble() * 0.6};
@@ -129,7 +141,7 @@ final class DamascusBoard {
         }
         if (pictures == null) {
             pictures = DamascusArt.kinds(view.board).parallelStream()
-                    .collect(Collectors.toMap(k -> k, k -> DamascusArt.board(view.n, k)));
+                    .collect(Collectors.toMap(k -> k, k -> DamascusArt.board(look, view.n, k)));
         }
         place(w, h);
         room = new BufferedImage((int) Math.ceil(w * scale), (int) Math.ceil(h * scale), BufferedImage.TYPE_INT_RGB);
@@ -270,8 +282,8 @@ final class DamascusBoard {
         double t = view.time();
         boolean live = view.lively();
         if (live) {
-            for (int i = 0; i < FLAMES.length; i++) {
-                double[] f = FLAMES[i];
+            for (int i = 0; i < flames.length; i++) {
+                double[] f = flames[i];
                 double beat = 0.55 + 0.2 * Math.sin(t * 2.1 + i * 2) + 0.15 * Math.sin(t * 7.3 + i * 5) + 0.1 * Math.sin(t * 13.7 + i);
                 double r = f[2] * wide * (0.92 + 0.12 * beat);
                 glow(g, FLAME, left + f[0] * wide - o.x, top + f[1] * wide / 1.6 - o.y, r, r, 0.42 * beat);

@@ -325,16 +325,29 @@ final class QuestionDialog extends JComponent {
 
     /** Ring that empties over 45 seconds, with the seconds left in the middle. */
     private final class Countdown extends JComponent {
+        /** The board behind the card moves, so the ring is painted in every frame: it is kept as a picture. */
+        private final StillFrame still = new StillFrame();
+        private String stillOf = "";
+
         Countdown() {
             setPreferredSize(new Dimension(58, 58));
         }
 
         @Override
         protected void paintComponent(Graphics g0) {
-            Graphics2D g = Theme.quality(g0);
             long left = state == State.ASKING ? secondsLeft() : 0;
             double part = state == State.ASKING
                     ? Math.max(0, deadline - now()) / (SECONDS * 1000.0) : 0;
+            String now = left + "/" + Math.round(part * 160) + "/" + state;
+            if (!now.equals(stillOf)) {
+                still.clear();
+                stillOf = now;
+            }
+            still.paint(g0, getWidth(), getHeight(), gs -> paintRing(gs, left, part));
+        }
+
+        private void paintRing(Graphics2D g0, long left, double part) {
+            Graphics2D g = Theme.quality(g0);
             Color c = left <= 10 ? Theme.DANGER : Theme.CHALK;
             double d = 50;
             double x = (getWidth() - d) / 2;
@@ -360,6 +373,9 @@ final class QuestionDialog extends JComponent {
         private boolean hover;
         private boolean right;
         private boolean picked;
+        /** Kept as a picture for the same reason as the ring. */
+        private final StillFrame still = new StillFrame();
+        private String stillOf = "";
 
         AnswerRow(int index) {
             super(new BorderLayout());
@@ -405,6 +421,15 @@ final class QuestionDialog extends JComponent {
 
         @Override
         protected void paintComponent(Graphics g0) {
+            String now = state == State.RESULT ? "done/" + right + "/" + picked : "ask/" + hover;
+            if (!now.equals(stillOf)) {
+                still.clear();
+                stillOf = now;
+            }
+            still.paint(g0, getWidth(), getHeight(), this::paintRow);
+        }
+
+        private void paintRow(Graphics2D g0) {
             Graphics2D g = Theme.quality(g0);
             int w = getWidth();
             int h = getHeight();

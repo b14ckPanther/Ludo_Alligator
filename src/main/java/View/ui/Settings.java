@@ -22,8 +22,27 @@ public final class Settings {
     /** The window covers the whole screen, or is a normal window. */
     public enum Window { FULLSCREEN, WINDOWED }
 
-    /** The board the game is played on: the classic one, or the Damascus night. */
-    public enum Board { CLASSIC, DAMASCUS }
+    /** The table the game is played on. The rules are the same on all of them. */
+    public enum Board {
+        COURTYARD("Courtyard", "A night in an old courtyard, with lanterns of colored glass."),
+        SUNSET("Bab al-Hara", "The gate at sunset. The alligator watches every move."),
+        COFFEEHOUSE("Coffeehouse", "The storyteller's coffeehouse, with coffee and brass lamps.");
+
+        private final String title;
+        private final String about;
+
+        Board(String title, String about) {
+            this.title = title;
+            this.about = about;
+        }
+
+        public String title() { return title; }
+
+        public String about() { return about; }
+
+        /** The start of the names of its pictures. */
+        public String key() { return name().toLowerCase(java.util.Locale.ROOT); }
+    }
 
     static final String NODE = "/View/ui";
     private static final List<Runnable> LISTENERS = new ArrayList<>();
@@ -61,7 +80,7 @@ public final class Settings {
     }
 
     public static synchronized Board board() {
-        if (board == null) board = read("board", Board.DAMASCUS);
+        if (board == null) board = read("board", Board.COURTYARD);
         return board;
     }
 
