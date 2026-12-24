@@ -62,4 +62,11 @@ class DamascusArtTest {
             }
         }
     }
+
+    /** A die is kept as big as it is shown on a sharp screen, not as big as its file. */
+    @Test
+    void diceAreKeptInTheSizeTheyAreShown() {
+        assertEquals(2 * DamascusArt.DIE_WIDE, DamascusArt.small("die-6").getWidth());
+        assertEquals(2 * DamascusArt.DIE_WIDE, DamascusArt.small("mult-roll-00").getWidth());
+    }
 }

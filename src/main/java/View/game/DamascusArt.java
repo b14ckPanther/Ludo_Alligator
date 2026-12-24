@@ -40,6 +40,9 @@ public final class DamascusArt {
     /** Pictures of a die that turns once round. */
     public static final int ROLL_FRAMES = 20;
 
+    /** The widest a die is ever shown, in points of the window: on the "Who starts first?" cards. */
+    static final int DIE_WIDE = 150;
+
     private static final Map<String, BufferedImage> SMALL = new ConcurrentHashMap<>();
 
     private DamascusArt() { }
@@ -150,7 +153,19 @@ public final class DamascusArt {
         if (name.startsWith("gate/")) {
             return Kept.get("art/" + name, () -> read(name + ".png"));
         }
-        return SMALL.computeIfAbsent(name, n -> read(n + ".png"));
+        return SMALL.computeIfAbsent(name, n -> {
+            BufferedImage whole = read(n + ".png");
+            return n.startsWith("piece-") ? whole : DamascusBoard.smaller(whole, (int) Math.ceil(DIE_WIDE * sharpest()));
+        });
+    }
+
+    /** Pixels for one point on the sharpest screen of this computer, so a die is not kept bigger than it is seen. */
+    private static double sharpest() {
+        if (java.awt.GraphicsEnvironment.isHeadless()) {
+            return 2;
+        }
+        return java.util.Arrays.stream(java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().getScreenDevices())
+                .mapToDouble(d -> d.getDefaultConfiguration().getDefaultTransform().getScaleX()).max().orElse(2);
     }
 
     /** Reads the pieces and the dice now, so the first throw doesn't wait for them. Slow: not on the Swing thread. */
