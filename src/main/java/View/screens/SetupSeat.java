@@ -8,6 +8,7 @@ import View.ui.Icons;
 import View.ui.Icons.Icon;
 import View.ui.Segmented;
 import View.ui.Sfx;
+import View.ui.Skin;
 import View.ui.Theme;
 
 import javax.swing.JPanel;

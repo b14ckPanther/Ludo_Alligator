@@ -1,6 +1,5 @@
-package View.screens;
+package View.ui;
 
-import View.ui.Theme;
 
 import java.awt.Graphics2D;
 import java.awt.geom.AffineTransform;
@@ -13,7 +12,7 @@ import java.util.function.Consumer;
  * and only copied to the screen after that. It is drawn again when its size
  * or its key (what it shows) changes.
  */
-final class Skin {
+public final class Skin {
     private BufferedImage image;
     private String key;
     private int width;
@@ -26,7 +25,7 @@ final class Skin {
      * @param key     says what is drawn; a new key means a new picture
      * @param painter draws the picture in a space of w by h
      */
-    void paint(Graphics2D g, int w, int h, String key, Consumer<Graphics2D> painter) {
+    public void paint(Graphics2D g, int w, int h, String key, Consumer<Graphics2D> painter) {
         if (w <= 0 || h <= 0) {
             return;
         }
