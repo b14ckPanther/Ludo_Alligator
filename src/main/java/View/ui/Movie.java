@@ -2,8 +2,11 @@ package View.ui;
 
 import javax.imageio.ImageIO;
 import java.awt.Graphics2D;
+import java.awt.GraphicsConfiguration;
+import java.awt.GraphicsDevice;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
+import java.awt.image.VolatileImage;
 import java.io.BufferedInputStream;
 import java.io.ByteArrayInputStream;
 import java.io.DataInputStream;
@@ -35,6 +38,9 @@ public final class Movie {
     private volatile int wanted;
     private Frame now;
     private long startedAt = -1;
+    private VolatileImage onCard;
+    /** The frame that is on the graphics card. */
+    private Frame copied;
 
     /** Opens the film and starts to read it. */
     public Movie(String path) {
@@ -61,7 +67,7 @@ public final class Movie {
                 if (i < wanted && i < sizes.length - 1) {
                     continue; // too late for this one
                 }
-                Frame frame = new Frame(i, ImageIO.read(new ByteArrayInputStream(bytes)));
+                Frame frame = new Frame(i, direct(ImageIO.read(new ByteArrayInputStream(bytes))));
                 while (!closed && !ready.offer(frame, 100, TimeUnit.MILLISECONDS)) {
                     // wait for room
                 }
@@ -72,6 +78,24 @@ public final class Movie {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }
+    }
+
+    /** The same picture in the format of the graphics card, so copying it there is quick. */
+    private static BufferedImage direct(BufferedImage jpeg) {
+        BufferedImage picture = new BufferedImage(jpeg.getWidth(), jpeg.getHeight(), BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = picture.createGraphics();
+        g.drawImage(jpeg, 0, 0, null);
+        g.dispose();
+        return picture;
+    }
+
+    /** True when it is time for another picture than the one on the screen. */
+    public boolean isNextDue() {
+        if (startedAt < 0) {
+            return isReady();
+        }
+        Frame next = ready.peek();
+        return next != null && next.number() <= (System.nanoTime() - startedAt) / 1e9 * fps;
     }
 
     /** True once there is a picture to show. */
@@ -117,7 +141,29 @@ public final class Movie {
         int pw = (int) Math.ceil(picture.getWidth() * k);
         int ph = (int) Math.ceil(picture.getHeight() * k);
         g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
-        g.drawImage(picture, (w - pw) / 2, (h - ph) / 2, pw, ph, null);
+        GraphicsConfiguration device = g.getDeviceConfiguration();
+        if (device.getDevice().getType() == GraphicsDevice.TYPE_IMAGE_BUFFER) {
+            g.drawImage(picture, (w - pw) / 2, (h - ph) / 2, pw, ph, null);
+            return true;
+        }
+        // a picture that is drawn only once would be scaled by the processor. So it is copied as it is
+        // to one picture on the graphics card, and the card scales that one
+        int tries = 0;
+        do {
+            if (onCard == null || onCard.getWidth() != picture.getWidth() || onCard.getHeight() != picture.getHeight()
+                    || onCard.validate(device) == VolatileImage.IMAGE_INCOMPATIBLE) {
+                onCard = device.createCompatibleVolatileImage(picture.getWidth(), picture.getHeight());
+                onCard.validate(device);
+                copied = null;
+            }
+            if (copied != now || onCard.contentsLost()) {
+                Graphics2D gc = onCard.createGraphics();
+                gc.drawImage(picture, 0, 0, null);
+                gc.dispose();
+                copied = now;
+            }
+            g.drawImage(onCard, (w - pw) / 2, (h - ph) / 2, pw, ph, null);
+        } while (onCard.contentsLost() && ++tries < 3);
         return true;
     }
 
@@ -125,5 +171,9 @@ public final class Movie {
     public void close() {
         closed = true;
         ready.clear();
+        if (onCard != null) {
+            onCard.flush();
+            onCard = null;
+        }
     }
 }
