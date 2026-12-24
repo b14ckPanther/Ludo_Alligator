@@ -28,7 +28,7 @@ import java.util.List;
  * <ul>
  *   <li>Sound: the volume of the effects and the music.</li>
  *   <li>Graphics: High or Low quality, full or reduced animations.</li>
- *   <li>Board: the classic board or the Damascus night.</li>
+ *   <li>Board: the courtyard, Bab al-Hara at sunset or the coffeehouse.</li>
  *   <li>Display: fullscreen or a window.</li>
  * </ul>
  * Every option works at once and is kept for the next run. Esc, Done or a
@@ -62,7 +62,7 @@ public final class OptionsCard extends JComponent {
     private final Segmented<Settings.Window> window = new Segmented<>(List.of(Settings.Window.values()),
             w -> w == Settings.Window.FULLSCREEN ? "Fullscreen" : "Windowed", Settings.window());
     private final Segmented<Settings.Board> board = new Segmented<>(List.of(Settings.Board.values()),
-            b -> b == Settings.Board.CLASSIC ? "Classic" : "Damascus", Settings.board());
+            Settings.Board::title, Settings.board());
     private final CardLayout pages = new CardLayout();
     private final JPanel body = new JPanel(pages);
     private final Runnable follow = this::follow;
@@ -168,8 +168,8 @@ public final class OptionsCard extends JComponent {
         board.onChange(Settings::setBoard);
         add(page, name("Board"), 8);
         add(page, board, 6);
-        add(page, hint("Damascus is a night in an old courtyard: a wooden board with mother of pearl, "
-                + "brass pieces and lantern light. The rules are the same. It is used from the next game on."), 0);
+        add(page, hint("The table the game is played on. The rules are the same on all three, "
+                + "and the choice is used from the next game on."), 0);
         return page;
     }
 

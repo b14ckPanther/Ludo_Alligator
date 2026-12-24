@@ -5,6 +5,7 @@ import Model.PlayerColor;
 import Model.Square;
 import View.ui.DamascusCard;
 import View.ui.Kept;
+import View.ui.Settings;
 import View.ui.Theme;
 
 import java.awt.geom.Ellipse2D;
@@ -31,6 +32,9 @@ import java.util.concurrent.ConcurrentHashMap;
  * of its kind.
  */
 public final class DamascusArt {
+    /** Size of the picture of a board. */
+    private static final int WIDE = 3200;
+    private static final int HIGH = 2000;
     /** Where the corners of the board are in the pictures, from 0 to 1: top left, top right, bottom right, bottom left. */
     static final double[] CORNERS = {0.131548, 0.349064, 0.598453, 0.349064, 0.697024, 0.916814, 0.032976, 0.916814};
     /** Pictures of a die that turns once round. */
@@ -56,8 +60,23 @@ public final class DamascusArt {
                 board.squares().stream().map(DamascusArt::kind)).distinct().toList();
     }
 
-    static BufferedImage board(int size, String kind) {
-        return read("board-" + size + "-" + kind + ".jpg");
+    /**
+     * The whole picture of a board. The special squares are the same on every table. The two painted tables
+     * share one picture of the room for all sizes, and the part with the board is laid on it here.
+     */
+    static BufferedImage board(Settings.Board look, int size, String kind) {
+        if (look == Settings.Board.COURTYARD || !kind.equals("normal")) {
+            return read("board-" + size + "-" + kind + ".jpg");
+        }
+        BufferedImage room = read("room-" + look.key() + ".jpg");
+        BufferedImage board = read(look.key() + "-" + size + ".jpg");
+        BufferedImage whole = new BufferedImage(WIDE, HIGH, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = whole.createGraphics();
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+        g.drawImage(room, 0, 0, WIDE, HIGH, null);
+        g.drawImage(board, 0, HIGH - board.getHeight(), null);
+        g.dispose();
+        return whole;
     }
 
     /** The big picture of the gate, as on Home. */

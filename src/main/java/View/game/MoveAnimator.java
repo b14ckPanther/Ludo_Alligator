@@ -73,7 +73,7 @@ final class MoveAnimator {
             Point2D.Double a = view.pointOf(piece);
             Point2D.Double b = view.castleSlot(piece.color(), piece.number());
             effects.clearTrail();
-            if (view.isDamascus() && Quality.particles()) {
+            if (Quality.particles()) {
                 throwHome(piece, a, b, () -> land(piece, to, done));
                 return;
             }
@@ -187,7 +187,7 @@ final class MoveAnimator {
      * grows and fades, and the board shakes a little.
      */
     void animateCapture(Piece attacker, Piece victim, Runnable done) {
-        if (view.isDamascus() && Quality.particles()) {
+        if (Quality.particles()) {
             // the attacker jumps up and comes down on the other piece
             Point2D.Double on = view.pointOf(attacker);
             walking = attacker;

@@ -46,11 +46,11 @@ class SettingsTest {
     }
 
     @Test
-    void damascusIsTheFirstBoardAndTheChoiceIsKept() {
-        assertEquals(Settings.Board.DAMASCUS, Settings.board());
-        Settings.setBoard(Settings.Board.CLASSIC);
+    void theCourtyardIsTheFirstBoardAndTheChoiceIsKept() {
+        assertEquals(Settings.Board.COURTYARD, Settings.board());
+        Settings.setBoard(Settings.Board.SUNSET);
         Settings.reload();
-        assertEquals(Settings.Board.CLASSIC, Settings.board());
+        assertEquals(Settings.Board.SUNSET, Settings.board());
     }
 
     @Test

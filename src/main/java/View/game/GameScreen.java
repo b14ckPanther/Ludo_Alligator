@@ -139,14 +139,11 @@ public final class GameScreen extends Screen implements GameListener {
             }
         };
         base.setOpaque(false);
-        // the Damascus board goes to the edges of the window; only the side panel keeps its distance
-        base.setBorder(boardView.isDamascus() ? BorderFactory.createEmptyBorder()
-                : BorderFactory.createEmptyBorder(MainFrame.titleBarInset() + 10, 18, 18, 18));
+        // the board goes to the edges of the window; only the side panel keeps its distance
+        base.setBorder(BorderFactory.createEmptyBorder());
         base.add(boardView, BorderLayout.CENTER);
         JComponent panel = buildSide();
-        if (boardView.isDamascus()) {
-            panel.setBorder(BorderFactory.createEmptyBorder(MainFrame.titleBarInset() + 10, 0, 18, 18));
-        }
+        panel.setBorder(BorderFactory.createEmptyBorder(MainFrame.titleBarInset() + 10, 0, 18, 18));
         base.add(panel, BorderLayout.EAST);
         // the question card lies over the board and the side panel
         questionDialog = new QuestionDialog(actions::answer);
@@ -163,9 +160,7 @@ public final class GameScreen extends Screen implements GameListener {
         layers.add(surpriseCard, JLayeredPane.MODAL_LAYER);
         layers.add(startRollCard, JLayeredPane.MODAL_LAYER);
         layers.add(cutIn, JLayeredPane.MODAL_LAYER);
-        if (boardView.isDamascus()) {
-            CaptureCutIn.prepare();
-        }
+        CaptureCutIn.prepare();
         startRollCard.onRoll(actions::rollForStart);
         startRollCard.behind(g -> {
             frame.paintBackdrop(g);
@@ -474,7 +469,7 @@ public final class GameScreen extends Screen implements GameListener {
     /** "Who starts first" lies over everything with its own picture of the board. */
     @Override
     public boolean coversBackdrop() {
-        return startRollCard.isOpen() || boardView.isDamascus();
+        return true;
     }
 
     /** Opens or closes the pause menu before the game has started. */
@@ -622,7 +617,7 @@ public final class GameScreen extends Screen implements GameListener {
 
     @Override
     public void captured(Piece attacker, Piece victim) {
-        if (boardView.isDamascus() && Quality.particles()) {
+        if (Quality.particles()) {
             sequencer.add(done -> {
                 boardView.hideTip();
                 boardView.hold(true);

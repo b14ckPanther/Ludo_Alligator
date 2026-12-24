@@ -9,9 +9,9 @@ import java.awt.geom.Point2D;
 
 /**
  * Turns places on the board (in squares: x = column, y = row) into pixels and
- * back. The classic board is seen straight from above. The Damascus board is
- * seen at an angle, so squares far away are smaller; the eight numbers for it
- * follow from where the four corners of the board are in the picture.
+ * back. The board is seen at an angle, so squares far away are smaller; the
+ * eight numbers for it follow from where the four corners of the board are in
+ * the picture.
  */
 final class Projection {
     /** x = (a gx + b gy + c) / w, y = (d gx + e gy + f) / w, w = g gx + h gy + 1. */
