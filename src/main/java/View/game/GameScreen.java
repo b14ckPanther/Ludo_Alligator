@@ -172,6 +172,10 @@ public final class GameScreen extends Screen implements GameListener {
             frame.paintBackdrop(g);
             base.paint(g);
         });
+        cutIn.behind(g -> {
+            frame.paintBackdrop(g);
+            base.paint(g);
+        });
         // the pause menu lies over everything, the question card included
         pauseMenu = new PauseMenu(actions::resume, actions::quit);
         layers.add(pauseMenu, JLayeredPane.POPUP_LAYER);
