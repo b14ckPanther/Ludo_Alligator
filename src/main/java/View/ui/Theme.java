@@ -104,9 +104,15 @@ public final class Theme {
     private static final Map<String, Font> BASE = new HashMap<>();
     private static final Map<String, Font> CACHE = new HashMap<>();
 
-    /** Unbounded, used for big titles. Weights 500, 700, 900. */
+    /** Rakkas is narrow and low for its size, so titles are set a little bigger. */
+    private static final float DISPLAY_SCALE = 1.24f;
+
+    /**
+     * Rakkas, used for titles and buttons: heavy letters after old Arabic film
+     * posters. It has one weight, so every weight looks the same.
+     */
     public static Font display(int weight, float size) {
-        return font("Unbounded-" + weight, size, Font.SANS_SERIF, Font.BOLD);
+        return font("Rakkas-400", size * DISPLAY_SCALE, Font.SERIF, Font.BOLD);
     }
 
     /** Bricolage Grotesque, used for normal text and buttons. Weights 400 to 800. */
