@@ -1,14 +1,12 @@
 package View.ui;
 
-import java.awt.BasicStroke;
 import java.awt.Color;
-import java.awt.GradientPaint;
 import java.awt.Graphics2D;
 import java.awt.geom.RoundRectangle2D;
 
 /**
- * The glass card used by the Options panel and the "Leave Ludo?" question:
- * a dark see-through fill, light from the top and an edge that catches it.
+ * The card used by the Options panel and the "Leave Ludo?" question: a plate
+ * of walnut in a brass frame.
  * In Low quality it is a flat see-through fill with a thin line.
  */
 public final class Glass {
@@ -29,15 +27,9 @@ public final class Glass {
         // a soft shadow under the card
         for (int i = 1; i <= 4; i++) {
             g.setColor(new Color(0, 0, 0, 34 - i * 6));
-            g.fill(new RoundRectangle2D.Double(-i, i * 2.5, w + i * 2, h + i, arc + i * 2, arc + i * 2));
+            g.fill(DamascusCard.plate(-i, i * 2.5, w + i * 2, h + i, DamascusCard.CUT));
         }
-        g.setColor(new Color(33, 17, 8, 212));
-        g.fill(shape);
-        g.setPaint(new GradientPaint(0, 0, new Color(255, 255, 255, 30), 0, h * 0.7f, new Color(255, 255, 255, 4)));
-        g.fill(shape);
-        g.setStroke(new BasicStroke(1.2f));
-        g.setPaint(new GradientPaint(0, 0, new Color(255, 255, 255, 120), 0, h, new Color(255, 255, 255, 26)));
-        g.draw(new RoundRectangle2D.Double(0.6, 0.6, w - 1.2, h - 1.2, arc - 1, arc - 1));
+        DamascusCard.page(g, 0, 0, w, h);
         g.dispose();
     }
 }
