@@ -1,6 +1,4 @@
-package View.game;
-
-import View.ui.Theme;
+package View.ui;
 
 import java.awt.BasicStroke;
 import java.awt.Color;
@@ -19,16 +17,18 @@ import java.util.Random;
  * brass frame, with a band of mother-of-pearl stars like on the old boxes of
  * the city.
  */
-final class DamascusCard {
-    static final Color BRASS = new Color(0xD9A441);
+public final class DamascusCard {
+    public static final Color BRASS = new Color(0xD9A441);
     private static final Color PEARL = new Color(0xE9DCC3);
+    /** How much is cut from the corners of a page. */
+    public static final double CUT = 26;
     /** Height of the band of stars. */
-    static final double BAND = 22;
+    public static final double BAND = 22;
 
     private DamascusCard() { }
 
     /** A plate with cut corners. */
-    static Shape plate(double x, double y, double w, double h, double cut) {
+    public static Shape plate(double x, double y, double w, double h, double cut) {
         Path2D.Double p = new Path2D.Double();
         p.moveTo(x + cut, y);
         p.lineTo(x + w - cut, y);
@@ -43,7 +43,7 @@ final class DamascusCard {
     }
 
     /** A star with eight points round (cx, cy). */
-    static Shape star(double cx, double cy, double r) {
+    public static Shape star(double cx, double cy, double r) {
         Path2D.Double p = new Path2D.Double();
         for (int i = 0; i < 16; i++) {
             double a = Math.PI * i / 8;
@@ -59,7 +59,7 @@ final class DamascusCard {
     }
 
     /** The whole card: shadow, wood, frame and the bands of stars at the top and the bottom. */
-    static void paint(Graphics2D g0, double x, double y, double w, double h, Color accent) {
+    public static void paint(Graphics2D g0, double x, double y, double w, double h, Color accent) {
         Graphics2D g = (Graphics2D) g0.create();
         for (int i = 6; i >= 1; i--) {
             g.setColor(new Color(0, 0, 0, 22));
@@ -96,6 +96,69 @@ final class DamascusCard {
         g.dispose();
     }
 
+    /**
+     * A big plate for a whole page: walnut in a brass frame with a star in every
+     * corner, and no bands, so the page can use all of it. What is behind it
+     * shines through a little.
+     */
+    public static void page(Graphics2D g0, double x, double y, double w, double h) {
+        Graphics2D g = (Graphics2D) g0.create();
+        Shape card = plate(x + 1, y + 1, w - 2, h - 2, CUT);
+        g.setPaint(new GradientPaint(0, (float) y, new Color(0x36, 0x1F, 0x11, 226), 0, (float) (y + h), new Color(0x17, 0x0C, 0x06, 238)));
+        g.fill(card);
+        Graphics2D gw = (Graphics2D) g.create();
+        gw.clip(card);
+        Random r = new Random(5);
+        for (double at = y; at < y + h; at += 3 + r.nextDouble() * 6) {
+            gw.setColor(r.nextBoolean() ? new Color(255, 190, 120, 7) : new Color(0, 0, 0, 30));
+            gw.setStroke(new BasicStroke((float) (0.6 + r.nextDouble() * 1.4)));
+            gw.draw(new java.awt.geom.QuadCurve2D.Double(x, at, x + w * (0.3 + 0.4 * r.nextDouble()),
+                    at + r.nextDouble() * 6 - 3, x + w, at));
+        }
+        gw.setPaint(new RadialGradientPaint((float) (x + w / 2), (float) y, (float) (w * 0.6), new float[]{0f, 1f},
+                new Color[]{new Color(255, 170, 80, 40), new Color(255, 170, 80, 0)}));
+        gw.fill(card);
+        gw.dispose();
+        g.setStroke(new BasicStroke(2.6f));
+        g.setPaint(new LinearGradientPaint((float) x, (float) y, (float) (x + w), (float) (y + h), new float[]{0f, 0.3f, 0.55f, 1f},
+                new Color[]{new Color(0xF6DA92), new Color(0xA96F22), new Color(0xEFC66C), new Color(0x8A5718)}));
+        g.draw(plate(x + 1.5, y + 1.5, w - 3, h - 3, CUT));
+        g.setStroke(new BasicStroke(1f));
+        g.setColor(Theme.alpha(BRASS, 0.42f));
+        g.draw(plate(x + 7, y + 7, w - 14, h - 14, CUT - 2));
+        g.setColor(BRASS);
+        for (int i = 0; i < 4; i++) {
+            g.fill(star(i % 2 == 0 ? x + 15 : x + w - 15, i < 2 ? y + 15 : y + h - 15, 5));
+        }
+        g.dispose();
+    }
+
+    /** A small plate for one line or one number on a page. */
+    public static void tile(Graphics2D g0, double w, double h, Color accent, boolean light, boolean focus) {
+        Graphics2D g = (Graphics2D) g0.create();
+        Shape shape = plate(0.5, 0.5, w - 1, h - 1, 10);
+        g.setColor(new Color(255, 214, 160, light ? 30 : 14));
+        g.fill(shape);
+        g.setPaint(new GradientPaint(0, 0, Theme.alpha(accent, light ? 0.22f : 0.13f), (float) (w * 0.55), 0, Theme.alpha(accent, 0f)));
+        g.fill(shape);
+        g.setStroke(new BasicStroke(focus ? 1.8f : 1f));
+        g.setColor(focus ? Theme.CHALK : Theme.alpha(BRASS, light ? 0.85f : 0.42f));
+        g.draw(shape);
+        g.dispose();
+    }
+
+    /** The plate behind a part of the side panel: dark walnut with a thin line of brass. */
+    public static void quiet(Graphics2D g0, double w, double h) {
+        Graphics2D g = (Graphics2D) g0.create();
+        Shape shape = plate(1, 1, w - 2, h - 2, 12);
+        g.setColor(new Color(27, 13, 6, 178));
+        g.fill(shape);
+        g.setColor(Theme.alpha(BRASS, 0.55f));
+        g.setStroke(new BasicStroke(1.2f));
+        g.draw(shape);
+        g.dispose();
+    }
+
     /** One band: stars of pearl with small diamonds between them. */
     private static void band(Graphics2D g, double x, double y, double w) {
         double from = x + 16;
@@ -123,7 +186,7 @@ final class DamascusCard {
     }
 
     /** A round brass seal, for an icon or a letter. */
-    static void seal(Graphics2D g, double cx, double cy, double r, Color accent) {
+    public static void seal(Graphics2D g, double cx, double cy, double r, Color accent) {
         g.setPaint(new RadialGradientPaint((float) (cx - r * 0.3), (float) (cy - r * 0.4), (float) (r * 1.6), new float[]{0f, 1f},
                 new Color[]{Theme.mix(accent, Color.BLACK, 0.45f), new Color(0x170C06)}));
         g.fill(new Ellipse2D.Double(cx - r, cy - r, r * 2, r * 2));

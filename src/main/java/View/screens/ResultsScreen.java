@@ -1,16 +1,19 @@
 package View.screens;
 
+import View.ui.DamascusCard;
 import View.ui.Quality;
 import Model.PlayerColor;
 import View.MainFrame;
 import View.Screen;
 import View.ui.A11yComponent;
-import View.game.Piece3D;
+import View.game.DamascusArt;
 import View.ui.Anim;
 import View.ui.GameButton;
 import View.ui.Icons;
 import View.ui.Icons.Icon;
+import View.ui.Kept;
 import View.ui.Sfx;
+import View.ui.GlowAtlas;
 import View.ui.Theme;
 
 import javax.accessibility.AccessibleRole;
@@ -30,11 +33,13 @@ import java.awt.GradientPaint;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RadialGradientPaint;
+import java.awt.RenderingHints;
+import java.awt.geom.AffineTransform;
 import java.awt.geom.Ellipse2D;
 import java.awt.geom.GeneralPath;
 import java.awt.geom.Point2D;
 import java.awt.geom.Rectangle2D;
-import java.awt.geom.RoundRectangle2D;
+import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
@@ -107,17 +112,56 @@ public final class ResultsScreen extends Screen {
         podium.timer.stop();
     }
 
-    /** The glow and the rays are painted here, behind everything, so they can reach the window edges. */
+    /** The gate fills the window, nothing behind it is seen. */
+    @Override
+    public boolean coversBackdrop() {
+        return true;
+    }
+
+    @Override
+    public void ahead(Graphics2D g) {
+        paintComponent(g);
+        podium.ahead(g);
+    }
+
+    /** The gate in the evening and the light behind the winner: they reach the window edges. */
     @Override
     protected void paintComponent(Graphics g0) {
-        super.paintComponent(g0);
-        if (podium.getWidth() == 0) {
+        int w = getWidth();
+        int h = getHeight();
+        if (w <= 0 || h <= 0) {
             return;
         }
         Graphics2D g = Theme.quality(g0);
-        java.awt.Point at = javax.swing.SwingUtilities.convertPoint(podium, 0, 0, this);
-        podium.paintLights(g, getWidth(), getHeight(), at.x + podium.lightX(), at.y + podium.lightY());
+        double scale = Math.ceil(GlowAtlas.scale(g) - 0.01);
+        BufferedImage gate = Kept.get("podium/gate/" + w + "x" + h + "@" + scale, () -> gate(w, h, scale));
+        g.drawImage(gate, AffineTransform.getScaleInstance(1 / scale, 1 / scale), null);
+        if (podium.getWidth() > 0) {
+            java.awt.Point at = javax.swing.SwingUtilities.convertPoint(podium, 0, 0, this);
+            podium.paintLights(g, at.x + podium.lightX(), at.y + podium.lightY());
+        }
         g.dispose();
+    }
+
+    /** The gate a little closer than on Home, and darker, so the men stand out. */
+    private static BufferedImage gate(int w, int h, double scale) {
+        BufferedImage from = DamascusArt.gate();
+        BufferedImage made = new BufferedImage((int) (w * scale), (int) (h * scale), BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = made.createGraphics();
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+        double k = Math.max(made.getWidth() / (0.72 * from.getWidth()), made.getHeight() / (0.94 * from.getHeight()));
+        // the middle of the gate comes to the middle of the window
+        double x = Math.min(0, Math.max(made.getWidth() - from.getWidth() * k, made.getWidth() / 2.0 - 0.63 * from.getWidth() * k));
+        g.drawImage(from, new AffineTransform(k, 0, 0, k, x, made.getHeight() - from.getHeight() * k), null);
+        g.setColor(new Color(14, 7, 3, 118));
+        g.fillRect(0, 0, made.getWidth(), made.getHeight());
+        float high = made.getHeight();
+        g.setPaint(new GradientPaint(0, 0, new Color(12, 6, 3, 205), 0, high * 0.30f, new Color(12, 6, 3, 0)));
+        g.fillRect(0, 0, made.getWidth(), made.getHeight());
+        g.setPaint(new GradientPaint(0, high * 0.66f, new Color(12, 6, 3, 0), 0, high, new Color(12, 6, 3, 235)));
+        g.fillRect(0, 0, made.getWidth(), made.getHeight());
+        g.dispose();
+        return made;
     }
 
     /** One line of text that appears letter by letter, but keeps its final place from the start. */
@@ -191,17 +235,25 @@ public final class ResultsScreen extends Screen {
     }
 
     /**
-     * The winner's name, the podium with a pawn for every player, the cup
-     * over the winner, light rays and confetti. Everything is timed from
-     * one clock (seconds since the screen was shown).
+     * The winner's name and the four men on plinths of walnut and brass, the
+     * winner in the light of the lanterns, while jasmine falls. Everything is
+     * timed from one clock (seconds since the screen was shown).
      */
     private static final class Podium extends JComponent {
-        private static final double DEPTH = 30;
         private static final Color GOLD = new Color(0xFFC94A);
+        private static final Color LAMP = new Color(0xFFA63D);
+        private static final Color NIGHT = new Color(0x120906);
+        private static final BufferedImage GOLD_LIGHT = GlowAtlas.soft(0xFFB04A);
+        private static final double GAP = 26;
+        /** Room round the picture of a plinth for its shadow. */
+        private static final int EDGE = 30;
+        /** How far back the top of a plinth goes. */
+        private static final double DEPTH = 24;
+        private static final int PETALS = 46;
 
         private final List<Place> places;
         private final Timer timer = new Timer(1000 / 60, e -> step());
-        private final List<Bit> confetti = new ArrayList<>();
+        private final List<double[]> petals = new ArrayList<>();
         private final List<double[]> sparks = new ArrayList<>();
         private final Random random = new Random();
         private final boolean[] landed;
@@ -211,7 +263,6 @@ public final class ResultsScreen extends Screen {
         private long last;
         /** Seconds since the start. Very big when motion is reduced, so everything is in its final place. */
         private double clock = 1000;
-        private boolean cannons;
 
         Podium(List<Place> places, Runnable repaintAll) {
             this.places = places;
@@ -229,21 +280,74 @@ public final class ResultsScreen extends Screen {
             start = System.nanoTime();
             last = start;
             clock = 0;
-            cannons = false;
-            confetti.clear();
+            petals.clear();
             sparks.clear();
             java.util.Arrays.fill(landed, false);
             timer.start();
         }
 
-        /** When the column of this place starts to rise: the last place first, the winner last. */
+        // ------------------------------------------------------------ places
+
+        /** The players from left to right: 2nd, 1st, 3rd, 4th (with 2 players: 1st, 2nd). */
+        private int[] order() {
+            return switch (places.size()) {
+                case 1 -> new int[]{0};
+                case 2 -> new int[]{0, 1};
+                case 3 -> new int[]{1, 0, 2};
+                default -> new int[]{1, 0, 2, 3};
+            };
+        }
+
+        private double wide() {
+            return Math.min(230, (getWidth() - 40) / 4.0 - GAP);
+        }
+
+        /** The left edge of the plinth at place k from the left. */
+        private double leftOf(int k) {
+            int cols = order().length;
+            return (getWidth() - cols * wide() - (cols - 1) * GAP) / 2.0 + k * (wide() + GAP);
+        }
+
+        private double highest() {
+            return Math.max(170, Math.min(262, getHeight() * 0.34));
+        }
+
+        private double heightOf(Place p) {
+            return highest() * switch (p.rank()) {
+                case 1 -> 1.0;
+                case 2 -> 0.84;
+                case 3 -> 0.72;
+                default -> 0.62;
+            };
+        }
+
+        private double floor() {
+            return getHeight() - 14;
+        }
+
+        /** How tall a man is drawn: the winner is a little closer. */
+        private double manHeight(Place p) {
+            return Math.max(90, floor() - highest() - 132) * (p.rank() == 1 ? 1 : 0.9);
+        }
+
+        double lightX() {
+            return leftOf(places.size() >= 3 ? 1 : 0) + wide() / 2;
+        }
+
+        double lightY() {
+            return floor() - highest() - manHeight(places.get(0)) * 0.62;
+        }
+
+        /** When the plinth of this place starts to rise: the last place first, the winner last. */
         private double delayOf(Place p) {
-            return 0.25 + (places.size() - p.rank()) * 0.3;
+            return 0.25 + (places.size() - p.rank()) * 0.32;
         }
 
         private double winnerTime() {
             return delayOf(places.get(0)) + 0.75;
         }
+
+        // ------------------------------------------------------------ moving
 
         private void step() {
             long now = System.nanoTime();
@@ -252,395 +356,295 @@ public final class ResultsScreen extends Screen {
             clock = (now - start) / 1e9;
             int w = getWidth();
             int h = getHeight();
-
-            if (!cannons && clock > winnerTime() + 0.35) {
-                // two confetti cannons from the bottom corners when the cup lands
-                cannons = true;
-                for (int i = 0; i < 90; i++) {
-                    boolean left = i % 2 == 0;
-                    double a = Math.toRadians(left ? -62 - random.nextDouble() * 22 : -118 + random.nextDouble() * 22);
-                    double v = h * (1.1 + random.nextDouble() * 0.9);
-                    confetti.add(new Bit(left ? w * 0.12 : w * 0.88, h + 10, Math.cos(a) * v, Math.sin(a) * v, random));
-                }
+            if (clock > winnerTime() && petals.size() < PETALS && random.nextDouble() < 0.35) {
+                petals.add(new double[]{random.nextDouble() * w, -30, 34 + random.nextDouble() * 46, random.nextDouble() * 6.28,
+                        (random.nextDouble() - 0.5) * 2.4, 9 + random.nextDouble() * 11, random.nextDouble() * 6.28,
+                        random.nextInt(3)});
             }
-            if (cannons && confetti.size() < 150 && random.nextDouble() < 0.5) {
-                // after that it keeps falling slowly from the top
-                confetti.add(new Bit(random.nextDouble() * w, -12, (random.nextDouble() - 0.5) * 40,
-                        40 + random.nextDouble() * 60, random));
+            for (double[] p : petals) {
+                p[0] += Math.sin(clock * 1.1 + p[6]) * 26 * dt;
+                p[1] += p[2] * dt;
+                p[3] += p[4] * dt;
             }
-            for (Bit b : confetti) {
-                b.vy += 520 * dt;
-                // air: slows down fast, then floats
-                double drag = Math.exp(-1.7 * dt);
-                b.vx = b.vx * drag + Math.sin(b.sway + clock * 2.2) * 34 * dt;
-                b.vy = Math.min(b.vy * drag, 150 + b.size * 6);
-                b.x += b.vx * dt;
-                b.y += b.vy * dt;
-                b.angle += b.spin * dt;
-                b.flip += b.flipSpeed * dt;
-            }
-            confetti.removeIf(b -> b.y > h + 30);
+            petals.removeIf(p -> p[1] > h + 30);
             for (double[] s : sparks) {
                 s[0] += s[2] * dt;
                 s[1] += s[3] * dt;
-                s[3] += 300 * dt;
+                s[3] += 260 * dt;
                 s[4] += dt;
             }
             sparks.removeIf(s -> s[4] >= s[5]);
             repaintAll.run();
         }
 
-        private void burst(double x, double y, Color c, int count, double power) {
+        private void burst(double x, double y, int count, double power) {
             for (int i = 0; i < count; i++) {
                 double a = -Math.PI * random.nextDouble();
                 double v = power * (0.4 + random.nextDouble());
-                sparks.add(new double[]{x, y, Math.cos(a) * v, Math.sin(a) * v * 0.7, 0, 0.5 + random.nextDouble() * 0.5,
-                        c.getRGB(), 3 + random.nextDouble() * 5});
+                sparks.add(new double[]{x, y, Math.cos(a) * v, Math.sin(a) * v * 0.7, 0, 0.5 + random.nextDouble() * 0.6,
+                        5 + random.nextDouble() * 7});
             }
+        }
+
+        // ---------------------------------------------------------- pictures
+
+        /** Makes the plinths, the men and the petals before the screen is seen. */
+        void ahead(Graphics2D g) {
+            double sharp = sharp(g);
+            for (Place p : places) {
+                g.drawImage(plinth(p, sharp), 0, 0, null);
+                g.drawImage(man(p, sharp), 0, 0, null);
+            }
+            for (int i = 0; i < 3; i++) {
+                g.drawImage(petal(i), 0, 0, null);
+            }
+            g.drawImage(rays(), 0, 0, null);
+        }
+
+        private static double sharp(Graphics2D g) {
+            return Math.ceil(GlowAtlas.scale(g) - 0.01);
+        }
+
+        private BufferedImage plinth(Place p, double sharp) {
+            double w = wide();
+            double h = heightOf(p);
+            return Kept.get("podium/" + p + "/" + Math.round(w * sharp) + "x" + Math.round(h * sharp), () -> makePlinth(p, w, h, sharp));
+        }
+
+        /** The front of a plinth: the wood, the place on a star and the name. */
+        private static BufferedImage makePlinth(Place p, double w, double h, double sharp) {
+            BufferedImage made = new BufferedImage((int) Math.ceil((w + 2 * EDGE) * sharp),
+                    (int) Math.ceil((h + 2 * EDGE) * sharp), BufferedImage.TYPE_INT_ARGB_PRE);
+            Graphics2D g = Theme.quality(made.createGraphics());
+            g.scale(sharp, sharp);
+            g.translate(EDGE, EDGE);
+            Color c = Theme.player(p.color());
+            DamascusCard.paint(g, 0, 0, w, h, p.rank() == 1 ? GOLD : c);
+            // the top he stands on, seen a little from above
+            GeneralPath top = Icons.poly(22, 0, 40, -DEPTH, w - 40, -DEPTH, w - 22, 0);
+            g.setPaint(new GradientPaint(0, (float) -DEPTH, new Color(0x2B180D), 0, 0, new Color(0x7A4B27)));
+            g.fill(top);
+            g.setStroke(new BasicStroke(2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+            g.setColor(p.rank() == 1 ? new Color(0xF6DA92) : DamascusCard.BRASS);
+            g.draw(top);
+            double room = h - 2 * (12 + DamascusCard.BAND);
+            double r = Math.min(46, room * 0.30);
+            double cy = 12 + DamascusCard.BAND + room * 0.33;
+            g.setColor(p.rank() == 1 ? GOLD : DamascusCard.BRASS);
+            g.fill(DamascusCard.star(w / 2, cy, r));
+            g.setColor(NIGHT);
+            g.setStroke(new BasicStroke(1.4f));
+            g.draw(DamascusCard.star(w / 2, cy, r * 0.86));
+            Font digit = Theme.display(900, (float) (r * 0.98));
+            FontMetrics fm = g.getFontMetrics(digit);
+            String rank = String.valueOf(p.rank());
+            g.setFont(digit);
+            java.awt.geom.Rectangle2D box = digit.createGlyphVector(g.getFontRenderContext(), rank).getVisualBounds();
+            g.drawString(rank, (float) (w / 2 - box.getCenterX()), (float) (cy - box.getCenterY()));
+
+            float size = 21f;
+            Font font = Theme.display(900, size);
+            fm = g.getFontMetrics(font);
+            while (fm.stringWidth(p.name()) > w - 66 && size > 11f) {
+                size -= 0.5f;
+                font = Theme.display(900, size);
+                fm = g.getFontMetrics(font);
+            }
+            double wide = fm.stringWidth(p.name()) + 24;
+            double x = (w - wide) / 2;
+            double y = 12 + DamascusCard.BAND + room * 0.92;
+            Icons.draw(g, p.computer() ? Icon.BOT : Icon.USER, x, y - 14, 16, Theme.mix(c, Color.WHITE, 0.35f));
+            g.setFont(font);
+            g.setColor(Theme.CHALK);
+            g.drawString(p.name(), (float) (x + 24), (float) y);
+            g.dispose();
+            return made;
+        }
+
+        private BufferedImage man(Place p, double sharp) {
+            int high = (int) Math.round(manHeight(p) * sharp);
+            return Kept.get("podium/man/" + p.color() + "/" + p.rank() + "/" + high, () -> makeMan(p, high));
+        }
+
+        /** The man in the light of his place: the further back, the darker. */
+        private static BufferedImage makeMan(Place p, int high) {
+            BufferedImage from = DamascusArt.man(p.color());
+            int wide = Math.max(1, Math.round(from.getWidth() * (high / (float) from.getHeight())));
+            BufferedImage made = new BufferedImage(wide, high, BufferedImage.TYPE_INT_ARGB_PRE);
+            Graphics2D g = made.createGraphics();
+            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+            g.drawImage(from, 0, 0, wide, high, null);
+            g.setComposite(AlphaComposite.SrcAtop);
+            g.setColor(p.rank() == 1 ? new Color(255, 176, 84, 34) : Theme.alpha(NIGHT, 0.02f + 0.07f * (p.rank() - 1)));
+            g.fillRect(0, 0, wide, high);
+            g.dispose();
+            return made;
+        }
+
+        /** A petal of jasmine, or a small leaf of gold. */
+        private static BufferedImage petal(int kind) {
+            return Kept.get("podium/petal/" + kind, () -> {
+                BufferedImage made = new BufferedImage(48, 48, BufferedImage.TYPE_INT_ARGB_PRE);
+                Graphics2D g = Theme.quality(made.createGraphics());
+                GeneralPath leaf = new GeneralPath();
+                leaf.moveTo(24, 3);
+                leaf.curveTo(kind == 1 ? 46 : 40, 14, 36, 36, 24, 45);
+                leaf.curveTo(12, 36, kind == 1 ? 2 : 8, 14, 24, 3);
+                Color c = kind == 2 ? new Color(0xE5B04C) : new Color(0xF6ECD9);
+                g.setPaint(new GradientPaint(10, 6, c, 38, 44, Theme.mix(c, new Color(0x8A5A2A), 0.55f)));
+                g.fill(leaf);
+                g.dispose();
+                return made;
+            });
+        }
+
+        /** Rays of light, drawn once and then only turned. */
+        private static BufferedImage rays() {
+            return Kept.get("podium/rays", () -> {
+                int size = 900;
+                BufferedImage made = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB_PRE);
+                Graphics2D g = Theme.quality(made.createGraphics());
+                double c = size / 2.0;
+                GeneralPath all = new GeneralPath();
+                for (int i = 0; i < 16; i++) {
+                    double a = i * Math.PI / 8;
+                    double half = Math.PI / 16 * (i % 2 == 0 ? 0.42 : 0.22);
+                    all.moveTo(c, c);
+                    all.lineTo(c + Math.cos(a - half) * size, c + Math.sin(a - half) * size);
+                    all.lineTo(c + Math.cos(a + half) * size, c + Math.sin(a + half) * size);
+                    all.closePath();
+                }
+                g.setPaint(new RadialGradientPaint(new Point2D.Double(c, c), (float) c, new float[]{0f, 0.35f, 1f},
+                        new Color[]{Theme.alpha(LAMP, 0.26f), Theme.alpha(LAMP, 0.09f), Theme.alpha(LAMP, 0f)}));
+                g.fill(all);
+                g.dispose();
+                return made;
+            });
+        }
+
+        // ----------------------------------------------------------- drawing
+
+        /** Slowly turning rays and the light of the lanterns behind the winner; (cx, cy) is in the screen. */
+        void paintLights(Graphics2D g, double cx, double cy) {
+            double in = Anim.clamp01((clock - winnerTime() + 0.3) / 0.9);
+            if (in <= 0) {
+                return;
+            }
+            double pulse = clock > 900 ? 0.5 : 0.5 + 0.5 * Math.sin(clock * 2.2);
+            BufferedImage rays = rays();
+            double k = Math.max(1, getHeight() / 620.0) * 1.35;
+            Graphics2D gr = (Graphics2D) g.create();
+            gr.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+            gr.setComposite(AlphaComposite.SrcOver.derive((float) (in * 0.9)));
+            gr.translate(cx, cy);
+            gr.rotate(clock > 900 ? 0.2 : clock * 0.06);
+            gr.scale(k, k);
+            gr.drawImage(rays, -rays.getWidth() / 2, -rays.getHeight() / 2, null);
+            gr.dispose();
+            double r = manHeight(places.get(0)) * (0.78 + 0.04 * pulse);
+            GlowAtlas.of(GOLD_LIGHT).draw(g, cx - r, cy - r, r * 2, r * 2, in * (0.62 + 0.12 * pulse));
         }
 
         @Override
         protected void paintComponent(Graphics g0) {
             Graphics2D g = Theme.quality(g0);
-            double pixels = g.getTransform().getScaleX();
-            int w = getWidth();
-            int h = getHeight();
-            Place winner = places.get(0);
-            Color wc = Theme.player(winner.color());
-
-            // columns from left to right: 2nd, 1st, 3rd, 4th (with 2 players: 1st, 2nd)
-            int[] order = places.size() >= 3 ? new int[]{1, 0, 2, 3} : new int[]{0, 1};
-            int cols = Math.min(order.length, places.size());
-            double colW = Math.min(176, w / 5.0);
-            double gap = 18;
-            double startX = (w - cols * colW - (cols - 1) * gap) / 2.0;
-            double baseY = h - 26;
-            double maxH = Math.max(90, Math.min(230, h - 350));
-            int winnerCol = places.size() >= 3 ? 1 : 0;
-            double wx = startX + winnerCol * (colW + gap) + colW / 2;
-            double winTop = baseY - maxH;
-
-            paintTitle(g, w, winner, wc);
-
-            // the floor under the podium
-            g.setPaint(new RadialGradientPaint(new Point2D.Double(w / 2.0, baseY + 6), (float) (cols * colW * 0.75),
-                    new float[]{0f, 1f}, new Color[]{new Color(0, 0, 0, 120), new Color(0, 0, 0, 0)}));
-            g.fill(new Ellipse2D.Double(w / 2.0 - cols * colW, baseY - 14, cols * colW * 2, 36));
-
+            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+            int[] order = order();
             for (int k = 0; k < order.length; k++) {
-                int index = order[k];
-                if (index < places.size()) {
-                    paintColumn(g, places.get(index), index, startX + k * (colW + gap), colW, baseY, maxH, pixels);
-                }
+                paintPlace(g, places.get(order[k]), order[k], leftOf(k));
             }
-            paintCup(g, wx, winTop, pixels);
-
             for (double[] s : sparks) {
-                double k = s[4] / s[5];
-                double r = s[7] * (1 - k * 0.5);
-                g.setColor(Theme.alpha(new Color((int) s[6]), (float) (1 - k * k)));
-                g.fill(new Ellipse2D.Double(s[0] - r / 2, s[1] - r / 2, r, r));
+                double u = s[4] / s[5];
+                double r = s[6] * (1 - u * 0.4);
+                GlowAtlas.of(GOLD_LIGHT).draw(g, s[0] - r, s[1] - r, r * 2, r * 2, 1 - u * u);
             }
-            for (Bit b : confetti) {
-                b.paint(g, h);
+            for (double[] p : petals) {
+                double k = p[5] / 48 * 1.6;
+                AffineTransform at = AffineTransform.getTranslateInstance(p[0], p[1]);
+                at.rotate(p[3]);
+                // it turns over while it falls
+                at.scale(k * (0.35 + 0.65 * Math.abs(Math.cos(clock * 1.7 + p[6]))), k);
+                at.translate(-24, -24);
+                g.drawImage(petal((int) p[7]), at, null);
             }
+            paintTitle(g, getWidth(), places.get(0));
             g.dispose();
         }
 
-        /** Middle of the lights (where the cup floats), in this component. */
-        double lightX() {
-            int cols = Math.min(places.size() >= 3 ? 4 : 2, places.size());
-            double colW = Math.min(176, getWidth() / 5.0);
-            double startX = (getWidth() - cols * colW - (cols - 1) * 18) / 2.0;
-            return startX + (places.size() >= 3 ? 1 : 0) * (colW + 18) + colW / 2;
-        }
-
-        double lightY() {
-            int h = getHeight();
-            return h - 26 - Math.max(90, Math.min(230, h - 350)) - 165;
-        }
-
-        /** Colored glow and slowly turning rays behind the winner. */
-        void paintLights(Graphics2D g, int w, int h, double cx, double cy) {
-            Color wc = Theme.player(places.get(0).color());
-            float in = (float) Anim.clamp01((clock - winnerTime() + 0.3) / 0.9);
-            g.setPaint(new RadialGradientPaint(new Point2D.Double(w / 2.0, h * 0.5), (float) (Math.min(w, h) * 0.75),
-                    new float[]{0, 1}, new Color[]{Theme.alpha(wc, 0.3f), Theme.alpha(wc, 0f)}));
-            g.fillRect(0, 0, w, h);
-            if (in <= 0) {
-                return;
-            }
-            double reach = Math.hypot(w, h) * 0.62;
-            double turn = clock > 900 ? 0.2 : clock * 0.1;
-            GeneralPath rays = new GeneralPath();
-            int count = 14;
-            for (int i = 0; i < count; i++) {
-                double a = turn + i * 2 * Math.PI / count;
-                double half = Math.PI / count * (i % 2 == 0 ? 0.42 : 0.24);
-                rays.moveTo(cx, cy);
-                rays.lineTo(cx + Math.cos(a - half) * reach, cy + Math.sin(a - half) * reach);
-                rays.lineTo(cx + Math.cos(a + half) * reach, cy + Math.sin(a + half) * reach);
-                rays.closePath();
-            }
-            Color ray = Theme.mix(wc, GOLD, 0.5f);
-            g.setPaint(new RadialGradientPaint(new Point2D.Double(cx, cy), (float) reach, new float[]{0f, 0.35f, 1f},
-                    new Color[]{Theme.alpha(ray, 0.3f * in), Theme.alpha(ray, 0.12f * in), Theme.alpha(ray, 0f)}));
-            g.fill(rays);
-            // bright core, like bloom round a lamp
-            double pulse = clock > 900 ? 0.5 : 0.5 + 0.5 * Math.sin(clock * 2.2);
-            double r = 150 + 16 * pulse;
-            g.setPaint(new RadialGradientPaint(new Point2D.Double(cx, cy), (float) r, new float[]{0f, 0.4f, 1f},
-                    new Color[]{Theme.alpha(Color.WHITE, 0.4f * in), Theme.alpha(GOLD, 0.22f * in), Theme.alpha(GOLD, 0f)}));
-            g.fill(new Ellipse2D.Double(cx - r, cy - r, r * 2, r * 2));
-        }
-
-        private void paintTitle(Graphics2D g0, int w, Place winner, Color wc) {
-            double t = Anim.clamp01((clock - 0.1) / 0.6);
-            if (t <= 0) {
-                return;
-            }
-            Graphics2D g = (Graphics2D) g0.create();
-            g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, (float) Math.min(1, t * 1.6)));
-            g.setFont(Theme.ui(700, 16f));
-            FontMetrics fm = g.getFontMetrics();
-            String kicker = "Winner";
-            g.setColor(Theme.CHALK_DIM);
-            g.drawString(kicker, (w - fm.stringWidth(kicker)) / 2f, 26);
-            // the name grows in a little too big and settles
-            double s = 0.7 + 0.3 * Anim.Ease.OUT_BACK.apply(t);
-            g.translate(w / 2.0, 70);
-            g.scale(s, s);
-            g.setFont(Theme.display(900, 54f));
-            fm = g.getFontMetrics();
-            float x = -fm.stringWidth(winner.name()) / 2f;
-            g.setColor(Theme.playerDeep(winner.color()));
-            g.drawString(winner.name(), x + 3, 22);
-            g.setPaint(new GradientPaint(0, -24, Theme.mix(wc, Color.WHITE, 0.45f), 0, 20, wc));
-            g.drawString(winner.name(), x, 18);
-            g.dispose();
-        }
-
-        /** One block of the podium, drawn as a box seen a little from above, and the player's pawn on it. */
-        private void paintColumn(Graphics2D g, Place p, int index, double x, double colW, double baseY, double maxH,
-                                 double pixels) {
-            double share = switch (p.rank()) {
-                case 1 -> 1.0;
-                case 2 -> 0.74;
-                case 3 -> 0.54;
-                default -> 0.38;
-            };
+        /** One plinth that rises out of the ground, and the man who steps out of the dark onto it. */
+        private void paintPlace(Graphics2D g, Place p, int index, double x) {
             double since = clock - delayOf(p);
             double rise = Anim.clamp01(since / 0.7);
             if (rise <= 0) {
                 return;
             }
-            double colH = maxH * share * Anim.Ease.OUT_BACK.apply(rise);
-            double y = baseY - colH;
-            Color c = Theme.player(p.color());
-            Color deep = Theme.playerDeep(p.color());
+            double sharp = sharp(g);
+            double w = wide();
+            double h = heightOf(p);
+            double top = floor() - h * Anim.Ease.OUT_CUBIC.apply(rise);
             if (rise >= 1 && !landed[index] && clock < 900) {
                 landed[index] = true;
-                burst(x + colW / 2, y, Theme.mix(c, Color.WHITE, 0.5f), p.rank() == 1 ? 26 : 12, p.rank() == 1 ? 320 : 220);
+                burst(x + w / 2, top, p.rank() == 1 ? 30 : 12, p.rank() == 1 ? 320 : 200);
             }
+            Graphics2D gp = (Graphics2D) g.create();
+            gp.clipRect(-1000, -1000, getWidth() + 2000, (int) floor() + EDGE + 1000);
+            gp.drawImage(plinth(p, sharp), new AffineTransform(1 / sharp, 0, 0, 1 / sharp, x - EDGE, top - EDGE), null);
+            gp.dispose();
 
-            // right side, front and top of the box
-            double side = 12;
-            GeneralPath right = Icons.poly(x + colW, y, x + colW + side, y - DEPTH, x + colW + side, baseY - DEPTH,
-                    x + colW, baseY);
-            g.setColor(Theme.mix(deep, Color.BLACK, 0.45f));
-            g.fill(right);
-            g.setPaint(new GradientPaint(0, (float) y, c, 0, (float) baseY, Theme.mix(deep, Color.BLACK, 0.25f)));
-            g.fill(new Rectangle2D.Double(x, y, colW, colH));
-            g.setPaint(new GradientPaint((float) x, 0, new Color(255, 255, 255, 46), (float) (x + colW * 0.45), 0,
-                    new Color(255, 255, 255, 0)));
-            g.fill(new Rectangle2D.Double(x, y, colW * 0.45, colH));
-            GeneralPath top = Icons.poly(x, y, x + side, y - DEPTH, x + colW + side, y - DEPTH, x + colW, y);
-            g.setPaint(new GradientPaint(0, (float) (y - DEPTH), Theme.mix(c, Color.WHITE, 0.55f), 0, (float) y,
-                    Theme.mix(c, Color.WHITE, 0.22f)));
-            g.fill(top);
-            g.setColor(Theme.alpha(Color.WHITE, 0.75f));
-            g.setStroke(new BasicStroke(1.4f));
-            g.draw(new java.awt.geom.Line2D.Double(x, y, x + colW, y));
-            if (p.rank() == 1) {
-                g.setColor(Theme.alpha(GOLD, 0.9f));
-                g.setStroke(new BasicStroke(3f));
-                g.draw(new java.awt.geom.Line2D.Double(x + 1, y + 7, x + colW - 1, y + 7));
-            }
-
-            // place number pops in when the block has arrived
-            double pop = Anim.clamp01((since - 0.55) / 0.35);
-            if (pop > 0 && colH > 60) {
-                // a low block gets a smaller number, so it stays clear of the name
-                float digit = (float) Math.max(20, Math.min(46, colH - 70));
-                Graphics2D gn = (Graphics2D) g.create();
-                gn.translate(x + colW / 2, y + digit + 12);
-                double s = Anim.Ease.OUT_BACK.apply(pop);
-                gn.scale(s, s);
-                gn.setFont(Theme.display(900, digit));
-                FontMetrics fm = gn.getFontMetrics();
-                String rank = String.valueOf(p.rank());
-                gn.setColor(Theme.alpha(deep, 0.8f));
-                gn.drawString(rank, -fm.stringWidth(rank) / 2f + 2, 3);
-                gn.setColor(Theme.alpha(Color.WHITE, 0.95f));
-                gn.drawString(rank, -fm.stringWidth(rank) / 2f, 0);
-                gn.dispose();
-            }
-            // name and color on the front
-            float fade = (float) Anim.clamp01((since - 0.5) / 0.4);
-            if (fade > 0) {
-                float size = 16f;
-                Font font = Theme.ui(700, size);
-                FontMetrics fm = g.getFontMetrics(font);
-                while (fm.stringWidth(p.name()) > colW - 40 && size > 10f) {
-                    size -= 0.5f;
-                    font = Theme.ui(700, size);
-                    fm = g.getFontMetrics(font);
-                }
-                double ny = Math.max(y + 26, baseY - 30);
-                double tw = fm.stringWidth(p.name()) + 22;
-                double nx = x + (colW - tw) / 2;
-                g.setColor(Theme.alpha(Theme.INK, 0.55f * fade));
-                g.fill(new RoundRectangle2D.Double(nx - 9, ny - 17, tw + 18, 26, 26, 26));
-                Icons.draw(g, p.computer() ? Icon.BOT : Icon.USER, nx, ny - 12, 16, Theme.alpha(Color.WHITE, 0.9f * fade));
-                g.setFont(font);
-                g.setColor(Theme.alpha(Color.WHITE, fade));
-                g.drawString(p.name(), (float) (nx + 22), (float) (ny + 1));
-                g.setFont(Theme.ui(500, 12f));
-                fm = g.getFontMetrics();
-                String color = p.color().displayName();
-                g.setColor(Theme.alpha(Color.WHITE, 0.7f * fade));
-                g.drawString(color, (float) (x + (colW - fm.stringWidth(color)) / 2), (float) (baseY - 8 + 20));
-            }
-
-            // the pawn falls onto the block and bounces
-            double fall = Anim.clamp01((since - 0.5) / 0.55);
-            if (fall > 0) {
-                double foot = p.rank() == 1 ? 34 : 27;
-                double px = x + colW / 2 + side / 2;
-                double py = y - DEPTH / 2;
-                double lift = (1 - bounce(fall)) * 180;
-                double near = 1 / (1 + lift / 60);
-                g.setColor(new Color(0, 0, 0, (int) (90 * near)));
-                g.fill(new Ellipse2D.Double(px - foot * 1.05, py - foot * 0.42, foot * 2.3, foot * 0.95));
-                Graphics2D gp = (Graphics2D) g.create();
-                gp.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, (float) Math.min(1, fall * 5)));
-                Piece3D.draw(gp, Piece3D.pawn(c, (int) Math.round(foot * pixels)), px, py - lift, foot);
-                gp.dispose();
-            }
-        }
-
-        /** The gold cup comes down over the winner and then floats there. */
-        private void paintCup(Graphics2D g, double cx, double winTop, double pixels) {
-            double fall = Anim.clamp01((clock - winnerTime()) / 0.7);
-            if (fall <= 0) {
+            double here = Anim.clamp01((since - 0.45) / 0.6);
+            if (here <= 0) {
                 return;
             }
-            double size = 40;
-            double floatY = clock > 900 ? 0 : Math.sin(clock * 1.8) * 5;
-            double y = winTop - 122 - (1 - bounce(fall)) * 220 + floatY;
-            Graphics2D gc = (Graphics2D) g.create();
-            gc.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, (float) Math.min(1, fall * 4)));
-            // handles first, the cup is drawn over their inner ends
-            gc.setStroke(new BasicStroke(5.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-            for (int side = -1; side <= 1; side += 2) {
-                gc.setColor(new Color(0xB07A12));
-                gc.draw(new java.awt.geom.Arc2D.Double(cx + side * size * 0.92 - size * 0.42, y - size * 1.78, size * 0.84,
-                        size * 0.86, side < 0 ? 70 : -110, 220, java.awt.geom.Arc2D.OPEN));
-                gc.setColor(new Color(0xFFD866));
-                gc.setStroke(new BasicStroke(2.2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-                gc.draw(new java.awt.geom.Arc2D.Double(cx + side * size * 0.92 - size * 0.42, y - size * 1.8, size * 0.84,
-                        size * 0.86, side < 0 ? 80 : -20, 110, java.awt.geom.Arc2D.OPEN));
-                gc.setStroke(new BasicStroke(5.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-            }
-            Piece3D.draw(gc, Piece3D.trophy((int) Math.round(size * pixels)), cx, y, size);
-            // a glint that comes back every few seconds
-            double u = clock > 900 ? 2 : (clock * 0.45) % 1.0 / 0.22;
-            if (u < 1) {
-                double r = 15 * Math.sin(u * Math.PI);
-                double sx = cx - size * 0.45;
-                double sy = y - size * 1.55;
-                GeneralPath star = new GeneralPath();
-                star.moveTo(sx + r, sy);
-                star.quadTo(sx, sy, sx, sy + r);
-                star.quadTo(sx, sy, sx - r, sy);
-                star.quadTo(sx, sy, sx, sy - r);
-                star.quadTo(sx, sy, sx + r, sy);
-                gc.setColor(Color.WHITE);
-                gc.fill(star);
-            }
-            gc.dispose();
+            double foot = top - DEPTH * 0.36;
+            double mid = x + w / 2;
+            g.setColor(new Color(0, 0, 0, (int) (120 * here)));
+            g.fill(new Ellipse2D.Double(mid - w * 0.27, foot - 8, w * 0.54, 13));
+            BufferedImage man = man(p, sharp);
+            double time = clock > 900 ? 0 : clock;
+            double breath = 1 + 0.0045 * Math.sin(time * (1.5 + index * 0.13) + index * 1.9);
+            double step = 0.93 + 0.07 * Anim.Ease.OUT_CUBIC.apply(here);
+            AffineTransform at = AffineTransform.getTranslateInstance(mid, foot);
+            at.scale(step / sharp, step * breath / sharp);
+            at.translate(-man.getWidth() / 2.0, -man.getHeight());
+            Graphics2D gm = (Graphics2D) g.create();
+            gm.setComposite(AlphaComposite.SrcOver.derive((float) here));
+            gm.drawImage(man, at, null);
+            gm.dispose();
         }
 
-        private static double bounce(double t) {
-            double n = 7.5625;
-            double d = 2.75;
-            if (t < 1 / d) {
-                return n * t * t;
+        private void paintTitle(Graphics2D g0, int w, Place winner) {
+            double t = Anim.clamp01((clock - winnerTime() + 0.15) / 0.6);
+            if (t <= 0) {
+                return;
             }
-            if (t < 2 / d) {
-                t -= 1.5 / d;
-                return n * t * t + 0.75;
-            }
-            if (t < 2.5 / d) {
-                t -= 2.25 / d;
-                return n * t * t + 0.9375;
-            }
-            t -= 2.625 / d;
-            return n * t * t + 0.984375;
-        }
-    }
-
-    /** One piece of confetti: a paper rectangle, a round dot or a ribbon that turns while it falls. */
-    private static final class Bit {
-        private static final Color[] COLORS = {Theme.player(PlayerColor.RED), Theme.player(PlayerColor.GREEN),
-            Theme.player(PlayerColor.YELLOW), Theme.player(PlayerColor.BLUE), Color.WHITE, new Color(0xFFC94A),
-            new Color(0xFF7AC3)};
-
-        double x;
-        double y;
-        double vx;
-        double vy;
-        double angle;
-        double flip;
-        final double spin;
-        final double flipSpeed;
-        final double sway;
-        final double size;
-        final int shape;
-        final Color color;
-
-        Bit(double x, double y, double vx, double vy, Random random) {
-            this.x = x;
-            this.y = y;
-            this.vx = vx;
-            this.vy = vy;
-            this.angle = random.nextDouble() * 6.28;
-            this.flip = random.nextDouble() * 6.28;
-            this.spin = (random.nextDouble() - 0.5) * 7;
-            this.flipSpeed = 4 + random.nextDouble() * 9;
-            this.sway = random.nextDouble() * 6.28;
-            this.size = 7 + random.nextDouble() * 8;
-            this.shape = random.nextInt(5);
-            this.color = COLORS[random.nextInt(COLORS.length)];
-        }
-
-        void paint(Graphics2D g0, int height) {
             Graphics2D g = (Graphics2D) g0.create();
-            g.translate(x, y);
-            g.rotate(angle);
-            // the paper turns round its own axis: it gets thin, and its back is darker
-            double turn = Math.cos(flip);
-            float fade = (float) Anim.clamp01((height + 30 - y) / 90.0);
-            Color c = turn < 0 ? Theme.mix(color, Color.BLACK, 0.3f) : color;
-            g.setColor(Theme.alpha(c, fade));
-            double thin = Math.max(0.12, Math.abs(turn));
-            if (shape == 0) {
-                g.fill(new Ellipse2D.Double(-size * 0.3, -size * 0.3 * thin, size * 0.6, size * 0.6 * thin));
-            } else if (shape == 1) {
-                g.fill(new RoundRectangle2D.Double(-size * 0.9, -size * 0.14 * thin, size * 1.8, size * 0.28 * thin, 2, 2));
-            } else {
-                g.fill(new Rectangle2D.Double(-size / 2, -size * 0.32 * thin, size, size * 0.64 * thin));
+            g.setComposite(AlphaComposite.SrcOver.derive((float) Math.min(1, t * 1.6)));
+            Font small = Theme.display(700, 20f);
+            FontMetrics fm = g.getFontMetrics(small);
+            String kicker = "Winner";
+            double half = fm.stringWidth(kicker) / 2.0;
+            g.setFont(small);
+            g.setColor(DamascusCard.BRASS);
+            g.drawString(kicker, (float) (w / 2.0 - half), 22);
+            for (int side = -1; side <= 1; side += 2) {
+                g.fill(DamascusCard.star(w / 2.0 + side * (half + 20), 16, 6));
             }
+            // the name grows in a little too big and settles
+            double s = 0.7 + 0.3 * Anim.Ease.OUT_BACK.apply(t);
+            g.translate(w / 2.0, 66);
+            g.scale(s, s);
+            float size = 62f;
+            Font font = Theme.display(900, size);
+            while (g.getFontMetrics(font).stringWidth(winner.name()) > w * 0.8 && size > 24f) {
+                size -= 2f;
+                font = Theme.display(900, size);
+            }
+            g.setFont(font);
+            float x = -g.getFontMetrics().stringWidth(winner.name()) / 2f;
+            g.setColor(new Color(0, 0, 0, 170));
+            g.drawString(winner.name(), x + 2, 24);
+            g.setPaint(new GradientPaint(0, -26, new Color(0xFFF0C4), 0, 24, new Color(0xD08A2C)));
+            g.drawString(winner.name(), x, 20);
             g.dispose();
         }
     }

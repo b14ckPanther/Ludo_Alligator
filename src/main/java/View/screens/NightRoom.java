@@ -2,6 +2,7 @@ package View.screens;
 
 import View.ui.Quality;
 import View.ui.Anim;
+import View.ui.DamascusCard;
 import View.ui.Theme;
 
 import javax.imageio.ImageIO;
@@ -15,10 +16,10 @@ import java.awt.Graphics2D;
 import java.awt.RadialGradientPaint;
 import java.awt.Rectangle;
 import java.awt.RenderingHints;
+import java.awt.Shape;
 import java.awt.geom.Ellipse2D;
 import java.awt.geom.Point2D;
 import java.awt.geom.Rectangle2D;
-import java.awt.geom.RoundRectangle2D;
 import java.awt.image.BufferedImage;
 import java.io.InputStream;
 import java.util.ArrayList;
@@ -46,7 +47,7 @@ final class NightRoom {
     private static final double PICTURE_W = 2048;
     private static final double PICTURE_H = 1152;
     private static final int FIREFLIES = 16;
-    static final int CARD_ARC = 34;
+    static final int CARD_ARC = 56;
 
     /** The room a little out of focus, and the room as seen through frosted glass. */
     private static volatile BufferedImage soft;
@@ -135,7 +136,7 @@ final class NightRoom {
                 BufferedImage picture = ImageIO.read(in);
                 BufferedImage small = scaled(picture, 800, 450);
                 frost = blurred(scaled(scaled(small, 400, 225), 192, 108), 5);
-                soft = blurred(small, 1);
+                soft = blurred(scaled(picture, 1600, 900), 1);
             }
         } catch (Exception ignored) {
             // no picture: the plain dark background stays
@@ -301,8 +302,8 @@ final class NightRoom {
         for (int i = 16; i >= 1; i--) {
             double grow = i * 2.6;
             g.setColor(new Color(9, 2, 2, 9));
-            g.fill(new RoundRectangle2D.Double(card.x - grow, card.y - grow + 16, card.width + grow * 2,
-                    card.height + grow * 2, CARD_ARC + grow * 2, CARD_ARC + grow * 2));
+            g.fill(DamascusCard.plate(card.x - grow, card.y - grow + 16, card.width + grow * 2,
+                    card.height + grow * 2, DamascusCard.CUT + grow * 0.6));
         }
         g.dispose();
         return img;
@@ -337,14 +338,14 @@ final class NightRoom {
     }
 
     /**
-     * The glass of the card: the part of the room behind it, blurred much
-     * more, under a dark tint with a light edge.
+     * The plate of the card: walnut and brass, and the part of the room behind
+     * it, blurred much more, shines through a little.
      */
     private BufferedImage glass(int w, int h, Rectangle card, boolean withPicture) {
         BufferedImage img = canvas(card.width, card.height, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = Theme.quality(img.createGraphics());
         g.scale(keptSharp, keptSharp);
-        RoundRectangle2D shape = new RoundRectangle2D.Double(0, 0, card.width, card.height, CARD_ARC, CARD_ARC);
+        Shape shape = DamascusCard.plate(0, 0, card.width, card.height, DamascusCard.CUT);
         BufferedImage blur = frost;
         if (withPicture && blur != null) {
             Graphics2D gi = (Graphics2D) g.create();
@@ -354,13 +355,7 @@ final class NightRoom {
                     (int) Math.ceil(place.getWidth()), (int) Math.ceil(place.getHeight()), null);
             gi.dispose();
         }
-        g.setColor(new Color(30, 14, 6, withPicture ? 158 : 150));
-        g.fillRect(0, 0, card.width, card.height);
-        g.setPaint(new GradientPaint(0, 0, new Color(255, 255, 255, 32), 0, card.height * 0.7f,
-                new Color(255, 255, 255, 4)));
-        g.fillRect(0, 0, card.width, card.height);
-
-        // cut the picture to the rounded shape (a clip would leave rough corners)
+        // cut the picture to the shape of the plate (a clip would leave rough corners)
         BufferedImage mask = canvas(card.width, card.height, BufferedImage.TYPE_INT_ARGB);
         Graphics2D gm = Theme.quality(mask.createGraphics());
         gm.scale(keptSharp, keptSharp);
@@ -372,11 +367,7 @@ final class NightRoom {
         cut.drawImage(mask, 0, 0, null);
         cut.dispose();
 
-        // the edge of the glass catches the light at the top
-        g.setStroke(new BasicStroke(1.2f));
-        g.setPaint(new GradientPaint(0, 0, new Color(255, 255, 255, 120), 0, card.height,
-                new Color(255, 255, 255, 26)));
-        g.draw(new RoundRectangle2D.Double(0.6, 0.6, card.width - 1.2, card.height - 1.2, CARD_ARC - 1, CARD_ARC - 1));
+        DamascusCard.page(g, 0, 0, card.width, card.height);
         g.dispose();
         return img;
     }

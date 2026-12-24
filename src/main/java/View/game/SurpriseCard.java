@@ -2,6 +2,7 @@ package View.game;
 
 import Model.Player;
 import Model.Surprise;
+import View.ui.DamascusCard;
 import View.ui.Anim;
 import View.ui.GlowAtlas;
 import View.ui.Icons;

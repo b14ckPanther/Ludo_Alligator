@@ -1,5 +1,7 @@
 package View.screens;
 
+import java.awt.Shape;
+import View.ui.DamascusCard;
 import Model.QuestionRepository;
 import Model.Question;
 import Model.QuestionLevel;
@@ -292,10 +294,10 @@ public final class QuestionListScreen extends NightScreen {
             Graphics2D g = Theme.quality(g0);
             int w = getWidth();
             int h = getHeight();
-            RoundRectangle2D pill = new RoundRectangle2D.Double(0.5, 0.5, w - 1, h - 1, h, h);
+            Shape pill = DamascusCard.plate(0.5, 0.5, w - 1, h - 1, 8);
             g.setColor(new Color(13, 6, 2, 100));
             g.fill(pill);
-            g.setColor(Theme.alpha(Color.WHITE, 0.12f));
+            g.setColor(Theme.alpha(DamascusCard.BRASS, 0.42f));
             g.draw(pill);
             g.setColor(color);
             g.fill(new Ellipse2D.Double(14, (h - 8) / 2.0, 8, 8));
@@ -654,7 +656,7 @@ public final class QuestionListScreen extends NightScreen {
             int w = getWidth();
             int h = getHeight();
             wrap(w);
-            RoundRectangle2D shape = new RoundRectangle2D.Double(0.5, 0.5, w - 1, h - 1, 20, 20);
+            Shape shape = DamascusCard.plate(0.5, 0.5, w - 1, h - 1, 10);
             if (confirming) {
                 g.setColor(Theme.alpha(Theme.DANGER, 0.13f));
                 g.fill(shape);
@@ -662,7 +664,7 @@ public final class QuestionListScreen extends NightScreen {
             } else {
                 g.setColor(Theme.alpha(Color.WHITE, 0.045f + glow * 0.045f));
                 g.fill(shape);
-                g.setColor(Theme.alpha(Color.WHITE, 0.10f + glow * 0.14f));
+                g.setColor(Theme.alpha(DamascusCard.BRASS, Math.min(1f, 3 * (0.10f + glow * 0.14f))));
             }
             g.draw(shape);
             // the level's color down the left edge

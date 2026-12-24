@@ -1,5 +1,7 @@
 package View.screens;
 
+import java.awt.Shape;
+import View.ui.DamascusCard;
 import Model.QuestionLevel;
 import View.ui.A11yComponent;
 import View.ui.Anim;
@@ -202,11 +204,7 @@ public final class AdminHomeScreen extends NightScreen {
             int w = getWidth();
             int h = getHeight();
             Color color = Theme.level(level);
-            RoundRectangle2D shape = new RoundRectangle2D.Double(0.5, 0.5, w - 1, h - 1, 20, 20);
-            g.setPaint(new GradientPaint(0, 0, Theme.alpha(color, 0.13f), 0, h, Theme.alpha(Color.WHITE, 0.035f)));
-            g.fill(shape);
-            g.setColor(Theme.alpha(Color.WHITE, 0.11f));
-            g.draw(shape);
+            DamascusCard.tile(g, w, h, color, false, false);
 
             int x = 16;
             g.setColor(color);
@@ -268,11 +266,7 @@ public final class AdminHomeScreen extends NightScreen {
             Graphics2D g = Theme.quality(g0);
             int w = getWidth();
             int h = getHeight();
-            RoundRectangle2D shape = new RoundRectangle2D.Double(0.5, 0.5, w - 1, h - 1, 20, 20);
-            g.setColor(new Color(13, 6, 2, 96));
-            g.fill(shape);
-            g.setColor(Theme.alpha(Color.WHITE, 0.09f));
-            g.draw(shape);
+            DamascusCard.tile(g, w, h, Theme.INK, false, false);
 
             int x = 16;
             g.setFont(Theme.ui(700, 13.5f));
@@ -323,7 +317,7 @@ public final class AdminHomeScreen extends NightScreen {
 
     /**
      * One of the two big actions: an icon in a circle, a title and a short
-     * line about it. The main one is light like the game's main buttons.
+     * line about it. The main one is brass like the game's main buttons.
      */
     private static final class ActionCard extends GameButton {
         private static final int HEIGHT = 76;
@@ -359,30 +353,30 @@ public final class AdminHomeScreen extends NightScreen {
             g.translate(w / 2.0, h / 2.0);
             g.scale(scale, scale);
             g.translate(-w / 2.0, -h / 2.0);
-            RoundRectangle2D shape = new RoundRectangle2D.Double(1, 1, w - 2, h - 2, 24, 24);
+            Shape shape = DamascusCard.plate(1, 1, w - 2, h - 2, 12);
             Color ink;
             Color quiet;
             if (main) {
-                g.setPaint(new GradientPaint(0, 0, Theme.mix(Theme.CHALK, Color.WHITE, 0.4f + hover * 0.4f), 0, h,
-                        Theme.mix(Theme.CHALK, new Color(0xD8CFBF), 0.6f - hover * 0.3f)));
+                g.setPaint(new GradientPaint(0, 0, Theme.mix(new Color(0xF3D08A), Color.WHITE, hover * 0.3f), 0, h,
+                        Theme.mix(new Color(0xC98F38), new Color(0xF3D08A), hover * 0.3f)));
                 g.fill(shape);
                 g.setColor(new Color(255, 255, 255, 160));
-                g.draw(new RoundRectangle2D.Double(1.5, 1.5, w - 3, h - 3, 24, 24));
+                g.draw(DamascusCard.plate(1.5, 1.5, w - 3, h - 3, 12));
                 ink = Theme.INK;
                 quiet = Theme.alpha(Theme.INK, 0.66f);
             } else {
                 g.setColor(Theme.alpha(Color.WHITE, 0.06f + hover * 0.07f));
                 g.fill(shape);
-                g.setColor(Theme.alpha(Color.WHITE, 0.16f + hover * 0.14f));
+                g.setColor(Theme.alpha(DamascusCard.BRASS, 0.5f + hover * 0.4f));
                 g.setStroke(new BasicStroke(1.2f));
-                g.draw(new RoundRectangle2D.Double(1.5, 1.5, w - 3, h - 3, 24, 24));
+                g.draw(DamascusCard.plate(1.5, 1.5, w - 3, h - 3, 12));
                 ink = Theme.CHALK;
                 quiet = Theme.CHALK_DIM;
             }
             if (showsFocus()) {
                 g.setColor(Theme.alpha(main ? Theme.INK : Theme.CHALK, 0.85f));
                 g.setStroke(new BasicStroke(2f));
-                g.draw(new RoundRectangle2D.Double(4, 4, w - 8, h - 8, 19, 19));
+                g.draw(DamascusCard.plate(4, 4, w - 8, h - 8, 10));
             }
 
             double disc = 42;

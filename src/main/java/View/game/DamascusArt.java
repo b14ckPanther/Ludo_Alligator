@@ -3,8 +3,17 @@ package View.game;
 import Model.Board;
 import Model.PlayerColor;
 import Model.Square;
+import View.ui.DamascusCard;
 import View.ui.Kept;
+import View.ui.Theme;
 
+import java.awt.geom.Ellipse2D;
+import java.awt.geom.AffineTransform;
+import java.awt.RenderingHints;
+import java.awt.Graphics2D;
+import java.awt.GradientPaint;
+import java.awt.Color;
+import java.awt.BasicStroke;
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
@@ -52,8 +61,65 @@ public final class DamascusArt {
     }
 
     /** The big picture of the gate, as on Home. */
-    static BufferedImage gate() {
+    public static BufferedImage gate() {
         return Kept.get("start/gate", () -> read("gate/gate.jpg"));
+    }
+
+    /** The man who plays this color, from head to foot. */
+    public static BufferedImage man(PlayerColor color) {
+        return small("gate/" + color.name().toLowerCase(Locale.ROOT));
+    }
+
+    /** His face, for a small round picture. */
+    public static BufferedImage face(PlayerColor color) {
+        return Kept.get("face/" + color, () -> {
+            BufferedImage man = man(color);
+            int side = (int) (man.getHeight() * 0.215);
+            double[] middle = {0.50, 0.48, 0.47, 0.46};
+            int x = (int) (man.getWidth() * middle[switch (color) {
+                case RED -> 0;
+                case GREEN -> 1;
+                case YELLOW -> 2;
+                case BLUE -> 3;
+            }] - side / 2.0);
+            return man.getSubimage(Math.max(0, Math.min(man.getWidth() - side, x)), 0, side, side);
+        });
+    }
+
+    /** The face in a ring of brass, on the color of the player. */
+    public static void medallion(Graphics2D g0, PlayerColor color, double cx, double cy, double r) {
+        double sharp = Math.max(1, g0.getTransform().getScaleX());
+        int size = (int) Math.ceil(r); // kept for whole sizes; between two sizes the picture is stretched a little
+        int box = size * 2 + 4;
+        BufferedImage ready = Kept.get("medallion/" + color + "/" + size + "/" + sharp, () -> {
+            BufferedImage img = new BufferedImage((int) Math.ceil(box * sharp), (int) Math.ceil(box * sharp), BufferedImage.TYPE_INT_ARGB);
+            Graphics2D g = Theme.quality(img.createGraphics());
+            g.scale(sharp, sharp);
+            makeMedallion(g, color, box / 2.0, box / 2.0, size);
+            g.dispose();
+            return img;
+        });
+        double k = r / size * box / ready.getWidth();
+        g0.drawImage(ready, new AffineTransform(k, 0, 0, k, cx - ready.getWidth() * k / 2, cy - ready.getHeight() * k / 2), null);
+    }
+
+    private static void makeMedallion(Graphics2D g0, PlayerColor color, double cx, double cy, double r) {
+        Graphics2D g = (Graphics2D) g0.create();
+        Ellipse2D ring = new Ellipse2D.Double(cx - r, cy - r, r * 2, r * 2);
+        Color c = Theme.player(color);
+        g.setPaint(new GradientPaint(0, (float) (cy - r), Theme.mix(c, Color.BLACK, 0.15f), 0, (float) (cy + r), Theme.mix(c, Color.BLACK, 0.7f)));
+        g.fill(ring);
+        Graphics2D gi = (Graphics2D) g.create();
+        gi.clip(ring);
+        gi.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+        BufferedImage face = face(color);
+        double k = r * 2.05 / face.getWidth();
+        gi.drawImage(face, new AffineTransform(k, 0, 0, k, cx - face.getWidth() * k / 2, cy - r * 0.86), null);
+        gi.dispose();
+        g.setStroke(new BasicStroke((float) Math.max(1.4, r * 0.08)));
+        g.setColor(DamascusCard.BRASS);
+        g.draw(ring);
+        g.dispose();
     }
 
     public static BufferedImage piece(PlayerColor color) {
