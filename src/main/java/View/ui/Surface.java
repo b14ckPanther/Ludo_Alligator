@@ -7,7 +7,7 @@ import java.awt.GradientPaint;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.LayoutManager;
-import java.awt.geom.RoundRectangle2D;
+import java.awt.Shape;
 
 /** Rounded see-through panel with a thin border. Used as a card behind content. */
 public class Surface extends JPanel {
@@ -31,7 +31,7 @@ public class Surface extends JPanel {
         Graphics2D g = Theme.quality(g0);
         int w = getWidth();
         int h = getHeight();
-        RoundRectangle2D shape = new RoundRectangle2D.Double(0.5, 0.5, w - 1, h - 1, radius, radius);
+        Shape shape = DamascusCard.plate(1, 1, w - 2, h - 2, Math.min(12, radius));
         g.setColor(new Color(27, 13, 6, 150));
         g.fill(shape);
         if (!Quality.low()) {
@@ -43,8 +43,8 @@ public class Surface extends JPanel {
             g.setPaint(new GradientPaint(0, 0, Theme.alpha(tint, 0.22f), 0, h * 0.8f, Theme.alpha(tint, 0f)));
             g.fill(shape);
         }
-        g.setStroke(new BasicStroke(1f));
-        g.setColor(tint != null ? Theme.alpha(tint, 0.45f) : Theme.LINE);
+        g.setStroke(new BasicStroke(1.2f));
+        g.setColor(tint != null ? Theme.alpha(tint, 0.45f) : Theme.alpha(DamascusCard.BRASS, 0.55f));
         g.draw(shape);
         g.dispose();
     }

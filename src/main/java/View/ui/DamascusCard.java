@@ -147,6 +147,18 @@ public final class DamascusCard {
         g.dispose();
     }
 
+    /** The plate behind a part of the side panel: dark walnut with a thin line of brass. */
+    public static void quiet(Graphics2D g0, double w, double h) {
+        Graphics2D g = (Graphics2D) g0.create();
+        Shape shape = plate(1, 1, w - 2, h - 2, 12);
+        g.setColor(new Color(27, 13, 6, 178));
+        g.fill(shape);
+        g.setColor(Theme.alpha(BRASS, 0.55f));
+        g.setStroke(new BasicStroke(1.2f));
+        g.draw(shape);
+        g.dispose();
+    }
+
     /** One band: stars of pearl with small diamonds between them. */
     private static void band(Graphics2D g, double x, double y, double w) {
         double from = x + 16;
