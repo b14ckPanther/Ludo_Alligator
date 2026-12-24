@@ -18,6 +18,10 @@ import java.awt.FontMetrics;
 import java.awt.GradientPaint;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.util.Locale;
+import java.awt.image.BufferedImage;
+import java.awt.geom.AffineTransform;
+import java.awt.RenderingHints;
 import java.awt.event.ActionEvent;
 import java.awt.event.FocusAdapter;
 import java.awt.event.FocusEvent;
@@ -241,9 +245,21 @@ final class SetupLevelTile extends A11yComponent {
     private void paintBoard(Graphics2D g, int w, int ch, double bob) {
         double area = boardArea(w, ch);
         double half = Math.min(area / 2.75, (ch - 34) / 1.7);
-        double thick = Math.max(4, half * 0.1);
-        MiniBoard.paint(g, level, area / 2 + 4, ch * 0.47 - on * 3 + bob, half, turn, 0.56, thick,
-                Theme.mix(accent(), Color.WHITE, 0.2f), 0.84f + 0.16f * Math.max(on, hover));
+        // the camera moves slowly over the real board of this level
+        BufferedImage board = DamascusGate.read("/damascus/setup/" + level.name().toLowerCase(Locale.ROOT) + ".jpg");
+        double wide = area - 8;
+        double high = ch - 16;
+        double k = Math.max(wide / board.getWidth(), high / board.getHeight()) * (1.12 + 0.06 * Math.sin(turn) + 0.05 * hover);
+        Graphics2D gb = (Graphics2D) g.create();
+        gb.clip(new RoundRectangle2D.Double(8, 8, wide, high, 16, 16));
+        gb.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+        AffineTransform at = AffineTransform.getTranslateInstance(8 + wide / 2 + Math.sin(turn * 0.7) * wide * 0.03, 8 + high / 2 + bob);
+        at.scale(k, k);
+        at.translate(-board.getWidth() / 2.0, -board.getHeight() * 0.54);
+        gb.drawImage(board, at, null);
+        gb.setColor(new Color(12, 6, 3, (int) (90 * (1 - Math.max(on, hover)))));
+        gb.fillRect(8, 8, (int) wide, (int) high);
+        gb.dispose();
         // the dice lie in front of the board and end where the text begins
         double die = Math.max(17, half * 0.4);
         double first = area - die * 0.5 - (level == Difficulty.EASY ? die * 0.5 : die * 1.3);

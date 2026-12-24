@@ -7,7 +7,6 @@ import Model.PlayerColor;
 import Model.SetupException;
 import View.MainFrame;
 import View.Screen;
-import View.game.Piece3D;
 import View.ui.Anim;
 import View.ui.Field;
 import View.ui.GameButton;
@@ -31,7 +30,6 @@ import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
-import java.awt.GraphicsEnvironment;
 import java.awt.GridLayout;
 import java.awt.font.TextAttribute;
 import java.util.ArrayList;
@@ -54,8 +52,6 @@ import java.util.function.Consumer;
  * line left of Start is a {@link SetupStatus}.
  */
 public final class SetupScreen extends Screen {
-    /** The biggest pawn foot (half its width) a seat draws. The pawn pictures are made for this size. */
-    static final double PAWN_FOOT = 54;
 
     private final Segmented<Integer> count;
     private final List<SetupLevelTile> tiles = new ArrayList<>();
@@ -67,9 +63,7 @@ public final class SetupScreen extends Screen {
     private final Reveal startReveal;
     private final Reveal headerReveal;
     private final SetupRoom room = new SetupRoom(this::repaint);
-    /** The pawn pictures, one for each color. They are made in the background and are null until then. */
-    private final Piece3D.Sprite[] pawns = new Piece3D.Sprite[PlayerColor.values().length];
-    /** Keeps the room, the stands and the dice alive and shines the Start button. Runs only while the screen is shown. */
+    /** Keeps the room, the men and the dice alive and shines the Start button. Runs only while the screen is shown. */
     private final Timer life = new Timer(1000 / 30, e -> tick());
     private final long born = System.nanoTime();
     private double lastShine;
@@ -165,7 +159,6 @@ public final class SetupScreen extends Screen {
         add(root, BorderLayout.CENTER);
 
         updateSeats();
-        makePawns();
     }
 
     /** Seconds since the screen was made. The stands and the dice move with it. */
@@ -176,11 +169,6 @@ public final class SetupScreen extends Screen {
     /** True while the screen is shown and things on it may move. */
     boolean live() {
         return life.isRunning();
-    }
-
-    /** The pawn picture for this color, or null while it is still being made. */
-    Piece3D.Sprite pawn(PlayerColor color) {
-        return pawns[color.ordinal()];
     }
 
     /** All four seats, taken or free. */
@@ -212,35 +200,6 @@ public final class SetupScreen extends Screen {
     /** The line left of Start shows who plays, so it is drawn again after a change. */
     void refreshStatus() {
         status.repaint();
-    }
-
-    /** The big pawns take a moment to make, so they are made in the background, the colors on screen first. */
-    private void makePawns() {
-        double pixels = GraphicsEnvironment.isHeadless() ? 1 : GraphicsEnvironment.getLocalGraphicsEnvironment()
-                .getDefaultScreenDevice().getDefaultConfiguration().getDefaultTransform().getScaleX();
-        int unit = (int) Math.round(PAWN_FOOT * Math.max(1, pixels));
-        List<PlayerColor> order = new ArrayList<>();
-        for (SetupSeat seat : seats) {
-            if (!order.contains(seat.color)) {
-                order.add(seat.color);
-            }
-        }
-        for (PlayerColor c : PlayerColor.values()) {
-            if (!order.contains(c)) {
-                order.add(c);
-            }
-        }
-        Thread maker = new Thread(() -> {
-            for (PlayerColor c : order) {
-                Piece3D.Sprite sprite = Piece3D.pawn(Theme.player(c), unit);
-                SwingUtilities.invokeLater(() -> {
-                    pawns[c.ordinal()] = sprite;
-                    repaint();
-                });
-            }
-        }, "setup-pawns");
-        maker.setDaemon(true);
-        maker.start();
     }
 
     private void tick() {

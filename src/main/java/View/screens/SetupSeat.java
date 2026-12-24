@@ -1,7 +1,6 @@
 package View.screens;
 
 import Model.PlayerColor;
-import View.game.Piece3D;
 import View.ui.Anim;
 import View.ui.Field;
 import View.ui.GameButton;
@@ -27,7 +26,7 @@ import java.util.List;
 
 /**
  * One of the four seats on the Setup screen. A taken seat shows the player's
- * pawn on a lit stand, the name, the four colors and Person / Computer. A free
+ * man in front of the gate, the name, the four colors and Person / Computer. A free
  * seat is one big button that adds a player.
  */
 final class SetupSeat extends JPanel {
@@ -44,18 +43,19 @@ final class SetupSeat extends JPanel {
     boolean taken;
     /** 0 = hidden, 1 = in place. Used when a player sits down or gets up. */
     double appear = 1;
-    /** 0 = the pawn is still in the air, 1 = it stands on the stand. */
+    /** 0 = the man is still in the dark, 1 = he stands in his place. */
     double drop = 1;
-    /** Goes from 0 to 1 after a color or Person/Computer change: the pawn hops and the dot pops. */
+    /** Goes from 0 to 1 after a color or Person/Computer change: the man steps forward and the dot pops. */
     double pop = 1;
     /** Goes from 0 to 1 while the seat shakes its head at a mistake. */
     double shake = 1;
     boolean flagged;
     /** Counts sit/leave calls, so an older animation can't overwrite a newer one. */
     private int motion;
-    /** Where the stage with the pawn ends and the fields begin. */
+    /** Where the stage with the man ends and the fields begin. */
     private int stageBottom;
     private final Skin skin = new Skin();
+    private final SetupMan man = new SetupMan();
 
     SetupSeat(SetupScreen screen, int index, String initialName, PlayerColor color, boolean computer) {
         super(null);
@@ -141,13 +141,13 @@ final class SetupSeat extends JPanel {
         join.setVisible(!nowTaken);
     }
 
-    /** A player sits down: the card comes up and the pawn lands on its stand. */
+    /** A player sits down: the card comes up and the man steps out of the dark. */
     void sit(int delay) {
         place(true);
         enter(delay);
     }
 
-    /** The card rises into place and the pawn drops onto the stand. Used when the screen opens too. */
+    /** The card rises into place and the man steps forward. Used when the screen opens too. */
     void enter(int delay) {
         if (Anim.reducedMotion()) {
             return;
@@ -164,7 +164,7 @@ final class SetupSeat extends JPanel {
                 }
             });
             if (taken) {
-                Anim.delay(120, () -> Anim.run(520, Anim.Ease.OUT_BACK, t -> {
+                Anim.delay(120, () -> Anim.run(620, Anim.Ease.OUT_CUBIC, t -> {
                     if (mine == motion) {
                         drop = t;
                         repaint();
@@ -272,15 +272,14 @@ final class SetupSeat extends JPanel {
         }
         Graphics2D g = Theme.quality(g0);
         Color c = Theme.player(color);
-        SetupStand s = SetupStand.of(getWidth(), stageBottom);
-        // the card and the lit stand stay the same from frame to frame, so they are kept as a picture
-        skin.paint(g, getWidth(), getHeight(), color + "/" + flagged + "/" + who.value(), gs -> paintCard(gs, c, s));
-        paintLive(g, c, s);
+        // the card and the wall behind the man stay the same from frame to frame, so they are kept as a picture
+        skin.paint(g, getWidth(), getHeight(), color + "/" + flagged + "/" + who.value(), gs -> paintCard(gs, c));
+        paintLive(g, c);
         g.dispose();
     }
 
-    /** The card: dark glass in the color of the player, the lamp, the stand and the label. */
-    private void paintCard(Graphics2D g, Color c, SetupStand s) {
+    /** The card: dark glass, the wall by the gate in the light of the player, and the label. */
+    private void paintCard(Graphics2D g, Color c) {
         int w = getWidth();
         int h = getHeight();
         RoundRectangle2D card = new RoundRectangle2D.Double(1, 1, w - 2, h - 2, 26, 26);
@@ -291,7 +290,7 @@ final class SetupSeat extends JPanel {
 
         Graphics2D gs = (Graphics2D) g.create();
         gs.clip(card);
-        s.paint(gs, c);
+        SetupMan.paintPlace(gs, index, c, w, stageBottom);
         gs.dispose();
 
         // "PLAYER 1" in the corner
@@ -311,53 +310,20 @@ final class SetupSeat extends JPanel {
         g.draw(card);
     }
 
-    /** What moves on the card: the strip of light, the small lights in the lamp, the pawn and the badge. */
-    private void paintLive(Graphics2D g, Color c, SetupStand s) {
-        double cx = s.cx();
-        double gy = s.gy();
-        double foot = s.foot();
-        if (screen.live()) {
-            double t = screen.time() + index * 1.3;
-            // the strip of light breathes
-            float breath = (float) (0.5 + 0.5 * Math.sin(t * 1.5));
-            g.setStroke(new BasicStroke((float) Math.max(1.4, s.thick() * 0.16), BasicStroke.CAP_BUTT, BasicStroke.JOIN_ROUND));
-            g.setColor(Theme.alpha(Color.WHITE, 0.55f * breath));
-            g.draw(s.strip());
-            // small lights rise in the lamp
-            for (int i = 0; i < 4; i++) {
-                double life01 = (t * 0.22 + i * 0.25 + index * 0.13) % 1.0;
-                double sx = cx + Math.sin(i * 2.4 + index + t * 0.6) * s.rx() * 0.62;
-                double sy = gy - life01 * foot * 3.2;
-                float a = (float) (Math.sin(life01 * Math.PI) * 0.75);
-                double d = 2 + (i % 2);
-                g.setColor(Theme.alpha(Theme.mix(c, Color.WHITE, 0.7f), a));
-                g.fill(new Ellipse2D.Double(sx - d / 2, sy - d / 2, d, d));
-            }
-        }
+    /** What moves on the card: the man, the smoke, the lantern light and the badge. */
+    private void paintLive(Graphics2D g, Color c) {
+        Graphics2D gs = (Graphics2D) g.create();
+        gs.clipRect(2, 2, getWidth() - 4, stageBottom + 2);
+        double forward = pop < 1 ? Math.sin(pop * Math.PI) : 0;
+        man.paint(gs, color, index, getWidth(), stageBottom, screen.live() ? screen.time() : -1, drop, forward);
+        gs.dispose();
 
-        // the pawn: it drops in when the player sits down and hops once after a change
-        Piece3D.Sprite sprite = screen.pawn(color);
-        double fall = (1 - drop) * foot * 2.6;
-        double lift = pop < 1 ? Math.abs(Math.sin(pop * Math.PI)) * foot * 0.6 * (1 - pop * 0.4) : 0;
-        double up = fall + lift;
-        double near = 1 / (1 + up / (foot * 0.9));
-        g.setColor(new Color(0, 0, 0, (int) (120 * near)));
-        g.fill(new Ellipse2D.Double(cx - foot * 1.12 * near, gy - foot * 0.36 * near, foot * 2.24 * near, foot * 0.72 * near));
-        if (sprite != null) {
-            Graphics2D gp = (Graphics2D) g.create();
-            SetupScreen.fade(gp, drop * 2.2);
-            Piece3D.draw(gp, sprite, cx, gy - up, foot);
-            gp.dispose();
-        }
-
-        // person or computer, on a round badge at the foot of the stand
-        double b = Math.max(26, foot * 0.72);
+        // person or computer, on a round badge beside him
+        double b = 34;
         double grow = pop < 1 ? 0.6 + 0.4 * Anim.Ease.OUT_BACK.apply(pop) : 1;
         Graphics2D gb = (Graphics2D) g.create();
-        gb.translate(cx + s.rx() * 0.80, gy + s.thick() * 0.4);
+        gb.translate(getWidth() - 34, stageBottom - 26);
         gb.scale(grow, grow);
-        gb.setColor(new Color(0, 0, 0, 90));
-        gb.fill(new Ellipse2D.Double(-b / 2, -b / 2 + 2, b, b));
         gb.setColor(Theme.INK);
         gb.fill(new Ellipse2D.Double(-b / 2, -b / 2, b, b));
         gb.setColor(Theme.mix(c, Color.WHITE, 0.3f));
