@@ -328,6 +328,12 @@ abstract class NightScreen extends Screen {
     }
 
     @Override
+    public void ahead(Graphics2D g) {
+        room.paint(g, layer.getWidth(), layer.getHeight(), cardHome);
+        room.paintGlass(g, layer.getWidth(), layer.getHeight(), cardHome);
+    }
+
+    @Override
     public void onShow() {
         room.start();
         if (emblem != null) {

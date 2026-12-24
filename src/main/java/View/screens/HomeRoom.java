@@ -117,13 +117,17 @@ final class HomeRoom extends JComponent {
         }
     }
 
-    void start() {
-        // read before (by Home or another screen): show it at once
+    /** Read before, by Home or another screen: it is there at once. */
+    void takeKept() {
         BufferedImage kept = picture;
         if (room == null && kept != null) {
             room = kept;
             shown = 1;
         }
+    }
+
+    void start() {
+        takeKept();
         if (room != null && shown >= 1) {
             giveBackMemory();
         }

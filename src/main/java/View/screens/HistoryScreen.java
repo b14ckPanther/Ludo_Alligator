@@ -230,6 +230,14 @@ public final class HistoryScreen extends NightScreen {
     }
 
     @Override
+    public void ahead(Graphics2D g) {
+        super.ahead(g);
+        for (Tile t : new Tile[]{played, average, most, fastest}) {
+            t.paintComponent(g);
+        }
+    }
+
+    @Override
     public void onShow() {
         super.onShow();
         if (!Anim.reducedMotion()) {
