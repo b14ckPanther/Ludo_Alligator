@@ -50,7 +50,8 @@ public final class Game {
 
     /**
      * Creates the players from the setup. They are sorted clockwise by castle
-     * (Red, Green, Yellow, Blue), so the first color in play starts (P-SET-5).
+     * (Red, Green, Yellow, Blue), so the first color in play starts (P-SET-5)
+     * unless {@link #startWith} names another player.
      */
     public Game(GameConfig config, Board board, Random random) {
         this.difficulty = config.difficulty();
@@ -166,6 +167,18 @@ public final class Game {
     }
 
     // ------------------------------------------------------------------ actions
+
+    /** Lets this player have the first turn. The others follow clockwise. Only before {@link #start()}. */
+    public void startWith(Player player) {
+        if (started) {
+            throw new IllegalStateException("The game has already started");
+        }
+        int index = players.indexOf(player);
+        if (index < 0) {
+            throw new IllegalArgumentException("That player is not in this game");
+        }
+        current = index;
+    }
 
     /** Starts the clock and announces the first player. Called once. */
     public void start() {

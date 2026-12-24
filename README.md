@@ -14,7 +14,7 @@ from the course, surprise squares, computer players, a trailer and an admin area
 ![Java](https://img.shields.io/badge/Java-17-06171B?style=flat-square)
 ![Swing](https://img.shields.io/badge/UI-Swing-06171B?style=flat-square)
 ![JavaFX](https://img.shields.io/badge/JavaFX-21_(intro_video)-06171B?style=flat-square)
-![JUnit](https://img.shields.io/badge/JUnit_5-313_tests-1DB36B?style=flat-square)
+![JUnit](https://img.shields.io/badge/JUnit_5-324_tests-1DB36B?style=flat-square)
 ![Platforms](https://img.shields.io/badge/runs_on-Windows_·_macOS_·_Linux-FFC94A?style=flat-square)
 
 Course project for *Software Engineering and Quality Assurance in Information Systems*, University of Haifa.
@@ -110,7 +110,7 @@ Good to know:
    picks a piece to push back on its own; you can pause it like any game. All of them can be computers, to
    watch a whole game (**All computers** sets every player at once), and **Computer speed** in the game
    makes their turns Normal, Fast or Turbo. With 2 or 3 players the free seats show **Add player**.
-3. **Start game** (or Enter in a name field). Turns go clockwise: Red, Green, Yellow, Blue.
+3. **Start game** (or Enter in a name field). Everyone rolls one die and the highest number starts; tied players roll again. Then turns go clockwise: Red, Green, Yellow, Blue.
 
 | Action | Mouse | Keyboard |
 |---|---|---|
@@ -284,7 +284,7 @@ dist/Ludo_Alligator.jar   the runnable jar
 
 ## Testing
 
-- **313 unit tests in 43 classes** with JUnit 5.11 in `src/test/java`: run `mvn test` (needs Maven and JDK 17+).
+- **324 unit tests in 45 classes** with JUnit 5.11 in `src/test/java`: run `mvn test` (needs Maven and JDK 17+).
   The Jar check workflow also runs them on Windows, macOS and Linux.
 - **Acceptance tests:** [iteration 1](docs/iteration1/acceptance-test.md) (US-1 to US-6) and
   [iteration 2](docs/iteration2/acceptance-test.md) (US-7 to US-12); iteration 3 (US-13 to US-20)

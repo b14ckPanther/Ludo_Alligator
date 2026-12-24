@@ -158,10 +158,8 @@ public final class MainFrame extends JFrame {
     /** An option changed: the window, the background and the screen follow at once. */
     private void followSettings() {
         setFullscreen(Settings.window() == Settings.Window.FULLSCREEN);
-        if (current == null || !current.coversBackdrop()) {
-            stage.backdrop.stop();
-            stage.backdrop.start();
-        }
+        stage.backdrop.stop();
+        updateBackdrop();
         if (current != null) {
             current.settingsChanged();
         }
@@ -264,11 +262,7 @@ public final class MainFrame extends JFrame {
             });
         }
         // the moving background is only needed when the new screen lets it show through
-        if (next.coversBackdrop()) {
-            stage.backdrop.stop();
-        } else {
-            stage.backdrop.start();
-        }
+        updateBackdrop();
         next.onShow();
         stage.repaint();
         next.requestFocusInWindow();
@@ -277,6 +271,22 @@ public final class MainFrame extends JFrame {
     /** Lights up the background on one player's side (null for none). */
     public void focusBackdrop(PlayerColor color) {
         stage.backdrop.focus(color);
+    }
+
+    /** Moves the background only while the screen lets it show through. The screen calls this when that changes. */
+    public void updateBackdrop() {
+        if (current != null && current.coversBackdrop()) {
+            stage.backdrop.stop();
+        } else {
+            stage.backdrop.start();
+        }
+    }
+
+    /** Paints the background as it is now, for a still picture of the screen. */
+    public void paintBackdrop(Graphics2D g) {
+        Graphics2D g2 = (Graphics2D) g.create();
+        stage.backdrop.paint(g2, stage.getWidth(), stage.getHeight());
+        g2.dispose();
     }
 
     /** Content pane: paints the background, then the screen (fading during a switch). */
