@@ -29,6 +29,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Random;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Consumer;
 
 /**
  * The anime scene of a capture on the Damascus board. A slanted
@@ -79,6 +80,11 @@ final class CaptureCutIn extends JComponent {
     private Anim.Tween running;
     private int soundsPlayed;
 
+    /** Paints the game under the scene. */
+    private Consumer<Graphics2D> under;
+    /** The game as it was when the scene began: a frame copies it, so the board is not painted again each time. */
+    private BufferedImage behind;
+
     CaptureCutIn() {
         setVisible(false);
         addMouseListener(new MouseAdapter() {
@@ -116,6 +122,26 @@ final class CaptureCutIn extends JComponent {
         maker.start();
     }
 
+    /** What lies under the scene. It is painted once, when a scene begins. */
+    void behind(Consumer<Graphics2D> under) {
+        this.under = under;
+    }
+
+    private void keepBehind() {
+        behind = null;
+        if (under != null && getWidth() > 0 && getGraphicsConfiguration() != null) {
+            double s = getGraphicsConfiguration().getDefaultTransform().getScaleX();
+            BufferedImage now = new BufferedImage((int) Math.ceil(getWidth() * s), (int) Math.ceil(getHeight() * s),
+                    BufferedImage.TYPE_INT_RGB);
+            Graphics2D g = now.createGraphics();
+            g.scale(s, s);
+            under.accept(g);
+            g.dispose();
+            behind = now;
+        }
+        setOpaque(behind != null);
+    }
+
     /** Reads the breaking piece of this player while the attacker still talks, and lets the others go. */
     private static void prepareBreak(PlayerColor color) {
         String name = "break-" + color.name().toLowerCase(Locale.ROOT) + "-";
@@ -142,6 +168,7 @@ final class CaptureCutIn extends JComponent {
         time = 0;
         soundsPlayed = 0;
         prepareBreak(victim);
+        keepBehind();
         setVisible(true);
         running = Anim.run((int) (END * 1000), Anim.Ease.LINEAR, t -> {
             time = t * END;
@@ -171,6 +198,7 @@ final class CaptureCutIn extends JComponent {
         }
         Sfx.get().stopClips();
         setVisible(false);
+        behind = null;
     }
 
     private void sounds() {
@@ -188,7 +216,7 @@ final class CaptureCutIn extends JComponent {
     // ------------------------------------------------------------------ drawing
 
     /** How much of the height the band takes. The board stays in view above and below it. */
-    private static final double BAND = 0.30;
+    private static final double BAND = 0.45;
     /** How much higher the band is on the right side, in heights of the window. */
     private static final double LEAN = 0.07;
 
@@ -205,6 +233,9 @@ final class CaptureCutIn extends JComponent {
         }
         Graphics2D g = Theme.quality(graphics);
         g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_SPEED);
+        if (behind != null) {
+            g.drawImage(behind, 0, 0, getWidth(), getHeight(), null);
+        }
         double w = getWidth();
         double h = getHeight();
         boolean shocked = time >= SHOCK;
@@ -247,12 +278,12 @@ final class CaptureCutIn extends JComponent {
         String[] words = taunt(attacker);
         if (time < CUT) {
             // the first word stands above on the right, the second one lands big below it
-            say(g, words[0], w * 0.965, h * 0.415, h * 0.11, 0, time - 0.15);
-            say(g, words[1], w * 0.90, h * 0.545, h * 0.20, w * 0.40, time - SECOND);
+            say(g, words[0], w * 0.965, h * 0.375, h * 0.15, 0, time - 0.15);
+            say(g, words[1], w * 0.90, h * 0.555, h * 0.27, w * 0.42, time - SECOND);
         } else if (shocked) {
             double t = time - SHOCK;
             double[] fear = shake(h * 0.004);
-            say(g, shock(victim), w * 0.615 + fear[0], h * 0.505 + fear[1], h * 0.20, w * 0.31, t - 0.05);
+            say(g, shock(victim), w * 0.615 + fear[0], h * 0.505 + fear[1], h * 0.25, w * 0.33, t - 0.05);
         }
         g.translate(-shake[0], -shake[1]);
         g.clip(band);
@@ -349,7 +380,7 @@ final class CaptureCutIn extends JComponent {
         double come = Anim.clamp01((time - SMASH) / (BREAKS - SMASH));
         double zoom = 1.03 + 0.05 * Math.max(0, after) + 0.05 * Math.max(0, 1 - Math.abs(after) / 0.2);
         Picture back = smash("back");
-        double s = w * 1.04 / SMASH_WIDTH * zoom;
+        double s = Math.max(w * 1.04 / SMASH_WIDTH, h * (BAND + LEAN) * 1.12 / SMASH_HEIGHT) * zoom;
         AffineTransform still = g.getTransform();
         // the place of the hit stays where it is while the picture grows
         g.translate(w * 0.56, h * 0.5);
