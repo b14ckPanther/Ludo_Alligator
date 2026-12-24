@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="docs/readme/ludo.gif" alt="The alligator attacks, the main menu, a capture scene and the final fight" width="100%" />
+<img src="docs/readme/ludo.gif" alt="The trailer, the main menu, who starts, the three tables and the podium" width="100%" />
 
-<img src="docs/readme/title.svg" alt="Ludo – Group Alligator. The classic board game, with questions, surprises and an alligator." width="100%" />
+<img src="docs/readme/title.svg" alt="Ludo – Group Alligator. Four men, one board, one night in old Damascus." width="100%" />
 
 A desktop Ludo game for 2 to 4 players on one computer, in Java 17 and Swing. It takes place in old Damascus:
 three tables, anime scenes with voices, a question bank from the course, surprises and computer players.
