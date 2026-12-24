@@ -37,6 +37,6 @@ dir /s /b src\main\java\*.java > build\sources.txt
 if exist src\main\resources xcopy /e /i /y /q src\main\resources build\classes >nul
 
 echo Packaging dist\Ludo_Alligator.jar...
-"%BIN%jar" --create --file dist\Ludo_Alligator.jar --main-class Controller.Main -C build\classes . || exit /b 1
+"%BIN%jar" --create --file dist\Ludo_Alligator.jar --manifest src\main\jar\manifest.txt -C build\classes . || exit /b 1
 
 echo Done. Start the game with run.bat or: java -jar dist\Ludo_Alligator.jar
