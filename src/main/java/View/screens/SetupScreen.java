@@ -9,6 +9,7 @@ import View.MainFrame;
 import View.Screen;
 import View.ui.Anim;
 import View.ui.Field;
+import View.ui.FrameClock;
 import View.ui.GameButton;
 import View.ui.Icons.Icon;
 import View.ui.Reveal;
@@ -22,7 +23,6 @@ import javax.swing.BoxLayout;
 import javax.swing.JComponent;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
-import javax.swing.Timer;
 import java.awt.AlphaComposite;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
@@ -65,7 +65,7 @@ public final class SetupScreen extends Screen {
     private final Reveal headerReveal;
     private final SetupRoom room = new SetupRoom(this::repaint);
     /** Keeps the room, the men and the dice alive and shines the Start button. Runs only while the screen is shown. */
-    private final Timer life = new Timer(1000 / 30, e -> tick());
+    private final FrameClock life = new FrameClock(this::tick);
     private final long born = System.nanoTime();
     private double lastShine;
 

@@ -7,6 +7,7 @@ import View.ui.Icons;
 import View.ui.Icons.Icon;
 import View.ui.Settings;
 import View.ui.Sfx;
+import View.ui.Skin;
 import View.ui.Theme;
 
 import javax.accessibility.AccessibleRole;

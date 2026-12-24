@@ -2,6 +2,7 @@ package View.screens;
 
 import Model.PlayerColor;
 import View.ui.A11yComponent;
+import View.ui.Skin;
 import View.ui.Theme;
 
 import javax.accessibility.AccessibleRole;
@@ -30,6 +31,7 @@ final class SetupSwatches extends A11yComponent {
     /** The seat these colors belong to. */
     private final SetupSeat seat;
     private boolean error;
+    private final Skin skin = new Skin();
 
     SetupSwatches(SetupSeat seat) {
         super(AccessibleRole.COMBO_BOX);
@@ -110,9 +112,22 @@ final class SetupSwatches extends A11yComponent {
 
     @Override
     protected void paintComponent(Graphics g0) {
-        Graphics2D g = Theme.quality(g0);
         PlayerColor color = seat.color;
         getAccessibleContext().setAccessibleDescription(color.displayName());
+        StringBuilder key = new StringBuilder(color + "/" + error + "/" + hasFocus());
+        for (PlayerColor c : PlayerColor.values()) {
+            key.append('/').append(seat.takenByOther(c));
+        }
+        Graphics2D g = Theme.quality(g0);
+        if (seat.pop < 1) {
+            paintDots(g, color); // the picked dot moves
+        } else {
+            skin.paint(g, getWidth(), getHeight(), key.toString(), gs -> paintDots(gs, color));
+        }
+        g.dispose();
+    }
+
+    private void paintDots(Graphics2D g, PlayerColor color) {
         double x0 = first();
         double cy = getHeight() / 2.0;
         PlayerColor[] all = PlayerColor.values();
@@ -142,6 +157,5 @@ final class SetupSwatches extends A11yComponent {
                 g.draw(new Ellipse2D.Double(x - 1, cy - DOT / 2.0 - 1, DOT + 2, DOT + 2));
             }
         }
-        g.dispose();
     }
 }

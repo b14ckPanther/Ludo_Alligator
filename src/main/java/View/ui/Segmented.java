@@ -34,6 +34,7 @@ public class Segmented<T> extends A11yComponent {
     private int selected;
     private double thumb;
     private boolean focused;
+    private final Skin skin = new Skin();
     private Function<T, Color> accent = t -> Theme.CHALK;
     /** Optional small picture in front of each label, or null. */
     private Function<T, Icons.Icon> icons;
@@ -76,6 +77,7 @@ public class Segmented<T> extends A11yComponent {
     /** Shows an icon in front of every label (for example a person and a robot). */
     public Segmented<T> icons(Function<T, Icons.Icon> icons) {
         this.icons = icons;
+        skin.clear();
         revalidate();
         repaint();
         return this;
@@ -112,6 +114,16 @@ public class Segmented<T> extends A11yComponent {
     @Override
     protected void paintComponent(Graphics g0) {
         Graphics2D g = Theme.quality(g0);
+        if (thumb != selected) {
+            paintAll(g); // the thumb moves
+        } else {
+            skin.paint(g, getWidth(), getHeight(), selected + "/" + focused + "/" + accent.apply(options.get(selected)),
+                    this::paintAll);
+        }
+        g.dispose();
+    }
+
+    private void paintAll(Graphics2D g) {
         int w = getWidth();
         int h = getHeight();
         double seg = w / (double) options.size();
@@ -144,6 +156,5 @@ public class Segmented<T> extends A11yComponent {
             g.setColor(ink);
             g.drawString(s, (float) x, (float) ((h - fm.getHeight()) / 2.0 + fm.getAscent()));
         }
-        g.dispose();
     }
 }
