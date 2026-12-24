@@ -655,9 +655,9 @@ public final class GameScreen extends Screen implements GameListener {
     public void surpriseOpened(Player player, Piece piece, Surprise surprise) {
         sequencer.add(done -> {
             boardView.hideTip();
-            surpriseCard.open(player, surprise, done);
+            surpriseCard.open(player, surprise, pace, done);
             if (player.isComputer()) {
-                whenPlaying((int) (2600 * pace), surpriseCard::close);
+                whenPlaying((int) (2600 * pace), surpriseCard::closeByItself);
             }
         });
     }
