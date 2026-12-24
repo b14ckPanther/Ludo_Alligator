@@ -51,7 +51,9 @@ import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.event.ActionEvent;
 import java.awt.geom.RoundRectangle2D;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -115,6 +117,10 @@ public final class GameScreen extends Screen implements GameListener {
     /** The anime scene of a capture, only on the Damascus board. */
     private final CaptureCutIn cutIn = new CaptureCutIn();
     private final FilmScene film = new FilmScene();
+    private final LineCutIn lineCutIn = new LineCutIn();
+    /** Who had a turn and who rolled a six already: their scenes are shown once in a game. */
+    private final Set<PlayerColor> hadTurn = EnumSet.noneOf(PlayerColor.class);
+    private final Set<PlayerColor> hadSix = EnumSet.noneOf(PlayerColor.class);
     /** The hunt is shown for the first bad surprise of a game only. */
     private boolean huntShown;
     /** True while "Who starts first" is paused; the game itself has not started yet then. */
@@ -163,6 +169,7 @@ public final class GameScreen extends Screen implements GameListener {
         layers.add(surpriseCard, JLayeredPane.MODAL_LAYER);
         layers.add(startRollCard, JLayeredPane.MODAL_LAYER);
         layers.add(cutIn, JLayeredPane.MODAL_LAYER);
+        layers.add(lineCutIn, JLayeredPane.MODAL_LAYER);
         layers.add(film, JLayeredPane.MODAL_LAYER);
         CaptureCutIn.prepare();
         startRollCard.onRoll(actions::rollForStart);
@@ -171,6 +178,10 @@ public final class GameScreen extends Screen implements GameListener {
             base.paint(g);
         });
         cutIn.behind(g -> {
+            frame.paintBackdrop(g);
+            base.paint(g);
+        });
+        lineCutIn.behind(g -> {
             frame.paintBackdrop(g);
             base.paint(g);
         });
@@ -297,6 +308,8 @@ public final class GameScreen extends Screen implements GameListener {
                     film.skip();
                 } else if (cutIn.isOpen()) {
                     cutIn.skip();
+                } else if (lineCutIn.isOpen()) {
+                    lineCutIn.skip();
                 } else if (startRollCard.isOpen()) {
                     startRollCard.roll();
                 } else if (questionDialog.isShowingResult()) {
@@ -543,6 +556,7 @@ public final class GameScreen extends Screen implements GameListener {
         surpriseCard.setVisible(false);
         startRollCard.drop();
         cutIn.close();
+        lineCutIn.close();
         film.close();
         boardView.hold(false);
         pauseMenu.close();
@@ -571,7 +585,15 @@ public final class GameScreen extends Screen implements GameListener {
             setRollEnabled(false);
             players.repaint();
             boardView.repaint();
-            Anim.delay((int) (260 * pace), done);
+            boolean opening = hadTurn.isEmpty();
+            boolean first = hadTurn.add(player.color());
+            if (opening) {
+                Anim.delay(260, () -> speak(player, LineCutIn.Line.OPENING, done));
+            } else if (first && !player.isComputer()) {
+                Anim.delay(260, () -> speak(player, LineCutIn.Line.TURN, done));
+            } else {
+                Anim.delay((int) (260 * pace), done);
+            }
         });
     }
 
@@ -586,7 +608,9 @@ public final class GameScreen extends Screen implements GameListener {
                 if (roll.isSix()) {
                     boardView.lookAtCastle(player.color());
                 }
-                Anim.delay((int) ((roll.isSix() ? 380 : 220) * pace), done);
+                boolean firstSix = roll.isSix() && hadSix.add(player.color());
+                Anim.delay((int) ((roll.isSix() ? 380 : 220) * pace),
+                        firstSix ? () -> speak(player, LineCutIn.Line.SIX, done) : done);
             });
         });
     }
@@ -620,7 +644,8 @@ public final class GameScreen extends Screen implements GameListener {
             players.repaint();
             turnCard.flash();
             boardView.toast(player.name() + " finished in place " + rank, Theme.GOLD);
-            Anim.delay((int) (600 * Math.max(0.5, pace)), done);
+            Anim.delay((int) (600 * Math.max(0.5, pace)),
+                    rank == 1 ? () -> speak(player, LineCutIn.Line.WIN, done) : done);
         });
     }
 
@@ -679,6 +704,20 @@ public final class GameScreen extends Screen implements GameListener {
             huntShown = true;
             sequencer.add(done -> playFilm(FilmScene.Film.PURSUIT, done));
         }
+    }
+
+    /** The player says a line over the board. Computers at Turbo speed don't stop for it. */
+    private void speak(Player player, LineCutIn.Line line, Runnable done) {
+        if (player.isComputer() && computerSpeed == COMPUTER_PACE.length - 1) {
+            done.run();
+            return;
+        }
+        boardView.hideTip();
+        boardView.hold(true);
+        lineCutIn.play(player.color(), line, () -> {
+            boardView.hold(false);
+            done.run();
+        });
     }
 
     /** The four heroes beat the alligator; {@code done} runs after it. */

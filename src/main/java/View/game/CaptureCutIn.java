@@ -117,6 +117,7 @@ final class CaptureCutIn extends JComponent {
             }
             streaks();
             Sfx.get().loadClips(clips());
+            LineCutIn.prepare();
         }, "cut-in-pictures");
         maker.setDaemon(true);
         maker.start();
@@ -128,18 +129,23 @@ final class CaptureCutIn extends JComponent {
     }
 
     private void keepBehind() {
-        behind = null;
-        if (under != null && getWidth() > 0 && getGraphicsConfiguration() != null) {
-            double s = getGraphicsConfiguration().getDefaultTransform().getScaleX();
-            BufferedImage now = new BufferedImage((int) Math.ceil(getWidth() * s), (int) Math.ceil(getHeight() * s),
-                    BufferedImage.TYPE_INT_RGB);
-            Graphics2D g = now.createGraphics();
-            g.scale(s, s);
-            under.accept(g);
-            g.dispose();
-            behind = now;
-        }
+        behind = pictureOf(this, under);
         setOpaque(behind != null);
+    }
+
+    /** The game as it is now, as sharp as the screen, or null if it can't be painted yet. */
+    static BufferedImage pictureOf(JComponent scene, Consumer<Graphics2D> under) {
+        if (under == null || scene.getWidth() <= 0 || scene.getHeight() <= 0 || scene.getGraphicsConfiguration() == null) {
+            return null;
+        }
+        double s = scene.getGraphicsConfiguration().getDefaultTransform().getScaleX();
+        BufferedImage now = new BufferedImage((int) Math.ceil(scene.getWidth() * s), (int) Math.ceil(scene.getHeight() * s),
+                BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = now.createGraphics();
+        g.scale(s, s);
+        under.accept(g);
+        g.dispose();
+        return now;
     }
 
     /** Reads the breaking piece of this player while the attacker still talks, and lets the others go. */
@@ -173,7 +179,7 @@ final class CaptureCutIn extends JComponent {
         running = Anim.run((int) (END * 1000), Anim.Ease.LINEAR, t -> {
             time = t * END;
             sounds();
-            repaintBand();
+            repaintBand(this);
         }, this::skip);
     }
 
@@ -216,14 +222,14 @@ final class CaptureCutIn extends JComponent {
     // ------------------------------------------------------------------ drawing
 
     /** How much of the height the band takes. The board stays in view above and below it. */
-    private static final double BAND = 0.45;
+    static final double BAND = 0.45;
     /** How much higher the band is on the right side, in heights of the window. */
     private static final double LEAN = 0.07;
 
     /** Only the band and what flies out of it is painted again, not the whole screen. */
-    private void repaintBand() {
-        int h = getHeight();
-        repaint(0, (int) (h * (0.5 - BAND / 2 - LEAN)), getWidth(), (int) (h * (BAND + LEAN * 2)) + 1);
+    static void repaintBand(JComponent scene) {
+        int h = scene.getHeight();
+        scene.repaint(0, (int) (h * (0.5 - BAND / 2 - LEAN)), scene.getWidth(), (int) (h * (BAND + LEAN * 2)) + 1);
     }
 
     @Override
@@ -249,13 +255,13 @@ final class CaptureCutIn extends JComponent {
         double hit = time >= SHOCK ? Math.max(0, 1 - (time - SHOCK) / 0.45)
                 : time >= BREAKS ? Math.max(0, 1 - (time - BREAKS) / 0.45) * 1.6
                 : time >= SECOND && time < CUT ? Math.max(0, 1 - (time - SECOND) / 0.25) : Math.max(0, 1 - time / 0.25);
-        double[] shake = shake(h * 0.012 * hit);
+        double[] shake = shake(h * 0.012 * hit, time);
         Shape band = band(-w * 0.02, w * 1.02, w, h, half);
         Shape old = g.getClip();
         g.clip(band);
         g.setColor(Theme.mix(Theme.player(shocked ? victim : attacker), Color.BLACK, 0.80f));
         g.fillRect(0, 0, (int) w + 1, (int) h + 1);
-        paintStreaks(g, w, h);
+        paintStreaks(g, w, h, time);
         g.translate(shake[0], shake[1]);
 
         boolean smashing = time >= SMASH && !shocked;
@@ -282,7 +288,7 @@ final class CaptureCutIn extends JComponent {
             say(g, words[1], w * 0.90, h * 0.555, h * 0.27, w * 0.42, time - SECOND);
         } else if (shocked) {
             double t = time - SHOCK;
-            double[] fear = shake(h * 0.004);
+            double[] fear = shake(h * 0.004, time);
             say(g, shock(victim), w * 0.615 + fear[0], h * 0.505 + fear[1], h * 0.25, w * 0.33, t - 0.05);
         }
         g.translate(-shake[0], -shake[1]);
@@ -297,12 +303,17 @@ final class CaptureCutIn extends JComponent {
             g.fillRect(0, 0, (int) w + 1, (int) h + 1);
         }
         g.setClip(old);
+        paintEdges(g, w, h, half);
+        g.dispose();
+    }
+
+    /** The white lines above and below the band. */
+    static void paintEdges(Graphics2D g, double w, double h, double half) {
         g.setColor(Color.WHITE);
         g.fill(shape(0, edge(0, w, h, -half) - h * 0.004, w, edge(w, w, h, -half) - h * 0.004,
                 w, edge(w, w, h, -half) + h * 0.002, 0, edge(0, w, h, -half) + h * 0.002));
         g.fill(shape(0, edge(0, w, h, half) - h * 0.002, w, edge(w, w, h, half) - h * 0.002,
                 w, edge(w, w, h, half) + h * 0.004, 0, edge(0, w, h, half) + h * 0.004));
-        g.dispose();
     }
 
     /** The height of a line that leans like the band, off by some pixels from the middle. */
@@ -311,13 +322,13 @@ final class CaptureCutIn extends JComponent {
     }
 
     /** The part of the band between left and right. */
-    private static Shape band(double left, double right, double w, double h, double half) {
+    static Shape band(double left, double right, double w, double h, double half) {
         return shape(left, edge(left, w, h, -half), right, edge(right, w, h, -half),
                 right, edge(right, w, h, half), left, edge(left, w, h, half));
     }
 
     /** A face in a slanted panel of the band, with a white line on its inner sides. */
-    private void panel(Graphics2D g, BufferedImage picture, double left, double right, double w, double h, double half,
+    static void panel(Graphics2D g, BufferedImage picture, double left, double right, double w, double h, double half,
                        double zoom, PlayerColor color) {
         double lean = half * 0.32;
         Shape frame = shape(left + lean, edge(left, w, h, -half), right + lean, edge(right, w, h, -half),
@@ -350,7 +361,7 @@ final class CaptureCutIn extends JComponent {
     }
 
     /** Speed lines that rush through the band. */
-    private void paintStreaks(Graphics2D g, double w, double h) {
+    static void paintStreaks(Graphics2D g, double w, double h, double time) {
         BufferedImage lines = streaks();
         double s = w / lines.getWidth();
         double x = -(time * 3.2 % 1) * w;
@@ -436,7 +447,7 @@ final class CaptureCutIn extends JComponent {
      * Words that slam in. Their right side is at x and their middle at y. They
      * get smaller when they are wider than most (0: any width is fine).
      */
-    private void say(Graphics2D g, String text, double x, double y, double size, double most, double t) {
+    static void say(Graphics2D g, String text, double x, double y, double size, double most, double t) {
         if (t <= 0) {
             return;
         }
@@ -452,7 +463,7 @@ final class CaptureCutIn extends JComponent {
     }
 
     /** Where the screen is shaken to. It jumps 30 times a second, whatever the frame rate is. */
-    private double[] shake(double by) {
+    static double[] shake(double by, double time) {
         if (by <= 0) {
             return new double[]{0, 0};
         }
@@ -532,7 +543,7 @@ final class CaptureCutIn extends JComponent {
     }
 
     /** A Hebrew word in manga letters: white, with a thick black edge, leaning into the action. */
-    private static BufferedImage word(String text) {
+    static BufferedImage word(String text) {
         return PICTURES.computeIfAbsent("word " + text, key -> {
             Font font = Theme.manga(WORD_SIZE).deriveFont(AffineTransform.getShearInstance(-0.16, 0));
             TextLayout layout = new TextLayout(text, font, new FontRenderContext(null, true, true));
