@@ -350,6 +350,11 @@ public final class BoardView extends JComponent {
         return moves.hop();
     }
 
+    /** How far a thrown piece has turned over, in full turns. */
+    double spin() {
+        return moves.spin();
+    }
+
     /** Puts a piece on this route index on the screen. */
     void show(Piece piece, int at) {
         shown.put(piece, at);

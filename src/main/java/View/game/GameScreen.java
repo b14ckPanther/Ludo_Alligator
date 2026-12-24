@@ -618,7 +618,6 @@ public final class GameScreen extends Screen implements GameListener {
             });
         }
         sequencer.add(done -> {
-            Sfx.get().play(Sfx.Sound.CAPTURE);
             boardView.toast(nameOf(attacker.color()) + " captured " + nameOf(victim.color()) + "!",
                     Theme.player(attacker.color()));
             boardView.animateCapture(attacker, victim, done);

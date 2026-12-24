@@ -345,10 +345,18 @@ final class DamascusBoard {
             gp.setComposite(AlphaComposite.SrcOver.derive((float) (Math.min(1, alpha) * (0.45 + 0.5 * near))));
             drawAt(gp, shadow, x + cell * 0.22, y + cell * 0.02, sw * 2.1, sw * 1.05);
             gp.setComposite(AlphaComposite.SrcOver.derive(Math.min(1, alpha)));
-            double w = cell * SPRITE;
+            boolean thrown = piece == view.walking() && view.spin() != 0;
+            // a thrown piece flies towards the camera
+            double w = cell * SPRITE * (thrown ? 1 + Math.min(1.1, lift / d * 0.28) : 1);
             BufferedImage picture = sprite(piece.color(), scale);
-            gp.drawImage(picture, new AffineTransform(w / picture.getWidth(), 0, 0, w / picture.getWidth(),
-                    x - w / 2, y - lift - w * FOOT), null);
+            AffineTransform at = new AffineTransform();
+            if (thrown) {
+                // a thrown piece turns round its own middle
+                at.rotate(view.spin() * Math.PI * 2, x, y - lift - w * 0.32);
+            }
+            at.concatenate(new AffineTransform(w / picture.getWidth(), 0, 0, w / picture.getWidth(),
+                    x - w / 2, y - lift - w * FOOT));
+            gp.drawImage(picture, at, null);
             gp.setComposite(old);
         });
     }
