@@ -61,7 +61,7 @@ public final class Settings {
     }
 
     public static synchronized Board board() {
-        if (board == null) board = read("board", Board.CLASSIC);
+        if (board == null) board = read("board", Board.DAMASCUS);
         return board;
     }
 
