@@ -521,6 +521,7 @@ public final class GameScreen extends Screen implements GameListener {
         }
         boardView.paintRoom(g, getWidth(), getHeight());
         boardView.ahead(g);
+        StartRollCard.ahead(g, game.players(), getWidth(), getHeight());
     }
 
     @Override

@@ -3,6 +3,8 @@ package View.game;
 import Model.Player;
 import Model.StartRoll;
 import View.ui.Anim;
+import View.ui.GlowAtlas;
+import View.ui.Kept;
 import View.ui.Quality;
 import View.ui.Sfx;
 import View.ui.StillFrame;
@@ -10,6 +12,7 @@ import View.ui.Theme;
 
 import javax.swing.JComponent;
 import javax.swing.Timer;
+import java.awt.AlphaComposite;
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Font;
@@ -17,12 +20,20 @@ import java.awt.FontMetrics;
 import java.awt.GradientPaint;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.RadialGradientPaint;
 import java.awt.Rectangle;
+import java.awt.RenderingHints;
+import java.awt.Shape;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.awt.geom.AffineTransform;
 import java.awt.geom.Ellipse2D;
-import java.awt.geom.RoundRectangle2D;
+import java.awt.geom.Line2D;
+import java.awt.image.BufferedImage;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.function.Consumer;
 
 /**
@@ -32,7 +43,16 @@ import java.util.function.Consumer;
  */
 final class StartRollCard extends JComponent {
     private static final int ROLL_MS = 950;
-    private static final double GAP = 18;
+    private static final double GAP = 22;
+    /** Room round the picture of a card for its shadow. */
+    private static final int EDGE = 26;
+    /** The part of the gate picture behind every man: left, top and width, from 0 to 1. */
+    private static final double[][] WALLS = {{0.30, 0.18, 0.20}, {0.52, 0.36, 0.20}, {0.66, 0.34, 0.20}, {0.80, 0.24, 0.20}};
+    private static final Color TITLE = new Color(0xF3D08A);
+    private static final Color NIGHT = new Color(0x120906);
+    private static final Color LAMP = new Color(0xFFB45A);
+    /** The light behind a card, by its color. */
+    private static final Map<Integer, BufferedImage> LIGHTS = new HashMap<>();
 
     private final Timer glow = new Timer(1000 / 30, e -> repaintCards());
     private Runnable onRoll = () -> { };
@@ -177,15 +197,22 @@ final class StartRollCard extends JComponent {
 
     // ------------------------------------------------------------------ drawing
 
+    /** Height of a card for one unit of width. */
+    private static final double TALL = 1.62;
+
     private double cardWidth() {
-        double room = getWidth() * 0.9 - GAP * (players.size() - 1);
-        return Math.min(230, room / Math.max(1, players.size()));
+        return cardWidth(getWidth(), getHeight(), players.size());
+    }
+
+    private static double cardWidth(int width, int height, int players) {
+        double room = width * 0.9 - GAP * (players - 1);
+        return Math.min(Math.min(250, (height - 250) / TALL), room / Math.max(1, players));
     }
 
     /** The part of the screen with the title, the cards and the text. Only this moves. */
     private Rectangle area() {
         double w = Math.max(620, players.size() * (cardWidth() + GAP)) + 120;
-        double h = cardWidth() * 1.3 + 300;
+        double h = cardWidth() * TALL + 320;
         return new Rectangle((int) ((getWidth() - w) / 2), (int) ((getHeight() - h) / 2), (int) w, (int) h)
                 .intersection(new Rectangle(0, 0, getWidth(), getHeight()));
     }
@@ -204,19 +231,100 @@ final class StartRollCard extends JComponent {
         g.setColor(new Color(14, 7, 3, (int) (205 * Math.min(1, shown))));
         g.fillRect(0, 0, getWidth(), getHeight());
         if (shown > 0.02f) {
-            g.setComposite(java.awt.AlphaComposite.SrcOver.derive(Math.min(1, shown)));
+            g.setComposite(AlphaComposite.SrcOver.derive(Math.min(1, shown)));
             double w = cardWidth();
-            double h = w * 1.3;
+            double h = w * TALL;
             double x = (getWidth() - players.size() * w - (players.size() - 1) * GAP) / 2;
             double y = (getHeight() - h) / 2 + (1 - shown) * 26;
-            centered(g, "Who starts first?", Theme.display(900, 40f), y - 56, Theme.CHALK);
+            paintTitle(g, y - 52);
             for (Player p : players) {
                 paintPlayer(g, p, x, y, w, h);
                 x += w + GAP;
             }
-            centered(g, line, Theme.display(900, won > 0 ? 32f : 21f), y + h + 62, lineColor);
+            centered(g, line, Theme.display(900, won > 0 ? 34f : 22f), y + h + 66, lineColor);
         }
         g.dispose();
+    }
+
+    /** The question, between two lines of brass that end in a star. */
+    private void paintTitle(Graphics2D g, double y) {
+        String title = "Who starts first?";
+        Font font = Theme.display(900, 44f);
+        centered(g, title, font, y, TITLE);
+        double half = g.getFontMetrics(font).stringWidth(title) / 2.0 + 26;
+        double mid = getWidth() / 2.0;
+        for (int side = -1; side <= 1; side += 2) {
+            double from = mid + side * half;
+            g.setColor(DamascusCard.BRASS);
+            g.fill(DamascusCard.star(from, y - 14, 8));
+            g.setStroke(new BasicStroke(1.4f));
+            g.setPaint(new GradientPaint((float) from, 0, DamascusCard.BRASS,
+                    (float) (from + side * 150), 0, Theme.alpha(DamascusCard.BRASS, 0f)));
+            g.draw(new Line2D.Double(from + side * 14, y - 14, from + side * 150, y - 14));
+        }
+    }
+
+    /** Makes the card of every player before the screen is seen. */
+    static void ahead(Graphics2D g, List<Player> players, int width, int height) {
+        double w = cardWidth(width, height, players.size());
+        for (Player p : players) {
+            g.drawImage(card(p, w, GlowAtlas.scale(g)), 0, 0, null);
+        }
+    }
+
+    /** The plate with the man on it: it never changes, so it is painted once. */
+    private static BufferedImage card(Player p, double w, double scale) {
+        double sharp = Math.ceil(scale - 0.01);
+        String name = "start/" + p.color() + "/" + p.name() + "/" + p.isComputer() + "/" + Math.round(w * sharp);
+        return Kept.get(name, () -> makeCard(p, w, sharp));
+    }
+
+    private static BufferedImage makeCard(Player p, double w, double scale) {
+        double h = w * TALL;
+        BufferedImage picture = new BufferedImage((int) Math.ceil((w + 2 * EDGE) * scale), (int) Math.ceil((h + 2 * EDGE) * scale),
+                BufferedImage.TYPE_INT_ARGB_PRE);
+        Graphics2D g = Theme.quality(picture.createGraphics());
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+        g.scale(scale, scale);
+        g.translate(EDGE, EDGE);
+        Color c = Theme.player(p.color());
+        DamascusCard.paint(g, 0, 0, w, h, c);
+
+        // the window with the man, in the light of his color
+        double side = 14;
+        double top = 14 + DamascusCard.BAND;
+        double floor = h * 0.70;
+        Shape window = DamascusCard.plate(side, top, w - side * 2, floor - top, 10);
+        Graphics2D gw = (Graphics2D) g.create();
+        gw.clip(window);
+        // the wall by the gate, another part of it behind every man
+        BufferedImage gate = DamascusArt.gate();
+        double[] v = WALLS[p.color().ordinal() % WALLS.length];
+        double z = Math.max((w - side * 2) / (v[2] * gate.getWidth()), (floor - top) / (0.5 * gate.getHeight()));
+        gw.drawImage(gate, new AffineTransform(z, 0, 0, z, side - v[0] * gate.getWidth() * z,
+                top - v[1] * gate.getHeight() * z), null);
+        gw.setColor(new Color(12, 6, 3, 130));
+        gw.fill(window);
+        gw.setPaint(new RadialGradientPaint((float) (w / 2), (float) (top + (floor - top) * 0.42f), (float) (w * 0.62),
+                new float[]{0f, 1f}, new Color[]{Theme.alpha(Theme.mix(c, LAMP, 0.2f), 0.55f), Theme.alpha(c, 0f)}));
+        gw.fill(window);
+        BufferedImage man = DamascusArt.small("gate/" + p.color().name().toLowerCase(Locale.ROOT));
+        double k = (floor - top) * 1.62 / man.getHeight();
+        gw.drawImage(man, new AffineTransform(k, 0, 0, k, w / 2 - man.getWidth() * k / 2, top + 12), null);
+        gw.setPaint(new GradientPaint(0, (float) (floor - h * 0.20), Theme.alpha(NIGHT, 0f), 0, (float) floor, Theme.alpha(NIGHT, 0.92f)));
+        gw.fill(window);
+        gw.dispose();
+        g.setStroke(new BasicStroke(2f));
+        g.setColor(Theme.mix(c, DamascusCard.BRASS, 0.35f));
+        g.draw(window);
+
+        Font font = Theme.display(900, 23f);
+        Graphics2D gt = (Graphics2D) g.create();
+        gt.translate(w / 2, 0);
+        centered0(gt, fit(gt, p.name(), font, w - 40), font, h * 0.835, Theme.CHALK);
+        gt.dispose();
+        g.dispose();
+        return picture;
     }
 
     private void paintPlayer(Graphics2D g0, Player p, double x, double y, double w, double h) {
@@ -226,45 +334,55 @@ final class StartRollCard extends JComponent {
         boolean turn = won == 0 && !tie && (p == rolling || (rolling == null && p == start.current()));
         Color c = Theme.player(p.color());
         double pulse = 0.5 + 0.5 * Math.sin(System.nanoTime() / 1e9 * 4);
+        float seen = Math.min(1, shown);
 
         Graphics2D g = (Graphics2D) g0.create();
-        g.translate(x + w / 2, y + h / 2 - (turn ? 8 : 0));
-        double grow = winner ? 1 + 0.09 * won : out ? 0.94 : 1;
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+        g.translate(x + w / 2, y + h / 2 - (turn ? 10 : 0));
+        double grow = winner ? 1 + 0.08 * won : out ? 0.94 : 1;
         g.scale(grow, grow);
-        if (out) {
-            g.setComposite(java.awt.AlphaComposite.SrcOver.derive(0.38f * Math.min(1, shown)));
-        }
         if (winner || tied || turn) {
-            Color light = winner || tied ? Theme.GOLD : c;
-            for (int i = 4; i >= 1; i--) {
-                double s = i * (winner ? 7 : 4 + 2 * pulse);
-                g.setColor(Theme.alpha(light, 0.07f));
-                g.fill(new RoundRectangle2D.Double(-w / 2 - s, -h / 2 - s, w + s * 2, h + s * 2, 30 + s, 30 + s));
-            }
+            // the light of a lantern behind the plate
+            Color light = winner || tied ? Theme.GOLD : Theme.mix(c, Color.WHITE, 0.2f);
+            double reach = 1.02 + 0.06 * pulse;
+            GlowAtlas.of(LIGHTS.computeIfAbsent(light.getRGB() & 0xFFFFFF, GlowAtlas::soft))
+                    .draw(g, -w * reach, -h * 0.86 * reach, 2 * w * reach, 2 * h * 0.86 * reach, seen * (0.62 + 0.25 * pulse));
         }
-        RoundRectangle2D shape = new RoundRectangle2D.Double(-w / 2, -h / 2, w, h, 30, 30);
-        g.setColor(Theme.INK);
-        g.fill(shape);
-        g.setPaint(new GradientPaint(0, (float) (-h / 2), Theme.alpha(c, 0.5f), 0, (float) (h / 2), Theme.alpha(c, 0.06f)));
-        g.fill(shape);
-        g.setStroke(new BasicStroke(winner || tied ? 2.6f : 1.4f));
-        g.setColor(winner || tied ? Theme.GOLD : Theme.alpha(c, 0.75f));
-        g.draw(shape);
+        BufferedImage card = card(p, w, GlowAtlas.scale(g0));
+        double k = (w + 2 * EDGE) / card.getWidth();
+        g.drawImage(card, new AffineTransform(k, 0, 0, k, -w / 2 - EDGE, -h / 2 - EDGE), null);
+        if (winner || tied || turn) {
+            g.setStroke(new BasicStroke(winner || tied ? 3f : 2f));
+            g.setColor(winner || tied ? Theme.GOLD : Theme.mix(c, Color.WHITE, 0.25f));
+            g.draw(DamascusCard.plate(-w / 2 - 3, -h / 2 - 3, w + 6, h + 6, 24));
+        }
 
         Integer number = start.rollOf(p);
         boolean flying = p == rolling;
-        double size = w * 0.36;
-        double air = flying ? Math.abs(Math.sin(left * Math.PI * 2.5)) * left * h * 0.32 : 0;
-        double cy = -h * 0.07;
-        double shadow = size * (1.25 - air / h);
-        g.setColor(new Color(0, 0, 0, (int) (95 - Math.min(50, air))));
-        g.fill(new Ellipse2D.Double(-shadow / 2, cy + size * 0.62, shadow, size * 0.26));
-        Die3D.paint(g, 0, cy - air, size, flying ? landing : number == null ? 0 : number, c, flying ? left * 2.2 : 0);
+        double size = w * 0.40;
+        double air = flying ? Math.abs(Math.sin(left * Math.PI * 2.5)) * left * h * 0.30 : 0;
+        double cy = h * 0.115;
+        double shadow = size * (1.02 - 0.5 * air / h);
+        g.setColor(new Color(0, 0, 0, (int) (120 - Math.min(70, air))));
+        g.fill(new Ellipse2D.Double(-shadow / 2, cy + size * 0.36, shadow, size * 0.22));
+        BufferedImage die = DamascusArt.small(dieName(flying ? left : 0, flying ? landing : number == null ? 0 : number));
+        double d = size * 1.5 / die.getWidth();
+        g.drawImage(die, new AffineTransform(d, 0, 0, d, -size * 0.75, cy - air - size * 0.75), null);
 
-        centered0(g, fit(g, p.name(), Theme.display(900, 19f), w - 24), Theme.display(900, 19f), h * 0.335, Theme.CHALK);
         String under = number != null && !flying ? "Rolled " + number : p.isComputer() ? "Computer" : p.color().displayName();
-        centered0(g, under, Theme.ui(700, 14f), h * 0.42, winner || tied ? Theme.GOLD : Theme.CHALK_DIM);
+        centered0(g, under, Theme.ui(700, 14f), h * 0.395, winner || tied ? Theme.GOLD : Theme.CHALK_DIM);
+        if (out) {
+            // out of the light, but still there
+            g.setColor(Theme.alpha(NIGHT, 0.68f));
+            g.fill(DamascusCard.plate(-w / 2, -h / 2, w, h, 22));
+        }
         g.dispose();
+    }
+
+    /** The picture of the die: it turns while it is in the air, then lies with its number up (0: not rolled yet). */
+    static String dieName(double left, int number) {
+        return left > 0.06 ? String.format("die-roll-%02d", (int) (left * DamascusArt.ROLL_FRAMES * 1.5) % DamascusArt.ROLL_FRAMES)
+                : "die-" + number;
     }
 
     private static String fit(Graphics2D g, String text, Font font, double width) {
