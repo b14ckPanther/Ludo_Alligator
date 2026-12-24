@@ -1,10 +1,12 @@
 package View.screens;
 
 import Model.PlayerColor;
-import View.game.Piece3D;
+import View.game.DamascusArt;
 import View.ui.Anim;
+import View.ui.GlowAtlas;
 import View.ui.Icons;
 import View.ui.Icons.Icon;
+import View.ui.Kept;
 import View.ui.Theme;
 
 import java.awt.AlphaComposite;
@@ -15,6 +17,7 @@ import java.awt.FontMetrics;
 import java.awt.GradientPaint;
 import java.awt.Graphics2D;
 import java.awt.RadialGradientPaint;
+import java.awt.RenderingHints;
 import java.awt.Shape;
 import java.awt.geom.AffineTransform;
 import java.awt.geom.Ellipse2D;
@@ -23,11 +26,13 @@ import java.awt.geom.Line2D;
 import java.awt.geom.Path2D;
 import java.awt.geom.Point2D;
 import java.awt.geom.RoundRectangle2D;
+import java.awt.image.BufferedImage;
+import java.util.Locale;
 
 /**
  * The drawing kit of the guide. Its pictures use the same things the player
- * sees in a game: the cream board, the glossy squares with their symbols,
- * the 3D pawns and the dice. Here they can be drawn anywhere and at any
+ * sees in a game: the board of walnut and stone, the inlaid squares with
+ * their symbols, the brass pieces and the dice. Here they can be drawn anywhere and at any
  * moment of a small animation.
  */
 final class GuideArt {
@@ -39,8 +44,10 @@ final class GuideArt {
 
     static final Color SURPRISE = new Color(0x8B5CF6);
     static final Color BOOST = new Color(0x9B7BFF);
-    private static final Color STAR_FILL = new Color(0xF6C54B);
-    private static final Color STAR_LINE = new Color(0xA77A12);
+    static final Color BRASS = new Color(0xD9A441);
+    static final Color PEARL = new Color(0xF1E4CB);
+    /** The stone of the squares is not the same everywhere. */
+    private static final Color[] STONE = {new Color(0xC79C72), new Color(0xBF9269), new Color(0xCDA57C), new Color(0xB98D66)};
 
     /** What is printed on a square. */
     enum Mark { NONE, START, STAR, ARROW, HOME, QUESTION, GIFT }
@@ -121,7 +128,7 @@ final class GuideArt {
         g.fill(new Ellipse2D.Double(c.x - r, c.y - r * 0.62, r * 2, r * 1.24));
     }
 
-    /** The cream slab under the squares, with its side and a soft shadow on the table. */
+    /** The walnut slab under the squares, with a brass edge, with its side and a soft shadow on the table. */
     static void slab(Graphics2D g, Plane p, double x, double y, double w, double h, double round) {
         slab(g, p, new RoundRectangle2D.Double(x, y, w, h, round, round));
     }
@@ -146,15 +153,15 @@ final class GuideArt {
         for (int k = (int) Math.round(thick); k >= 1; k--) {
             Graphics2D gk = (Graphics2D) g.create();
             gk.translate(0, k);
-            gk.setColor(Theme.mix(new Color(0x9A8D73), new Color(0x5F553F), (float) (k / thick)));
+            gk.setColor(Theme.mix(new Color(0x6B4122), new Color(0x1C0F08), (float) (k / thick)));
             gk.fill(top);
             gk.dispose();
         }
-        g.setPaint(new GradientPaint((float) box.getMinX(), (float) box.getMinY(), Theme.mix(Theme.SLAB, Color.WHITE, 0.4f),
-                (float) box.getMaxX(), (float) box.getMaxY(), Theme.mix(Theme.SLAB, Theme.SLAB_EDGE, 0.45f)));
+        g.setPaint(new GradientPaint((float) box.getMinX(), (float) box.getMinY(), new Color(0x4A2C18),
+                (float) box.getMaxX(), (float) box.getMaxY(), new Color(0x24130A)));
         g.fill(top);
-        g.setColor(Theme.alpha(Color.WHITE, 0.75f));
-        g.setStroke(new BasicStroke(1.3f));
+        g.setColor(BRASS);
+        g.setStroke(new BasicStroke(1.8f));
         g.draw(top);
     }
 
@@ -166,28 +173,27 @@ final class GuideArt {
      *              and the number of dots under the ? of a question square
      */
     static void tile(Graphics2D gp, double col, double row, Color fill, Mark mark, Color extra, int turnsOrDots) {
-        double pad = 0.055;
+        double pad = 0.035;
         double x = col + pad;
         double y = row + pad;
         double s = 1 - pad * 2;
-        double arc = 0.26;
+        double arc = 0.06;
         boolean plain = fill.equals(Theme.TILE);
-        gp.setColor(Theme.mix(fill, Color.BLACK, 0.16f));
-        gp.fill(new RoundRectangle2D.Double(x, y + 0.035, s, s, arc, arc));
-        gp.setPaint(new GradientPaint((float) x, (float) y, Theme.mix(fill, Color.WHITE, 0.18f), (float) x,
-                (float) (y + s), fill));
+        Color stone = plain ? STONE[Math.floorMod((int) (col * 7 + row * 13), STONE.length)]
+                : Theme.mix(fill, new Color(0x2A0F06), 0.34f);
+        gp.setColor(new Color(0x140A05));
+        gp.fill(new RoundRectangle2D.Double(x - 0.02, y - 0.02, s + 0.04, s + 0.06, arc, arc));
         RoundRectangle2D tile = new RoundRectangle2D.Double(x, y, s, s, arc, arc);
+        gp.setPaint(new GradientPaint((float) x, (float) y, Theme.mix(stone, Color.WHITE, 0.14f), (float) (x + s),
+                (float) (y + s), Theme.mix(stone, Color.BLACK, 0.16f)));
         gp.fill(tile);
-        gp.setPaint(new GradientPaint(0, (float) (y + s * 0.5), new Color(40, 30, 10, 0), 0, (float) (y + s),
-                new Color(40, 30, 10, plain ? 20 : 44)));
-        gp.fill(tile);
-        gp.setPaint(new GradientPaint(0, (float) y, new Color(255, 255, 255, 96), 0, (float) (y + s * 0.5),
-                new Color(255, 255, 255, 6)));
-        gp.fill(new RoundRectangle2D.Double(x + s * 0.07, y + s * 0.06, s * 0.86, s * 0.42, arc * 0.75, arc * 0.75));
-        if (plain) {
-            gp.setColor(Theme.TILE_LINE);
-            gp.setStroke(new BasicStroke(0.02f));
-            gp.draw(tile);
+        // the thin inlaid line, of dark wood in stone and of brass in color
+        gp.setColor(plain ? new Color(74, 44, 20, 95) : Theme.alpha(BRASS, 0.75f));
+        gp.setStroke(new BasicStroke(0.022f));
+        gp.draw(new java.awt.geom.Rectangle2D.Double(x + 0.08, y + 0.08, s - 0.16, s - 0.16));
+        if (plain && mark == Mark.NONE) {
+            gp.setColor(new Color(74, 44, 20, 130));
+            gp.draw(diamond(x + s / 2, y + s / 2, s * 0.11));
         }
         double is = s * 0.62;
         double ix = x + (s - is) / 2;
@@ -195,13 +201,13 @@ final class GuideArt {
         switch (mark) {
             case STAR -> {
                 GeneralPath star = Icons.star(x + s / 2, y + s / 2 + s * 0.02, s * 0.36, s * 0.16);
-                gp.setColor(STAR_FILL);
+                gp.setColor(new Color(0xE2A73A));
                 gp.fill(star);
-                gp.setColor(STAR_LINE);
+                gp.setColor(new Color(0x4A2A0C));
                 gp.setStroke(new BasicStroke(0.035f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
                 gp.draw(star);
             }
-            case START -> Icons.draw(gp, Icon.HASH, ix, iy, is, Color.WHITE);
+            case START -> Icons.draw(gp, Icon.HASH, ix, iy, is, PEARL);
             case ARROW -> {
                 Graphics2D ga = (Graphics2D) gp.create();
                 ga.rotate(turnsOrDots * Math.PI / 2, x + s / 2, y + s / 2);
@@ -209,12 +215,12 @@ final class GuideArt {
                 ga.dispose();
             }
             case HOME -> {
-                gp.setColor(Theme.alpha(Color.WHITE, 0.35f));
-                gp.fill(new Ellipse2D.Double(x + s * 0.4, y + s * 0.4, s * 0.2, s * 0.2));
+                gp.setColor(PEARL);
+                gp.fill(Icons.star(x + s / 2, y + s / 2, s * 0.24, s * 0.08));
             }
             case QUESTION -> {
                 double qs = s * 0.56;
-                Icons.draw(gp, Icon.QUESTION, x + (s - qs) / 2, y + s * 0.08, qs, Color.WHITE);
+                Icons.draw(gp, Icon.QUESTION, x + (s - qs) / 2, y + s * 0.08, qs, PEARL);
                 double d = s * 0.11;
                 double gap = s * 0.06;
                 double startX = x + (s - turnsOrDots * d - (turnsOrDots - 1) * gap) / 2;
@@ -223,9 +229,19 @@ final class GuideArt {
                     gp.fill(new Ellipse2D.Double(startX + i * (d + gap), y + s * 0.74, d, d));
                 }
             }
-            case GIFT -> Icons.draw(gp, Icon.GIFT, ix, iy, is, Color.WHITE);
+            case GIFT -> Icons.draw(gp, Icon.GIFT, ix, iy, is, PEARL);
             default -> { }
         }
+    }
+
+    private static Shape diamond(double cx, double cy, double r) {
+        Path2D.Double p = new Path2D.Double();
+        p.moveTo(cx, cy - r);
+        p.lineTo(cx + r, cy);
+        p.lineTo(cx, cy + r);
+        p.lineTo(cx - r, cy);
+        p.closePath();
+        return p;
     }
 
     static void tile(Graphics2D gp, double col, double row, Color fill, Mark mark) {
@@ -240,31 +256,45 @@ final class GuideArt {
     static void castle(Graphics2D gp, PlayerColor color, double x, double y, double size) {
         double u = size / 6;
         double in = 0.1 * u;
-        x += in;
-        y += in;
         double s = size - in * 2;
-        Color base = Theme.player(color);
-        Color deep = Theme.playerDeep(color);
-        gp.setColor(Theme.mix(deep, Color.BLACK, 0.3f));
-        gp.fill(new RoundRectangle2D.Double(x, y + u * 0.09, s, s, u * 0.9, u * 0.9));
-        gp.setPaint(new GradientPaint((float) x, (float) y, Theme.mix(base, Color.WHITE, 0.12f), (float) (x + s),
-                (float) (y + s), deep));
-        gp.fill(new RoundRectangle2D.Double(x, y, s, s, u * 0.9, u * 0.9));
-        gp.setColor(Theme.alpha(Color.WHITE, 0.35f));
-        gp.setStroke(new BasicStroke((float) (u * 0.03)));
-        gp.draw(new RoundRectangle2D.Double(x + u * 0.05, y + u * 0.05, s - u * 0.1, s - u * 0.1, u * 0.8, u * 0.8));
-        double yi = u * 0.9;
-        gp.setPaint(new GradientPaint((float) x, (float) (y + yi), Theme.TILE, (float) x, (float) (y + s - yi),
-                Theme.mix(Theme.TILE, Theme.SLAB, 0.6f)));
-        gp.fill(new RoundRectangle2D.Double(x + yi, y + yi, s - yi * 2, s - yi * 2, u * 0.8, u * 0.8));
+        double left = x + in;
+        double top = y + in;
+        Color base = Theme.mix(Theme.player(color), new Color(0x2A0F06), 0.34f);
+        gp.setColor(new Color(0x140A05));
+        gp.fill(new java.awt.geom.Rectangle2D.Double(left, top + u * 0.09, s, s));
+        java.awt.geom.Rectangle2D plate = new java.awt.geom.Rectangle2D.Double(left, top, s, s);
+        gp.setPaint(new GradientPaint((float) left, (float) top, Theme.mix(base, Color.WHITE, 0.10f), (float) (left + s),
+                (float) (top + s), Theme.mix(base, Color.BLACK, 0.30f)));
+        gp.fill(plate);
+        // brass laid into the plate: two lines, a ring and leaves in the corners
+        double mx = x + size / 2;
+        double my = y + size / 2;
+        gp.setColor(BRASS);
+        gp.setStroke(new BasicStroke((float) (u * 0.07)));
+        gp.draw(new java.awt.geom.Rectangle2D.Double(left + u * 0.05, top + u * 0.05, s - u * 0.1, s - u * 0.1));
+        gp.setStroke(new BasicStroke((float) (u * 0.035)));
+        gp.draw(new java.awt.geom.Rectangle2D.Double(left + u * 0.25, top + u * 0.25, s - u * 0.5, s - u * 0.5));
+        double ring = u * 2.35;
+        gp.draw(new Ellipse2D.Double(mx - ring, my - ring, ring * 2, ring * 2));
         for (int i = 0; i < 4; i++) {
-            double[] slot = castleSlot(x - in, y - in, size, i);
-            double r = u * 0.5;
-            gp.setPaint(new GradientPaint(0, (float) (slot[1] - r), Theme.mix(Theme.playerLight(color), deep, 0.22f), 0,
-                    (float) (slot[1] + r), Theme.mix(Theme.playerLight(color), Color.WHITE, 0.4f)));
+            Graphics2D gc = (Graphics2D) gp.create();
+            gc.rotate(i * Math.PI / 2, mx, my);
+            for (int k = 0; k < 3; k++) {
+                double r = u * (0.45 + k * 0.28);
+                gc.draw(new java.awt.geom.Arc2D.Double(left + u * 0.32 - r, top + u * 0.32 - r, r * 2, r * 2, 270, 90,
+                        java.awt.geom.Arc2D.OPEN));
+            }
+            gc.dispose();
+        }
+        gp.setColor(PEARL);
+        gp.fill(Icons.star(mx, my, u * 0.5, u * 0.2));
+        for (int i = 0; i < 4; i++) {
+            double[] slot = castleSlot(x, y, size, i);
+            double r = u * 0.52;
+            gp.setColor(new Color(0x150A05));
             gp.fill(new Ellipse2D.Double(slot[0] - r, slot[1] - r, r * 2, r * 2));
-            gp.setColor(Theme.alpha(deep, 0.35f));
-            gp.setStroke(new BasicStroke((float) (u * 0.04)));
+            gp.setColor(BRASS);
+            gp.setStroke(new BasicStroke((float) (u * 0.06)));
             gp.draw(new Ellipse2D.Double(slot[0] - r, slot[1] - r, r * 2, r * 2));
         }
     }
@@ -337,14 +367,58 @@ final class GuideArt {
         Point2D.Double at = p.at(gx, gy);
         double foot = p.cell() * PAWN * 0.5 * size;
         double fy = at.y + foot * 0.12 - lift * p.cell();
-        Piece3D.Sprite sprite = Piece3D.pawn(color, (int) Math.round(p.cell() * PAWN * 0.5 * pixels));
         if (squash != 0) {
             ga.translate(at.x, fy);
             ga.scale(1 + squash, 1 - squash);
             ga.translate(-at.x, -fy);
         }
-        Piece3D.draw(ga, sprite, at.x, fy, foot);
+        piece(ga, color, at.x, fy, foot, pixels);
         ga.dispose();
+    }
+
+    /** The picture of a piece is this much wider than half its foot, and its foot stands this far down in it. */
+    private static final double SPRITE = 6.3;
+    private static final double FOOT = 0.785;
+
+    /** A brass piece of the board that stands on (x, y); foot is half as wide as it is. */
+    static void piece(Graphics2D g0, Color color, double x, double y, double foot, double pixels) {
+        PlayerColor owner = PlayerColor.RED;
+        for (PlayerColor c : PlayerColor.values()) {
+            if (Theme.player(c).equals(color)) {
+                owner = c;
+            }
+        }
+        picture(g0, "piece-" + owner.name().toLowerCase(Locale.ROOT), x, y + foot * SPRITE * (0.5 - FOOT), foot * SPRITE, pixels);
+    }
+
+    /** A picture of the game with its middle at (cx, cy), made once in the size it is shown in. */
+    private static void picture(Graphics2D g0, String name, double cx, double cy, double wide, double pixels) {
+        int size = (int) Math.max(8, Math.ceil(wide * pixels / 16) * 16);
+        BufferedImage small = Kept.get("guide/" + name + "/" + size, () -> scaled(DamascusArt.small(name), size));
+        Graphics2D g = (Graphics2D) g0.create();
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+        double k = wide / small.getWidth();
+        g.drawImage(small, new AffineTransform(k, 0, 0, k, cx - wide / 2, cy - small.getHeight() * k / 2), null);
+        g.dispose();
+    }
+
+    /** Halves the picture until it is nearly small enough, so no pixels are lost. */
+    private static BufferedImage scaled(BufferedImage from, int size) {
+        BufferedImage now = from;
+        while (now.getWidth() > size * 2) {
+            now = draw(now, now.getWidth() / 2);
+        }
+        return draw(now, size);
+    }
+
+    private static BufferedImage draw(BufferedImage from, int width) {
+        int height = Math.max(1, Math.round(from.getHeight() * (width / (float) from.getWidth())));
+        BufferedImage to = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB_PRE);
+        Graphics2D g = to.createGraphics();
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+        g.drawImage(from, 0, 0, width, height, null);
+        g.dispose();
+        return to;
     }
 
     /**
@@ -371,62 +445,31 @@ final class GuideArt {
 
     // ----------------------------------------------------------------- dice
 
-    private static final double[][][] DOTS = {
-        {{0, 0}}, {{-1, -1}, {1, 1}}, {{-1, -1}, {0, 0}, {1, 1}}, {{-1, -1}, {1, -1}, {-1, 1}, {1, 1}},
-        {{-1, -1}, {1, -1}, {0, 0}, {-1, 1}, {1, 1}}, {{-1, -1}, {1, -1}, {-1, 0}, {1, 0}, {-1, 1}, {1, 1}}};
-
-    /** The faces that flash by while a die tumbles. */
-    private static final int[] TUMBLE = {3, 1, 5, 2, 6, 4, 1, 6, 2, 5, 3, 4};
+    /** How much wider the picture of a die is than the die. */
+    private static final double DIE = 1.55;
 
     /**
-     * The step die of the side panel, with its middle at (cx, cy).
+     * The step die of the board, with its middle at (cx, cy).
      *
      * @param rolling 1 while it tumbles, down to 0 when it lies still
-     * @param t       time in seconds, picks the faces that flash by while it tumbles
+     * @param t       time in seconds, turns it while it tumbles
      */
-    static void die(Graphics2D g0, double cx, double cy, double s, int face, double rolling, double t) {
-        Graphics2D g = (Graphics2D) g0.create();
-        int shown = rolling > 0.08 ? TUMBLE[Math.floorMod((int) Math.floor(t * 14), TUMBLE.length)] : face;
-        g.translate(cx, cy - rolling * s * 0.22);
-        g.rotate(rolling * rolling * Math.PI * 2.4);
-        double r = s * 0.24;
-        g.setColor(new Color(0, 0, 0, 90));
-        g.fill(new RoundRectangle2D.Double(-s / 2 + s * 0.04, -s / 2 + s * 0.1 + rolling * s * 0.2, s, s, r, r));
-        g.setPaint(new GradientPaint((float) (-s / 2), (float) (-s / 2), new Color(0xFFFDF8), (float) (s / 2),
-                (float) (s / 2), new Color(0xE3D9C6)));
-        g.fill(new RoundRectangle2D.Double(-s / 2, -s / 2, s, s, r, r));
-        g.setColor(new Color(255, 255, 255, 150));
-        g.setStroke(new BasicStroke((float) Math.max(1, s * 0.025)));
-        g.draw(new RoundRectangle2D.Double(-s / 2 + s * 0.03, -s / 2 + s * 0.03, s * 0.94, s * 0.94, r * 0.9, r * 0.9));
-        double pr = s * 0.085;
-        double o = s * 0.25;
-        for (double[] d : DOTS[shown - 1]) {
-            // a six gets red dots once the die has stopped
-            g.setColor(shown == 6 && rolling <= 0.08 ? new Color(0xC2263A) : Theme.INK_3);
-            g.fill(new Ellipse2D.Double(d[0] * o - pr, d[1] * o - pr, pr * 2, pr * 2));
-        }
-        g.dispose();
+    static void die(Graphics2D g, double cx, double cy, double s, int face, double rolling, double t) {
+        thrown(g, "die", String.valueOf(face), cx, cy, s, rolling);
     }
 
-    /** The violet second die (Boost or UltraBoost), which shows its face as a number. */
-    static void numberDie(Graphics2D g0, double cx, double cy, double s, String face, double rolling) {
-        Graphics2D g = (Graphics2D) g0.create();
-        g.translate(cx, cy - rolling * s * 0.22);
-        g.rotate(-rolling * rolling * Math.PI * 2.4);
-        double r = s * 0.24;
+    /** The violet second die (Boost or UltraBoost), which shows its number; "?" before it is thrown. */
+    static void numberDie(Graphics2D g, double cx, double cy, double s, String face, double rolling) {
+        thrown(g, "mult", face.length() == 1 && Character.isDigit(face.charAt(0)) ? face : "0", cx, cy, s, rolling);
+    }
+
+    private static void thrown(Graphics2D g, String kind, String face, double cx, double cy, double s, double rolling) {
+        boolean flying = rolling > 0.08;
+        String name = flying ? String.format("%s-roll-%02d", kind,
+                (int) (rolling * DamascusArt.ROLL_FRAMES * 1.5) % DamascusArt.ROLL_FRAMES) : kind + "-" + face;
         g.setColor(new Color(0, 0, 0, 90));
-        g.fill(new RoundRectangle2D.Double(-s / 2 + s * 0.04, -s / 2 + s * 0.1 + rolling * s * 0.2, s, s, r, r));
-        g.setPaint(new GradientPaint((float) (-s / 2), (float) (-s / 2), Theme.mix(BOOST, Color.WHITE, 0.25f),
-                (float) (s / 2), (float) (s / 2), Theme.mix(BOOST, Color.BLACK, 0.25f)));
-        g.fill(new RoundRectangle2D.Double(-s / 2, -s / 2, s, s, r, r));
-        g.setColor(new Color(255, 255, 255, 90));
-        g.setStroke(new BasicStroke((float) Math.max(1, s * 0.025)));
-        g.draw(new RoundRectangle2D.Double(-s / 2 + s * 0.03, -s / 2 + s * 0.03, s * 0.94, s * 0.94, r * 0.9, r * 0.9));
-        g.setFont(Theme.display(900, (float) (s * (face.length() > 1 ? 0.3 : 0.48))));
-        FontMetrics fm = g.getFontMetrics();
-        g.setColor(Color.WHITE);
-        g.drawString(face, (float) (-fm.stringWidth(face) / 2.0), (float) (fm.getAscent() / 2.0 - fm.getDescent() / 2.0));
-        g.dispose();
+        g.fill(new Ellipse2D.Double(cx - s * 0.5, cy + s * 0.36, s, s * 0.24));
+        picture(g, name, cx, cy - rolling * s * 0.22, s * DIE, GlowAtlas.scale(g));
     }
 
     /** How much a die that is thrown at {@code from} and lies still at {@code to} tumbles at time t (1 to 0). */
