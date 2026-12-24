@@ -60,6 +60,8 @@ public final class IntroVideo {
     /** Kept here so the level set on it is not lost when the logger is garbage-collected. */
     private static final Logger JAVAFX_LOG = Logger.getLogger("javafx");
 
+    private static final boolean MAC = System.getProperty("os.name", "").startsWith("Mac");
+
     private final Runnable next;
     private final AtomicBoolean finished = new AtomicBoolean();
     private volatile boolean started;
@@ -297,6 +299,9 @@ public final class IntroVideo {
                         player.stop();
                         player.dispose();
                     }
+                    if (panel != null) {
+                        panel.setScene(null); // nothing is left to draw
+                    }
                     if (copy != null) {
                         Files.deleteIfExists(copy);
                     }
@@ -316,10 +321,14 @@ public final class IntroVideo {
                 host.revalidate();
                 host.repaint();
             }
-            try {
-                Platform.runLater(Platform::exit); // after the clean-up above; the rest of the game is Swing
-            } catch (Throwable ignored) {
-                // JavaFX was not running
+            // The rest of the game is Swing. On macOS JavaFX stays, idle, until the game is closed: the
+            // system goes on telling it about the screen, and after exit() that ends in an error.
+            if (!MAC) {
+                try {
+                    Platform.runLater(Platform::exit); // after the clean-up above
+                } catch (Throwable ignored) {
+                    // JavaFX was not running
+                }
             }
             next.run();
         });
