@@ -34,4 +34,15 @@ class StartRollCardTest {
         assertEquals("Aya and Nour", StartRollCard.names(List.of(a, b)));
         assertEquals("Aya, Nour and Lama", StartRollCard.names(List.of(a, b, c)));
     }
+
+    @Test
+    void theDieTurnsInTheAirAndLiesOnItsNumber() {
+        assertEquals("die-0", StartRollCard.dieName(0, 0));
+        assertEquals("die-6", StartRollCard.dieName(0, 6));
+        for (double left = 0.07; left <= 1; left += 0.01) {
+            String name = StartRollCard.dieName(left, 6);
+            assertEquals(0, name.indexOf("die-roll-"), name);
+            DamascusArt.small(name); // throws if the picture is missing
+        }
+    }
 }
