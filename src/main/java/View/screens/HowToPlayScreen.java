@@ -89,6 +89,7 @@ public final class HowToPlayScreen extends Screen {
             backdrop.paint(g, stack.getWidth(), stack.getHeight());
         });
         room.drawnBy(this::repaint);
+        room.takeKept();
         add(stack, BorderLayout.CENTER);
 
         track.onPick(this::showChapter);
@@ -225,6 +226,12 @@ public final class HowToPlayScreen extends Screen {
     @Override
     public boolean coversBackdrop() {
         return true; // the room picture fills the window
+    }
+
+    @Override
+    public void ahead(Graphics2D g) {
+        backdrop.paint(g, getWidth(), getHeight());
+        page.ahead(g);
     }
 
     @Override

@@ -554,6 +554,14 @@ public final class BoardView extends JComponent {
 
     // ------------------------------------------------------------------ painting
 
+    /** Draws the board once more, with everything the first turn needs, before it is seen. */
+    void ahead(Graphics2D g) {
+        paintComponent(g);
+        if (damascus != null) {
+            damascus.warm(g);
+        }
+    }
+
     @Override
     protected void paintComponent(Graphics g0) {
         Graphics2D g = Theme.quality(g0);

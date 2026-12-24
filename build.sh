@@ -37,6 +37,6 @@ echo "Compiling..."
 cp -R src/main/resources/. build/classes/ 2>/dev/null || true
 
 echo "Packaging dist/Ludo_Alligator.jar..."
-"${BIN}jar" --create --file dist/Ludo_Alligator.jar --main-class Controller.Main -C build/classes .
+"${BIN}jar" --create --file dist/Ludo_Alligator.jar --manifest src/main/jar/manifest.txt -C build/classes .
 
 echo "Done. Start the game with ./run.sh or: java -jar dist/Ludo_Alligator.jar"

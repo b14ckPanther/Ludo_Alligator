@@ -58,6 +58,7 @@ final class SetupRoom {
             repaint.run();
         });
         settle.setRepeats(false);
+        shown = ready() == null ? 0 : 1;
         Random r = new Random(5);
         for (double[] f : flies) {
             f[0] = r.nextDouble();
@@ -65,6 +66,14 @@ final class SetupRoom {
             f[2] = 0.008 + r.nextDouble() * 0.012;
             f[3] = r.nextDouble() * Math.PI * 2;
             f[4] = 1.6 + r.nextDouble() * 2;
+        }
+    }
+
+    /** Makes the blurred room now. Slow: not on the Swing thread. */
+    static void preload() {
+        BufferedImage room = HomeRoom.picture();
+        if (ready() == null && room != null) {
+            keep(blur(room));
         }
     }
 

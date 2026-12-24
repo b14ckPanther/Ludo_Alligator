@@ -2,6 +2,7 @@ package View;
 
 import javax.swing.JPanel;
 import java.awt.BorderLayout;
+import java.awt.Graphics2D;
 
 /** Base class for a full-window screen (Home, Setup, Board, Results, History). */
 public abstract class Screen extends JPanel {
@@ -13,6 +14,16 @@ public abstract class Screen extends JPanel {
 
     /** Called right after the screen is put in the window. */
     public void onShow() { }
+
+    /**
+     * Makes the big pictures of this screen before it is seen, so its first
+     * frame is as fast as the others. It runs on a thread of its own while the
+     * camera still walks out of the old screen: draw only pictures here, and
+     * never call paint of a component (it holds the lock of the window).
+     *
+     * @param g a graphics with the scale of the window that draws nowhere
+     */
+    public void ahead(Graphics2D g) { }
 
     /** Called right before the screen is replaced by another one. */
     public void onHide() { }

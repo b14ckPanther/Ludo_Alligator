@@ -250,20 +250,18 @@ abstract class GuideScene {
             tri.lineTo(mid, mid);
             tri.closePath();
             gp.setPaint(new GradientPaint((float) ((a[0] + b[0]) / 2), (float) ((a[1] + b[1]) / 2),
-                    Theme.mix(Theme.player(color), Color.WHITE, 0.15f), (float) mid, (float) mid, Theme.playerDeep(color)));
+                    Theme.mix(Theme.player(color), new Color(0x2A0F06), 0.28f), (float) mid, (float) mid,
+                    Theme.mix(Theme.playerDeep(color), Color.BLACK, 0.4f)));
             gp.fill(tri);
-            gp.setColor(Theme.alpha(Color.WHITE, 0.6f));
+            gp.setColor(GuideArt.BRASS);
             gp.setStroke(new BasicStroke(0.04f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
             gp.draw(tri);
         }
-        double r = 0.42;
-        gp.setPaint(new RadialGradientPaint(new Point2D.Double(mid - r * 0.3, mid - r * 0.3), (float) (r * 1.4),
-                new float[]{0, 1}, new Color[]{Color.WHITE, Theme.SLAB}));
-        gp.fill(new Ellipse2D.Double(mid - r, mid - r, r * 2, r * 2));
-        Icons.draw(gp, Icon.CROWN, mid - r * 0.62, mid - r * 0.66, r * 1.24, new Color(0xC8952A));
-        gp.setColor(Theme.alpha(new Color(0xC8952A), 0.55f));
-        gp.setStroke(new BasicStroke(0.035f));
-        gp.draw(new Ellipse2D.Double(mid - r, mid - r, r * 2, r * 2));
+        gp.setColor(GuideArt.PEARL);
+        gp.fill(Icons.star(mid, mid, 0.62, 0.26));
+        gp.setColor(GuideArt.BRASS);
+        gp.setStroke(new BasicStroke(0.05f));
+        gp.draw(Icons.star(mid, mid, 0.62, 0.26));
     }
 
     // ------------------------------------------------------------ the pawns

@@ -3,6 +3,7 @@ package View.game;
 import Model.Board;
 import Model.PlayerColor;
 import Model.Square;
+import View.ui.Kept;
 
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
@@ -20,11 +21,11 @@ import java.util.concurrent.ConcurrentHashMap;
  * for every kind of square; the screen takes each square from the picture
  * of its kind.
  */
-final class DamascusArt {
+public final class DamascusArt {
     /** Where the corners of the board are in the pictures, from 0 to 1: top left, top right, bottom right, bottom left. */
     static final double[] CORNERS = {0.131548, 0.349064, 0.598453, 0.349064, 0.697024, 0.916814, 0.032976, 0.916814};
     /** Pictures of a die that turns once round. */
-    static final int ROLL_FRAMES = 20;
+    public static final int ROLL_FRAMES = 20;
 
     private static final Map<String, BufferedImage> SMALL = new ConcurrentHashMap<>();
 
@@ -50,13 +51,30 @@ final class DamascusArt {
         return read("board-" + size + "-" + kind + ".jpg");
     }
 
-    static BufferedImage piece(PlayerColor color) {
+    /** The big picture of the gate, as on Home. */
+    static BufferedImage gate() {
+        return Kept.get("start/gate", () -> read("gate/gate.jpg"));
+    }
+
+    public static BufferedImage piece(PlayerColor color) {
         return small("piece-" + color.name().toLowerCase(Locale.ROOT));
     }
 
     /** A small picture (a piece or a die); it is kept, because it is needed all the time. */
-    static BufferedImage small(String name) {
+    public static BufferedImage small(String name) {
         return SMALL.computeIfAbsent(name, n -> read(n + ".png"));
+    }
+
+    /** Reads the pieces and the dice now, so the first throw doesn't wait for them. Slow: not on the Swing thread. */
+    static void preload() {
+        java.util.stream.Stream.of("die", "mult").flatMap(kind -> java.util.stream.Stream.concat(
+                java.util.stream.IntStream.range(0, ROLL_FRAMES).mapToObj(i -> String.format("%s-roll-%02d", kind, i)),
+                java.util.stream.IntStream.rangeClosed(0, 6).mapToObj(i -> kind + "-" + i)))
+                .parallel().forEach(DamascusArt::small);
+        java.util.stream.IntStream.rangeClosed(1, 3).mapToObj(i -> "boost-" + i).forEach(DamascusArt::small);
+        for (PlayerColor color : PlayerColor.values()) {
+            piece(color);
+        }
     }
 
     private static BufferedImage read(String file) {

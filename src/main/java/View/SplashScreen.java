@@ -1,6 +1,7 @@
 package View;
 
 import View.screens.HomeScreen;
+import View.ui.Movie;
 import View.ui.Sfx;
 import View.ui.Theme;
 
@@ -9,12 +10,14 @@ import javax.swing.Timer;
 import java.awt.AlphaComposite;
 import java.awt.Color;
 import java.awt.FontMetrics;
+import java.awt.GradientPaint;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
-import java.awt.RadialGradientPaint;
-import java.awt.geom.Ellipse2D;
-import java.awt.geom.RoundRectangle2D;
-import java.awt.image.BufferedImage;
+import java.awt.KeyEventDispatcher;
+import java.awt.KeyboardFocusManager;
+import java.awt.event.KeyEvent;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -23,38 +26,91 @@ import java.util.List;
  *
  * <p>The loading itself starts the moment the game is launched ({@link #startLoading}), on a
  * background thread, so it goes on while the intro plays. The bar shows how far it really is.
- * When it is done, the main menu is built under this screen and given a moment to settle, then
- * this screen fades away over it. It stays at least 1.5 s so it doesn't flash, and can't be skipped.
+ * Meanwhile the alligator breaks into the old quarter, a film of about 5 s. When the loading is done
+ * the main menu is built under this screen; the film can be skipped once the menu is ready. At the end
+ * the camera goes into the open jaws and comes out in the menu.
  */
 public final class SplashScreen extends JComponent {
     /** One piece of loading work, with what the player reads under the bar meanwhile. */
     public record Step(String label, Runnable work) { }
 
     private static final long MIN_MILLIS = 1500;
+    /** The film is about 5 s; the menu never waits longer than this for it. */
+    private static final long MAX_MILLIS = 7000;
     /** The menu is built once the screen has been seen for this long, so its first frame is not held up. */
     private static final long BUILD_AFTER_MILLIS = 250;
     /** Time for the menu's pictures and first frames to settle before it is shown. */
     private static final long SETTLE_MILLIS = 600;
-    private static final long FADE_MILLIS = 350;
+    private static final long FADE_MILLIS = 620;
+    /** A key that is held repeats faster than this, so a press this early began in the intro. */
+    private static final long HELD_MILLIS = 300;
     /** Sounds are made on their own thread; we wait for them at most this long, then they finish on their own. */
     private static final long SOUND_WAIT_MILLIS = 2500;
-    private static final Color[] PLAYERS = {
-        new Color(0xEF4B4F), new Color(0x1DB36B), new Color(0xFFBF1F), new Color(0x3A78F2)
-    };
+    private static final Color BRASS = new Color(0xE9B75C);
+    private static final Color NIGHT = new Color(0x0D0805);
 
     private static volatile float progress;
     private static volatile String label = "Loading";
     private static volatile boolean loaded;
 
     private final long openedAt = System.currentTimeMillis();
-    private final BufferedImage icon = AppIcon.render(160);
-    private final Timer frames = new Timer(16, e -> repaint());
+    private final Movie film = new Movie("/damascus/movies/attack.reel");
+    private final Timer frames = new Timer(1000 / 24, e -> repaint());
     private long builtAt = -1;
     private long fadeFrom = -1;
     private float shown;
+    /** The player has seen enough of the film. */
+    private boolean skipped;
+    /** Space is still down from the intro, which is skipped by holding it. */
+    private boolean held;
 
-    private SplashScreen() {
+    SplashScreen() {
         setOpaque(false); // see-through while it fades
+        setFocusable(true);
+        addMouseListener(new MouseAdapter() {
+            @Override
+            public void mousePressed(MouseEvent e) {
+                skip();
+            }
+        });
+    }
+
+    /**
+     * Every key of the window comes here first while the film plays. The menu that is built under
+     * it takes the keyboard, so a listener on this component would never hear Space.
+     *
+     * @return true if the key was for the film and must not reach the menu
+     */
+    boolean key(KeyEvent e) {
+        if (e.isMetaDown() || e.getKeyCode() == KeyEvent.VK_F11) {
+            return false; // quitting and full screen work here too
+        }
+        boolean skipKey = e.getKeyCode() == KeyEvent.VK_SPACE || e.getKeyCode() == KeyEvent.VK_ENTER;
+        if (skipKey && e.getID() == KeyEvent.KEY_RELEASED) {
+            held = false;
+        } else if (skipKey && e.getID() == KeyEvent.KEY_PRESSED) {
+            if (System.currentTimeMillis() - openedAt < HELD_MILLIS) {
+                held = true; // still down from skipping the intro
+            }
+            if (!held) {
+                skip();
+            }
+        }
+        return true;
+    }
+
+    boolean isSkipped() {
+        return skipped;
+    }
+
+    /** The menu is ready under the film, so the player may go to it. */
+    private boolean canGoOn() {
+        return builtAt >= 0 && System.currentTimeMillis() - builtAt >= SETTLE_MILLIS;
+    }
+
+    /** Remembered when it comes too early: then the menu opens the moment it is ready. */
+    private void skip() {
+        skipped = true;
     }
 
     /** Starts loading fonts, pictures, sounds and then {@code extra}, on a background thread. Call once, at launch. */
@@ -87,9 +143,14 @@ public final class SplashScreen extends JComponent {
      */
     public static void show(JComponent host, Runnable buildGame, Runnable done) {
         SplashScreen splash = new SplashScreen();
+        host.setOpaque(true); // the menu under the film is not drawn until it is seen
         host.add(splash);
         host.revalidate();
         host.repaint();
+        splash.requestFocusInWindow();
+        KeyboardFocusManager keyboard = KeyboardFocusManager.getCurrentKeyboardFocusManager();
+        KeyEventDispatcher keys = splash::key;
+        keyboard.addKeyEventDispatcher(keys);
         splash.frames.start();
         Timer steps = new Timer(30, null);
         steps.addActionListener(e -> {
@@ -99,16 +160,24 @@ public final class SplashScreen extends JComponent {
                 label = "Opening the game";
                 try {
                     buildGame.run();
+                } catch (RuntimeException | Error error) {
+                    keyboard.removeKeyEventDispatcher(keys); // the message about it needs the keys
+                    throw error;
                 } finally {
                     splash.builtAt = System.currentTimeMillis();
                 }
             } else if (splash.builtAt >= 0 && splash.fadeFrom < 0
-                    && now - splash.builtAt >= SETTLE_MILLIS && seen >= MIN_MILLIS) {
+                    && splash.canGoOn() && seen >= MIN_MILLIS
+                    && (splash.skipped || splash.film.isOver() || seen >= MAX_MILLIS)) {
                 label = "Ready";
                 splash.fadeFrom = now;
+                host.setOpaque(false);
+                splash.frames.setDelay(16);
             } else if (splash.fadeFrom >= 0 && now - splash.fadeFrom >= FADE_MILLIS) {
                 steps.stop();
                 splash.frames.stop();
+                splash.film.close();
+                keyboard.removeKeyEventDispatcher(keys);
                 host.remove(splash);
                 done.run();
             }
@@ -152,70 +221,47 @@ public final class SplashScreen extends JComponent {
     @Override
     protected void paintComponent(Graphics g0) {
         Graphics2D g = Theme.quality(g0);
-        long now = System.currentTimeMillis();
-        if (fadeFrom >= 0) {
-            float left = 1f - Math.min(1f, (now - fadeFrom) / (float) FADE_MILLIS);
-            g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, left * left));
-        }
         int w = getWidth();
         int h = getHeight();
-        g.setColor(Theme.INK);
-        g.fillRect(0, 0, w, h);
-        g.setPaint(new RadialGradientPaint(w / 2f, h * 0.42f, Math.max(w, h) * 0.55f, new float[] {0f, 1f},
-                new Color[] {Theme.alpha(Theme.INK_3, 0.9f), Theme.alpha(Theme.INK, 0f)}));
-        g.fillRect(0, 0, w, h);
-
-        double t = (now - openedAt) / 1000.0;
-        int cy = h / 2 - 40;
-
-        // the icon, with a soft gold glow that breathes
-        int size = icon.getWidth();
-        float glow = 0.10f + 0.05f * (float) Math.sin(t * 2.2);
-        g.setColor(Theme.alpha(Theme.GOLD, glow));
-        g.fill(new Ellipse2D.Double(w / 2.0 - size * 0.7, cy - size / 2.0 - 34 - size * 0.2, size * 1.4, size * 1.4));
-        g.drawImage(icon, w / 2 - size / 2, cy - size / 2 - 34, null);
-
-        // LUDO in chalk, ALLIGATOR in gold
-        g.setFont(Theme.display(900, 30f));
-        FontMetrics fm = g.getFontMetrics();
-        String a = "LUDO ";
-        String b = "ALLIGATOR";
-        int tx = w / 2 - (fm.stringWidth(a) + fm.stringWidth(b)) / 2;
-        int ty = cy + size / 2 + 6;
-        g.setColor(Theme.CHALK);
-        g.drawString(a, tx, ty);
-        g.setColor(Theme.GOLD);
-        g.drawString(b, tx + fm.stringWidth(a), ty);
-
-        // four pieces in the players' colours, hopping one after another
-        int dotY = ty + 46;
-        for (int i = 0; i < PLAYERS.length; i++) {
-            double phase = (t * 2.4 - i * 0.18) % 1.0;
-            double hop = phase < 0.5 ? Math.sin(phase * 2 * Math.PI) : 0;
-            double x = w / 2.0 + (i - 1.5) * 26;
-            double y = dotY - hop * 12;
-            g.setColor(Theme.alpha(Color.BLACK, 0.25f));
-            g.fill(new Ellipse2D.Double(x - 6 + hop * 2, dotY + 8, 12 - hop * 4, 3));
-            g.setColor(PLAYERS[i]);
-            g.fill(new Ellipse2D.Double(x - 7, y - 7, 14, 14));
+        long now = System.currentTimeMillis();
+        if (fadeFrom >= 0) {
+            // the camera goes into the open jaws, and the menu is behind them
+            double t = Math.min(1, (now - fadeFrom) / (double) FADE_MILLIS);
+            double k = 1 + 1.6 * t * t;
+            g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, (float) (1 - t * t)));
+            g.translate(w * 0.55, h * 0.78);
+            g.scale(k, k);
+            g.translate(-w * 0.55, -h * 0.78);
         }
+        g.setColor(NIGHT);
+        g.fillRect(0, 0, w, h);
+        film.paint(g, w, h);
+        if (fadeFrom < 0) {
+            // dark below, so the letters can be read over the film
+            g.setPaint(new GradientPaint(0, h * 0.62f, Theme.alpha(NIGHT, 0f), 0, h, Theme.alpha(NIGHT, 0.92f)));
+            g.fillRect(0, (int) (h * 0.62), w, h - (int) (h * 0.62));
+            paintBar(g, w, h);
+        }
+        g.dispose();
+    }
 
-        // thin gold bar: the assets are most of it, opening the game window is the last part
+    /** The name of the group, and a thin brass bar with how far the loading really is. */
+    private void paintBar(Graphics2D g, int w, int h) {
+        int x = Math.max(40, w / 24);
+        int y = h - Math.max(46, h / 16);
         float real = loaded ? (builtAt >= 0 ? 1f : 0.95f) : progress * 0.95f;
         shown += (real - shown) * 0.18f;
-        int barW = 280;
-        int barX = w / 2 - barW / 2;
-        int barY = dotY + 34;
-        g.setColor(Theme.alpha(Theme.CHALK, 0.12f));
-        g.fill(new RoundRectangle2D.Double(barX, barY, barW, 3, 3, 3));
-        g.setColor(Theme.GOLD);
-        g.fill(new RoundRectangle2D.Double(barX, barY, barW * Math.min(1f, shown), 3, 3, 3));
-
+        g.setFont(Theme.display(900, 34f));
+        g.setColor(BRASS);
+        g.drawString("GROUP ALLIGATOR", x, y - 18);
+        g.setColor(Theme.alpha(BRASS, 0.25f));
+        g.fillRect(x, y, w - 2 * x, 2);
+        g.setColor(BRASS);
+        g.fillRect(x, y, Math.round((w - 2 * x) * Math.min(1f, shown)), 2);
         g.setFont(Theme.ui(500, 13f));
-        fm = g.getFontMetrics();
-        String text = label + "  " + Math.round(real * 100) + "%";
-        g.setColor(Theme.CHALK_DIM);
-        g.drawString(text, w / 2 - fm.stringWidth(text) / 2, barY + 26);
-        g.dispose();
+        FontMetrics fm = g.getFontMetrics();
+        String text = canGoOn() ? "Press Space to continue" : label + "  " + Math.round(real * 100) + "%";
+        g.setColor(Theme.CHALK);
+        g.drawString(text, w - x - fm.stringWidth(text), y - 18);
     }
 }

@@ -1,0 +1,2 @@
+Main-Class: Controller.Main
+Add-Exports: java.desktop/com.apple.eawt java.desktop/com.apple.eawt.event

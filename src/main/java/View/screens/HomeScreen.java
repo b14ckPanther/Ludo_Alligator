@@ -51,6 +51,8 @@ public final class HomeScreen extends Screen {
     public static void preloadPicture() {
         DamascusGate.preload();
         HomeRoom.picture();
+        SetupRoom.preload();
+        NightRoom.preload();
     }
     /** How far each menu button has come in: 0 is hidden to the left, 1 is in its place. */
     private final double[] entered = {1, 1, 1, 1, 1, 1};
@@ -217,6 +219,11 @@ public final class HomeScreen extends Screen {
                 wordmark.idleAgain();
             }
         }
+    }
+
+    @Override
+    public void ahead(Graphics2D g) {
+        gate.paintComponent(g);
     }
 
     @Override

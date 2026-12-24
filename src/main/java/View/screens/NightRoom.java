@@ -118,6 +118,17 @@ final class NightRoom {
         loader.start();
     }
 
+    /** Reads and blurs the room now. Slow: not on the Swing thread. */
+    static void preload() {
+        synchronized (NightRoom.class) {
+            if (asked) {
+                return;
+            }
+            asked = true;
+        }
+        load();
+    }
+
     private static void load() {
         try (InputStream in = NightRoom.class.getResourceAsStream("/damascus/gate/gate.jpg")) {
             if (in != null) {

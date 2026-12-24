@@ -2,6 +2,7 @@ package View.screens;
 
 import Model.PlayerColor;
 import View.ui.GlowAtlas;
+import View.ui.Kept;
 import View.ui.Theme;
 
 import java.awt.AlphaComposite;
@@ -87,12 +88,18 @@ final class SetupMan {
     private static final int TOP = 34;
     private static final double HIGH = 1.22;
 
-    private void prepare(PlayerColor color, int stage, double pixels) {
+    private void prepare(PlayerColor color, int stage, double scale) {
+        // whole numbers: while the card grows into its place the man is stretched, not made again
+        double pixels = Math.ceil(scale - 0.01);
         String key = color + "/" + stage + "/" + pixels;
         if (key.equals(madeFor)) {
             return;
         }
         madeFor = key;
+        man = Kept.get("seat/" + key, () -> make(color, stage, pixels));
+    }
+
+    private static BufferedImage make(PlayerColor color, int stage, double pixels) {
         BufferedImage raw = DamascusGate.read(color.name().toLowerCase(Locale.ROOT) + ".png");
         int h = Math.max(1, (int) Math.round(stage * HIGH * pixels));
         int w = Math.max(1, raw.getWidth() * h / raw.getHeight());
@@ -110,7 +117,7 @@ final class SetupMan {
         g.setPaint(new GradientPaint(0, (float) (h * (end - 0.22)), Color.BLACK, 0, (float) (h * end), new Color(0, 0, 0, 0)));
         g.fillRect(0, 0, w, h);
         g.dispose();
-        man = img;
+        return img;
     }
 
     private static void smoke(Graphics2D g, int w, int stage, double t, int layer) {

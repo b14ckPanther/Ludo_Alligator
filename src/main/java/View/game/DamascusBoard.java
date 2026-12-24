@@ -456,6 +456,13 @@ final class DamascusBoard {
         g.setComposite(old);
     }
 
+    /** Makes the light of every castle, so the first turn does not wait for it. */
+    void warm(Graphics2D g) {
+        for (PlayerColor color : PlayerColor.values()) {
+            glow(g, Theme.mix(Theme.player(color), Color.WHITE, 0.25f), 0, 0, 40, 30, 0.5);
+        }
+    }
+
     private static void drawAt(Graphics2D g, BufferedImage picture, double x, double y, double w, double h) {
         g.drawImage(picture, new AffineTransform(w / picture.getWidth(), 0, 0, h / picture.getHeight(), x - w / 2, y - h / 2), null);
     }

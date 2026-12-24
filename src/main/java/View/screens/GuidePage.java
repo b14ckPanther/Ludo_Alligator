@@ -419,6 +419,16 @@ final class GuidePage extends A11yComponent {
     }
 
     /** The moving picture of the open chapter. */
+    /** Makes the glass, the light behind it and the still parts of the scene before the page is seen. */
+    void ahead(Graphics2D g) {
+        paintComponent(g);
+        Graphics2D gs = (Graphics2D) g.create();
+        double k = sceneScale(Math.round(getWidth() * 0.56), getHeight());
+        gs.scale(k, k);
+        scene(chapter).paint(gs, 0, round, k * deviceScale());
+        gs.dispose();
+    }
+
     private void paintScene(Graphics2D g, int h, double sceneW, double alpha, double shift) {
         Rectangle clip = g.getClipBounds();
         Rectangle box = sceneBox();

@@ -1,7 +1,6 @@
 package View.screens;
 
 import Model.PlayerColor;
-import View.game.Piece3D;
 import View.screens.GuideArt.Mark;
 import View.ui.A11yComponent;
 import View.ui.Anim;
@@ -248,7 +247,6 @@ final class GuideTrack extends A11yComponent {
         g.fill(new Ellipse2D.Double(x - foot * near, mid + 3 - foot * 0.5 * near, foot * 2 * near, foot * near));
         GraphicsConfiguration gc = getGraphicsConfiguration();
         double pixels = gc == null ? 1 : gc.getDefaultTransform().getScaleX();
-        Piece3D.Sprite sprite = Piece3D.pawn(Theme.player(PlayerColor.YELLOW), (int) Math.round(foot * pixels));
-        Piece3D.draw(g, sprite, x, mid + 5 - lift, foot);
+        GuideArt.piece(g, Theme.player(PlayerColor.YELLOW), x, mid + 5 - lift, foot, pixels);
     }
 }

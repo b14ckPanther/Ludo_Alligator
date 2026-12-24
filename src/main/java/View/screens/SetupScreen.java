@@ -212,6 +212,13 @@ public final class SetupScreen extends Screen {
     }
 
     @Override
+    public void ahead(Graphics2D g) {
+        room.paint(g, getWidth(), getHeight(), 0);
+        seats.forEach(seat -> seat.paintComponent(g));
+        tiles.forEach(tile -> tile.paintComponent(g));
+    }
+
+    @Override
     public void onShow() {
         room.start();
         // the title first, then the seats one after the other, then the boards and Start
