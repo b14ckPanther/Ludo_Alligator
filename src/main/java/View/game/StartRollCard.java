@@ -186,6 +186,9 @@ final class StartRollCard extends JComponent {
         armed = false;
         setVisible(false);
         board.clear();
+        // the game doesn't show the gate and the seats of the setup any more
+        Kept.letGo("start/");
+        Kept.letGo("seat/");
     }
 
     /** "Aya and Nour", "Aya, Nour and Lama". */

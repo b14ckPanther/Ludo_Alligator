@@ -37,6 +37,13 @@ public final class Kept {
         return made;
     }
 
+    /** Lets go of the pictures whose name starts like this. They are made again when they are needed. */
+    public static void letGo(String start) {
+        synchronized (PICTURES) {
+            PICTURES.keySet().removeIf(name -> name.startsWith(start));
+        }
+    }
+
     private static long bytes(BufferedImage picture) {
         return 4L * picture.getWidth() * picture.getHeight();
     }

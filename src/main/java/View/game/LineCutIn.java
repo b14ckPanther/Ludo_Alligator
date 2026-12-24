@@ -2,6 +2,7 @@ package View.game;
 
 import Model.PlayerColor;
 import View.ui.Anim;
+import View.ui.Memory;
 import View.ui.Quality;
 import View.ui.Sfx;
 import View.ui.Theme;
@@ -149,6 +150,7 @@ final class LineCutIn extends JComponent {
         Sfx.get().stopClips();
         setVisible(false);
         behind = null;
+        Memory.tidy(1000);
     }
 
     @Override

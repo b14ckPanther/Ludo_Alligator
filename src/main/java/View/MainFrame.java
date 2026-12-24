@@ -4,6 +4,7 @@ import Model.PlayerColor;
 import View.ui.Anim;
 import View.ui.Backdrop;
 import View.ui.LeaveDialog;
+import View.ui.Memory;
 import View.ui.Quality;
 import View.ui.Settings;
 import View.ui.Theme;
@@ -269,6 +270,9 @@ public final class MainFrame extends JFrame {
         return MAC && Settings.window() == Settings.Window.WINDOWED ? 28 : 0;
     }
 
+    /** The new screen has come to rest by then. */
+    private static final int TIDY_MILLIS = 1500;
+
     /** Replaces the current screen with {@code next}. */
     public void showScreen(Screen next) {
         showScreen(next, () -> { });
@@ -300,6 +304,7 @@ public final class MainFrame extends JFrame {
             stage.repaint();
             next.requestFocusInWindow();
             arrived.run();
+            Memory.tidy(TIDY_MILLIS); // the pictures of the old screen
         };
         if (picture == null) {
             open.run();

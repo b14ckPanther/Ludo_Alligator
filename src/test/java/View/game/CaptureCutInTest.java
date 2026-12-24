@@ -6,12 +6,15 @@ import org.junit.jupiter.api.Test;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
+import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Any player can capture any other one, and the game always goes on after the scene. */
@@ -75,5 +78,16 @@ class CaptureCutInTest {
         scene.close();
         assertFalse(scene.isOpen());
         assertEquals(0, next.get());
+    }
+
+    @Test
+    void aGameThatIsLeftLeavesTheNextOneAlone() {
+        int first = CaptureCutIn.prepare(List.of());
+        int next = CaptureCutIn.prepare(List.of());
+        BufferedImage face = CaptureCutIn.face(PlayerColor.RED, "attack");
+        CaptureCutIn.letGo(first);
+        assertSame(face, CaptureCutIn.face(PlayerColor.RED, "attack"));
+        CaptureCutIn.letGo(next);
+        assertNotSame(face, CaptureCutIn.face(PlayerColor.RED, "attack"));
     }
 }

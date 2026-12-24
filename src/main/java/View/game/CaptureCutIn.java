@@ -2,6 +2,7 @@ package View.game;
 
 import Model.PlayerColor;
 import View.ui.Anim;
+import View.ui.Memory;
 import View.ui.Sfx;
 import View.ui.Theme;
 
@@ -26,12 +27,14 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.net.URL;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Properties;
 import java.util.Random;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 
 /**
@@ -98,10 +101,21 @@ final class CaptureCutIn extends JComponent {
         });
     }
 
-    /** Makes all the pictures in the background, so the first capture starts at once. */
-    static void prepare() {
+    /** Counts the games, so a game that is left doesn't take the pictures of the next one. */
+    private static final AtomicInteger GAME = new AtomicInteger();
+
+    /**
+     * Makes the pictures of these players in the background, so the first capture starts at once.
+     *
+     * @return the number of this game, for {@link #letGo}
+     */
+    static int prepare(Collection<PlayerColor> colors) {
+        int game = GAME.incrementAndGet();
         Thread maker = new Thread(() -> {
-            for (PlayerColor color : PlayerColor.values()) {
+            for (PlayerColor color : colors) {
+                if (game != GAME.get()) {
+                    return; // the game was left already
+                }
                 face(color, "attack");
                 face(color, "shock");
                 for (String word : taunt(color)) {
@@ -110,20 +124,27 @@ final class CaptureCutIn extends JComponent {
                 word(shock(color));
             }
             smash("back");
-            for (PlayerColor color : PlayerColor.values()) {
+            for (PlayerColor color : colors) {
                 String name = color.name().toLowerCase(Locale.ROOT);
                 smash("hit-" + name);
                 smash("whole-" + name);
             }
-            for (int i = 0; i < 3; i++) {
-                rays(i);
-            }
+            rays();
             streaks();
             Sfx.get().loadClips(clips());
             LineCutIn.prepare();
         }, "cut-in-pictures");
         maker.setDaemon(true);
         maker.start();
+        return game;
+    }
+
+    /** The game was left: its pictures go, unless another game has already begun. */
+    static void letGo(int game) {
+        if (GAME.compareAndSet(game, game + 1)) {
+            PICTURES.clear();
+            SMASHES.clear();
+        }
     }
 
     /** What lies under the scene. It is painted once, when a scene begins. */
@@ -208,6 +229,7 @@ final class CaptureCutIn extends JComponent {
         Sfx.get().stopClips();
         setVisible(false);
         behind = null;
+        Memory.tidy(1000); // the pieces have landed by then
     }
 
     private void sounds() {
@@ -417,10 +439,14 @@ final class CaptureCutIn extends JComponent {
         g.translate(-SMASH_WIDTH * 0.45 * away, -SMASH_HEIGHT * 0.75 * away);
         g.drawImage(hit.image, hit.at(), null);
         g.setTransform(still);
-        BufferedImage lines = rays((int) (time * 30) % 3);
+        BufferedImage lines = rays();
         double wide = w * 1.5 / lines.getWidth();
-        g.drawImage(lines, new AffineTransform(wide, 0, 0, wide * 0.62, w * 0.56 - w * 0.75,
-                h * 0.5 - lines.getHeight() * wide * 0.31), null);
+        // one picture, turned over in three ways that follow each other: that looks alive
+        int turn = (int) (time * 30) % 3;
+        AffineTransform at = AffineTransform.getTranslateInstance(w * 0.56, h * 0.5);
+        at.scale(turn == 1 ? -wide : wide, turn == 2 ? -wide * 0.62 : wide * 0.62);
+        at.translate(-lines.getWidth() / 2.0, -lines.getHeight() / 2.0);
+        g.drawImage(lines, at, null);
     }
 
     /** Hot sparks that fly out from the place of the hit. */
@@ -584,13 +610,13 @@ final class CaptureCutIn extends JComponent {
         });
     }
 
-    /** Speed lines that point at the middle. Three different ones, shown in turn, look alive. */
-    static BufferedImage rays(int number) {
-        return PICTURES.computeIfAbsent("rays " + number, key -> {
+    /** Speed lines that point at the middle. */
+    static BufferedImage rays() {
+        return PICTURES.computeIfAbsent("rays", key -> {
             BufferedImage out = new BufferedImage(1600, 1000, BufferedImage.TYPE_INT_ARGB_PRE);
             Graphics2D g = Theme.quality(out.createGraphics());
             g.setColor(Color.WHITE);
-            Random r = new Random(number * 31L + 5);
+            Random r = new Random(5);
             int count = 96;
             for (int i = 0; i < count; i++) {
                 double a = (i + r.nextDouble()) / count * Math.PI * 2;
