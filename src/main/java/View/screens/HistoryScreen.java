@@ -4,7 +4,9 @@ import Model.Difficulty;
 import Model.GameRecord;
 import Model.PlayerColor;
 import View.ui.A11yComponent;
+import View.game.DamascusArt;
 import View.ui.Anim;
+import View.ui.DamascusCard;
 import View.ui.Icons;
 import View.ui.Icons.Icon;
 import View.ui.Segmented;
@@ -46,6 +48,7 @@ import java.awt.event.FocusEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.font.TextAttribute;
+import java.awt.Shape;
 import java.awt.geom.Ellipse2D;
 import java.awt.geom.Line2D;
 import java.awt.geom.Point2D;
@@ -356,18 +359,17 @@ public final class HistoryScreen extends NightScreen {
             int h = getHeight();
             double r = 22;
             double cy = h / 2.0;
-            g.setPaint(new RadialGradientPaint(new Point2D.Double(r, cy - 6), (float) (r * 1.4), new float[]{0f, 1f},
-                    new Color[]{Theme.alpha(Theme.GOLD, 0.30f), Theme.alpha(Theme.GOLD, 0.06f)}));
-            g.fill(new Ellipse2D.Double(0, cy - r, r * 2, r * 2));
-            g.setColor(Theme.alpha(Theme.GOLD, 0.55f));
-            g.setStroke(new BasicStroke(1.2f));
-            g.draw(new Ellipse2D.Double(0.6, cy - r + 0.6, r * 2 - 1.2, r * 2 - 1.2));
+            g.setColor(new Color(0x1B0E07));
+            g.fill(DamascusCard.star(r, cy, r + 3));
+            g.setColor(DamascusCard.BRASS);
+            g.setStroke(new BasicStroke(1.5f));
+            g.draw(DamascusCard.star(r, cy, r + 1));
             Icons.draw(g, Icon.HISTORY, r - 11, cy - 11, 22, Theme.GOLD);
 
             double x = r * 2 + 14;
-            g.setFont(Theme.display(900, 22f));
+            g.setFont(Theme.display(900, 27f));
             FontMetrics big = g.getFontMetrics();
-            g.setColor(Theme.CHALK);
+            g.setColor(new Color(0xF3D08A));
             g.drawString("Game history", (float) x, (float) (cy - 3));
             g.setFont(Theme.ui(500, 13.5f));
             FontMetrics small = g.getFontMetrics();
@@ -451,22 +453,17 @@ public final class HistoryScreen extends NightScreen {
             Graphics2D g = Theme.quality(g0);
             int w = getWidth();
             int h = getHeight();
-            RoundRectangle2D shape = new RoundRectangle2D.Double(0.5, 0.5, w - 1, h - 1, 22, 22);
-            g.setColor(Theme.alpha(Color.WHITE, 0.05f));
-            g.fill(shape);
-            g.setPaint(new GradientPaint(0, 0, Theme.alpha(accent, 0.10f), 0, h, Theme.alpha(accent, 0f)));
-            g.fill(shape);
-            g.setColor(Theme.alpha(Color.WHITE, 0.11f));
-            g.setStroke(new BasicStroke(1f));
-            g.draw(shape);
+            DamascusCard.tile(g, w, h, accent, false, false);
 
-            double ring = 40;
-            double rx = 16;
+            double ring = 44;
+            double rx = 14;
             double ry = (h - ring) / 2.0;
-            g.setColor(Theme.alpha(accent, 0.16f));
-            g.fill(new Ellipse2D.Double(rx, ry, ring, ring));
-            g.setColor(Theme.alpha(accent, 0.45f));
-            g.draw(new Ellipse2D.Double(rx + 0.5, ry + 0.5, ring - 1, ring - 1));
+            // the icon on a star of brass
+            g.setColor(new Color(0x1B0E07));
+            g.fill(DamascusCard.star(rx + ring / 2, h / 2.0, ring / 2 + 3));
+            g.setColor(DamascusCard.BRASS);
+            g.setStroke(new BasicStroke(1.4f));
+            g.draw(DamascusCard.star(rx + ring / 2, h / 2.0, ring / 2 + 1));
             Icons.draw(g, icon, rx + ring / 2 - 10, ry + ring / 2 - 10, 20, accent);
 
             double x = rx + ring + 14;
@@ -775,21 +772,15 @@ public final class HistoryScreen extends NightScreen {
             g.setColor(Theme.alpha(Color.WHITE, 0.16f));
             g.setStroke(new BasicStroke(1.2f));
             g.draw(new Ellipse2D.Double(cx - r, cy - r, r * 2, r * 2));
-            // a dashed orbit with the four pawns' colors on it
-            g.setColor(Theme.alpha(Color.WHITE, 0.10f));
-            g.setStroke(new BasicStroke(1f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 1f, new float[]{3f, 5f}, 0f));
-            double orbit = r + 22;
+            // the four men wait round it for their first game
+            double orbit = r + 34;
+            g.setColor(Theme.alpha(DamascusCard.BRASS, 0.35f));
+            g.setStroke(new BasicStroke(1f));
             g.draw(new Ellipse2D.Double(cx - orbit, cy - orbit, orbit * 2, orbit * 2));
             PlayerColor[] colors = PlayerColor.values();
             for (int i = 0; i < colors.length; i++) {
-                double a = Math.toRadians(-130 + i * 72);
-                double px = cx + Math.cos(a) * orbit;
-                double py = cy + Math.sin(a) * orbit;
-                Color c = Theme.player(colors[i]);
-                g.setColor(Theme.alpha(c, 0.25f));
-                g.fill(new Ellipse2D.Double(px - 11, py - 11, 22, 22));
-                g.setColor(c);
-                g.fill(new Ellipse2D.Double(px - 6, py - 6, 12, 12));
+                double a = Math.toRadians(-160 + i * 140 / 3.0);
+                DamascusArt.medallion(g, colors[i], cx + Math.cos(a) * orbit, cy + Math.sin(a) * orbit, 23);
             }
             Icons.draw(g, Icon.DICE, cx - 22, cy - 22, 44, Theme.CHALK);
 
@@ -857,23 +848,24 @@ public final class HistoryScreen extends NightScreen {
      * color, how long it took, and the places as a podium, 1st with a crown.
      */
     private static void paintStrip(Graphics2D g, GameRecord r, int w, int h, boolean hover, boolean focus) {
-        RoundRectangle2D shape = new RoundRectangle2D.Double(0.5, 0.5, w - 1, h - 1, 20, 20);
-        g.setColor(Theme.alpha(Color.WHITE, hover ? 0.095f : 0.045f));
-        g.fill(shape);
         Color levelColor = levelColor(r.difficulty());
-        g.setColor(focus ? Theme.alpha(Theme.CHALK, 0.8f) : Theme.alpha(Color.WHITE, hover ? 0.24f : 0.10f));
-        g.setStroke(new BasicStroke(focus ? 1.6f : 1f));
-        g.draw(shape);
-        Graphics2D edge = (Graphics2D) g.create();
-        edge.clip(shape);
-        edge.setColor(levelColor);
-        edge.fillRect(0, 0, 4, h);
-        edge.dispose();
+        PlayerColor winner = r.colors().get(0);
+        DamascusCard.tile(g, w, h, winner == null ? Theme.GOLD : Theme.player(winner), hover, focus);
 
         double mid = h / 2.0;
         boolean narrow = w < 980;
         // when: the day big, the time and the game number under it
         double x = 22;
+        if (!narrow) {
+            // the man who won it; old rows have no colors, so they get a crown
+            if (winner != null) {
+                DamascusArt.medallion(g, winner, 42, mid, 26);
+            } else {
+                DamascusCard.seal(g, 42, mid, 26, Theme.GOLD);
+                Icons.draw(g, Icon.CROWN, 30, mid - 12, 24, Theme.GOLD);
+            }
+            x = 82;
+        }
         g.setFont(Theme.ui(700, 15f));
         FontMetrics fm = g.getFontMetrics();
         g.setColor(Theme.CHALK);
@@ -927,7 +919,7 @@ public final class HistoryScreen extends NightScreen {
         double chipH = 40;
         Color medal = MEDALS[i];
         Color color = placeColor(r, i);
-        RoundRectangle2D chip = new RoundRectangle2D.Double(x, mid - chipH / 2, chipW, chipH, chipH, chipH);
+        Shape chip = DamascusCard.plate(x, mid - chipH / 2, chipW, chipH, 8);
         g.setColor(i == 0 ? Theme.alpha(medal, 0.14f) : Theme.alpha(Color.WHITE, 0.04f));
         g.fill(chip);
         g.setColor(i == 0 ? Theme.alpha(medal, 0.50f) : Theme.alpha(Color.WHITE, 0.10f));
@@ -938,12 +930,10 @@ public final class HistoryScreen extends NightScreen {
         double mx = x + 6;
         double my = mid - m / 2;
         g.setColor(i == 3 ? Theme.alpha(medal, 0.6f) : medal);
-        g.fill(new Ellipse2D.Double(mx, my, m, m));
-        g.setColor(Theme.alpha(Color.WHITE, 0.35f));
-        g.draw(new Ellipse2D.Double(mx + 0.5, my + 0.5, m - 1, m - 1));
+        g.fill(DamascusCard.star(mx + m / 2, mid, m / 2 + 2));
         Color ink = new Color(0x1B1A12);
         if (i == 0) {
-            Icons.draw(g, Icon.CROWN, mx + 6, my + 6, 16, ink);
+            Icons.draw(g, Icon.CROWN, mx + 6.5, my + 6.5, 15, ink);
         } else {
             g.setFont(Theme.display(800, 12f));
             FontMetrics fm = g.getFontMetrics();
