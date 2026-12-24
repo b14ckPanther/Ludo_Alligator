@@ -20,8 +20,10 @@ import java.awt.Color;
 import java.awt.GradientPaint;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.Transparency;
 import java.awt.geom.Ellipse2D;
 import java.awt.geom.RoundRectangle2D;
+import java.awt.image.VolatileImage;
 import java.util.List;
 
 /**
@@ -134,6 +136,7 @@ final class SetupSeat extends JPanel {
 
     /** Puts the seat in its first state, without any motion. */
     void place(boolean nowTaken) {
+        forgetMoving();
         taken = nowTaken;
         name.setVisible(nowTaken);
         swatches.setVisible(nowTaken);
@@ -154,17 +157,18 @@ final class SetupSeat extends JPanel {
         }
         int mine = ++motion;
         appear = 0;
+        forgetMoving();
         drop = taken ? 0 : 1;
         repaint();
         Anim.delay(delay, () -> {
-            Anim.run(460, Anim.Ease.OUT_EXPO, t -> {
+            Anim.run(280, Anim.Ease.OUT_CUBIC, t -> {
                 if (mine == motion) {
                     appear = t;
                     repaint();
                 }
             });
             if (taken) {
-                Anim.delay(120, () -> Anim.run(620, Anim.Ease.OUT_CUBIC, t -> {
+                Anim.delay(290, () -> Anim.run(620, Anim.Ease.OUT_CUBIC, t -> {
                     if (mine == motion) {
                         drop = t;
                         repaint();
@@ -182,6 +186,7 @@ final class SetupSeat extends JPanel {
         }
         int mine = ++motion;
         taken = false;
+        forgetMoving();
         Anim.run(170, Anim.Ease.OUT_CUBIC, t -> {
             if (mine == motion) {
                 appear = 1 - t;
@@ -250,8 +255,14 @@ final class SetupSeat extends JPanel {
     @Override
     public void paint(Graphics g0) {
         double dx = shake < 1 ? Math.sin(shake * Math.PI * 6) * (1 - shake) * 7 : 0;
+        if (appear >= 1 || appear <= 0) {
+            forgetMoving();
+        }
         if (appear >= 1 && dx == 0) {
             super.paint(g0);
+            return;
+        }
+        if (appear <= 0) {
             return;
         }
         // the card grows the last bit into its place, so it never leaves the seat
@@ -261,8 +272,42 @@ final class SetupSeat extends JPanel {
         g.translate(getWidth() / 2.0 + dx, getHeight() / 2.0);
         g.scale(k, k);
         g.translate(-getWidth() / 2.0, -getHeight() / 2.0);
-        super.paint(g);
+        if (appear < 1 && getGraphicsConfiguration() != null) {
+            g.drawImage(movingPicture(), 0, 0, null);
+        } else {
+            super.paint(g);
+        }
         g.dispose();
+    }
+
+    /** The seat as one picture on the graphics card while it grows, so its fields are not drawn again in every size. */
+    private VolatileImage moving;
+
+    private VolatileImage movingPicture() {
+        boolean fits = moving != null && moving.getWidth() == getWidth() && moving.getHeight() == getHeight();
+        int state = fits ? moving.validate(getGraphicsConfiguration()) : VolatileImage.IMAGE_INCOMPATIBLE;
+        if (state != VolatileImage.IMAGE_OK) {
+            if (state == VolatileImage.IMAGE_INCOMPATIBLE) {
+                forgetMoving();
+                moving = getGraphicsConfiguration().createCompatibleVolatileImage(getWidth(), getHeight(),
+                        Transparency.TRANSLUCENT);
+            }
+            Graphics2D g = moving.createGraphics();
+            g.setComposite(AlphaComposite.Clear);
+            g.fillRect(0, 0, getWidth(), getHeight());
+            g.setComposite(AlphaComposite.SrcOver);
+            g.setFont(getFont());
+            super.paint(g);
+            g.dispose();
+        }
+        return moving;
+    }
+
+    private void forgetMoving() {
+        if (moving != null) {
+            moving.flush();
+            moving = null;
+        }
     }
 
     @Override
