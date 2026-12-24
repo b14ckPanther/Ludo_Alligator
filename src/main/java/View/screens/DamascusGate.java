@@ -96,7 +96,7 @@ final class DamascusGate extends JComponent {
 
     static BufferedImage read(String name) {
         return READ.computeIfAbsent(name, n -> {
-            URL url = DamascusGate.class.getResource("/damascus/gate/" + n);
+            URL url = DamascusGate.class.getResource(n.startsWith("/") ? n : "/damascus/gate/" + n);
             try {
                 return ImageIO.read(url);
             } catch (IOException | IllegalArgumentException e) {
