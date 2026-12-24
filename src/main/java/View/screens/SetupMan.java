@@ -123,7 +123,7 @@ final class SetupMan {
     }
 
     private static void light(Graphics2D g, int rgb, double cx, double cy, double rx, double ry, double alpha) {
-        BufferedImage picture = SOFT.computeIfAbsent(rgb, DamascusGate::soft);
+        BufferedImage picture = SOFT.computeIfAbsent(rgb, GlowAtlas::soft);
         GlowAtlas.of(picture).draw(g, cx - rx, cy - ry, rx * 2, ry * 2, alpha);
     }
 }

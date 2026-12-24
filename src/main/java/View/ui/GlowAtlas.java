@@ -78,4 +78,18 @@ public final class GlowAtlas {
     public static double scale(Graphics2D g) {
         return Math.max(1, g.getTransform().getScaleX());
     }
+
+    /** A round soft light. */
+    public static BufferedImage soft(int rgb) {
+        int size = 96;
+        BufferedImage img = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
+        for (int y = 0; y < size; y++) {
+            for (int x = 0; x < size; x++) {
+                double d = Math.hypot(x - size / 2.0 + 0.5, y - size / 2.0 + 0.5) / (size / 2.0);
+                double a = d >= 1 ? 0 : Math.pow(1 - d, 1.7);
+                img.setRGB(x, y, (int) Math.round(a * 255) << 24 | rgb);
+            }
+        }
+        return img;
+    }
 }

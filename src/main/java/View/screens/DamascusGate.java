@@ -298,7 +298,7 @@ final class DamascusGate extends JComponent {
     }
 
     private static void light(Graphics2D g, int rgb, double cx, double cy, double rx, double ry, double alpha) {
-        GlowAtlas.of(SOFT.computeIfAbsent(rgb, DamascusGate::soft)).draw(g, cx - rx, cy - ry, rx * 2, ry * 2, alpha);
+        GlowAtlas.of(SOFT.computeIfAbsent(rgb, GlowAtlas::soft)).draw(g, cx - rx, cy - ry, rx * 2, ry * 2, alpha);
     }
 
     // ------------------------------------------------------------------ pictures
@@ -328,20 +328,6 @@ final class DamascusGate extends JComponent {
         g.drawImage(raw, 0, 0, out.getWidth(), out.getHeight(), null);
         g.dispose();
         return out;
-    }
-
-    /** A round soft light. */
-    static BufferedImage soft(int rgb) {
-        int size = 96;
-        BufferedImage img = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
-        for (int y = 0; y < size; y++) {
-            for (int x = 0; x < size; x++) {
-                double d = Math.hypot(x - size / 2.0 + 0.5, y - size / 2.0 + 0.5) / (size / 2.0);
-                double a = d >= 1 ? 0 : Math.pow(1 - d, 1.7);
-                img.setRGB(x, y, (int) Math.round(a * 255) << 24 | rgb);
-            }
-        }
-        return img;
     }
 
     /** Dark on the left, where the menu is, and at the edges. Small, and stretched over the window. */
