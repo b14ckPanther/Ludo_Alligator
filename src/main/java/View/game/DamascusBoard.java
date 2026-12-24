@@ -9,6 +9,7 @@ import View.ui.Settings;
 import View.ui.Theme;
 
 import javax.swing.SwingUtilities;
+import javax.swing.Timer;
 import java.awt.AlphaComposite;
 import java.awt.BasicStroke;
 import java.awt.Color;
@@ -62,7 +63,9 @@ final class DamascusBoard {
     private final Camera camera = new Camera();
     private final Random random = new Random();
     private final double[][] dust = new double[46][];
+    /** The big pictures the room is made of. They are let go soon after, and read again if the window changes its size. */
     private Map<String, BufferedImage> pictures;
+    private final Timer letGo = new Timer(4000, e -> pictures = null);
     private BufferedImage room;
     private BufferedImage gleam;
     private int roomW;
@@ -89,6 +92,7 @@ final class DamascusBoard {
             case SUNSET -> SUNSET_FLAMES;
             case COFFEEHOUSE -> COFFEEHOUSE_FLAMES;
         };
+        letGo.setRepeats(false);
         for (int i = 0; i < dust.length; i++) {
             dust[i] = new double[]{random.nextDouble(), random.nextDouble(), 0.3 + random.nextDouble(),
                     random.nextDouble() * 10, 0.4 + random.nextDouble() * 0.6};
@@ -178,6 +182,7 @@ final class DamascusBoard {
         roomW = w;
         roomH = h;
         roomScale = scale;
+        letGo.restart();
     }
 
     private void draw(Graphics2D g, String kind) {

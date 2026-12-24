@@ -11,7 +11,7 @@ import java.util.function.Supplier;
  * go first when they take too much memory.
  */
 public final class Kept {
-    private static final long MOST_BYTES = 200L << 20;
+    private static final long MOST_BYTES = 110L << 20;
     private static final Map<String, BufferedImage> PICTURES = new LinkedHashMap<>(16, 0.75f, true);
 
     private Kept() { }

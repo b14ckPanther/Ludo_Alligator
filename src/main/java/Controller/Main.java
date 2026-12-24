@@ -2,6 +2,7 @@ package Controller;
 
 import Model.DataFiles;
 import Model.SqliteQuestionRepository;
+import View.ui.Memory;
 import View.AppIcon;
 import View.IntroVideo;
 import View.MainFrame;
@@ -46,6 +47,7 @@ public final class Main {
 
     public static void main(String[] args) {
         Thread.setDefaultUncaughtExceptionHandler((thread, error) -> report(error));
+        Memory.giveBack();
         System.setProperty("apple.awt.application.name", "Ludo");
         System.setProperty("awt.useSystemAAFontSettings", "on");
         showDockIcon();

@@ -145,8 +145,11 @@ public final class DamascusArt {
         return small("piece-" + color.name().toLowerCase(Locale.ROOT));
     }
 
-    /** A small picture (a piece or a die); it is kept, because it is needed all the time. */
+    /** A small picture. Pieces and dice are kept, because they are needed all the time; the big men only while they are used. */
     public static BufferedImage small(String name) {
+        if (name.startsWith("gate/")) {
+            return Kept.get("art/" + name, () -> read(name + ".png"));
+        }
         return SMALL.computeIfAbsent(name, n -> read(n + ".png"));
     }
 
