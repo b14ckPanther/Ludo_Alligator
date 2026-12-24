@@ -46,6 +46,14 @@ class SettingsTest {
     }
 
     @Test
+    void damascusIsTheFirstBoardAndTheChoiceIsKept() {
+        assertEquals(Settings.Board.DAMASCUS, Settings.board());
+        Settings.setBoard(Settings.Board.CLASSIC);
+        Settings.reload();
+        assertEquals(Settings.Board.CLASSIC, Settings.board());
+    }
+
+    @Test
     void theChoicesAreKeptForTheNextRun() {
         Settings.setWindow(Settings.Window.WINDOWED);
         Settings.setGraphics(Settings.Graphics.LOW);

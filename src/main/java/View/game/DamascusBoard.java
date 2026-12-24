@@ -1,0 +1,472 @@
+package View.game;
+
+import Model.Piece;
+import Model.PlayerColor;
+import Model.Square;
+import View.ui.Anim;
+import View.ui.Quality;
+import View.ui.Theme;
+
+import javax.swing.SwingUtilities;
+import java.awt.AlphaComposite;
+import java.awt.BasicStroke;
+import java.awt.Color;
+import java.awt.Component;
+import java.awt.Composite;
+import java.awt.Graphics2D;
+import java.awt.Point;
+import java.awt.RadialGradientPaint;
+import java.awt.RenderingHints;
+import java.awt.Shape;
+import java.awt.geom.AffineTransform;
+import java.awt.geom.Point2D;
+import java.awt.geom.Rectangle2D;
+import java.awt.geom.RoundRectangle2D;
+import java.awt.image.BufferedImage;
+import java.awt.image.DataBufferInt;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+import java.util.stream.Collectors;
+
+/**
+ * The Damascus night: the board on a table in an old courtyard, seen at an
+ * angle. The courtyard and the board are one picture, put together once for
+ * every size of the window; what lives on it is drawn over it in every
+ * frame: lantern light, gold dust, a gleam that runs over the brass, the
+ * pieces, and the camera that moves in on big moments.
+ */
+final class DamascusBoard {
+    private static final Color NIGHT = new Color(0x070404);
+    private static final Color FLAME = new Color(0xFFA64A);
+    private static final Color GOLD_DUST = new Color(0xFFD27A);
+    /** The room the side panel needs on the right, in pixels. */
+    private static final int SIDE = 418;
+    /** Flames that flicker: x, y and radius in the picture, from 0 to 1. */
+    private static final double[][] FLAMES = {{0.172, 0.26, 0.10}, {0.463, 0.23, 0.10}, {0.035, 0.19, 0.13},
+            {0.366, 0.17, 0.12}, {0.0, 0.36, 0.09}, {0.69, 0.17, 0.12}};
+    /** Size of the picture of a piece in squares, and where its foot is in it. */
+    private static final double SPRITE = 2.5;
+    private static final double FOOT = 0.785;
+    private static final int GLEAMS = 9;
+
+    private final BoardView view;
+    private final Camera camera = new Camera();
+    private final Random random = new Random();
+    private final double[][] dust = new double[46][];
+    private Map<String, BufferedImage> pictures;
+    private BufferedImage room;
+    private BufferedImage gleam;
+    private int roomW;
+    private int roomH;
+    private double roomScale;
+    private Projection projection = Projection.flat(0, 0, 1);
+    /** Where the picture lies on the screen: left, top and pixels per picture width. */
+    private double left;
+    private double top;
+    private double wide;
+    private final Map<Color, BufferedImage> glows = new HashMap<>();
+    private final Map<PlayerColor, BufferedImage> scaled = new HashMap<>();
+    private int scaledFor;
+    private BufferedImage shadow;
+    /** The last hit: place on the board and time. Anime lines shoot out from it. */
+    private Point2D.Double hitAt;
+    private double hitTime = -10;
+
+    DamascusBoard(BoardView view) {
+        this.view = view;
+        for (int i = 0; i < dust.length; i++) {
+            dust[i] = new double[]{random.nextDouble(), random.nextDouble(), 0.3 + random.nextDouble(),
+                    random.nextDouble() * 10, 0.4 + random.nextDouble() * 0.6};
+        }
+    }
+
+    // ------------------------------------------------------------------ layout
+
+    /** The screen area the courtyard fills: everything behind the board and the side panel. */
+    private Component stage() {
+        Component parent = view.getParent();
+        return parent == null ? view : parent;
+    }
+
+    Projection projection() {
+        Component stage = stage();
+        place(stage.getWidth(), stage.getHeight());
+        Point at = offset();
+        double[] q = new double[8];
+        for (int i = 0; i < 8; i += 2) {
+            q[i] = left + DamascusArt.CORNERS[i] * wide - at.x;
+            q[i + 1] = top + DamascusArt.CORNERS[i + 1] * wide / 1.6 - at.y;
+        }
+        projection = Projection.through(q, view.n);
+        return projection;
+    }
+
+    private Point offset() {
+        Component stage = stage();
+        return stage == view ? new Point() : SwingUtilities.convertPoint(view, 0, 0, stage);
+    }
+
+    /** The picture covers the screen, but never so big that the board goes under the side panel. */
+    private void place(int w, int h) {
+        double cover = Math.max(w, h * 1.6);
+        double fits = (w - SIDE) / (DamascusArt.CORNERS[4] + 0.012);
+        wide = Math.max(200, Math.min(cover, fits));
+        left = 0;
+        top = Math.min(0, (h - wide / 1.6) * 0.75);
+        if (wide / 1.6 < h) {
+            top = (h - wide / 1.6) * 0.5;
+        }
+    }
+
+    // ------------------------------------------------------------------ the still picture
+
+    private void prepare(int w, int h, double scale) {
+        if (room != null && w == roomW && h == roomH && scale == roomScale) {
+            return;
+        }
+        if (pictures == null) {
+            pictures = DamascusArt.kinds(view.board).parallelStream()
+                    .collect(Collectors.toMap(k -> k, k -> DamascusArt.board(view.n, k)));
+        }
+        place(w, h);
+        room = new BufferedImage((int) Math.ceil(w * scale), (int) Math.ceil(h * scale), BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = room.createGraphics();
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        g.scale(scale, scale);
+        g.setColor(NIGHT);
+        g.fillRect(0, 0, w, h);
+        draw(g, "normal");
+        double[] q = DamascusArt.CORNERS.clone();
+        for (int i = 0; i < 8; i += 2) {
+            q[i] = left + q[i] * wide;
+            q[i + 1] = top + q[i + 1] * wide / 1.6;
+        }
+        Projection onStage = Projection.through(q, view.n);
+        for (Square sq : view.board.squares()) {
+            String kind = DamascusArt.kind(sq);
+            if (!kind.equals("normal")) {
+                Shape old = g.getClip();
+                g.clip(onStage.lay(new Rectangle2D.Double(sq.col(), sq.row(), 1, 1)));
+                draw(g, kind);
+                g.setClip(old);
+            }
+        }
+        // the edges of the picture sink into the dark, and so does the side of the panel
+        g.setPaint(new RadialGradientPaint(new Point2D.Double(w * 0.40, h * 0.58), (float) (Math.hypot(w, h) * 0.62),
+                new float[]{0.5f, 1f}, new Color[]{new Color(5, 3, 4, 0), new Color(5, 3, 4, 215)}));
+        g.fillRect(0, 0, w, h);
+        g.setPaint(new java.awt.GradientPaint(w - SIDE - 60, 0, new Color(5, 3, 4, 0), w - SIDE + 120, 0, new Color(5, 3, 4, 150)));
+        g.fillRect(w - SIDE - 60, 0, SIDE + 60, h);
+        g.dispose();
+        gleam = brassOnly(room);
+        roomW = w;
+        roomH = h;
+        roomScale = scale;
+    }
+
+    private void draw(Graphics2D g, String kind) {
+        BufferedImage picture = pictures.get(kind);
+        double s = wide / picture.getWidth();
+        g.drawImage(picture, new AffineTransform(s, 0, 0, s, left, top), null);
+    }
+
+    /** Only the brass of the board, brighter and clear everywhere else, at half size. The gleam is drawn with it. */
+    private static BufferedImage brassOnly(BufferedImage from) {
+        int w = from.getWidth() / 2;
+        int h = from.getHeight() / 2;
+        // read a copy: a picture whose pixels were taken directly is never kept on the graphics card again
+        BufferedImage copy = new BufferedImage(from.getWidth(), from.getHeight(), BufferedImage.TYPE_INT_RGB);
+        Graphics2D c = copy.createGraphics();
+        c.drawImage(from, 0, 0, null);
+        c.dispose();
+        int[] in = ((DataBufferInt) copy.getRaster().getDataBuffer()).getData();
+        BufferedImage out = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+                int p = in[y * 2 * from.getWidth() + x * 2];
+                int r = p >> 16 & 255;
+                int gr = p >> 8 & 255;
+                int b = p & 255;
+                // warm yellow and not too dark: brass
+                double brass = Anim.clamp01((gr - b - 22) / 60.0) * Anim.clamp01((r - 50) / 90.0)
+                        * Anim.clamp01((gr * 2.2 - r) / 60.0);
+                if (brass > 0.03) {
+                    out.setRGB(x, y, (int) (brass * 235) << 24 | 0xFFE7AE);
+                }
+            }
+        }
+        // a fresh copy, so the picture can stay in the memory of the graphics card
+        BufferedImage kept = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB_PRE);
+        Graphics2D g = kept.createGraphics();
+        g.drawImage(out, 0, 0, null);
+        g.dispose();
+        return kept;
+    }
+
+    void paintRoom(Graphics2D g, int w, int h) {
+        if (w <= 0 || h <= 0) {
+            return;
+        }
+        double scale = g.getTransform().getScaleX();
+        prepare(w, h, scale);
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+        camera.apply(g, 0, 0);
+        g.scale(1 / scale, 1 / scale);
+        g.drawImage(room, 0, 0, null);
+    }
+
+    // ------------------------------------------------------------------ what lives
+
+    /** Moves the camera and the dust on. The whole screen is painted again while the camera moves. */
+    void update(double dt) {
+        boolean moved = !camera.atRest();
+        camera.update(dt);
+        if (moved) {
+            stage().repaint();
+        }
+        for (double[] d : dust) {
+            d[1] -= dt * 0.012 * d[2];
+            d[0] += dt * 0.006 * Math.sin(view.time() * 0.4 + d[3]);
+            if (d[1] < -0.02) {
+                d[0] = random.nextDouble();
+                d[1] = 1.02;
+            }
+        }
+    }
+
+    boolean busy() {
+        return !camera.atRest() || view.time() - hitTime < 0.7;
+    }
+
+    /** A hit at this place of the board: the camera moves in and lines shoot out from it. */
+    void hit(Point2D.Double at, double zoom, double seconds) {
+        if (!Quality.particles()) {
+            return;
+        }
+        hitAt = at;
+        hitTime = view.time();
+        look(at, zoom, seconds);
+    }
+
+    /** The camera moves in on a place of the board. */
+    void look(Point2D.Double at, double zoom, double seconds) {
+        if (Quality.particles()) {
+            Point2D.Double p = projection.at(at.x, at.y);
+            Point o = offset();
+            camera.push(p.x + o.x, p.y + o.y, zoom, seconds);
+            view.wake();
+        }
+    }
+
+    /** The light on the board, under the pieces. */
+    void paintUnder(Graphics2D g) {
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+        Point o = offset();
+        camera.apply(g, o.x, o.y);
+        double t = view.time();
+        boolean live = view.lively();
+        if (live) {
+            for (int i = 0; i < FLAMES.length; i++) {
+                double[] f = FLAMES[i];
+                double beat = 0.55 + 0.2 * Math.sin(t * 2.1 + i * 2) + 0.15 * Math.sin(t * 7.3 + i * 5) + 0.1 * Math.sin(t * 13.7 + i);
+                double r = f[2] * wide * (0.92 + 0.12 * beat);
+                glow(g, FLAME, left + f[0] * wide - o.x, top + f[1] * wide / 1.6 - o.y, r, r, 0.42 * beat);
+            }
+            paintGleam(g, t, o);
+        }
+        if (view.turn != null) {
+            paintCastleLight(g, view.turn, live ? t : 0.65);
+        }
+    }
+
+    /** A band of light that runs over the brass of the board every few seconds. */
+    private void paintGleam(Graphics2D g, double t, Point o) {
+        double u = (t % 5.5) / 2.2;
+        if (u >= 1 || gleam == null) {
+            return;
+        }
+        double x0 = (DamascusArt.CORNERS[6] - 0.10 + u * 0.95) * wide + left;
+        double strip = wide * 0.022;
+        double k = gleam.getWidth() / (double) roomW;
+        Composite old = g.getComposite();
+        for (int i = 0; i < GLEAMS; i++) {
+            float a = (float) (0.85 * Math.pow(Math.sin((i + 0.5) / GLEAMS * Math.PI), 2));
+            double x = x0 + (i - GLEAMS / 2.0) * strip;
+            int sx = (int) (x * k);
+            int sw = (int) Math.ceil(strip * k);
+            if (sx < 0 || sx + sw > gleam.getWidth()) {
+                continue;
+            }
+            g.setComposite(AlphaComposite.SrcOver.derive(a));
+            double dx = sx / k - o.x;
+            g.drawImage(gleam, (int) dx, -o.y, (int) (dx + sw / k), roomH - o.y, sx, 0, sx + sw, gleam.getHeight(), null);
+        }
+        g.setComposite(old);
+    }
+
+    /** The castle of the player whose turn it is burns at its edges. */
+    private void paintCastleLight(Graphics2D g, PlayerColor color, double t) {
+        int off = view.off;
+        Point2D.Double a = view.rot(off, off, color.quadrant());
+        Point2D.Double b = view.rot(off + 6, off + 6, color.quadrant());
+        double x = Math.min(a.x, b.x);
+        double y = Math.min(a.y, b.y);
+        double beat = 0.5 + 0.5 * Math.sin(t * 2.6);
+        Color c = Theme.mix(Theme.player(color), Color.WHITE, 0.25f);
+        Point2D.Double mid = projection.at(x + 3, y + 3);
+        double cell = projection.cell(x + 3, y + 3);
+        glow(g, c, mid.x, mid.y, cell * 5.2, cell * 3.6, 0.20 + 0.16 * beat);
+        for (int i = 0; i < 3; i++) {
+            double grow = 0.02 + i * 0.09;
+            g.setColor(Theme.alpha(c, (float) ((0.95 - i * 0.32) * (0.45 + 0.55 * beat))));
+            g.setStroke(new BasicStroke((float) (cell * (0.05 + i * 0.05))));
+            g.draw(projection.lay(new RoundRectangle2D.Double(x - grow, y - grow, 6 + grow * 2, 6 + grow * 2, 0.3, 0.3)));
+        }
+    }
+
+    void paintPieces(Graphics2D g, PiecePainter pieces) {
+        double scale = g.getTransform().getScaleX();
+        pieces.paint(g, (gp, piece, x, y, d, alpha, lift) -> {
+            if (alpha <= 0) {
+                return;
+            }
+            Composite old = gp.getComposite();
+            gp.setComposite(AlphaComposite.SrcOver.derive(Math.min(1, alpha)));
+            double cell = d / PiecePainter.PIECE_SIZE;
+            double near = 1 / (1 + lift / d * 0.8);
+            if (shadow == null) {
+                shadow = glowPicture(new Color(3, 1, 2), 96);
+            }
+            double sw = cell * (0.62 + 0.25 * (1 - near));
+            gp.setComposite(AlphaComposite.SrcOver.derive((float) (Math.min(1, alpha) * (0.45 + 0.5 * near))));
+            drawAt(gp, shadow, x + cell * 0.22, y + cell * 0.02, sw * 2.1, sw * 1.05);
+            gp.setComposite(AlphaComposite.SrcOver.derive(Math.min(1, alpha)));
+            boolean thrown = piece == view.walking() && view.spin() != 0;
+            // a thrown piece flies towards the camera
+            double w = cell * SPRITE * (thrown ? 1 + Math.min(1.1, lift / d * 0.28) : 1);
+            BufferedImage picture = sprite(piece.color(), scale);
+            AffineTransform at = new AffineTransform();
+            if (thrown) {
+                // a thrown piece turns round its own middle
+                at.rotate(view.spin() * Math.PI * 2, x, y - lift - w * 0.32);
+            }
+            at.concatenate(new AffineTransform(w / picture.getWidth(), 0, 0, w / picture.getWidth(),
+                    x - w / 2, y - lift - w * FOOT));
+            gp.drawImage(picture, at, null);
+            gp.setComposite(old);
+        });
+    }
+
+    /** The picture of a piece, near the size it has in the middle of the board, so small pieces stay smooth. */
+    private BufferedImage sprite(PlayerColor color, double scale) {
+        int size = (int) Math.round(projection.cell(view.n / 2.0, view.n * 0.8) * SPRITE * view.getGraphicsConfiguration()
+                .getDefaultTransform().getScaleX());
+        if (size != scaledFor) {
+            scaled.clear();
+            scaledFor = size;
+        }
+        return scaled.computeIfAbsent(color, c -> smaller(DamascusArt.piece(c), size));
+    }
+
+    /** Halves the picture until it is near the size, then scales the rest: smoother than one big step. */
+    static BufferedImage smaller(BufferedImage from, int size) {
+        BufferedImage now = from;
+        while (now.getWidth() > size) {
+            int next = Math.max(size, now.getWidth() / 2);
+            BufferedImage out = new BufferedImage(next, Math.max(1, next * now.getHeight() / now.getWidth()),
+                    BufferedImage.TYPE_INT_ARGB_PRE);
+            Graphics2D g = out.createGraphics();
+            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+            g.drawImage(now, 0, 0, out.getWidth(), out.getHeight(), null);
+            g.dispose();
+            now = out;
+        }
+        return now;
+    }
+
+    /** The piece under the mouse. Pieces stand up, so their body counts and not only their foot. */
+    Piece pieceAt(int x, int y, Collection<Piece> all) {
+        Piece best = null;
+        double nearest = Double.NEGATIVE_INFINITY;
+        for (Piece piece : all) {
+            Point2D.Double on = view.pointOf(piece);
+            Point2D.Double p = projection.at(on.x, on.y);
+            double cell = projection.cell(on.x, on.y) * view.scaleOf(piece);
+            boolean body = Math.abs(x - p.x) < cell * 0.40 && y < p.y + cell * 0.28 && y > p.y - cell * 1.5;
+            // of two pieces that overlap, the one in front
+            if (body && on.y > nearest) {
+                nearest = on.y;
+                best = piece;
+            }
+        }
+        return best;
+    }
+
+    /** Dust in the light, and the lines and the dark edges of a big moment. */
+    void paintOver(Graphics2D g) {
+        double t = view.time();
+        Point o = offset();
+        if (view.lively()) {
+            double w = view.getWidth();
+            double h = view.getHeight();
+            for (double[] d : dust) {
+                double twinkle = 0.5 + 0.5 * Math.sin(t * 1.6 * d[4] + d[3] * 3);
+                double r = 2.2 + 4.2 * d[2] * d[2];
+                glow(g, GOLD_DUST, d[0] * w, d[1] * h, r, r, 0.75 * twinkle * d[4]);
+            }
+        }
+        double k = (t - hitTime) / 0.55;
+        if (hitAt != null && k < 1) {
+            paintSpeedLines(g, k);
+        }
+        if (view.intro < 1) {
+            // the scene comes out of the dark
+            g.setColor(new Color(4, 2, 3, (int) (255 * (1 - view.intro))));
+            g.fillRect(-o.x, -o.y, stage().getWidth() + o.x, stage().getHeight() + o.y);
+        }
+    }
+
+    /** Sharp lines that shoot out from the hit, as in a fight scene. A picture that grows, so it costs next to nothing. */
+    private void paintSpeedLines(Graphics2D g, double k) {
+        Point2D.Double c = projection.at(hitAt.x, hitAt.y);
+        BufferedImage lines = CaptureCutIn.rays((int) (hitTime * 10) % 3);
+        double s = Math.hypot(view.getWidth(), view.getHeight()) / lines.getWidth()
+                * (0.75 + 1.1 * Anim.Ease.OUT_CUBIC.apply(k));
+        Composite old = g.getComposite();
+        g.setComposite(AlphaComposite.SrcOver.derive((float) (0.9 * (1 - k * k))));
+        g.drawImage(lines, new AffineTransform(s, 0, 0, s, c.x - lines.getWidth() * s / 2, c.y - lines.getHeight() * s / 2), null);
+        g.setComposite(old);
+    }
+
+    // ------------------------------------------------------------------ soft light
+
+    /** Soft light as a stretched picture: much cheaper than a gradient in every frame. */
+    private void glow(Graphics2D g, Color color, double x, double y, double rx, double ry, double alpha) {
+        if (alpha <= 0.01) {
+            return;
+        }
+        BufferedImage picture = glows.computeIfAbsent(color, c -> glowPicture(c, 128));
+        Composite old = g.getComposite();
+        g.setComposite(AlphaComposite.SrcOver.derive((float) Math.min(1, alpha)));
+        drawAt(g, picture, x, y, rx * 2, ry * 2);
+        g.setComposite(old);
+    }
+
+    private static void drawAt(Graphics2D g, BufferedImage picture, double x, double y, double w, double h) {
+        g.drawImage(picture, new AffineTransform(w / picture.getWidth(), 0, 0, h / picture.getHeight(), x - w / 2, y - h / 2), null);
+    }
+
+    private static BufferedImage glowPicture(Color c, int size) {
+        BufferedImage img = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB_PRE);
+        Graphics2D g = img.createGraphics();
+        g.setPaint(new RadialGradientPaint(new Point2D.Double(size / 2.0, size / 2.0), size / 2f, new float[]{0f, 0.35f, 1f},
+                new Color[]{Theme.alpha(c, 1f), Theme.alpha(c, 0.42f), Theme.alpha(c, 0f)}));
+        g.fillRect(0, 0, size, size);
+        g.dispose();
+        return img;
+    }
+}

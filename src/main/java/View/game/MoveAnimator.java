@@ -26,6 +26,8 @@ final class MoveAnimator {
     private Piece walking;
     private Point2D.Double walkAt;
     private double hop;
+    /** How far the moving piece has turned over in the air, in full turns. */
+    private double spin;
     /** How fast moves are shown: 1 for a person, less (faster) for a computer player. */
     private double pace = 1;
 
@@ -51,6 +53,11 @@ final class MoveAnimator {
         return hop;
     }
 
+    /** How far a thrown piece has turned over, in full turns. */
+    double spin() {
+        return spin;
+    }
+
     /** Sets how fast the next moves are shown (1 = normal, 0.5 = twice as fast). */
     void setPace(double pace) {
         this.pace = Math.max(0.1, Math.min(1, pace));
@@ -65,8 +72,12 @@ final class MoveAnimator {
             // captured: a high jump back to its place in the castle
             Point2D.Double a = view.pointOf(piece);
             Point2D.Double b = view.castleSlot(piece.color(), piece.number());
-            Sfx.get().play(Sfx.Sound.STEP, 0.35f, 0.7f);
             effects.clearTrail();
+            if (view.isDamascus() && Quality.particles()) {
+                throwHome(piece, a, b, () -> land(piece, to, done));
+                return;
+            }
+            Sfx.get().play(Sfx.Sound.STEP, 0.35f, 0.7f);
             jump(piece, a, b, 2.6, (int) (650 * pace), () -> land(piece, to, done));
             return;
         }
@@ -114,8 +125,36 @@ final class MoveAnimator {
                 effects.addTrail(Theme.player(piece.color()), walkAt.x, walkAt.y - hop, view.time());
                 view.wake();
             }
-            view.repaint();
+            view.refresh();
         }, done);
+    }
+
+    /** A captured piece is thrown through the air, turns over and crashes into its castle. */
+    private void throwHome(Piece piece, Point2D.Double a, Point2D.Double b, Runnable done) {
+        walking = piece;
+        double far = a.distance(b);
+        double height = 2.2 + far * 0.16;
+        double turns = b.x < a.x ? -2 : 2;
+        Color color = Theme.player(piece.color());
+        Sfx.get().playClip("cutin/slash", 0.5f);
+        Anim.run((int) ((620 + far * 16) * Math.max(0.7, pace)), Anim.Ease.LINEAR, t -> {
+            // fast away from the hit, slower at the top, then down hard
+            double e = t < 0.5 ? 0.55 * Anim.Ease.OUT_CUBIC.apply(t * 2) : 0.55 + 0.45 * Math.pow(t * 2 - 1, 1.6);
+            walkAt = new Point2D.Double(Anim.lerp(a.x, b.x, e), Anim.lerp(a.y, b.y, e));
+            hop = height * (t < 0.45 ? Anim.Ease.OUT_CUBIC.apply(t / 0.45) : 1 - Math.pow((t - 0.45) / 0.55, 2.4));
+            spin = turns * t;
+            effects.addTrail(color, walkAt.x, walkAt.y - hop, view.time());
+            view.wake();
+            view.refresh();
+        }, () -> {
+            spin = 0;
+            Sfx.get().playClip("cutin/slam", 0.8f);
+            Sfx.get().playClip("cutin/shatter", 0.45f);
+            view.hit(b, 1.18, 0.3 * pace);
+            effects.captureBurst(b, color, Color.WHITE);
+            effects.dust(b);
+            done.run();
+        });
     }
 
     private void land(Piece piece, int to, Runnable done) {
@@ -129,7 +168,7 @@ final class MoveAnimator {
             effects.dust(view.pointOf(piece));
             view.wake();
         }
-        view.repaint();
+        view.refresh();
         done.run();
     }
 
@@ -138,6 +177,7 @@ final class MoveAnimator {
         if (!Quality.particles()) {
             return;
         }
+        view.hit(FinishLayout.middle(piece.color(), view.n), 1.24, 0.6 * pace);
         effects.finishBurst(FinishLayout.middle(piece.color(), view.n), Theme.player(piece.color()));
         view.wake();
     }
@@ -147,8 +187,33 @@ final class MoveAnimator {
      * grows and fades, and the board shakes a little.
      */
     void animateCapture(Piece attacker, Piece victim, Runnable done) {
+        if (view.isDamascus() && Quality.particles()) {
+            // the attacker jumps up and comes down on the other piece
+            Point2D.Double on = view.pointOf(attacker);
+            walking = attacker;
+            Anim.run((int) (300 * Math.max(0.7, pace)), Anim.Ease.LINEAR, t -> {
+                walkAt = on;
+                hop = 1.5 * (t < 0.6 ? Anim.Ease.OUT_CUBIC.apply(t / 0.6) : 1 - Math.pow((t - 0.6) / 0.4, 2));
+                view.refresh();
+            }, () -> {
+                walking = null;
+                walkAt = null;
+                hop = 0;
+                Sfx.get().play(Sfx.Sound.CAPTURE);
+                Sfx.get().playClip("cutin/slam", 0.8f);
+                pieces.squash(attacker, view.time());
+                strike(attacker, victim, done);
+            });
+            return;
+        }
+        Sfx.get().play(Sfx.Sound.CAPTURE);
+        strike(attacker, victim, done);
+    }
+
+    private void strike(Piece attacker, Piece victim, Runnable done) {
         Point2D.Double at = view.pointOf(victim);
         Color color = Theme.player(attacker.color());
+        view.hit(at, 1.32, 0.75 * pace);
         effects.startCapture(at, color);
         if (Quality.particles()) {
             // the captured piece breaks into bits of its own color
@@ -157,10 +222,10 @@ final class MoveAnimator {
         }
         Anim.run(420, Anim.Ease.OUT_CUBIC, t -> {
             effects.captureStep(t);
-            view.repaint();
+            view.refresh();
         }, () -> {
             effects.endCapture();
-            view.repaint();
+            view.refresh();
             done.run();
         });
     }

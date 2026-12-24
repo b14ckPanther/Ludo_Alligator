@@ -21,6 +21,7 @@ import View.ui.Icons.Icon;
 import View.ui.Surface;
 import View.ui.Text;
 import View.ui.Segmented;
+import View.ui.Quality;
 import View.ui.Sfx;
 import View.ui.Theme;
 
@@ -112,6 +113,8 @@ public final class GameScreen extends Screen implements GameListener {
     private final QuestionDialog questionDialog;
     private final SurpriseCard surpriseCard = new SurpriseCard();
     private final StartRollCard startRollCard = new StartRollCard();
+    /** The anime scene of a capture, only on the Damascus board. */
+    private final CaptureCutIn cutIn = new CaptureCutIn();
     /** True while "Who starts first" is paused; the game itself has not started yet then. */
     private boolean startRollPaused;
     private final PauseMenu pauseMenu;
@@ -128,11 +131,24 @@ public final class GameScreen extends Screen implements GameListener {
         this.shown = game.currentPlayer();
         game.addListener(this);
 
-        JPanel base = new JPanel(new BorderLayout());
+        JPanel base = new JPanel(new BorderLayout()) {
+            @Override
+            protected void paintComponent(Graphics g) {
+                Graphics2D room = (Graphics2D) g.create();
+                boardView.paintRoom(room, getWidth(), getHeight());
+                room.dispose();
+            }
+        };
         base.setOpaque(false);
-        base.setBorder(BorderFactory.createEmptyBorder(MainFrame.titleBarInset() + 10, 18, 18, 18));
+        // the Damascus board goes to the edges of the window; only the side panel keeps its distance
+        base.setBorder(boardView.isDamascus() ? BorderFactory.createEmptyBorder()
+                : BorderFactory.createEmptyBorder(MainFrame.titleBarInset() + 10, 18, 18, 18));
         base.add(boardView, BorderLayout.CENTER);
-        base.add(buildSide(), BorderLayout.EAST);
+        JComponent panel = buildSide();
+        if (boardView.isDamascus()) {
+            panel.setBorder(BorderFactory.createEmptyBorder(MainFrame.titleBarInset() + 10, 0, 18, 18));
+        }
+        base.add(panel, BorderLayout.EAST);
         // the question card lies over the board and the side panel
         questionDialog = new QuestionDialog(actions::answer);
         JLayeredPane layers = new JLayeredPane() {
@@ -147,8 +163,16 @@ public final class GameScreen extends Screen implements GameListener {
         layers.add(questionDialog, JLayeredPane.MODAL_LAYER);
         layers.add(surpriseCard, JLayeredPane.MODAL_LAYER);
         layers.add(startRollCard, JLayeredPane.MODAL_LAYER);
+        layers.add(cutIn, JLayeredPane.MODAL_LAYER);
+        if (boardView.isDamascus()) {
+            CaptureCutIn.prepare();
+        }
         startRollCard.onRoll(actions::rollForStart);
         startRollCard.behind(g -> {
+            frame.paintBackdrop(g);
+            base.paint(g);
+        });
+        cutIn.behind(g -> {
             frame.paintBackdrop(g);
             base.paint(g);
         });
@@ -271,7 +295,9 @@ public final class GameScreen extends Screen implements GameListener {
                 if (isPaused()) {
                     return;
                 }
-                if (startRollCard.isOpen()) {
+                if (cutIn.isOpen()) {
+                    cutIn.skip();
+                } else if (startRollCard.isOpen()) {
                     startRollCard.roll();
                 } else if (questionDialog.isShowingResult()) {
                     questionDialog.pressContinue();
@@ -449,7 +475,7 @@ public final class GameScreen extends Screen implements GameListener {
     /** "Who starts first" lies over everything with its own picture of the board. */
     @Override
     public boolean coversBackdrop() {
-        return startRollCard.isOpen();
+        return startRollCard.isOpen() || boardView.isDamascus();
     }
 
     /** Opens or closes the pause menu before the game has started. */
@@ -502,6 +528,8 @@ public final class GameScreen extends Screen implements GameListener {
         questionDialog.close();
         surpriseCard.setVisible(false);
         startRollCard.drop();
+        cutIn.close();
+        boardView.hold(false);
         pauseMenu.close();
         dice.arm(false, Theme.CHALK);
         game.removeListener(this);
@@ -540,6 +568,9 @@ public final class GameScreen extends Screen implements GameListener {
             dice.play(roll, pace, () -> {
                 rollResult.setText(describe(roll));
                 rollResult.setForeground(roll.isSix() ? Theme.GOLD : Theme.CHALK);
+                if (roll.isSix()) {
+                    boardView.lookAtCastle(player.color());
+                }
                 Anim.delay((int) ((roll.isSix() ? 380 : 220) * pace), done);
             });
         });
@@ -580,8 +611,17 @@ public final class GameScreen extends Screen implements GameListener {
 
     @Override
     public void captured(Piece attacker, Piece victim) {
+        if (boardView.isDamascus() && Quality.particles()) {
+            sequencer.add(done -> {
+                boardView.hideTip();
+                boardView.hold(true);
+                cutIn.play(attacker.color(), victim.color(), () -> {
+                    boardView.hold(false);
+                    done.run();
+                });
+            });
+        }
         sequencer.add(done -> {
-            Sfx.get().play(Sfx.Sound.CAPTURE);
             boardView.toast(nameOf(attacker.color()) + " captured " + nameOf(victim.color()) + "!",
                     Theme.player(attacker.color()));
             boardView.animateCapture(attacker, victim, done);

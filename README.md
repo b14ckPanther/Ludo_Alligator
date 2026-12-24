@@ -14,7 +14,7 @@ from the course, surprise squares, computer players, a trailer and an admin area
 ![Java](https://img.shields.io/badge/Java-17-06171B?style=flat-square)
 ![Swing](https://img.shields.io/badge/UI-Swing-06171B?style=flat-square)
 ![JavaFX](https://img.shields.io/badge/JavaFX-21_(intro_video)-06171B?style=flat-square)
-![JUnit](https://img.shields.io/badge/JUnit_5-324_tests-1DB36B?style=flat-square)
+![JUnit](https://img.shields.io/badge/JUnit_5-336_tests-1DB36B?style=flat-square)
 ![Platforms](https://img.shields.io/badge/runs_on-Windows_·_macOS_·_Linux-FFC94A?style=flat-square)
 
 Course project for *Software Engineering and Quality Assurance in Information Systems*, University of Haifa.
@@ -85,7 +85,7 @@ The launch scripts build the jar first if it is missing: `./run.sh` on macOS and
 | Processor | 2 cores, 1.6 GHz | 4 cores, 2.5 GHz |
 | Memory | 2 GB RAM | 4 GB RAM |
 | Screen | 1280 × 720 (the window is at least 1120 × 700) | 1920 × 1080 or a Retina screen |
-| Disk | 50 MB free for the jar and the `data` folder (the jar is about 35 MB) | |
+| Disk | 100 MB free for the jar and the `data` folder (the jar is about 73 MB) | |
 | Sound | optional; without a sound device the game stays silent | speakers or headphones |
 
 Good to know:
@@ -143,6 +143,17 @@ Good to know:
   pieces can't land on it or pass it. If no other move is possible, a blocked piece stops on the square
   before the block. A block on a start square keeps that color's pieces in the castle.
 
+**The Damascus board**
+
+The board lies on a table in an old Damascus courtyard at night: carved wood, brass and glass pieces, with
+lanterns that flicker. The rules are the same as before.
+
+- A capture plays a short anime scene in a band over the board: the attacker talks, their piece breaks the other
+  one, and the other player can't believe it. A click or Space skips it.
+- After it the captured piece is thrown through the air and crashes into its castle.
+- The camera moves in on captures, sixes and pieces that reach home.
+- With Quality Low or Animations Reduced the scenes and the camera stay out.
+
 **Questions (Medium and Hard)**
 - A move that ends on a question (?) square opens a question of the square's level: green easy,
   yellow medium, red hard. There are 45 seconds to answer; no answer in time counts as wrong.
@@ -178,9 +189,9 @@ played, the average length, the most wins and the fastest game, and each game sh
 podium, each place in its player's color and with a robot for computer players. All / Easy / Medium / Hard
 shows one level.
 
-**Options** on the Home screen has three tabs: **Sound** (the Effects and Music bars), **Graphics**
-(Quality High or Low, Animations Full or Reduced) and **Display** (Fullscreen or Windowed). Low leaves
-out the moving room, the frosted glass, sparks and confetti. Sound and Graphics are kept for the next start;
+**Options** on the Home screen has four tabs: **Sound** (the Effects and Music bars), **Graphics**
+(Quality High or Low, Animations Full or Reduced), **Board** (Damascus or Classic) and **Display** (Fullscreen or Windowed). Low leaves
+out the moving room, the frosted glass, sparks and confetti. Sound, Graphics and Board are kept for the next start;
 the game always opens fullscreen.
 
 ## Admin area
@@ -264,12 +275,14 @@ src/main/java/
   Controller/   Main, and the link between screens and model
 src/main/resources/
   fonts/        fonts used by the screens (OFL license)
+  damascus/     the Damascus board, its pieces and the faces of the capture scene
   images/       the app icon and the Home room picture
   sounds/       recorded sounds and the music theme
   video/        intro.mp4, the trailer
 src/test/java/  unit tests (JUnit 5)
 lib/javafx/     JavaFX 21 for Windows, Linux and Apple Silicon (intro only)
 lib/sqlite/     SQLite JDBC driver for the question database (packed into the jar)
+art/damascus/   the Blender scenes and scripts that make the Damascus pictures
 assets/icons/   the app icon as .ico and .icns
 ci/             jar test used by the GitHub workflow
 docs/           the documents of each iteration, and the pictures in this README
@@ -284,7 +297,7 @@ dist/Ludo_Alligator.jar   the runnable jar
 
 ## Testing
 
-- **324 unit tests in 45 classes** with JUnit 5.11 in `src/test/java`: run `mvn test` (needs Maven and JDK 17+).
+- **336 unit tests in 49 classes** with JUnit 5.11 in `src/test/java`: run `mvn test` (needs Maven and JDK 17+).
   The Jar check workflow also runs them on Windows, macOS and Linux.
 - **Acceptance tests:** [iteration 1](docs/iteration1/acceptance-test.md) (US-1 to US-6) and
   [iteration 2](docs/iteration2/acceptance-test.md) (US-7 to US-12); iteration 3 (US-13 to US-20)
@@ -318,6 +331,8 @@ dist/Ludo_Alligator.jar   the runnable jar
 | `ComputerPlayerTest` | the computer's choice of move, its answers and push-back target |
 | `CsvHistoryRepositoryTest` | the history file: course columns, color and computer columns, quoting, damaged rows |
 | `PlayerTest` | a player's pieces, place, computer flag and a lost turn; moving and sending back a piece |
+| `ProjectionTest`, `CameraTest`, `DamascusArtTest` | the Damascus board: squares and mouse at an angle, the camera, every picture is there |
+| `CaptureCutInTest` | the capture scene: faces, sounds and pictures for every pair, skipping goes on with the game once |
 | `SynthTest` | the sounds made in code |
 | `SfxSampleTest` | the recorded sound files, resampling and the volume limits |
 | `SequencerTest` | the game's animations play one after the other |

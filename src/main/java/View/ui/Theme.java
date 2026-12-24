@@ -119,6 +119,11 @@ public final class Theme {
         return font("JetBrainsMono-" + weight, size, Font.MONOSPACED, Font.PLAIN);
     }
 
+    /** Hebrew manga letters for the anime scenes. */
+    public static Font manga(float size) {
+        return font("Karantina-700", size, Font.SANS_SERIF, Font.BOLD);
+    }
+
     private static synchronized Font font(String file, float size, String fallback, int style) {
         String key = file + "@" + size;
         Font cached = CACHE.get(key);
