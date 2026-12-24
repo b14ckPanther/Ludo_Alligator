@@ -3,7 +3,9 @@ package View;
 import Model.PlayerColor;
 import View.ui.Anim;
 import View.ui.Backdrop;
+import View.ui.GlowAtlas;
 import View.ui.LeaveDialog;
+import View.ui.Quality;
 import View.ui.Settings;
 import View.ui.Theme;
 
@@ -34,11 +36,12 @@ import java.util.List;
 
 /**
  * The only window of the game. Screens are swapped inside it with
- * {@link #showScreen(Screen)}. The old screen fades out while the new one
- * fades in, and the animated background stays behind all of them.
+ * {@link #showScreen(Screen)}. The camera walks out of the old screen
+ * and through the light of the gate into the new one, and the animated background stays behind all of them.
  */
 public final class MainFrame extends JFrame {
     private static final boolean MAC = System.getProperty("os.name", "").toLowerCase().contains("mac");
+    private static final BufferedImage GATE_LIGHT = GlowAtlas.soft(0xFFC46A);
     private final Stage stage = new Stage();
     private final LeaveDialog leaveDialog = new LeaveDialog();
     private Screen current;
@@ -251,9 +254,9 @@ public final class MainFrame extends JFrame {
         stage.add(next, BorderLayout.CENTER);
         stage.revalidate();
         stage.snapshot = snapshot;
-        stage.rise = previous != null && next.keepsPlaceAfter(previous) ? 0 : 24;
+        stage.walk = !Quality.still() && (previous == null || !next.keepsPlaceAfter(previous));
         if (snapshot != null) {
-            Anim.run(420, Anim.Ease.OUT_CUBIC, t -> {
+            Anim.run(stage.walk ? 560 : 380, stage.walk ? Anim.Ease.LINEAR : Anim.Ease.OUT_CUBIC, t -> {
                 stage.fade = t;
                 stage.repaint();
             }, () -> {
@@ -294,8 +297,8 @@ public final class MainFrame extends JFrame {
         final Backdrop backdrop = new Backdrop(this::repaint);
         BufferedImage snapshot;
         double fade = 1;
-        /** How far below its place the new screen starts while it fades in. */
-        int rise = 24;
+        /** False between two screens with the same room: then only the content changes. */
+        boolean walk = true;
 
         Stage() {
             super(new BorderLayout());
@@ -321,13 +324,29 @@ public final class MainFrame extends JFrame {
                 return;
             }
             Graphics2D g2 = (Graphics2D) g.create();
-            g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, (float) fade));
-            g2.translate(0, (1 - fade) * rise);
+            g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, (float) (walk ? Anim.clamp01((fade - 0.35) / 0.65) : fade)));
+            if (walk) {
+                double k = 0.94 + 0.06 * fade;
+                g2.translate(getWidth() / 2.0, getHeight() / 2.0);
+                g2.scale(k, k);
+                g2.translate(-getWidth() / 2.0, -getHeight() / 2.0);
+            }
             super.paintChildren(g2);
             g2.dispose();
             Graphics2D g3 = (Graphics2D) g.create();
-            g3.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, (float) (1 - fade)));
-            g3.drawImage(snapshot, 0, 0, null);
+            g3.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, (float) (walk ? 1 - Anim.clamp01(fade / 0.7) : 1 - fade)));
+            // the camera walks forward, out of the old screen
+            double k = walk ? 1 + 0.6 * fade * fade : 1;
+            int w = (int) (snapshot.getWidth() * k);
+            int h = (int) (snapshot.getHeight() * k);
+            g3.drawImage(snapshot, (getWidth() - w) / 2, (getHeight() - h) / 2, w, h, null);
+            // and through the light of the gate
+            if (walk) {
+                g3.setComposite(AlphaComposite.SrcOver);
+                double size = getWidth() * (0.12 + 0.55 * fade);
+                GlowAtlas.of(GATE_LIGHT).draw(g3, getWidth() / 2.0 - size, getHeight() / 2.0 - size, size * 2, size * 2,
+                        0.55 * Math.sin(Math.PI * fade));
+            }
             g3.dispose();
         }
     }
