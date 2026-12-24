@@ -5,6 +5,10 @@ import org.junit.jupiter.api.Test;
 
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
+import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -47,5 +51,21 @@ class LineCutInTest {
         scene.close();
         scene.skip();
         assertEquals(played ? 0 : 1, next.get()); // without effects there is no scene and the game goes on at once
+    }
+
+    @Test
+    void theTurnLineIsSaidOncePerGame() {
+        Set<LineCutIn.Line> said = EnumSet.noneOf(LineCutIn.Line.class);
+        List<LineCutIn.Line> heard = new ArrayList<>();
+        boolean[] computers = {false, true, false, false};
+        for (int turn = 0; turn < 40; turn++) {
+            LineCutIn.Line line = LineCutIn.atTurn(said, computers[turn % 4]);
+            if (line != null) {
+                said.add(line);
+                heard.add(line);
+                assertFalse(line == LineCutIn.Line.TURN && computers[turn % 4], "a computer doesn't say it");
+            }
+        }
+        assertEquals(List.of(LineCutIn.Line.OPENING, LineCutIn.Line.TURN), heard);
     }
 }

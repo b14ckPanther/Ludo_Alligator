@@ -19,6 +19,7 @@ import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.function.Consumer;
 
 /**
@@ -50,6 +51,17 @@ final class LineCutIn extends JComponent {
     }
 
     private static final double CLOSE = 0.14;
+
+    /**
+     * The line for a turn that starts now, or null for none: the player who opens the game
+     * says one, and after that only the next person does. Everyone else just plays.
+     */
+    static Line atTurn(Set<Line> said, boolean computer) {
+        if (!said.contains(Line.OPENING)) {
+            return Line.OPENING;
+        }
+        return computer || said.contains(Line.TURN) ? null : Line.TURN;
+    }
 
     private PlayerColor who;
     private Line line;
