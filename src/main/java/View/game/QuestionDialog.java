@@ -7,6 +7,7 @@ import View.ui.GameButton;
 import View.ui.Icons.Icon;
 import View.ui.Text;
 import View.ui.Sfx;
+import View.ui.StillFrame;
 import View.ui.Theme;
 
 import javax.swing.BorderFactory;
@@ -29,11 +30,11 @@ import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.GridBagLayout;
 import java.awt.GridLayout;
+import java.awt.Shape;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.geom.Arc2D;
 import java.awt.geom.Ellipse2D;
-import java.awt.geom.RoundRectangle2D;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.IntConsumer;
@@ -59,18 +60,22 @@ final class QuestionDialog extends JComponent {
             return new Dimension(CARD_WIDTH, super.getPreferredSize().height);
         }
     };
-    private final JLabel levelLabel = Text.label(" ", Theme.ui(700, 13f), Theme.CHALK);
+    private final JLabel levelLabel = Text.label(" ", Theme.display(700, 15f), Theme.CHALK);
     private final JLabel playerLabel = Text.label(" ", Theme.ui(600, 13f), Theme.CHALK_DIM);
     private final Countdown countdown = new Countdown();
-    private final JTextArea questionText = Text.wrapping(" ", Theme.display(800, 20f), Theme.CHALK, 560);
+    private final JTextArea questionText = Text.wrapping(" ", Theme.display(800, 21f), Theme.CHALK, 548);
     private final List<AnswerRow> rows = new ArrayList<>();
     private final JLabel resultLabel = Text.label(" ", Theme.ui(700, 15f), Theme.CHALK);
-    private final JTextArea resultDetail = Text.wrapping(" ", Theme.ui(500, 14f), Theme.CHALK_DIM, 560);
+    private final JTextArea resultDetail = Text.wrapping(" ", Theme.ui(500, 14f), Theme.CHALK_DIM, 548);
     private final GameButton continueButton = new GameButton("Continue", Icon.CHECK, GameButton.Variant.PRIMARY);
     private final Timer ticker;
     private long lastTick = -1;
     private final IntConsumer onAnswer;
 
+    /** The wood of the card, kept as a picture; EDGE is the room round it for the shadow. */
+    private static final int EDGE = 30;
+    private final StillFrame wood = new StillFrame();
+    private String woodOf = "";
     private State state = State.HIDDEN;
     private Question question;
     private long deadline;
@@ -92,7 +97,7 @@ final class QuestionDialog extends JComponent {
 
         card.setOpaque(false);
         card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
-        card.setBorder(BorderFactory.createEmptyBorder(22, 26, 22, 26));
+        card.setBorder(BorderFactory.createEmptyBorder(50, 32, 48, 32));
 
         JPanel head = new JPanel(new BorderLayout(12, 0));
         head.setOpaque(false);
@@ -298,19 +303,22 @@ final class QuestionDialog extends JComponent {
         g.fillRect(0, 0, getWidth(), getHeight());
         int x = card.getX();
         int y = card.getY() + (int) ((1 - shown) * 14);
-        RoundRectangle2D shape = new RoundRectangle2D.Double(x + 0.5, y + 0.5, card.getWidth() - 1, card.getHeight() - 1, 26, 26);
-        g.setColor(Theme.INK_2);
-        g.fill(shape);
-        if (question != null) {
+        int w = card.getWidth();
+        int h = card.getHeight();
+        if (question != null && w > 0) {
             Color level = BoardView.questionColor(question.level());
-            g.setColor(level);
-            g.fill(new RoundRectangle2D.Double(x + 26, y, 72, 4, 4, 4));
-            g.setColor(Theme.alpha(level, 0.5f));
-        } else {
-            g.setColor(Theme.LINE_STRONG);
+            String now = w + "/" + h + "/" + level.getRGB();
+            if (!now.equals(woodOf)) {
+                wood.clear();
+                woodOf = now;
+            }
+            g.translate(x - EDGE, y - EDGE);
+            wood.paint(g, w + EDGE * 2, h + EDGE * 2, gw -> {
+                Graphics2D gq = Theme.quality(gw);
+                DamascusCard.paint(gq, EDGE, EDGE, w, h, level);
+                gq.dispose();
+            });
         }
-        g.setStroke(new BasicStroke(1.2f));
-        g.draw(shape);
         g.dispose();
     }
 
@@ -400,8 +408,8 @@ final class QuestionDialog extends JComponent {
             int w = getWidth();
             int h = getHeight();
             boolean done = state == State.RESULT;
-            Color edge = Theme.LINE_STRONG;
-            Color fill = new Color(255, 255, 255, hover ? 22 : 10);
+            Color edge = Theme.alpha(DamascusCard.BRASS, hover && !done ? 0.95f : 0.45f);
+            Color fill = hover && !done ? new Color(217, 164, 65, 46) : new Color(0, 0, 0, 84);
             if (done && right) {
                 edge = Theme.SUCCESS;
                 fill = Theme.alpha(Theme.SUCCESS, 0.16f);
@@ -409,7 +417,7 @@ final class QuestionDialog extends JComponent {
                 edge = Theme.DANGER;
                 fill = Theme.alpha(Theme.DANGER, 0.16f);
             }
-            RoundRectangle2D shape = new RoundRectangle2D.Double(0.5, 0.5, w - 1, h - 1, 16, 16);
+            Shape shape = DamascusCard.plate(0.5, 0.5, w - 1, h - 1, 9);
             g.setColor(fill);
             g.fill(shape);
             g.setColor(edge);
@@ -419,12 +427,12 @@ final class QuestionDialog extends JComponent {
             double d = 28;
             double cx = 14;
             double cy = (h - d) / 2;
-            g.setColor(done && (right || picked) ? edge : Theme.alpha(Theme.CHALK, 0.14f));
-            g.fill(new Ellipse2D.Double(cx, cy, d, d));
-            g.setFont(Theme.ui(800, 14f));
+            g.setColor(done && (right || picked) ? edge : DamascusCard.BRASS);
+            g.fill(DamascusCard.star(cx + d / 2, cy + d / 2, d * 0.6));
+            g.setFont(Theme.display(800, 13f));
             FontMetrics fm = g.getFontMetrics();
             String letter = String.valueOf(Question.letter(index));
-            g.setColor(done && (right || picked) ? Theme.INK : Theme.CHALK);
+            g.setColor(Theme.INK);
             g.drawString(letter, (float) (cx + (d - fm.stringWidth(letter)) / 2),
                     (float) (cy + (d + fm.getAscent() - fm.getDescent()) / 2));
             g.dispose();
