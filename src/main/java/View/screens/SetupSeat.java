@@ -58,6 +58,7 @@ final class SetupSeat extends JPanel {
     /** Where the stage with the man ends and the fields begin. */
     private int stageBottom;
     private final Skin skin = new Skin();
+    private final Skin badge = new Skin();
     private final SetupMan man = new SetupMan();
 
     SetupSeat(SetupScreen screen, int index, String initialName, PlayerColor color, boolean computer) {
@@ -370,12 +371,18 @@ final class SetupSeat extends JPanel {
         Graphics2D gb = (Graphics2D) g.create();
         gb.translate(getWidth() - 34, stageBottom - 26);
         gb.scale(grow, grow);
+        gb.translate(-20, -20);
+        badge.paint(gb, 40, 40, color + "/" + who.value(), gs2 -> paintBadge(gs2, c, b));
+        gb.dispose();
+    }
+
+    private void paintBadge(Graphics2D gb, Color c, double b) {
+        gb.translate(20, 20);
         gb.setColor(Theme.INK);
         gb.fill(new Ellipse2D.Double(-b / 2, -b / 2, b, b));
         gb.setColor(Theme.mix(c, Color.WHITE, 0.3f));
         gb.setStroke(new BasicStroke(1.8f));
         gb.draw(new Ellipse2D.Double(-b / 2, -b / 2, b, b));
         Icons.draw(gb, who.value() ? Icon.BOT : Icon.USER, -b * 0.3, -b * 0.3, b * 0.6, Theme.CHALK);
-        gb.dispose();
     }
 }
