@@ -13,6 +13,7 @@ import javax.swing.SwingUtilities;
 import java.awt.Color;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.GraphicsEnvironment;
 import java.awt.MouseInfo;
 import java.awt.Point;
 import java.awt.PointerInfo;
@@ -166,7 +167,8 @@ final class DamascusGate extends JComponent {
         double dt = Math.min(0.1, (now - last) / 1e9);
         last = now;
         time += dt;
-        PointerInfo pointer = MouseInfo.getPointerInfo();
+        // a computer without a screen has no mouse to ask for
+        PointerInfo pointer = GraphicsEnvironment.isHeadless() ? null : MouseInfo.getPointerInfo();
         if (pointer != null && isShowing() && getWidth() > 0 && getHeight() > 0) {
             Point p = pointer.getLocation();
             SwingUtilities.convertPointFromScreen(p, this);
