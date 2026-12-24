@@ -78,7 +78,7 @@ public final class AppController {
         GameScreen screen = new GameScreen(game, frame, controller);
         controller.attach(screen);
         frame.showScreen(screen);
-        controller.start();
+        controller.start(random);
     }
 
     /**

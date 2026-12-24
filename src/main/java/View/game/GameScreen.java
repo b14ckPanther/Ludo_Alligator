@@ -10,6 +10,7 @@ import Model.Player;
 import Model.PlayerColor;
 import Model.Question;
 import Model.Surprise;
+import Model.StartRoll;
 import Model.TurnPhase;
 import View.MainFrame;
 import View.Screen;
@@ -66,6 +67,9 @@ public final class GameScreen extends Screen implements GameListener {
     public interface Actions {
         void roll();
 
+        /** A person rolls for "Who starts first". */
+        void rollForStart();
+
         void pick(Piece piece);
 
         /** The answer to the open question: 0-3 for A-D, -1 if the time ran out. */
@@ -107,6 +111,9 @@ public final class GameScreen extends Screen implements GameListener {
     private final JPanel info = new JPanel(infoCards);
     private final QuestionDialog questionDialog;
     private final SurpriseCard surpriseCard = new SurpriseCard();
+    private final StartRollCard startRollCard = new StartRollCard();
+    /** True while "Who starts first" is paused; the game itself has not started yet then. */
+    private boolean startRollPaused;
     private final PauseMenu pauseMenu;
     private boolean showingKey;
     /** The player shown on the turn card. It changes only after the animations before it are done. */
@@ -139,6 +146,12 @@ public final class GameScreen extends Screen implements GameListener {
         layers.add(base, JLayeredPane.DEFAULT_LAYER);
         layers.add(questionDialog, JLayeredPane.MODAL_LAYER);
         layers.add(surpriseCard, JLayeredPane.MODAL_LAYER);
+        layers.add(startRollCard, JLayeredPane.MODAL_LAYER);
+        startRollCard.onRoll(actions::rollForStart);
+        startRollCard.behind(g -> {
+            frame.paintBackdrop(g);
+            base.paint(g);
+        });
         // the pause menu lies over everything, the question card included
         pauseMenu = new PauseMenu(actions::resume, actions::quit);
         layers.add(pauseMenu, JLayeredPane.POPUP_LAYER);
@@ -255,10 +268,12 @@ public final class GameScreen extends Screen implements GameListener {
         getActionMap().put("roll", new AbstractAction() {
             @Override
             public void actionPerformed(ActionEvent e) {
-                if (game.isPaused()) {
+                if (isPaused()) {
                     return;
                 }
-                if (questionDialog.isShowingResult()) {
+                if (startRollCard.isOpen()) {
+                    startRollCard.roll();
+                } else if (questionDialog.isShowingResult()) {
                     questionDialog.pressContinue();
                 } else if (surpriseCard.isOpen()) {
                     surpriseCard.close();
@@ -301,7 +316,7 @@ public final class GameScreen extends Screen implements GameListener {
         getActionMap().put("pause", new AbstractAction() {
             @Override
             public void actionPerformed(ActionEvent e) {
-                if (!game.isPaused()) {
+                if (!isPaused()) {
                     actions.pause();
                 } else if (pauseMenu.isConfirmingQuit()) {
                     pauseMenu.confirm(false);
@@ -392,6 +407,66 @@ public final class GameScreen extends Screen implements GameListener {
         dice.arm(enabled, Theme.player(shown.color()));
     }
 
+    private boolean isPaused() {
+        return game.isPaused() || startRollPaused;
+    }
+
+    // ------------------------------------------------------------------ who starts first
+
+    /** Opens "Who starts first" over the board. */
+    public void openStartRoll(StartRoll start) {
+        setRollEnabled(false);
+        // the board rests behind the card: it is painted once, as a picture
+        boardView.setAmbient(false);
+        startRollCard.open(start, game.players());
+        frame.updateBackdrop();
+    }
+
+    public void awaitStartRoll(Player player) {
+        startRollCard.await(player);
+    }
+
+    public void playStartRoll(Player player, int number, Runnable done) {
+        startRollCard.play(player, number, startPace(player), done);
+    }
+
+    public void showStartTie(List<Player> tied) {
+        startRollCard.showTie(tied);
+    }
+
+    public void showStarter(Player winner) {
+        startRollCard.showWinner(winner);
+    }
+
+    public void closeStartRoll(Runnable done) {
+        startRollCard.close(() -> {
+            boardView.setAmbient(true);
+            frame.updateBackdrop();
+            done.run();
+        });
+    }
+
+    /** "Who starts first" lies over everything with its own picture of the board. */
+    @Override
+    public boolean coversBackdrop() {
+        return startRollCard.isOpen();
+    }
+
+    /** Opens or closes the pause menu before the game has started. */
+    public void pauseStartRoll(boolean paused) {
+        startRollPaused = paused;
+        if (paused) {
+            pauseMenu.open();
+        } else {
+            pauseMenu.close();
+        }
+    }
+
+    /** Computer players roll for the start at the chosen computer speed too. */
+    public double startPace(Player player) {
+        return player.isComputer() ? COMPUTER_PACE[computerSpeed] : 1;
+    }
+
     /** Adds a part to the side panel, left aligned, with a gap after it. */
     public void addToSide(JComponent part) {
         part.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -426,6 +501,7 @@ public final class GameScreen extends Screen implements GameListener {
         boardView.setAmbient(false);
         questionDialog.close();
         surpriseCard.setVisible(false);
+        startRollCard.drop();
         pauseMenu.close();
         dice.arm(false, Theme.CHALK);
         game.removeListener(this);

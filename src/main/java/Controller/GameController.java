@@ -12,6 +12,7 @@ import View.ui.Anim;
 
 import javax.swing.SwingUtilities;
 import java.util.List;
+import java.util.Random;
 
 /**
  * Controller for one running game. It passes the player's actions from the
@@ -23,6 +24,8 @@ public final class GameController implements GameScreen.Actions, GameListener {
     private final AppController app;
     private GameScreen screen;
     private final ComputerPlayer computer;
+    /** "Who starts first", before the game itself. */
+    private StartRollController startRoll;
     private boolean showScheduled;
     /** True while a computer move is waiting to be played, so it is played once. */
     private boolean computerBusy;
@@ -38,16 +41,27 @@ public final class GameController implements GameScreen.Actions, GameListener {
         game.addListener(this);
     }
 
-    public void start() {
-        game.start();
+    /** The players roll for the first turn; the game starts with the winner. */
+    public void start(Random random) {
+        startRoll = new StartRollController(game, screen, random);
+        startRoll.begin();
+    }
+
+    private boolean isRollingForStart() {
+        return startRoll != null && startRoll.isRunning();
     }
 
     // ------------------------------------------------------------------ from the screen
 
     @Override
+    public void rollForStart() {
+        startRoll.roll();
+    }
+
+    @Override
     public void roll() {
         // the model checks the phase too, this just avoids the exception
-        if (game.phase() == TurnPhase.ROLL) {
+        if (game.phase() == TurnPhase.ROLL && !isRollingForStart()) {
             game.roll();
         }
     }
@@ -84,18 +98,27 @@ public final class GameController implements GameScreen.Actions, GameListener {
 
     @Override
     public void pause() {
-        game.pause();
+        if (isRollingForStart()) {
+            startRoll.pause(true);
+        } else {
+            game.pause();
+        }
     }
 
     @Override
     public void resume() {
-        game.resume();
+        if (isRollingForStart()) {
+            startRoll.pause(false);
+        } else {
+            game.resume();
+        }
     }
 
     /** Quit from the pause menu: the game is dropped, not saved to the history (P-CTL-2). */
     @Override
     public void quit() {
         game.removeListener(this);
+        startRoll.stop();
         app.showHome();
     }
 
