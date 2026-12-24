@@ -86,7 +86,7 @@ public final class HomeScreen extends Screen {
         wordmark.setAlignmentX(Component.LEFT_ALIGNMENT);
         left.add(wordmark);
         left.add(Box.createVerticalStrut(4));
-        JLabel kicker = Text.label("Damascus nights  ·  Group Alligator", Theme.ui(600, 16f), Theme.GOLD);
+        JLabel kicker = Text.label("Group Alligator", Theme.ui(600, 16f), Theme.GOLD);
         kicker.setAlignmentX(Component.LEFT_ALIGNMENT);
         left.add(kicker);
         left.add(Box.createVerticalStrut(18));
@@ -259,12 +259,12 @@ public final class HomeScreen extends Screen {
     }
 
     /**
-     * The big "LUDO" title in brass, with the Damascus nights in Arabic over it,
+     * The big "LUDO" title in brass, with the name of our group in Arabic over it,
      * and the letters drop in one after the other when the screen opens.
      */
     private static final class Wordmark extends JComponent {
-        /** "Layali al-Sham", nights of Damascus. */
-        private static final String NIGHTS = "\u0644\u064A\u0627\u0644\u064A \u0627\u0644\u0634\u0627\u0645";
+        /** "Al-timsah", the alligator: the name of our group. */
+        private static final String NAME = "\u0627\u0644\u062A\u0645\u0633\u0627\u062D";
         private final double[] drop = {0, 0, 0, 0};
         /** Where the light that sweeps over the letters is: 0 left, 1 right, -1 when there is none. */
         private double sweep = -1;
@@ -347,15 +347,15 @@ public final class HomeScreen extends Screen {
             String word = "LUDO";
             PlayerColor[] colors = PlayerColor.values();
             double x = 0;
-            // the Arabic name over the title: "nights of Damascus"
+            // the name of our group in Arabic over the title
             Graphics2D ga = (Graphics2D) g.create();
             ga.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, (float) Anim.clamp01(drop[0])));
             ga.setFont(Theme.arabic(70f));
             ga.setColor(new Color(0, 0, 0, 170));
-            ga.drawString(NIGHTS, 6, 75);
+            ga.drawString(NAME, 6, 75);
             ga.setPaint(new LinearGradientPaint(0, 20, 0, 92, new float[]{0f, 0.5f, 1f},
                     new Color[]{new Color(0xFFF0C2), new Color(0xF0B84C), new Color(0xC98A2C)}));
-            ga.drawString(NIGHTS, 3, 71);
+            ga.drawString(NAME, 3, 71);
             ga.dispose();
             double base = fm.getAscent() + 80;
             for (int i = 0; i < word.length(); i++) {
