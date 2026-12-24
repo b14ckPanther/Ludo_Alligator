@@ -293,7 +293,7 @@ public final class QuestionListScreen extends NightScreen {
             int w = getWidth();
             int h = getHeight();
             RoundRectangle2D pill = new RoundRectangle2D.Double(0.5, 0.5, w - 1, h - 1, h, h);
-            g.setColor(new Color(2, 10, 13, 100));
+            g.setColor(new Color(13, 6, 2, 100));
             g.fill(pill);
             g.setColor(Theme.alpha(Color.WHITE, 0.12f));
             g.draw(pill);
@@ -371,8 +371,8 @@ public final class QuestionListScreen extends NightScreen {
             int w = getWidth() - 12;
             int h = getHeight();
             Graphics2D g = (Graphics2D) g0.create();
-            Color dark = new Color(7, 22, 27, 170);
-            Color clear = new Color(7, 22, 27, 0);
+            Color dark = new Color(27, 13, 7, 170);
+            Color clear = new Color(27, 13, 7, 0);
             if (bar.getValue() > 0) {
                 g.setPaint(new GradientPaint(0, 0, dark, 0, 22, clear));
                 g.fillRect(0, 0, w, 22);

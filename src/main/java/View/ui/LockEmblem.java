@@ -271,7 +271,7 @@ public final class LockEmblem extends A11yComponent {
                 new Color[]{new Color(0, 0, 0, 120), new Color(0, 0, 0, 0)}));
         g.fill(circle(0, 9, DISC + 12));
         Ellipse2D disc = circle(0, 0, DISC);
-        g.setPaint(new GradientPaint(0, (float) -DISC, new Color(0x1E4C56), 0, (float) DISC, new Color(0x071C22)));
+        g.setPaint(new GradientPaint(0, (float) -DISC, new Color(0x53311C), 0, (float) DISC, new Color(0x211007)));
         g.fill(disc);
         g.setPaint(new RadialGradientPaint(new Point2D.Double(0, -DISC * 0.35), (float) (DISC * 1.25),
                 new float[]{0f, 1f}, new Color[]{Theme.alpha(mood, 0.26f), Theme.alpha(mood, 0)}));

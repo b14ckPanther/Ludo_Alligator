@@ -161,7 +161,7 @@ final class GuideBackdrop {
         room.setBounds(0, 0, w, h);
         room.paint(g);
         Graphics2D gd = Theme.quality(g);
-        gd.setColor(new Color(4, 14, 18, 172));
+        gd.setColor(new Color(18, 8, 4, 172));
         gd.fill(new Rectangle2D.Double(0, 0, w, h));
         gd.dispose();
         g.dispose();
@@ -182,7 +182,7 @@ final class GuideBackdrop {
     /** The dark shade and the light, drawn straight (while the room picture is still coming in). */
     private static void shade(Graphics2D g0, int w, int h, Color of) {
         Graphics2D g = Theme.quality(g0);
-        g.setColor(new Color(4, 14, 18, 172));
+        g.setColor(new Color(18, 8, 4, 172));
         g.fill(new Rectangle2D.Double(0, 0, w, h));
         g.dispose();
         light(g0, w, h, of);

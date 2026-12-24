@@ -95,7 +95,7 @@ final class SetupJoin extends A11yComponent {
         int w = getWidth();
         int h = getHeight();
         RoundRectangle2D card = new RoundRectangle2D.Double(1.5, 1.5, w - 3, h - 3, 26, 26);
-        g.setColor(new Color(7, 22, 27, (int) (120 + 50 * glow)));
+        g.setColor(new Color(27, 13, 7, (int) (120 + 50 * glow)));
         g.fill(card);
         g.setColor(Theme.alpha(Theme.CHALK, 0.26f + 0.5f * glow));
         g.setStroke(new BasicStroke(1.6f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 10f, new float[]{7f, 7f}, 0f));

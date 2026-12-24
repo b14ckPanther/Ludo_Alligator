@@ -284,7 +284,7 @@ final class SetupSeat extends JPanel {
         int w = getWidth();
         int h = getHeight();
         RoundRectangle2D card = new RoundRectangle2D.Double(1, 1, w - 2, h - 2, 26, 26);
-        g.setColor(new Color(7, 22, 27, 214));
+        g.setColor(new Color(27, 13, 7, 214));
         g.fill(card);
         g.setPaint(new GradientPaint(0, 0, Theme.alpha(c, 0.36f), 0, h * 0.7f, Theme.alpha(c, 0.04f)));
         g.fill(card);

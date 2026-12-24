@@ -558,8 +558,8 @@ public final class HistoryScreen extends NightScreen {
             int w = getWidth() - 12;
             int h = getHeight();
             Graphics2D g = (Graphics2D) g0.create();
-            Color dark = new Color(7, 22, 27, 170);
-            Color clear = new Color(7, 22, 27, 0);
+            Color dark = new Color(27, 13, 7, 170);
+            Color clear = new Color(27, 13, 7, 0);
             if (bar.getValue() > 0) {
                 g.setPaint(new GradientPaint(0, 0, dark, 0, 22, clear));
                 g.fillRect(0, 0, w, 22);

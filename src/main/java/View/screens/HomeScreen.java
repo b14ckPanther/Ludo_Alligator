@@ -9,6 +9,7 @@ import View.ui.GameButton;
 import View.ui.Icons.Icon;
 import View.ui.Text;
 import View.ui.OptionsCard;
+import View.ui.StillFrame;
 import View.ui.Theme;
 
 import javax.swing.BorderFactory;
@@ -28,6 +29,8 @@ import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.awt.geom.AffineTransform;
 import java.awt.image.BufferedImage;
 import java.awt.LinearGradientPaint;
@@ -42,13 +45,13 @@ public final class HomeScreen extends Screen {
     /** Made on the first click of Options, so Home opens faster (PER-1). */
     private OptionsCard optionsCard;
     private JPanel stack;
-    private final HomeRoom homeRoom = new HomeRoom();
+    private final DamascusGate gate = new DamascusGate();
 
-    /** Reads the room picture now, so Home has it ready the first time it opens. Slow: not on the Swing thread. */
+    /** Reads the pictures of the gate now, so Home has it ready the first time it opens. Slow: not on the Swing thread. */
     public static void preloadPicture() {
+        DamascusGate.preload();
         HomeRoom.picture();
     }
-    private final LiveBoard liveBoard = new LiveBoard();
     /** How far each menu button has come in: 0 is hidden to the left, 1 is in its place. */
     private final double[] entered = {1, 1, 1, 1, 1, 1};
     private final JPanel buttons = new JPanel() {
@@ -84,18 +87,16 @@ public final class HomeScreen extends Screen {
         wordmark.setAlignmentX(Component.LEFT_ALIGNMENT);
         left.add(wordmark);
         left.add(Box.createVerticalStrut(4));
-        JLabel kicker = Text.label("Group Alligator edition", Theme.ui(600, 17f), Theme.CHALK_DIM);
-        kicker.setAlignmentX(Component.LEFT_ALIGNMENT);
-        left.add(kicker);
-        left.add(Box.createVerticalStrut(18));
-        JTextArea blurb = Text.wrapping("The classic board game for 2 to 4 players on one computer. "
-                + "Roll a six to leave your castle, capture the other pieces and be the first "
+        left.add(Box.createVerticalStrut(12));
+        JTextArea blurb = Text.wrapping("Four men, one board, one night in the old city. "
+                + "Roll a six to leave your castle, break the pieces in your way and be the first "
                 + "to bring all four home.", Theme.ui(400, 17f), Theme.CHALK, 430);
         blurb.setAlignmentX(Component.LEFT_ALIGNMENT);
         left.add(blurb);
         left.add(Box.createVerticalStrut(34));
 
-        play = new GameButton("Play", Icon.PLAY, GameButton.Variant.PRIMARY).size(58, 18f).onClick(onPlay);
+        play = new GameButton("Play", Icon.PLAY, GameButton.Variant.PRIMARY).size(58, 18f)
+                .onClick(() -> gate.enter(onPlay));
         GameButton guide = new GameButton("How to play", Icon.QUESTION, GameButton.Variant.SECONDARY).size(50, 15f)
                 .onClick(onGuide);
         GameButton history = new GameButton("Game history", Icon.HISTORY, GameButton.Variant.SECONDARY).size(50, 15f)
@@ -123,9 +124,6 @@ public final class HomeScreen extends Screen {
         grid.add(left, BorderLayout.WEST);
         grid.add(right, BorderLayout.CENTER);
 
-        // the board is drawn behind the menu over the whole window, so its light
-        // and shadow are not cut off; the board itself stays right of the menu
-        liveBoard.keepClear(MainFrame.titleBarInset() + 30, 72 + 500 + 24, 48, 40);
         stack = new JPanel(null) {
             @Override
             public void doLayout() {
@@ -141,12 +139,27 @@ public final class HomeScreen extends Screen {
         };
         stack.setOpaque(false);
         stack.add(grid);
-        stack.add(liveBoard);
-        stack.add(homeRoom);
-        // one repaint a frame for the board and the lanterns behind it
-        liveBoard.repaintAlso(homeRoom::lights);
-        homeRoom.lightsRepaintedBy(liveBoard::repaintsEveryFrame);
+        stack.add(gate);
+        // pointing at a button calls one of the men a step forward
+        calls(play, PlayerColor.RED);
+        calls(guide, PlayerColor.GREEN);
+        calls(history, PlayerColor.YELLOW);
+        calls(adminButton, PlayerColor.BLUE);
         add(stack, BorderLayout.CENTER);
+    }
+
+    private void calls(JComponent button, PlayerColor man) {
+        button.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseEntered(MouseEvent e) {
+                gate.call(man);
+            }
+
+            @Override
+            public void mouseExited(MouseEvent e) {
+                gate.call(null);
+            }
+        });
     }
 
     private void addButton(JComponent button) {
@@ -175,8 +188,8 @@ public final class HomeScreen extends Screen {
     private final java.awt.event.AWTEventListener used = e -> wake();
 
     /**
-     * When nobody has used Home for 20 seconds, the demo game, the room and the title stop
-     * moving, at a calm moment, and the picture stays as it is: a screen nobody watches
+     * When nobody has used Home for 20 seconds, the gate and the title stop
+     * moving, and the picture stays as it is: a screen nobody watches
      * then costs almost nothing. The first move of the mouse or a key brings it all back,
      * on from where it stopped.
      */
@@ -188,8 +201,8 @@ public final class HomeScreen extends Screen {
             wake();
             return;
         }
-        if (!resting && System.currentTimeMillis() - lastUse > IDLE_MS && liveBoard.pause()) {
-            homeRoom.pause();
+        if (!resting && System.currentTimeMillis() - lastUse > IDLE_MS) {
+            gate.pause();
             wordmark.rest();
             resting = true;
         }
@@ -199,8 +212,7 @@ public final class HomeScreen extends Screen {
         lastUse = System.currentTimeMillis();
         if (resting) {
             resting = false;
-            liveBoard.resume();
-            homeRoom.resume();
+            gate.resume();
             if (!Quality.still()) {
                 wordmark.idleAgain();
             }
@@ -211,8 +223,8 @@ public final class HomeScreen extends Screen {
     public void onShow() {
         wordmark.reveal();
         play.requestFocusInWindow();
-        liveBoard.start();
-        homeRoom.start();
+        gate.call(null);
+        gate.start();
         resting = false;
         lastUse = System.currentTimeMillis();
         lastPointer = null;
@@ -236,8 +248,7 @@ public final class HomeScreen extends Screen {
         idleCheck.stop();
         java.awt.Toolkit.getDefaultToolkit().removeAWTEventListener(used);
         resting = false;
-        liveBoard.stop();
-        homeRoom.stop();
+        gate.stop();
         if (optionsCard != null) {
             optionsCard.close();
         }
@@ -246,10 +257,15 @@ public final class HomeScreen extends Screen {
     }
 
     /**
-     * The big "LUDO" title. Each letter has one player color and a 3D shadow,
+     * The big "LUDO" title in brass, with the name of our group over it,
      * and the letters drop in one after the other when the screen opens.
      */
     private static final class Wordmark extends JComponent {
+        private static final String GROUP = "GROUP ALLIGATOR";
+        /** The line the big letters stand on, and the extra room between them. */
+        private static final double BASE = 146;
+        private static final double SPACE = 4;
+        private final StillFrame group = new StillFrame();
         private final double[] drop = {0, 0, 0, 0};
         /** Where the light that sweeps over the letters is: 0 left, 1 right, -1 when there is none. */
         private double sweep = -1;
@@ -263,8 +279,8 @@ public final class HomeScreen extends Screen {
         }));
 
         Wordmark() {
-            setPreferredSize(new Dimension(560, 150));
-            setMaximumSize(new Dimension(620, 150));
+            setPreferredSize(new Dimension(560, 178));
+            setMaximumSize(new Dimension(620, 178));
         }
 
         void reveal() {
@@ -311,10 +327,11 @@ public final class HomeScreen extends Screen {
                 float y = PAD + fm.getAscent();
                 // shadow: the same letter drawn a few times, a bit lower and darker each time
                 for (int k = 9; k >= 1; k--) {
-                    g.setColor(Theme.mix(Theme.playerDeep(color), Theme.INK, 0.25f + k * 0.04f));
+                    g.setColor(Theme.mix(new Color(0x7A4A16), Theme.INK, 0.25f + k * 0.07f));
                     g.drawString(ch, (float) (x + k * 0.9), (float) (y + k * 1.1));
                 }
-                g.setColor(Theme.player(color));
+                g.setPaint(new LinearGradientPaint(0, y - fm.getAscent() * 0.75f, 0, y, new float[]{0f, 0.45f, 0.55f, 1f},
+                        new Color[]{new Color(0xFFF0C2), new Color(0xF0B84C), new Color(0xB9771F), new Color(0xF3C566)}));
                 g.drawString(ch, x, y);
                 g.dispose();
                 letters[i] = img;
@@ -322,16 +339,38 @@ public final class HomeScreen extends Screen {
             return img;
         }
 
+        private void paintGroup(Graphics2D g, double wide) {
+            g.setFont(Theme.display(700, 20f));
+            FontMetrics small = g.getFontMetrics();
+            double gap = (wide - small.stringWidth(GROUP)) / (GROUP.length() - 1);
+            double x = 7;
+            for (int i = 0; i < GROUP.length(); i++) {
+                String ch = String.valueOf(GROUP.charAt(i));
+                g.setColor(new Color(0, 0, 0, 170));
+                g.drawString(ch, (float) x + 1.5f, 27.5f);
+                g.setPaint(new LinearGradientPaint(0, 8, 0, 26, new float[]{0f, 1f},
+                        new Color[]{new Color(0xFFE9B0), new Color(0xD9962F)}));
+                g.drawString(ch, (float) x, 26f);
+                x += small.stringWidth(ch) + gap;
+            }
+        }
+
         @Override
         protected void paintComponent(Graphics g0) {
             Graphics2D g = Theme.quality(g0);
-            Font f = Theme.display(900, 118f);
+            Font f = Theme.display(900, 124f);
             g.setFont(f);
             FontMetrics fm = g.getFontMetrics();
             String word = "LUDO";
             PlayerColor[] colors = PlayerColor.values();
             double x = 0;
-            double base = fm.getAscent() - 6;
+            // the name of our group over the title, as wide as the title
+            Graphics2D ga = (Graphics2D) g.create();
+            ga.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, (float) Anim.clamp01(drop[0])));
+            double wide = fm.stringWidth(word) + SPACE * 3 - 14;
+            group.paint(ga, 560, 40, gp -> paintGroup(Theme.quality(gp), wide));
+            ga.dispose();
+            double base = BASE;
             for (int i = 0; i < word.length(); i++) {
                 String ch = String.valueOf(word.charAt(i));
                 double hop = sweep < 0 ? 0 : Math.sin(Math.PI * Anim.clamp01(sweep * 1.9 - i * 0.26)) * 9;
@@ -354,7 +393,7 @@ public final class HomeScreen extends Screen {
                     gl.fillRect((int) at - 40, 0, 240, getHeight());
                 }
                 gl.dispose();
-                x += fm.stringWidth(ch) - 4;
+                x += fm.stringWidth(ch) + SPACE;
             }
             g.dispose();
         }
@@ -375,15 +414,13 @@ public final class HomeScreen extends Screen {
         return optionsCard;
     }
 
-    /** Graphics changed in Options: the room and the board start or stop moving at once. */
+    /** Graphics changed in Options: the gate starts or stops moving at once. */
     @Override
     public void settingsChanged() {
         resting = false;
         lastUse = System.currentTimeMillis();
-        liveBoard.stop();
-        homeRoom.stop();
-        liveBoard.start();
-        homeRoom.start();
+        gate.stop();
+        gate.start();
         wordmark.rest();
         if (!Quality.still()) {
             wordmark.idleAgain();

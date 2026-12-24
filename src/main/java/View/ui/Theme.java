@@ -19,24 +19,24 @@ import java.util.Map;
  * Keeping them here means every screen looks the same, and a color is
  * changed in one place only.
  *
- * <p>Look: dark teal background, light "chalk" text, a cream board, and the
+ * <p>Look: a night in old Damascus. Dark wood, brass lines, warm light text, and the
  * four player colors as the only strong colors on screen.
  */
 public final class Theme {
     private Theme() { }
 
     // background and text
-    public static final Color INK = new Color(0x06171B);
-    public static final Color INK_2 = new Color(0x0B2228);
-    public static final Color INK_3 = new Color(0x123139);
-    public static final Color LINE = new Color(255, 255, 255, 26);
-    public static final Color LINE_STRONG = new Color(255, 255, 255, 52);
-    public static final Color CHALK = new Color(0xF4EFE6);
-    public static final Color CHALK_DIM = new Color(0xA8BDBA);
-    public static final Color CHALK_FAINT = new Color(0x6E8A88);
+    public static final Color INK = new Color(0x120A06);
+    public static final Color INK_2 = new Color(0x1E120B);
+    public static final Color INK_3 = new Color(0x342013);
+    public static final Color LINE = new Color(255, 205, 130, 40);
+    public static final Color LINE_STRONG = new Color(255, 205, 130, 84);
+    public static final Color CHALK = new Color(0xF7ECD8);
+    public static final Color CHALK_DIM = new Color(0xD0B994);
+    public static final Color CHALK_FAINT = new Color(0xA0885F);
     public static final Color DANGER = new Color(0xFF6B6B);
     public static final Color SUCCESS = new Color(0x4ADE80);
-    public static final Color GOLD = new Color(0xFFC94A);
+    public static final Color GOLD = new Color(0xF0B84C);
 
     // board
     public static final Color SLAB = new Color(0xEDE6D8);
@@ -104,9 +104,15 @@ public final class Theme {
     private static final Map<String, Font> BASE = new HashMap<>();
     private static final Map<String, Font> CACHE = new HashMap<>();
 
-    /** Unbounded, used for big titles. Weights 500, 700, 900. */
+    /** Rakkas is narrow and low for its size, so titles are set a little bigger. */
+    private static final float DISPLAY_SCALE = 1.24f;
+
+    /**
+     * Rakkas, used for titles and buttons: heavy letters after old Arabic film
+     * posters. It has one weight, so every weight looks the same.
+     */
     public static Font display(int weight, float size) {
-        return font("Unbounded-" + weight, size, Font.SANS_SERIF, Font.BOLD);
+        return font("Rakkas-400", size * DISPLAY_SCALE, Font.SERIF, Font.BOLD);
     }
 
     /** Bricolage Grotesque, used for normal text and buttons. Weights 400 to 800. */

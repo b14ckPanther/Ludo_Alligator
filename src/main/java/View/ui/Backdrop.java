@@ -59,7 +59,7 @@ public final class Backdrop {
             glow(g, cx, cy, r, Theme.player(colors[i]), strength);
         }
         // light in the middle, behind the board
-        glow(g, w * 0.42, h * 0.48, Math.min(w, h) * 0.6, new Color(0x2A6A70), 0.22f);
+        glow(g, w * 0.42, h * 0.48, Math.min(w, h) * 0.6, new Color(0x6B4428), 0.22f);
 
         // darker edges
         g.setPaint(new RadialGradientPaint(new Point2D.Double(w / 2.0, h / 2.0), (float) (Math.hypot(w, h) * 0.62),

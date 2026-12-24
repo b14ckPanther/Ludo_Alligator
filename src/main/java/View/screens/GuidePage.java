@@ -549,14 +549,14 @@ final class GuidePage extends A11yComponent {
                 BufferedImage.TYPE_INT_ARGB_PRE);
         Graphics2D g = Theme.quality(img.createGraphics());
         g.scale(scale, scale);
-        g.setColor(new Color(5, 19, 23, 196));
+        g.setColor(new Color(23, 11, 5, 196));
         g.fill(card);
         g.clip(card);
         g.setPaint(new GradientPaint(0, 0, new Color(255, 255, 255, 16), 0, h * 0.5f, new Color(255, 255, 255, 0)));
         g.fillRect(0, 0, w, h);
         // the side with the text is a little darker, so it reads well
-        g.setPaint(new GradientPaint((float) (sceneW - 60), 0, new Color(4, 14, 18, 0), (float) (sceneW + 40), 0,
-                new Color(4, 14, 18, 120)));
+        g.setPaint(new GradientPaint((float) (sceneW - 60), 0, new Color(18, 8, 4, 0), (float) (sceneW + 40), 0,
+                new Color(18, 8, 4, 120)));
         g.fillRect((int) (sceneW - 60), 0, (int) (w - sceneW + 60), h);
         g.setClip(null);
         g.setStroke(new BasicStroke(1.2f));

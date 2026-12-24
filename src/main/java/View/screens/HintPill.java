@@ -64,7 +64,7 @@ final class HintPill extends A11yComponent {
         int w = getWidth();
         int h = getHeight();
         RoundRectangle2D pill = new RoundRectangle2D.Double(0.5, 0.5, w - 1, h - 1, h, h);
-        g.setColor(new Color(3, 14, 18, 150));
+        g.setColor(new Color(18, 8, 3, 150));
         g.fill(pill);
         g.setColor(Theme.LINE);
         g.draw(pill);

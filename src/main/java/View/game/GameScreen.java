@@ -763,7 +763,7 @@ public final class GameScreen extends Screen implements GameListener {
             int w = getWidth();
             int h = getHeight();
             RoundRectangle2D shape = new RoundRectangle2D.Double(0.5, 0.5, w - 1, h - 1, 24, 24);
-            g.setColor(new Color(6, 23, 27, 160));
+            g.setColor(new Color(27, 13, 6, 160));
             g.fill(shape);
             g.setPaint(new GradientPaint(0, 0, Theme.alpha(c, 0.42f + (float) flash * 0.3f), w, 0, Theme.alpha(c, 0.04f)));
             g.fill(shape);
@@ -820,7 +820,7 @@ public final class GameScreen extends Screen implements GameListener {
             Graphics2D g = Theme.quality(g0);
             int w = getWidth();
             RoundRectangle2D shape = new RoundRectangle2D.Double(0.5, 0.5, w - 1, getHeight() - 1, 22, 22);
-            g.setColor(new Color(6, 23, 27, 150));
+            g.setColor(new Color(27, 13, 6, 150));
             g.fill(shape);
             g.setColor(Theme.LINE);
             g.draw(shape);
@@ -908,7 +908,7 @@ public final class GameScreen extends Screen implements GameListener {
             int w = getWidth();
             int h = getHeight();
             RoundRectangle2D shape = new RoundRectangle2D.Double(0.5, 0.5, w - 1, h - 1, 22, 22);
-            g.setColor(new Color(6, 23, 27, 120));
+            g.setColor(new Color(27, 13, 6, 120));
             g.fill(shape);
             g.setColor(Theme.LINE);
             g.draw(shape);

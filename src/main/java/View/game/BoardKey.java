@@ -55,7 +55,7 @@ final class BoardKey extends JComponent {
         Graphics2D g = Theme.quality(g0);
         int w = getWidth();
         RoundRectangle2D shape = new RoundRectangle2D.Double(0.5, 0.5, w - 1, getHeight() - 1, 22, 22);
-        g.setColor(new Color(6, 23, 27, 150));
+        g.setColor(new Color(27, 13, 6, 150));
         g.fill(shape);
         g.setColor(Theme.LINE);
         g.draw(shape);

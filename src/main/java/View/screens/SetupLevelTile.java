@@ -254,7 +254,7 @@ final class SetupLevelTile extends A11yComponent {
     private void paintTile(Graphics2D g, int w, int ch, boolean withBoard) {
         Color accent = accent();
         RoundRectangle2D shape = new RoundRectangle2D.Double(1, 1, w - 2, ch - 2, 24, 24);
-        g.setColor(new Color(7, 22, 27, 200));
+        g.setColor(new Color(27, 13, 7, 200));
         g.fill(shape);
         g.setColor(Theme.alpha(Color.WHITE, 0.02f + hover * 0.04f));
         g.fill(shape);

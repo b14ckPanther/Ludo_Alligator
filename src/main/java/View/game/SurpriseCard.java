@@ -106,7 +106,7 @@ final class SurpriseCard extends JComponent {
             return;
         }
         Graphics2D g = Theme.quality(g0);
-        g.setColor(new Color(3, 12, 14, (int) (150 * shown)));
+        g.setColor(new Color(14, 7, 3, (int) (150 * shown)));
         g.fillRect(0, 0, getWidth(), getHeight());
 
         g.translate(getWidth() / 2.0, getHeight() / 2.0);
@@ -140,7 +140,7 @@ final class SurpriseCard extends JComponent {
 
     private void paintFront(Graphics2D g, RoundRectangle2D shape) {
         Color accent = isGood(surprise) ? Theme.GOLD : Theme.DANGER;
-        g.setPaint(new GradientPaint(0, (float) (-H / 2), new Color(0x183A42), 0, (float) (H / 2), Theme.INK));
+        g.setPaint(new GradientPaint(0, (float) (-H / 2), new Color(0x402617), 0, (float) (H / 2), Theme.INK));
         g.fill(shape);
         g.setColor(Theme.alpha(accent, 0.8f));
         g.setStroke(new BasicStroke(2f));
