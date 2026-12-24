@@ -6,12 +6,16 @@ import Model.PlayerColor;
 import View.ui.Settings;
 import org.junit.jupiter.api.Test;
 
+import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.util.List;
 import java.util.Locale;
 import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Every picture the Damascus board can ask for is in the game, on every level. */
 class DamascusArtTest {
@@ -63,10 +67,13 @@ class DamascusArtTest {
         }
     }
 
-    /** A die is kept as big as it is shown on a sharp screen, not as big as its file. */
+    /** A die is kept big enough for the sharpest screen of this computer, but not as big as its file. */
     @Test
-    void diceAreKeptInTheSizeTheyAreShown() {
-        assertEquals(2 * DamascusArt.DIE_WIDE, DamascusArt.small("die-6").getWidth());
-        assertEquals(2 * DamascusArt.DIE_WIDE, DamascusArt.small("mult-roll-00").getWidth());
+    void diceAreKeptInTheSizeTheyAreShown() throws IOException {
+        for (String name : List.of("die-6", "mult-roll-00")) {
+            int file = ImageIO.read(getClass().getResource("/damascus/" + name + ".png")).getWidth();
+            int kept = DamascusArt.small(name).getWidth();
+            assertTrue(kept >= DamascusArt.DIE_WIDE && kept < file, name + " is " + kept + " wide, its file " + file);
+        }
     }
 }
