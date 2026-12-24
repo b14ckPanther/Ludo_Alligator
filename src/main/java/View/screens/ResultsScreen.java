@@ -1,12 +1,12 @@
 package View.screens;
 
+import View.ui.DamascusCard;
 import View.ui.Quality;
 import Model.PlayerColor;
 import View.MainFrame;
 import View.Screen;
 import View.ui.A11yComponent;
 import View.game.DamascusArt;
-import View.game.DamascusCard;
 import View.ui.Anim;
 import View.ui.GameButton;
 import View.ui.Icons;
