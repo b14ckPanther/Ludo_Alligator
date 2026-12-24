@@ -269,7 +269,7 @@ public final class AdminHomeScreen extends NightScreen {
             int w = getWidth();
             int h = getHeight();
             RoundRectangle2D shape = new RoundRectangle2D.Double(0.5, 0.5, w - 1, h - 1, 20, 20);
-            g.setColor(new Color(2, 10, 13, 96));
+            g.setColor(new Color(13, 6, 2, 96));
             g.fill(shape);
             g.setColor(Theme.alpha(Color.WHITE, 0.09f));
             g.draw(shape);
