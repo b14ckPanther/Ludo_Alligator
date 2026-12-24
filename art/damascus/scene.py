@@ -15,6 +15,7 @@ SAMPLES = int(args[4]) if len(args) > 4 else 192
 OFF = (N - 15) // 2
 S = 15 / N                      # every board has the same outer size
 W, H = 3200, 2000
+LOOK = os.environ.get("LOOK", "courtyard")
 COLORS = {"red": (0.30, 0.003, 0.010), "green": (0.002, 0.15, 0.055), "yellow": (0.80, 0.47, 0.010), "blue": (0.003, 0.028, 0.27)}
 ORDER = ["red", "green", "yellow", "blue"]
 LEVEL = {"easy": (0.01, 0.20, 0.07), "medium": (0.62, 0.30, 0.01), "hard": (0.42, 0.012, 0.015)}
@@ -435,6 +436,52 @@ def board(kind):
 
 
 # ---------------------------------------------------------------- the courtyard
+def recolor(m, a, b, rough=None):
+    """Other colors for a material made with noise_color."""
+    for n in m.node_tree.nodes:
+        if n.type == "VALTORGB":
+            n.color_ramp.elements[0].color = (*a, 1)
+            n.color_ramp.elements[1].color = (*b, 1)
+    if rough is not None:
+        m.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = rough
+
+
+def dress():
+    """The materials of the other two boards."""
+    if LOOK == "sunset":        # olive wood, warm limestone squares, old copper
+        recolor(WOOD, (0.075, 0.030, 0.010), (0.24, 0.115, 0.042), 0.45)
+        recolor(PEARL, (0.42, 0.29, 0.17), (0.74, 0.58, 0.39), 0.55)
+        recolor(BONE, (0.20, 0.07, 0.03), (0.42, 0.17, 0.07))
+        recolor(BRASS, (0.42, 0.13, 0.045), (0.86, 0.38, 0.15))
+        recolor(OLD_BRASS, (0.10, 0.035, 0.015), (0.34, 0.13, 0.05))
+    if LOOK == "coffeehouse":   # black walnut, dark green stone and silver
+        recolor(WOOD, (0.006, 0.004, 0.004), (0.028, 0.014, 0.010), 0.25)
+        recolor(PEARL, (0.50, 0.46, 0.38), (0.86, 0.82, 0.72), 0.16)
+        recolor(BONE, (0.02, 0.09, 0.075), (0.06, 0.20, 0.16))
+        recolor(BRASS, (0.45, 0.42, 0.38), (0.86, 0.80, 0.70))
+        recolor(OLD_BRASS, (0.10, 0.095, 0.085), (0.30, 0.27, 0.23))
+
+
+def painted_table():
+    """Only catches the shadow of the board; the table itself is painted."""
+    t = slab("catcher", (3, -3, 0), 44, 27, -1.8, -1.0, TABLE, 0)
+    t.is_shadow_catcher = True
+    t.visible_glossy = False
+
+
+def other_lights():
+    sun = LOOK == "sunset"
+    light("AREA", (-19, 10, 11), 4200 if sun else 2300, (1, 0.46, 0.18) if sun else (1, 0.66, 0.36), 1.6, (0, 0, 0))
+    light("AREA", (15, 13, 9), 900 if sun else 1500, (1, 0.34, 0.20) if sun else (1, 0.62, 0.32), 2.0, (1, 0, 0))
+    light("AREA", (-3, 26, 13), 700, (1, 0.45, 0.35) if sun else (1, 0.72, 0.45), 5, (0, 2, 0))
+    light("AREA", (4, -22, 10), 700 if sun else 420, (0.55, 0.50, 0.95) if sun else (0.75, 0.70, 0.60), 9, (0, 0, 0))
+    w = bpy.data.worlds.new("sky")
+    w.use_nodes = True
+    w.node_tree.nodes["Background"].inputs[0].default_value = (0.30, 0.12, 0.09, 1) if sun else (0.10, 0.07, 0.04, 1)
+    w.node_tree.nodes["Background"].inputs[1].default_value = 0.55
+    scene.world = w
+
+
 def light(kind, loc, power, color, size=1.0, target=None):
     d = bpy.data.lights.new("light", kind)
     d.energy = power
@@ -812,6 +859,18 @@ FRAMES = 20
 
 if __name__ == "__main__" and WHAT == "small":
     small_things()
+elif __name__ == "__main__" and LOOK != "courtyard":
+    dress()
+    board(WHAT)
+    drawn = set(bpy.data.objects)
+    painted_table()
+    other_lights()
+    camera()
+    render(os.path.join(OUT, "%s-%d-%s.png" % (LOOK, N, WHAT)), True)
+    for o in bpy.data.objects:
+        if o not in drawn and o.type != "CAMERA":
+            o.hide_render = True
+    ink(os.path.join(OUT, "ink-%s-%d-%s.png" % (LOOK, N, WHAT)))
 elif __name__ == "__main__":
     board(WHAT)
     drawn = set(bpy.data.objects)
