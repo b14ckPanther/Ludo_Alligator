@@ -19,16 +19,16 @@ import java.util.Random;
  * brass frame, with a band of mother-of-pearl stars like on the old boxes of
  * the city.
  */
-final class DamascusCard {
-    static final Color BRASS = new Color(0xD9A441);
+public final class DamascusCard {
+    public static final Color BRASS = new Color(0xD9A441);
     private static final Color PEARL = new Color(0xE9DCC3);
     /** Height of the band of stars. */
-    static final double BAND = 22;
+    public static final double BAND = 22;
 
     private DamascusCard() { }
 
     /** A plate with cut corners. */
-    static Shape plate(double x, double y, double w, double h, double cut) {
+    public static Shape plate(double x, double y, double w, double h, double cut) {
         Path2D.Double p = new Path2D.Double();
         p.moveTo(x + cut, y);
         p.lineTo(x + w - cut, y);
@@ -43,7 +43,7 @@ final class DamascusCard {
     }
 
     /** A star with eight points round (cx, cy). */
-    static Shape star(double cx, double cy, double r) {
+    public static Shape star(double cx, double cy, double r) {
         Path2D.Double p = new Path2D.Double();
         for (int i = 0; i < 16; i++) {
             double a = Math.PI * i / 8;
@@ -59,7 +59,7 @@ final class DamascusCard {
     }
 
     /** The whole card: shadow, wood, frame and the bands of stars at the top and the bottom. */
-    static void paint(Graphics2D g0, double x, double y, double w, double h, Color accent) {
+    public static void paint(Graphics2D g0, double x, double y, double w, double h, Color accent) {
         Graphics2D g = (Graphics2D) g0.create();
         for (int i = 6; i >= 1; i--) {
             g.setColor(new Color(0, 0, 0, 22));
@@ -123,7 +123,7 @@ final class DamascusCard {
     }
 
     /** A round brass seal, for an icon or a letter. */
-    static void seal(Graphics2D g, double cx, double cy, double r, Color accent) {
+    public static void seal(Graphics2D g, double cx, double cy, double r, Color accent) {
         g.setPaint(new RadialGradientPaint((float) (cx - r * 0.3), (float) (cy - r * 0.4), (float) (r * 1.6), new float[]{0f, 1f},
                 new Color[]{Theme.mix(accent, Color.BLACK, 0.45f), new Color(0x170C06)}));
         g.fill(new Ellipse2D.Double(cx - r, cy - r, r * 2, r * 2));

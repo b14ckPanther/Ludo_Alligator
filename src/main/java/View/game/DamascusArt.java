@@ -52,8 +52,13 @@ public final class DamascusArt {
     }
 
     /** The big picture of the gate, as on Home. */
-    static BufferedImage gate() {
+    public static BufferedImage gate() {
         return Kept.get("start/gate", () -> read("gate/gate.jpg"));
+    }
+
+    /** The man who plays this color, from head to foot. */
+    public static BufferedImage man(PlayerColor color) {
+        return small("gate/" + color.name().toLowerCase(Locale.ROOT));
     }
 
     public static BufferedImage piece(PlayerColor color) {
