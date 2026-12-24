@@ -19,7 +19,6 @@ import java.awt.RadialGradientPaint;
 import java.awt.RenderingHints;
 import java.awt.Shape;
 import java.awt.geom.AffineTransform;
-import java.awt.geom.Path2D;
 import java.awt.geom.Point2D;
 import java.awt.geom.Rectangle2D;
 import java.awt.geom.RoundRectangle2D;
@@ -72,9 +71,8 @@ final class DamascusBoard {
     private final Map<PlayerColor, BufferedImage> scaled = new HashMap<>();
     private int scaledFor;
     private BufferedImage shadow;
-    /** The last hit: place on the board, color and time. Anime lines shoot out from it. */
+    /** The last hit: place on the board and time. Anime lines shoot out from it. */
     private Point2D.Double hitAt;
-    private Color hitColor;
     private double hitTime = -10;
 
     DamascusBoard(BoardView view) {
@@ -245,12 +243,11 @@ final class DamascusBoard {
     }
 
     /** A hit at this place of the board: the camera moves in and lines shoot out from it. */
-    void hit(Point2D.Double at, Color color, double zoom, double seconds) {
+    void hit(Point2D.Double at, double zoom, double seconds) {
         if (!Quality.particles()) {
             return;
         }
         hitAt = at;
-        hitColor = color;
         hitTime = view.time();
         look(at, zoom, seconds);
     }
@@ -425,31 +422,16 @@ final class DamascusBoard {
         }
     }
 
-    /** Sharp lines that shoot out from the hit, as in a fight scene. */
+    /** Sharp lines that shoot out from the hit, as in a fight scene. A picture that grows, so it costs next to nothing. */
     private void paintSpeedLines(Graphics2D g, double k) {
         Point2D.Double c = projection.at(hitAt.x, hitAt.y);
-        double cell = projection.cell(hitAt.x, hitAt.y);
-        double far = Math.hypot(view.getWidth(), view.getHeight());
-        double e = Anim.Ease.OUT_CUBIC.apply(k);
-        Random same = new Random(17);
-        Path2D.Double white = new Path2D.Double();
-        Path2D.Double colored = new Path2D.Double();
-        for (int i = 0; i < 64; i++) {
-            double a = (i + same.nextDouble()) / 64 * Math.PI * 2;
-            double from = cell * (1.6 + same.nextDouble() * 2.5) + e * far * 0.30;
-            double to = from + far * (0.25 + same.nextDouble() * 0.4);
-            double thick = (0.0025 + same.nextDouble() * 0.007) * (1 - k);
-            Path2D.Double path = i % 3 == 0 ? colored : white;
-            path.moveTo(c.x + Math.cos(a) * from, c.y + Math.sin(a) * from * 0.8);
-            path.lineTo(c.x + Math.cos(a - thick) * to, c.y + Math.sin(a - thick) * to * 0.8);
-            path.lineTo(c.x + Math.cos(a + thick) * to, c.y + Math.sin(a + thick) * to * 0.8);
-            path.closePath();
-        }
-        float alpha = (float) (0.85 * (1 - k * k));
-        g.setColor(Theme.alpha(Color.WHITE, alpha));
-        g.fill(white);
-        g.setColor(Theme.alpha(Theme.mix(hitColor, Color.WHITE, 0.2f), alpha));
-        g.fill(colored);
+        BufferedImage lines = CaptureCutIn.rays((int) (hitTime * 10) % 3);
+        double s = Math.hypot(view.getWidth(), view.getHeight()) / lines.getWidth()
+                * (0.75 + 1.1 * Anim.Ease.OUT_CUBIC.apply(k));
+        Composite old = g.getComposite();
+        g.setComposite(AlphaComposite.SrcOver.derive((float) (0.9 * (1 - k * k))));
+        g.drawImage(lines, new AffineTransform(s, 0, 0, s, c.x - lines.getWidth() * s / 2, c.y - lines.getHeight() * s / 2), null);
+        g.setComposite(old);
     }
 
     // ------------------------------------------------------------------ soft light

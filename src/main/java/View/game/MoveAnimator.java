@@ -138,7 +138,7 @@ final class MoveAnimator {
         if (!Quality.particles()) {
             return;
         }
-        view.hit(FinishLayout.middle(piece.color(), view.n), Theme.GOLD, 1.24, 0.6 * pace);
+        view.hit(FinishLayout.middle(piece.color(), view.n), 1.24, 0.6 * pace);
         effects.finishBurst(FinishLayout.middle(piece.color(), view.n), Theme.player(piece.color()));
         view.wake();
     }
@@ -150,7 +150,7 @@ final class MoveAnimator {
     void animateCapture(Piece attacker, Piece victim, Runnable done) {
         Point2D.Double at = view.pointOf(victim);
         Color color = Theme.player(attacker.color());
-        view.hit(at, color, 1.32, 0.75 * pace);
+        view.hit(at, 1.32, 0.75 * pace);
         effects.startCapture(at, color);
         if (Quality.particles()) {
             // the captured piece breaks into bits of its own color
