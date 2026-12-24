@@ -151,16 +151,25 @@ Good to know:
   pieces can't land on it or pass it. If no other move is possible, a blocked piece stops on the square
   before the block. A block on a start square keeps that color's pieces in the castle.
 
-**The Damascus board**
+**The three tables**
 
-The board lies on a table in an old Damascus courtyard at night: carved wood, brass and glass pieces, with
-lanterns that flicker. The rules are the same as before.
+The game takes place in old Damascus. You choose the table in the setup screen or in **Options → Board**; the
+rules are the same on all three, and each one has a board for Easy, Medium and Hard.
+
+| Table | Where |
+|---|---|
+| Courtyard | an old courtyard at night, with lanterns of colored glass |
+| Bab al-Hara | sunset at the gate of the quarter, with the alligator behind the table |
+| Coffeehouse | an old coffeehouse full of brass and lamps |
+
+**Scenes and films**
 
 - A capture plays a short anime scene in a band over the board: the attacker talks, their piece breaks the other
-  one, and the other player can't believe it. A click or Space skips it.
-- After it the captured piece is thrown through the air and crashes into its castle.
-- The camera moves in on captures, sixes and pieces that reach home.
-- With Quality Low or Animations Reduced the scenes and the camera stay out.
+  one, and the other player can't believe it. The piece is then thrown through the air into its castle.
+- The player who starts, a player's first turn, the first six and the winner have a short scene with a voice.
+- The alligator hunts after the first bad surprise of a game, and the four men fight it before the podium.
+- A click or Space skips a scene or a film. With Quality Low or Animations Reduced they stay out, and so does
+  the moving camera.
 
 **Questions (Medium and Hard)**
 - A move that ends on a question (?) square opens a question of the square's level: green easy,
@@ -184,7 +193,7 @@ then goes back to the Home screen; a game that was quit is not saved to the hist
 ### Sound, results and options
 
 The dice, captures, questions, right and wrong answers, a piece reaching home and the winner are recorded
-sounds inside the jar, with a music theme; the climbing steps, the question ticks and the clicks are made in
+sounds inside the jar, with music for oud and drums; the climbing steps, the question ticks and the clicks are made in
 code. The **Effects** and **Music** bars (under **Options → Sound** on Home and in the pause menu) start at 50%
 and keep their level for the next start. Sound and music can also be turned off in the pause menu, or for a
 whole run with `java -Dsound=off -jar dist/Ludo_Alligator.jar`.
@@ -198,7 +207,7 @@ podium, each place in its player's color and with a robot for computer players. 
 shows one level.
 
 **Options** on the Home screen has four tabs: **Sound** (the Effects and Music bars), **Graphics**
-(Quality High or Low, Animations Full or Reduced), **Board** (Damascus or Classic) and **Display** (Fullscreen or Windowed). Low leaves
+(Quality High or Low, Animations Full or Reduced), **Board** (Courtyard, Bab al-Hara or Coffeehouse) and **Display** (Fullscreen or Windowed). Low leaves
 out the moving room, the frosted glass, sparks and confetti. Sound, Graphics and Board are kept for the next start;
 the game always opens fullscreen.
 
