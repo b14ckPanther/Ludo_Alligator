@@ -86,6 +86,7 @@ public final class BoardView extends JComponent {
     private long lastTick;
     /** Idle effects (twinkling stars, breathing castle...) are on while the game screen is shown and not paused. */
     private boolean ambient;
+    private boolean held;
     /** The player whose castle glows. */
     PlayerColor turn;
 
@@ -178,7 +179,16 @@ public final class BoardView extends JComponent {
         }
     }
 
+    /** While something lies over the board, the board stands still and is not painted for nothing. */
+    void hold(boolean on) {
+        held = on;
+    }
+
     private void tick() {
+        if (held) {
+            lastTick = System.nanoTime();
+            return;
+        }
         long now = System.nanoTime();
         double dt = Math.min(0.1, (now - lastTick) / 1e9);
         lastTick = now;
@@ -378,9 +388,9 @@ public final class BoardView extends JComponent {
     }
 
     /** A hit on the Damascus board: the camera moves in and anime lines shoot out. Nothing on the classic board. */
-    void hit(Point2D.Double at, Color color, double zoom, double seconds) {
+    void hit(Point2D.Double at, double zoom, double seconds) {
         if (damascus != null) {
-            damascus.hit(at, color, zoom, seconds);
+            damascus.hit(at, zoom, seconds);
         }
     }
 
