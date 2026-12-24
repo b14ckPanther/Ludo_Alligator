@@ -513,6 +513,17 @@ public final class GameScreen extends Screen implements GameListener {
     }
 
     @Override
+    public void ahead(Graphics2D g) {
+        DamascusArt.preload();
+        for (Player p : game.players()) {
+            // the small pawns of the side panel
+            Piece3D.pawn(Theme.player(p.color()), (int) Math.round(8 * g.getTransform().getScaleX()));
+        }
+        boardView.paintRoom(g, getWidth(), getHeight());
+        boardView.ahead(g);
+    }
+
+    @Override
     public void onShow() {
         boardView.playIntro();
         boardView.setTurn(game.currentPlayer().color());

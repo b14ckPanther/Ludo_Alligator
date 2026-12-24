@@ -59,6 +59,18 @@ final class DamascusArt {
         return SMALL.computeIfAbsent(name, n -> read(n + ".png"));
     }
 
+    /** Reads the pieces and the dice now, so the first throw doesn't wait for them. Slow: not on the Swing thread. */
+    static void preload() {
+        java.util.stream.Stream.of("die", "mult").flatMap(kind -> java.util.stream.Stream.concat(
+                java.util.stream.IntStream.range(0, ROLL_FRAMES).mapToObj(i -> String.format("%s-roll-%02d", kind, i)),
+                java.util.stream.IntStream.rangeClosed(0, 6).mapToObj(i -> kind + "-" + i)))
+                .parallel().forEach(DamascusArt::small);
+        java.util.stream.IntStream.rangeClosed(1, 3).mapToObj(i -> "boost-" + i).forEach(DamascusArt::small);
+        for (PlayerColor color : PlayerColor.values()) {
+            piece(color);
+        }
+    }
+
     private static BufferedImage read(String file) {
         try (InputStream in = DamascusArt.class.getResourceAsStream("/damascus/" + file)) {
             if (in == null) {
