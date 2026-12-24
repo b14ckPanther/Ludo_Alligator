@@ -46,14 +46,6 @@ final class BoardEffects {
         this.view = view;
     }
 
-    private double px(double gx) {
-        return view.px(gx);
-    }
-
-    private double py(double gy) {
-        return view.py(gy);
-    }
-
     /** Moves the sparks on by dt seconds and drops the old ones and the old trail points. */
     void update(double dt, double t) {
         for (Spark s : sparks) {
@@ -178,7 +170,6 @@ final class BoardEffects {
         if (trail.isEmpty()) {
             return;
         }
-        double cell = view.cell();
         double t = view.time();
         Color c = Theme.mix(trailColor, Color.WHITE, 0.3f);
         for (double[] p : trail) {
@@ -186,9 +177,11 @@ final class BoardEffects {
             if (k <= 0) {
                 continue;
             }
+            Point2D.Double at = view.at(p[0], p[1]);
+            double cell = view.cellAt(p[0], p[1]);
             double r = cell * 0.3 * (0.3 + 0.7 * k);
             g.setColor(Theme.alpha(c, (float) (0.2 * k * k)));
-            g.fill(new Ellipse2D.Double(px(p[0]) - r, py(p[1]) - cell * 0.3 - r, r * 2, r * 2));
+            g.fill(new Ellipse2D.Double(at.x - r, at.y - cell * 0.3 - r, r * 2, r * 2));
         }
     }
 
@@ -196,9 +189,9 @@ final class BoardEffects {
         if (captureAt == null) {
             return;
         }
-        double cell = view.cell();
-        double x = px(captureAt.x);
-        double y = py(captureAt.y);
+        double cell = view.cellAt(captureAt.x, captureAt.y);
+        double x = view.at(captureAt.x, captureAt.y).x;
+        double y = view.at(captureAt.x, captureAt.y).y;
         // a white flash first, then the ring
         double flash = cell * (0.6 + captureT * 0.9);
         float fa = (float) Math.pow(1 - captureT, 2.4);
@@ -206,18 +199,18 @@ final class BoardEffects {
                 new Color[]{Theme.alpha(Color.WHITE, 0.9f * fa), Theme.alpha(captureColor, 0.45f * fa),
                         Theme.alpha(captureColor, 0f)}));
         g.fill(new Ellipse2D.Double(x - flash, y - flash, flash * 2, flash * 2));
-        double r = cell * (0.4 + captureT * 0.9);
         g.setColor(Theme.alpha(captureColor, (float) (1 - captureT)));
         g.setStroke(new BasicStroke((float) (cell * 0.12 * (1 - captureT) + 1)));
-        g.draw(new Ellipse2D.Double(x - r, y - r, r * 2, r * 2));
+        g.draw(view.disc(captureAt.x, captureAt.y, 0.4 + captureT * 0.9));
     }
 
     void paintSparks(Graphics2D g) {
-        double cell = view.cell();
         for (Spark s : sparks) {
             double k = s.age / s.life;
-            double x = px(s.x);
-            double y = py(s.y);
+            double cell = view.cellAt(s.x, s.y);
+            Point2D.Double at = view.at(s.x, s.y);
+            double x = at.x;
+            double y = at.y;
             switch (s.kind) {
                 case Spark.DOT -> {
                     double r = cell * s.size * (1 - 0.5 * k) / 2;
@@ -239,13 +232,13 @@ final class BoardEffects {
                 }
                 default -> {
                     double e = Anim.Ease.OUT_CUBIC.apply(k);
-                    double r = cell * (0.3 + s.size / 2 * e);
+                    double r = 0.3 + s.size / 2 * e;
                     g.setColor(Theme.alpha(s.color, (float) (0.9 * (1 - k))));
                     g.setStroke(new BasicStroke((float) (cell * 0.16 * (1 - k) + 0.6)));
-                    g.draw(new Ellipse2D.Double(x - r, y - r, r * 2, r * 2));
+                    g.draw(view.disc(s.x, s.y, r));
                     g.setColor(Theme.alpha(Color.WHITE, (float) (0.6 * (1 - k))));
                     g.setStroke(new BasicStroke((float) (cell * 0.05 * (1 - k) + 0.4)));
-                    g.draw(new Ellipse2D.Double(x - r * 0.72, y - r * 0.72, r * 1.44, r * 1.44));
+                    g.draw(view.disc(s.x, s.y, r * 0.72));
                 }
             }
         }
@@ -266,7 +259,7 @@ final class BoardEffects {
         double w = fm.stringWidth(toastText) + 58;
         double h = 42;
         double x = (view.getWidth() - w) / 2;
-        double y = py(0) + cell * 0.3 - (1 - in) * 30;
+        double y = view.at(view.n / 2.0, 0).y + cell * 0.3 - (1 - in) * 30;
         g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, out * (float) Anim.clamp01(age / 0.12)));
         g.setColor(new Color(0, 0, 0, 60));
         g.fill(new RoundRectangle2D.Double(x - 2, y + 4, w + 4, h, h, h));

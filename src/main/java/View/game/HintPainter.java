@@ -10,7 +10,6 @@ import View.ui.Theme;
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Graphics2D;
-import java.awt.geom.Ellipse2D;
 import java.awt.geom.Point2D;
 import java.awt.geom.RoundRectangle2D;
 import java.util.List;
@@ -29,21 +28,14 @@ final class HintPainter {
         this.game = view.game;
     }
 
-    private double px(double gx) {
-        return view.px(gx);
-    }
-
-    private double py(double gy) {
-        return view.py(gy);
-    }
-
     /** A small dark label above the square under the mouse: what the square does. */
     void paintTip(Graphics2D g) {
         Square tipSquare = view.tipSquare;
         if (tipSquare == null || view.walking() != null) {
             return;
         }
-        double cell = view.cell();
+        Point2D.Double top = view.at(tipSquare.col() + 0.5, tipSquare.row());
+        Point2D.Double below = view.at(tipSquare.col() + 0.5, tipSquare.row() + 1);
         String title = SquareGuide.title(tipSquare);
         String text = SquareGuide.text(tipSquare);
         if (game.isBlockedFor(tipSquare, game.currentPlayer().color())) {
@@ -53,12 +45,12 @@ final class HintPainter {
         java.awt.Font textFont = Theme.ui(500, 12.5f);
         int w = Math.max(g.getFontMetrics(titleFont).stringWidth(title), g.getFontMetrics(textFont).stringWidth(text)) + 24;
         int h = 46;
-        double sx = px(tipSquare.col()) + cell / 2;
-        double sy = py(tipSquare.row());
+        double sx = top.x;
+        double sy = top.y;
         int x = (int) Math.max(4, Math.min(view.getWidth() - w - 4, sx - w / 2.0));
         int y = (int) (sy - h - 6);
         if (y < 4) {
-            y = (int) (sy + cell + 6);
+            y = (int) (below.y + 6);
         }
         g.setColor(new Color(6, 23, 27, 235));
         g.fill(new RoundRectangle2D.Double(x, y, w, h, 12, 12));
@@ -83,11 +75,11 @@ final class HintPainter {
             List<Piece> here = view.piecesOn(square);
             for (PlayerColor color : PlayerColor.values()) {
                 if (here.stream().filter(p -> p.color() == color).count() >= 2) {
-                    double pad = cell * 0.02;
+                    double pad = 0.02;
                     g.setColor(Theme.playerDeep(color));
                     g.setStroke(new BasicStroke((float) (cell * 0.09)));
-                    g.draw(new RoundRectangle2D.Double(px(square.col()) + pad, py(square.row()) + pad,
-                            cell - pad * 2, cell - pad * 2, cell * 0.3, cell * 0.3));
+                    g.draw(view.lay(new RoundRectangle2D.Double(square.col() + pad, square.row() + pad,
+                            1 - pad * 2, 1 - pad * 2, 0.3, 0.3)));
                 }
             }
         }
@@ -107,13 +99,13 @@ final class HintPainter {
         double beat = 0.5 + 0.5 * Math.sin(t * 5);
         for (Piece piece : view.movable.keySet()) {
             Point2D.Double p = view.pointOf(piece);
-            double r = cell * (0.42 + 0.06 * beat) * view.scaleOf(piece);
+            double r = (0.42 + 0.06 * beat) * view.scaleOf(piece);
             Color c = Theme.player(piece.color());
             g.setColor(Theme.alpha(c, 0.25f + 0.2f * (float) beat));
-            g.fill(new Ellipse2D.Double(px(p.x) - r * 1.25, py(p.y) - r * 1.25, r * 2.5, r * 2.5));
+            g.fill(view.disc(p.x, p.y, r * 1.25));
             g.setColor(Theme.alpha(Color.WHITE, 0.95f));
             g.setStroke(new BasicStroke((float) (cell * 0.06)));
-            g.draw(new Ellipse2D.Double(px(p.x) - r, py(p.y) - r, r * 2, r * 2));
+            g.draw(view.disc(p.x, p.y, r));
         }
 
         Piece hovered = view.hovered;
@@ -126,14 +118,12 @@ final class HintPainter {
         int first = move.isEnter() ? 0 : move.from() + 1;
         for (int i = first; i < move.to(); i++) {
             Point2D.Double p = view.routePoint(hovered, i);
-            double r = cell * 0.09;
-            g.fill(new Ellipse2D.Double(px(p.x) - r, py(p.y) - r, r * 2, r * 2));
+            g.fill(view.disc(p.x, p.y, 0.09));
         }
         Point2D.Double dest = view.routePoint(hovered, move.to());
-        double r = cell * 0.36;
         g.setStroke(new BasicStroke((float) (cell * 0.07), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 1f,
                 new float[]{(float) (cell * 0.12), (float) (cell * 0.12)}, (float) (t * cell)));
         g.setColor(Theme.player(color));
-        g.draw(new Ellipse2D.Double(px(dest.x) - r, py(dest.y) - r, r * 2, r * 2));
+        g.draw(view.disc(dest.x, dest.y, 0.36));
     }
 }

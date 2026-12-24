@@ -1,6 +1,7 @@
 package View.game;
 
 import View.ui.Quality;
+import View.ui.Settings;
 import Model.Board;
 import Model.Game;
 import Model.Move;
@@ -22,6 +23,7 @@ import java.awt.Graphics2D;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.geom.Ellipse2D;
+import java.awt.Shape;
 import java.awt.geom.Point2D;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
@@ -57,6 +59,10 @@ public final class BoardView extends JComponent {
     private double cell;
     private double ox;
     private double oy;
+    /** From squares to pixels. The classic board is seen from above, the Damascus board at an angle. */
+    private Projection projection = Projection.flat(0, 0, 1);
+    /** The Damascus board and everything on it, or null for the classic board. */
+    private final DamascusBoard damascus;
     /** How far the opening animation is, from 0 to 1. Read by the painters. */
     double intro = 1;
     /** How far the pieces have dropped into their places at the start, from 0 to 1. */
@@ -101,6 +107,7 @@ public final class BoardView extends JComponent {
                 shown.put(piece, piece.position());
             }
         }
+        damascus = Settings.board() == Settings.Board.DAMASCUS ? new DamascusBoard(this) : null;
         boardPainter = new BoardPainter(this);
         ambientPainter = new AmbientPainter(this);
         hints = new HintPainter(this);
@@ -166,6 +173,7 @@ public final class BoardView extends JComponent {
     void wake() {
         if (!pulse.isRunning()) {
             lastTick = System.nanoTime();
+            pulse.setDelay(damascus == null ? 1000 / 40 : 1000 / 62);
             pulse.start();
         }
     }
@@ -176,7 +184,11 @@ public final class BoardView extends JComponent {
         lastTick = now;
         double t = time();
         effects.update(dt, t);
-        boolean busy = lively() || !movable.isEmpty() || effects.busy(t) || pieces.squashing(t);
+        if (damascus != null) {
+            damascus.update(dt);
+        }
+        boolean busy = lively() || !movable.isEmpty() || effects.busy(t) || pieces.squashing(t)
+                || damascus != null && damascus.busy();
         if (!busy) {
             pulse.stop();
         }
@@ -237,8 +249,9 @@ public final class BoardView extends JComponent {
     /** The board square at this pixel (track, home or finish), or null. */
     private Square squareAt(int x, int y) {
         layoutBoard();
-        int col = (int) Math.floor((x - ox) / cell);
-        int row = (int) Math.floor((y - oy) / cell);
+        Point2D.Double on = projection.toBoard(x, y);
+        int col = (int) Math.floor(on.x);
+        int row = (int) Math.floor(on.y);
         if (row < 0 || col < 0 || row >= n || col >= n) {
             return null;
         }
@@ -262,6 +275,9 @@ public final class BoardView extends JComponent {
     /** The piece drawn at this pixel, or null. */
     private Piece pieceAt(int x, int y) {
         layoutBoard();
+        if (damascus != null) {
+            return damascus.pieceAt(x, y, shown.keySet());
+        }
         Piece best = null;
         double bestDistance = cell * 0.5;
         for (Piece piece : shown.keySet()) {
@@ -298,9 +314,12 @@ public final class BoardView extends JComponent {
 
     /** Short opening animation: the board grows in from the middle. */
     public void playIntro() {
-        Anim.run(900, Anim.Ease.OUT_CUBIC, t -> {
+        Anim.run(damascus == null ? 900 : 1500, Anim.Ease.OUT_CUBIC, t -> {
             intro = t;
             repaint();
+            if (damascus != null && getParent() != null) {
+                getParent().repaint(); // the whole courtyard comes out of the dark
+            }
         });
         // the pieces drop into their places one after the other
         Anim.run(1500, Anim.Ease.LINEAR, t -> {
@@ -336,6 +355,60 @@ public final class BoardView extends JComponent {
         cell = size / (n + 0.7);
         ox = (getWidth() - cell * n) / 2.0;
         oy = (getHeight() - cell * n) / 2.0;
+        projection = damascus == null ? Projection.flat(ox, oy, cell) : damascus.projection();
+    }
+
+    /** True for the Damascus board. */
+    boolean isDamascus() {
+        return damascus != null;
+    }
+
+    /** Paints the courtyard over the whole screen, behind the board and the side panel. */
+    void paintRoom(Graphics2D g, int w, int h) {
+        if (damascus != null) {
+            damascus.paintRoom(g, w, h);
+        }
+    }
+
+    /** Shows a new position of the pieces. The Damascus board is painted 60 times a second anyway, so it needs no extra frame. */
+    void refresh() {
+        if (damascus == null || !pulse.isRunning()) {
+            repaint();
+        }
+    }
+
+    /** A hit on the Damascus board: the camera moves in and anime lines shoot out. Nothing on the classic board. */
+    void hit(Point2D.Double at, Color color, double zoom, double seconds) {
+        if (damascus != null) {
+            damascus.hit(at, color, zoom, seconds);
+        }
+    }
+
+    /** The camera of the Damascus board moves in on the castle of this player, for example after a six. */
+    public void lookAtCastle(PlayerColor color) {
+        if (damascus != null) {
+            damascus.look(rot(off + 3, off + 3, color.quadrant()), 1.12, 0.35);
+        }
+    }
+
+    /** Where this place on the board is on the screen. */
+    Point2D.Double at(double gx, double gy) {
+        return projection.at(gx, gy);
+    }
+
+    /** How big a square is on the screen at this place. */
+    double cellAt(double gx, double gy) {
+        return projection.cell(gx, gy);
+    }
+
+    /** A shape in squares, as it lies on the board. */
+    Shape lay(Shape shape) {
+        return projection.lay(shape);
+    }
+
+    /** A flat ring or disc on the board, with its radius in squares. */
+    Shape disc(double gx, double gy, double r) {
+        return projection.lay(new Ellipse2D.Double(gx - r, gy - r, r * 2, r * 2));
     }
 
     double px(double gx) {
@@ -477,6 +550,20 @@ public final class BoardView extends JComponent {
             g.translate(Math.sin(st * 1.7) * shake * cell * 0.7, Math.sin(st * 2.3) * shake * cell * 0.5);
         }
         double scale = g.getTransform().getScaleX();
+        if (damascus != null) {
+            damascus.paintUnder(g);
+            hints.paintBlocks(g);
+            hints.paintHighlights(g);
+            effects.paintTrail(g);
+            damascus.paintPieces(g, pieces);
+            effects.paintCapture(g);
+            effects.paintSparks(g);
+            damascus.paintOver(g);
+            effects.paintToast(g);
+            hints.paintTip(g);
+            g.dispose();
+            return;
+        }
         BufferedImage cache = boardPainter.image(scale);
 
         Graphics2D gb = (Graphics2D) g.create();

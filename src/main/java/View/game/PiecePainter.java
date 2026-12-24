@@ -28,7 +28,7 @@ import java.util.Map;
  * panel and the key.
  */
 final class PiecePainter {
-    private static final double PIECE_SIZE = 0.74;
+    static final double PIECE_SIZE = 0.74;
 
     private final BoardView view;
     private final Map<Piece, Integer> dropOrder = new IdentityHashMap<>();
@@ -61,19 +61,29 @@ final class PiecePainter {
      * @param deviceScale screen pixels per unit of g, so the pieces are sharp on HiDPI screens
      */
     void paint(Graphics2D g, double deviceScale) {
-        double cell = view.cell();
+        paint(g, (gp, piece, x, y, d, alpha, lift) -> paintPawn(gp, piece.color(), x, y, d, alpha, lift, deviceScale));
+    }
+
+    /** How one piece is drawn: its middle on the screen, its size, how clear it is and how high it is lifted. */
+    interface Look {
+        void paint(Graphics2D g, Piece piece, double x, double y, double d, float alpha, double lift);
+    }
+
+    void paint(Graphics2D g, Look look) {
         Piece walking = view.walking();
         List<Piece> all = new ArrayList<>();
         for (Player p : view.game.players()) {
             all.addAll(p.pieces());
         }
         // draw from top to bottom so lower pieces overlap the ones above them
-        // the moving piece last, so it is on top
-        all.sort(Comparator.comparingDouble(p -> p == walking ? Double.MAX_VALUE : view.pointOf(p).y));
+        // the moving piece last, so it is on top; at an angle it passes behind the pieces in front of it
+        all.sort(Comparator.comparingDouble(p -> p == walking && !view.isDamascus() ? Double.MAX_VALUE : view.pointOf(p).y));
         double t = view.time();
         boolean eager = !view.movable.isEmpty() && walking == null && !Anim.reducedMotion();
         for (Piece piece : all) {
             Point2D.Double p = view.pointOf(piece);
+            Point2D.Double at = view.at(p.x, p.y);
+            double cell = view.cellAt(p.x, p.y);
             double lift = piece == walking ? view.hop() * cell : 0;
             double grow = piece == view.hovered && view.movable.containsKey(piece) ? 1.08 : 1;
             double d = cell * PIECE_SIZE * view.scaleOf(piece) * grow;
@@ -92,14 +102,14 @@ final class PiecePainter {
             if (piece == landed && a < 1) {
                 // wide and flat on landing, then back to normal
                 double k = Math.exp(-3.5 * a) * Math.cos(a * Math.PI * 2.5) * 0.24;
-                double bx = view.px(p.x);
-                double by = view.py(p.y) + d * 0.2;
+                double bx = at.x;
+                double by = at.y + d * 0.2;
                 gp = (Graphics2D) g.create();
                 gp.translate(bx, by);
                 gp.scale(1 + k, 1 - k);
                 gp.translate(-bx, -by);
             }
-            paintPawn(gp, piece.color(), view.px(p.x), view.py(p.y), d, alpha, lift, deviceScale);
+            look.paint(gp, piece, at.x, at.y, d, alpha, lift);
             if (gp != g) {
                 gp.dispose();
             }
