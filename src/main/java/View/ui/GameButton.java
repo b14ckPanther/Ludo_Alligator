@@ -13,6 +13,8 @@ import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.GradientPaint;
+import java.awt.LinearGradientPaint;
+import java.awt.Shape;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.event.ActionEvent;
@@ -20,7 +22,7 @@ import java.awt.event.FocusAdapter;
 import java.awt.event.FocusEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
-import java.awt.geom.RoundRectangle2D;
+import java.awt.geom.Path2D;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -181,18 +183,19 @@ public class GameButton extends A11yComponent {
         g.translate(w / 2.0, h / 2.0);
         g.scale(scale, scale);
         g.translate(-w / 2.0, -h / 2.0);
-        double arc = h;
-        RoundRectangle2D shape = new RoundRectangle2D.Double(1, 1, w - 2, h - 2, arc, arc);
+        Shape shape = plate(1, 1, w - 2, h - 2, h * 0.24);
+        Shape inner = plate(4.5, 4.5, w - 9, h - 9, h * 0.19);
 
         Color fg;
         switch (variant) {
             case PRIMARY -> {
-                g.setPaint(new GradientPaint(0, 0, Theme.mix(Theme.CHALK, Color.WHITE, 0.4f + hover * 0.4f), 0, h,
-                        Theme.mix(Theme.CHALK, new Color(0xD8CFBF), 0.6f - hover * 0.3f)));
+                g.setPaint(new LinearGradientPaint(0, 0, 0, h, new float[]{0f, 0.48f, 0.52f, 1f}, new Color[]{
+                    Theme.mix(new Color(0xF9DD96), Color.WHITE, hover * 0.35f), Theme.mix(new Color(0xE9B24B), Color.WHITE, hover * 0.25f),
+                    Theme.mix(new Color(0xD39A35), Color.WHITE, hover * 0.2f), Theme.mix(new Color(0xEDBE62), Color.WHITE, hover * 0.25f)}));
                 g.fill(shape);
-                g.setColor(new Color(255, 255, 255, 160));
-                g.setStroke(new BasicStroke(1f));
-                g.draw(new RoundRectangle2D.Double(1.5, 1.5, w - 3, h - 3, arc, arc));
+                g.setColor(new Color(70, 36, 8, 150));
+                g.setStroke(new BasicStroke(1.2f));
+                g.draw(inner);
                 fg = Theme.INK;
             }
             case ACCENT, DANGER -> {
@@ -200,17 +203,20 @@ public class GameButton extends A11yComponent {
                 g.setPaint(new GradientPaint(0, 0, Theme.mix(base, Color.WHITE, 0.12f + hover * 0.12f), 0, h,
                         Theme.mix(base, Color.BLACK, 0.12f)));
                 g.fill(shape);
-                g.setColor(new Color(255, 255, 255, 70));
-                g.draw(new RoundRectangle2D.Double(1.5, 1.5, w - 3, h - 3, arc, arc));
+                g.setColor(new Color(255, 255, 255, 80));
+                g.draw(inner);
                 fg = luminance(base) > 0.6 ? Theme.INK : Color.WHITE;
             }
             case SECONDARY -> {
-                g.setColor(Theme.alpha(Color.WHITE, 0.06f + hover * 0.07f));
+                g.setColor(Theme.alpha(Theme.mix(Theme.INK, Theme.GOLD, 0.06f + hover * 0.16f), 0.72f));
                 g.fill(shape);
-                g.setColor(Theme.alpha(Color.WHITE, 0.16f + hover * 0.14f));
-                g.setStroke(new BasicStroke(1.2f));
-                g.draw(new RoundRectangle2D.Double(1.5, 1.5, w - 3, h - 3, arc, arc));
-                fg = Theme.CHALK;
+                g.setColor(Theme.alpha(Theme.GOLD, 0.50f + hover * 0.45f));
+                g.setStroke(new BasicStroke(1.3f));
+                g.draw(shape);
+                g.setColor(Theme.alpha(Theme.GOLD, 0.16f + hover * 0.24f));
+                g.setStroke(new BasicStroke(1f));
+                g.draw(inner);
+                fg = Theme.mix(Theme.CHALK, Theme.GOLD, hover * 0.5f);
             }
             default -> {
                 g.setColor(Theme.alpha(Color.WHITE, hover * 0.08f));
@@ -223,7 +229,7 @@ public class GameButton extends A11yComponent {
             g.setColor(Theme.alpha(Theme.CHALK, 0.85f));
             g.setStroke(new BasicStroke(2f));
             // drawn just inside the button, so the parent never cuts it off
-            g.draw(new RoundRectangle2D.Double(1, 1, w - 2, h - 2, Math.max(0, arc - 2), Math.max(0, arc - 2)));
+            g.draw(shape);
         }
 
         g.setFont(font);
@@ -242,6 +248,21 @@ public class GameButton extends A11yComponent {
             g.drawString(text, (float) x, (float) ((h - fm.getHeight()) / 2.0 + fm.getAscent()));
         }
         g.dispose();
+    }
+
+    /** A plate with cut corners, like the brass plates on an old door. */
+    private static Shape plate(double x, double y, double w, double h, double cut) {
+        Path2D.Double p = new Path2D.Double();
+        p.moveTo(x + cut, y);
+        p.lineTo(x + w - cut, y);
+        p.lineTo(x + w, y + cut);
+        p.lineTo(x + w, y + h - cut);
+        p.lineTo(x + w - cut, y + h);
+        p.lineTo(x + cut, y + h);
+        p.lineTo(x, y + h - cut);
+        p.lineTo(x, y + cut);
+        p.closePath();
+        return p;
     }
 
     static double luminance(Color c) {
