@@ -26,9 +26,9 @@ import java.util.Random;
  * as one picture in the size of the window, so a frame is only one copy.
  */
 final class SetupRoom {
-    /** Where the lanterns hang in the picture (0..1 of its width and height), red, green, yellow, blue. */
-    private static final double[][] LANTERNS = {{0.438, 0.060}, {0.607, 0.093}, {0.777, 0.117}, {0.919, 0.125}};
-    private static final int[] LANTERN_COLORS = {0xFF5A4A, 0x7BE07A, 0xFFC24A, 0x5AA8FF};
+    /** Where the lanterns hang in the picture (0..1 of its width and height). */
+    private static final double[][] LANTERNS = {{0.4125, 0.325}, {0.939, 0.315}, {0.7055, 0.330}, {0.260, 0.300}};
+    private static final int[] LANTERN_COLORS = {0xFFA040, 0xFFA040, 0xFFB860, 0xFFB860};
     private static final int FIREFLY_COLOR = 0xFFE9A0;
     private static final int FIREFLIES = 16;
     /** Width of the small copy of the room that is blurred. Drawn big again, it looks out of focus. */
@@ -210,9 +210,9 @@ final class SetupRoom {
         g.drawImage(room, (int) ((sw - iw) / 2), (int) ((sh - ih) / 2), (int) iw, (int) ih, null);
 
         // night falls over the room, so text in front of it is easy to read
-        g.setColor(new Color(4, 16, 21, 70));
+        g.setColor(new Color(21, 9, 4, 70));
         g.fillRect(0, 0, sw, sh);
-        g.setPaint(new GradientPaint(0, sh * 0.35f, new Color(3, 12, 16, 0), 0, sh, new Color(3, 12, 16, 120)));
+        g.setPaint(new GradientPaint(0, sh * 0.35f, new Color(16, 7, 3, 0), 0, sh, new Color(16, 7, 3, 120)));
         g.fillRect(0, 0, sw, sh);
         g.setPaint(new RadialGradientPaint(new Point2D.Double(sw / 2.0, sh * 0.42), (float) (Math.hypot(sw, sh) * 0.6),
                 new float[]{0.4f, 1f}, new Color[]{new Color(0, 0, 0, 0), new Color(0, 0, 0, 110)},

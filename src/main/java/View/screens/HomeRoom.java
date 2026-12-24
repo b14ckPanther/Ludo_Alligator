@@ -25,18 +25,18 @@ import java.io.InputStream;
 import java.util.function.BooleanSupplier;
 
 /**
- * The picture behind the Home screen: a game room at night with four lanterns in
- * the player colors. It moves a little with the mouse, the lanterns sway and
+ * The picture behind the Home screen: the gate of an old Damascus quarter at night,
+ * without people. It moves a little with the mouse, the lanterns sway and
  * glow and the candle flickers, so the room feels alive.
  * The picture is loaded in the background, so Home opens at once.
  */
 final class HomeRoom extends JComponent {
-    /** Where the lanterns hang in the picture (0..1 of its width and height), red, green, yellow, blue. */
-    private static final double[][] LANTERNS = {{0.438, 0.060}, {0.607, 0.093}, {0.777, 0.117}, {0.919, 0.125}};
+    /** Where the lanterns hang in the picture (0..1 of its width and height). */
+    private static final double[][] LANTERNS = {{0.4125, 0.325}, {0.939, 0.315}, {0.7055, 0.330}, {0.260, 0.300}};
     private static final Color[] LANTERN_COLORS = {
-        new Color(0xFF5A4A), new Color(0x7BE07A), new Color(0xFFC24A), new Color(0x5AA8FF)};
+        new Color(0xFFA040), new Color(0xFFA040), new Color(0xFFB860), new Color(0xFFB860)};
     /** The candle lamp on the table. */
-    private static final double[] CANDLE = {0.658, 0.555};
+    private static final double[] CANDLE = {0.675, 0.715};
 
     private final FrameClock timer = new FrameClock(this::tick);
     private long born = System.nanoTime();
@@ -61,7 +61,7 @@ final class HomeRoom extends JComponent {
     /** The room picture, or null if it is not in the jar. Slow the first time: call it from a background thread. */
     static synchronized BufferedImage picture() {
         if (picture == null) {
-            try (InputStream in = HomeRoom.class.getResourceAsStream("/images/home-room.jpg")) {
+            try (InputStream in = HomeRoom.class.getResourceAsStream("/damascus/gate/gate.jpg")) {
                 if (in != null) {
                     picture = ImageIO.read(in);
                 }
@@ -353,7 +353,7 @@ final class HomeRoom extends JComponent {
             // the same as a GradientPaint from 225 to 0 (left) or from 0 to 150 (bottom)
             double t = (i + 0.5) / n;
             int alpha = (int) Math.round(onLeft ? 225 * (1 - t) : 150 * t);
-            int argb = alpha << 24 | 0x040E12;
+            int argb = alpha << 24 | 0x120804;
             if (onLeft) {
                 made.setRGB(i, 0, argb);
             } else {

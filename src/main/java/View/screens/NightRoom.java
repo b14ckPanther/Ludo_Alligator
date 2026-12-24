@@ -36,15 +36,15 @@ import java.util.Random;
  * blurred once, in the background, and kept for the next admin screen.
  */
 final class NightRoom {
-    /** Where the lanterns hang in the picture (0..1 of its width and height), red, green, yellow, blue. */
-    private static final double[][] LANTERNS = {{0.438, 0.060}, {0.607, 0.093}, {0.777, 0.117}, {0.919, 0.125}};
+    /** Where the lanterns hang in the picture (0..1 of its width and height). */
+    private static final double[][] LANTERNS = {{0.4125, 0.325}, {0.939, 0.315}, {0.7055, 0.330}, {0.260, 0.300}};
     private static final Color[] LANTERN_COLORS = {
-        new Color(0xFF5A4A), new Color(0x7BE07A), new Color(0xFFC24A), new Color(0x5AA8FF)};
+        new Color(0xFFA040), new Color(0xFFA040), new Color(0xFFB860), new Color(0xFFB860)};
     /** The candle lamp on the table. */
-    private static final double[] CANDLE = {0.658, 0.555};
+    private static final double[] CANDLE = {0.675, 0.715};
     /** Size of the room picture, to know where its lanterns are in the window. */
-    private static final double PICTURE_W = 1024;
-    private static final double PICTURE_H = 576;
+    private static final double PICTURE_W = 2048;
+    private static final double PICTURE_H = 1152;
     private static final int FIREFLIES = 16;
     static final int CARD_ARC = 34;
 
@@ -119,7 +119,7 @@ final class NightRoom {
     }
 
     private static void load() {
-        try (InputStream in = NightRoom.class.getResourceAsStream("/images/home-room.jpg")) {
+        try (InputStream in = NightRoom.class.getResourceAsStream("/damascus/gate/gate.jpg")) {
             if (in != null) {
                 BufferedImage picture = ImageIO.read(in);
                 BufferedImage small = scaled(picture, 800, 450);
@@ -278,18 +278,18 @@ final class NightRoom {
             g.drawImage(room, (int) place.getX(), (int) place.getY(), (int) Math.ceil(place.getWidth()),
                     (int) Math.ceil(place.getHeight()), null);
             // late at night: the room is darker and a little more blue-green than on Home
-            g.setColor(new Color(4, 16, 22, 96));
+            g.setColor(new Color(22, 9, 4, 96));
             g.fill(new Rectangle2D.Double(0, 0, w, h));
         }
         // darker towards the edges, so the eye stays on the card
         g.setPaint(new RadialGradientPaint(new Point2D.Double(w / 2.0, h * 0.46), (float) (Math.hypot(w, h) * 0.58),
-                new float[]{0.32f, 1f}, new Color[]{new Color(2, 9, 12, 0), new Color(2, 9, 12, 205)}));
+                new float[]{0.32f, 1f}, new Color[]{new Color(12, 5, 2, 0), new Color(12, 5, 2, 205)}));
         g.fill(new Rectangle2D.Double(0, 0, w, h));
 
         // the shadow under the card: many thin layers, each a bit bigger and lighter
         for (int i = 16; i >= 1; i--) {
             double grow = i * 2.6;
-            g.setColor(new Color(0, 5, 8, 9));
+            g.setColor(new Color(9, 2, 2, 9));
             g.fill(new RoundRectangle2D.Double(card.x - grow, card.y - grow + 16, card.width + grow * 2,
                     card.height + grow * 2, CARD_ARC + grow * 2, CARD_ARC + grow * 2));
         }
@@ -343,7 +343,7 @@ final class NightRoom {
                     (int) Math.ceil(place.getWidth()), (int) Math.ceil(place.getHeight()), null);
             gi.dispose();
         }
-        g.setColor(new Color(6, 24, 30, withPicture ? 158 : 150));
+        g.setColor(new Color(30, 14, 6, withPicture ? 158 : 150));
         g.fillRect(0, 0, card.width, card.height);
         g.setPaint(new GradientPaint(0, 0, new Color(255, 255, 255, 32), 0, card.height * 0.7f,
                 new Color(255, 255, 255, 4)));
