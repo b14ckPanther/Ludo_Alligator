@@ -1,5 +1,7 @@
 package View.game;
 
+import java.awt.Shape;
+import View.ui.DamascusCard;
 import Model.DiceRoll;
 import Model.Game;
 import Model.GameListener;
@@ -47,10 +49,7 @@ import java.awt.FontMetrics;
 import java.awt.GradientPaint;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
-import java.awt.RadialGradientPaint;
 import java.awt.event.ActionEvent;
-import java.awt.geom.Ellipse2D;
-import java.awt.geom.Point2D;
 import java.awt.geom.RoundRectangle2D;
 import java.util.List;
 import java.util.ArrayDeque;
@@ -516,8 +515,8 @@ public final class GameScreen extends Screen implements GameListener {
     public void ahead(Graphics2D g) {
         DamascusArt.preload();
         for (Player p : game.players()) {
-            // the small pawns of the side panel
-            Piece3D.pawn(Theme.player(p.color()), (int) Math.round(8 * g.getTransform().getScaleX()));
+            // the faces of the side panel
+            DamascusArt.medallion(g, p.color(), 40, 40, 34);
         }
         boardView.paintRoom(g, getWidth(), getHeight());
         boardView.ahead(g);
@@ -774,24 +773,23 @@ public final class GameScreen extends Screen implements GameListener {
             Color c = Theme.player(p.color());
             int w = getWidth();
             int h = getHeight();
-            RoundRectangle2D shape = new RoundRectangle2D.Double(0.5, 0.5, w - 1, h - 1, 24, 24);
-            g.setColor(new Color(27, 13, 6, 160));
+            Shape shape = DamascusCard.plate(1, 1, w - 2, h - 2, 14);
+            g.setColor(new Color(27, 13, 6, 190));
             g.fill(shape);
             g.setPaint(new GradientPaint(0, 0, Theme.alpha(c, 0.42f + (float) flash * 0.3f), w, 0, Theme.alpha(c, 0.04f)));
             g.fill(shape);
-            g.setColor(Theme.alpha(c, 0.7f));
-            g.setStroke(new BasicStroke(1.2f));
+            g.setColor(DamascusCard.BRASS);
+            g.setStroke(new BasicStroke(1.8f));
             g.draw(shape);
+            g.setStroke(new BasicStroke(1f));
+            g.setColor(Theme.alpha(DamascusCard.BRASS, 0.35f));
+            g.draw(DamascusCard.plate(5, 5, w - 10, h - 10, 12));
 
-            double d = 56;
-            double x = 20;
-            double y = (h - d) / 2;
-            g.setColor(Theme.playerDeep(p.color()));
-            g.fill(new Ellipse2D.Double(x, y + 4, d, d));
-            g.setPaint(new RadialGradientPaint(new Point2D.Double(x + d * 0.35, y + d * 0.3), (float) d,
-                    new float[]{0, 1}, new Color[]{Theme.mix(c, Color.WHITE, 0.45f), c}));
-            g.fill(new Ellipse2D.Double(x, y, d, d));
-            Icons.draw(g, Icon.USER, x + d * 0.25, y + d * 0.23, d * 0.5, Color.WHITE);
+            // the man who plays now; he comes a little closer when his turn starts
+            double d = 68;
+            double x = 16;
+            double y = (h - 56) / 2.0;
+            DamascusArt.medallion(g, p.color(), x + d / 2, h / 2.0, d / 2 + flash * 4);
 
             float tx = (float) (x + d + 16);
             g.setFont(Theme.ui(600, 12.5f));
@@ -831,11 +829,7 @@ public final class GameScreen extends Screen implements GameListener {
         protected void paintComponent(Graphics g0) {
             Graphics2D g = Theme.quality(g0);
             int w = getWidth();
-            RoundRectangle2D shape = new RoundRectangle2D.Double(0.5, 0.5, w - 1, getHeight() - 1, 22, 22);
-            g.setColor(new Color(27, 13, 6, 150));
-            g.fill(shape);
-            g.setColor(Theme.LINE);
-            g.draw(shape);
+            DamascusCard.quiet(g, w, getHeight());
             g.setFont(Theme.ui(700, 13f));
             g.setColor(Theme.CHALK_DIM);
             g.drawString("Players", 18, 26);
@@ -848,31 +842,29 @@ public final class GameScreen extends Screen implements GameListener {
                 boolean current = p == shown;
                 if (current) {
                     g.setColor(Theme.alpha(Theme.player(p.color()), 0.14f));
-                    g.fill(new RoundRectangle2D.Double(8, y + 2, w - 16, 34, 14, 14));
+                    g.fill(DamascusCard.plate(8, y + 1, w - 16, 37, 8));
                 }
-                // a small pawn as the player's picture
-                Piece3D.draw(g, Piece3D.pawn(Theme.player(p.color()), (int) Math.round(8 * g.getTransform().getScaleX())),
-                        24, y + 28, 8);
+                DamascusArt.medallion(g, p.color(), 28, y + 19.5, 15);
                 if (current) {
                     g.setColor(Theme.player(p.color()));
-                    g.fill(new RoundRectangle2D.Double(8, y + 9, 3, 20, 3, 3));
+                    g.fill(new RoundRectangle2D.Double(8, y + 10, 3, 19, 3, 3));
                 }
                 // how far the player is: one part of the bar for every piece that is home
-                double barW = w - 40 - 112;
+                double barW = w - 52 - 112;
                 long done = game.finishedCount(p);
                 g.setColor(new Color(255, 255, 255, 18));
-                g.fill(new RoundRectangle2D.Double(40, y + 31, barW, 3, 3, 3));
+                g.fill(new RoundRectangle2D.Double(52, y + 31, barW, 3, 3, 3));
                 if (done > 0) {
-                    g.setPaint(new GradientPaint(40, 0, Theme.playerDeep(p.color()), (float) (40 + barW), 0,
+                    g.setPaint(new GradientPaint(52, 0, Theme.playerDeep(p.color()), (float) (52 + barW), 0,
                             Theme.mix(Theme.player(p.color()), Color.WHITE, 0.3f)));
-                    g.fill(new RoundRectangle2D.Double(40, y + 31, barW * done / 4.0, 3, 3, 3));
+                    g.fill(new RoundRectangle2D.Double(52, y + 31, barW * done / 4.0, 3, 3, 3));
                 }
                 g.setFont(Theme.ui(current ? 700 : 600, 15f));
                 g.setColor(p.hasFinished() ? Theme.CHALK_DIM : Theme.CHALK);
-                g.drawString(p.name(), 40, y + 23);
+                g.drawString(p.name(), 52, y + 23);
                 if (p.isComputer()) {
                     // computer players get a small robot after the name (US-19)
-                    double bx = 40 + g.getFontMetrics().stringWidth(p.name()) + 8;
+                    double bx = 52 + g.getFontMetrics().stringWidth(p.name()) + 8;
                     Icons.draw(g, Icon.BOT, bx, y + 11, 15, Theme.CHALK_FAINT);
                 }
                 if (p.hasFinished()) {
@@ -885,11 +877,11 @@ public final class GameScreen extends Screen implements GameListener {
                     double dotX = w - 26 - (3 - i) * 17;
                     if (i < home) {
                         g.setColor(Theme.player(p.color()));
-                        g.fill(new Ellipse2D.Double(dotX - 6, y + 12, 12, 12));
+                        g.fill(DamascusCard.star(dotX, y + 18, 8));
                     } else {
-                        g.setColor(Theme.LINE_STRONG);
-                        g.setStroke(new BasicStroke(1.4f));
-                        g.draw(new Ellipse2D.Double(dotX - 5.5, y + 12.5, 11, 11));
+                        g.setColor(Theme.alpha(DamascusCard.BRASS, 0.55f));
+                        g.setStroke(new BasicStroke(1.1f));
+                        g.draw(DamascusCard.star(dotX, y + 18, 6.5));
                     }
                 }
                 y += 40;
@@ -919,11 +911,7 @@ public final class GameScreen extends Screen implements GameListener {
             Graphics2D g = Theme.quality(g0);
             int w = getWidth();
             int h = getHeight();
-            RoundRectangle2D shape = new RoundRectangle2D.Double(0.5, 0.5, w - 1, h - 1, 22, 22);
-            g.setColor(new Color(27, 13, 6, 120));
-            g.fill(shape);
-            g.setColor(Theme.LINE);
-            g.draw(shape);
+            DamascusCard.quiet(g, w, h);
             g.setFont(Theme.ui(700, 13f));
             g.setColor(Theme.CHALK_DIM);
             g.drawString("Game log", 18, 26);
@@ -938,7 +926,7 @@ public final class GameScreen extends Screen implements GameListener {
                 // older lines fade out
                 float fade = Math.max(0.25f, 1f - i * 0.16f);
                 g.setColor(Theme.alpha(Theme.CHALK_DIM, fade));
-                g.fill(new Ellipse2D.Double(18, y - 8, 6, 6));
+                g.fill(DamascusCard.star(21, y - 5, 4));
                 String text = line;
                 while (fm.stringWidth(text) > w - 52 && text.length() > 4) {
                     text = text.substring(0, text.length() - 2);
