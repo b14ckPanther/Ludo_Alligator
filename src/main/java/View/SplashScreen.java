@@ -13,7 +13,8 @@ import java.awt.FontMetrics;
 import java.awt.GradientPaint;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
-import java.awt.event.KeyAdapter;
+import java.awt.KeyEventDispatcher;
+import java.awt.KeyboardFocusManager;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
@@ -41,6 +42,8 @@ public final class SplashScreen extends JComponent {
     /** Time for the menu's pictures and first frames to settle before it is shown. */
     private static final long SETTLE_MILLIS = 600;
     private static final long FADE_MILLIS = 620;
+    /** A key that is held repeats faster than this, so a press this early began in the intro. */
+    private static final long HELD_MILLIS = 300;
     /** Sounds are made on their own thread; we wait for them at most this long, then they finish on their own. */
     private static final long SOUND_WAIT_MILLIS = 2500;
     private static final Color BRASS = new Color(0xE9B75C);
@@ -58,8 +61,10 @@ public final class SplashScreen extends JComponent {
     private float shown;
     /** The player has seen enough of the film. */
     private boolean skipped;
+    /** Space is still down from the intro, which is skipped by holding it. */
+    private boolean held;
 
-    private SplashScreen() {
+    SplashScreen() {
         setOpaque(false); // see-through while it fades
         setFocusable(true);
         addMouseListener(new MouseAdapter() {
@@ -68,14 +73,34 @@ public final class SplashScreen extends JComponent {
                 skip();
             }
         });
-        addKeyListener(new KeyAdapter() {
-            @Override
-            public void keyPressed(KeyEvent e) {
-                if (e.getKeyCode() == KeyEvent.VK_SPACE || e.getKeyCode() == KeyEvent.VK_ENTER) {
-                    skip();
-                }
+    }
+
+    /**
+     * Every key of the window comes here first while the film plays. The menu that is built under
+     * it takes the keyboard, so a listener on this component would never hear Space.
+     *
+     * @return true if the key was for the film and must not reach the menu
+     */
+    boolean key(KeyEvent e) {
+        if (e.isMetaDown() || e.getKeyCode() == KeyEvent.VK_F11) {
+            return false; // quitting and full screen work here too
+        }
+        boolean skipKey = e.getKeyCode() == KeyEvent.VK_SPACE || e.getKeyCode() == KeyEvent.VK_ENTER;
+        if (skipKey && e.getID() == KeyEvent.KEY_RELEASED) {
+            held = false;
+        } else if (skipKey && e.getID() == KeyEvent.KEY_PRESSED) {
+            if (System.currentTimeMillis() - openedAt < HELD_MILLIS) {
+                held = true; // still down from skipping the intro
             }
-        });
+            if (!held) {
+                skip();
+            }
+        }
+        return true;
+    }
+
+    boolean isSkipped() {
+        return skipped;
     }
 
     /** The menu is ready under the film, so the player may go to it. */
@@ -83,8 +108,9 @@ public final class SplashScreen extends JComponent {
         return builtAt >= 0 && System.currentTimeMillis() - builtAt >= SETTLE_MILLIS;
     }
 
+    /** Remembered when it comes too early: then the menu opens the moment it is ready. */
     private void skip() {
-        skipped = skipped || canGoOn();
+        skipped = true;
     }
 
     /** Starts loading fonts, pictures, sounds and then {@code extra}, on a background thread. Call once, at launch. */
@@ -122,6 +148,9 @@ public final class SplashScreen extends JComponent {
         host.revalidate();
         host.repaint();
         splash.requestFocusInWindow();
+        KeyboardFocusManager keyboard = KeyboardFocusManager.getCurrentKeyboardFocusManager();
+        KeyEventDispatcher keys = splash::key;
+        keyboard.addKeyEventDispatcher(keys);
         splash.frames.start();
         Timer steps = new Timer(30, null);
         steps.addActionListener(e -> {
@@ -131,6 +160,9 @@ public final class SplashScreen extends JComponent {
                 label = "Opening the game";
                 try {
                     buildGame.run();
+                } catch (RuntimeException | Error error) {
+                    keyboard.removeKeyEventDispatcher(keys); // the message about it needs the keys
+                    throw error;
                 } finally {
                     splash.builtAt = System.currentTimeMillis();
                 }
@@ -145,6 +177,7 @@ public final class SplashScreen extends JComponent {
                 steps.stop();
                 splash.frames.stop();
                 splash.film.close();
+                keyboard.removeKeyEventDispatcher(keys);
                 host.remove(splash);
                 done.run();
             }
