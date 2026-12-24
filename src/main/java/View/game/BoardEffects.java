@@ -263,7 +263,7 @@ final class BoardEffects {
         g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, out * (float) Anim.clamp01(age / 0.12)));
         g.setColor(new Color(0, 0, 0, 60));
         g.fill(new RoundRectangle2D.Double(x - 2, y + 4, w + 4, h, h, h));
-        g.setColor(new Color(6, 23, 27, 240));
+        g.setColor(new Color(27, 13, 6, 240));
         g.fill(new RoundRectangle2D.Double(x, y, w, h, h, h));
         g.setColor(Theme.alpha(toastColor, 0.9f));
         g.setStroke(new BasicStroke(2f));

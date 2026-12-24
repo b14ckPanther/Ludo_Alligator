@@ -400,7 +400,7 @@ public final class QuestionEditorScreen extends NightScreen {
                 g.fill(new Ellipse2D.Double(cx - r - 3, cy - r - 3, (r + 3) * 2, (r + 3) * 2));
             }
             Ellipse2D disc = new Ellipse2D.Double(cx - r, cy - r, r * 2, r * 2);
-            g.setColor(Theme.mix(new Color(2, 10, 13, hover ? 150 : 105), Theme.SUCCESS, (float) t));
+            g.setColor(Theme.mix(new Color(13, 6, 2, hover ? 150 : 105), Theme.SUCCESS, (float) t));
             g.fill(disc);
             g.setStroke(new BasicStroke(focused ? 2f : 1.2f));
             g.setColor(focused ? Theme.alpha(Theme.CHALK, 0.9f)

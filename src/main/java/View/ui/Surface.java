@@ -32,7 +32,7 @@ public class Surface extends JPanel {
         int w = getWidth();
         int h = getHeight();
         RoundRectangle2D shape = new RoundRectangle2D.Double(0.5, 0.5, w - 1, h - 1, radius, radius);
-        g.setColor(new Color(6, 23, 27, 150));
+        g.setColor(new Color(27, 13, 6, 150));
         g.fill(shape);
         if (!Quality.low()) {
             // a soft light from the top, like glass; Low quality keeps the flat fill

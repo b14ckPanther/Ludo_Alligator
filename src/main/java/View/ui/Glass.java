@@ -19,7 +19,7 @@ public final class Glass {
         Graphics2D g = (Graphics2D) g0.create();
         RoundRectangle2D shape = new RoundRectangle2D.Double(0, 0, w, h, arc, arc);
         if (Quality.low()) {
-            g.setColor(new Color(10, 30, 36, 238));
+            g.setColor(new Color(35, 18, 10, 238));
             g.fill(shape);
             g.setColor(Theme.LINE_STRONG);
             g.draw(new RoundRectangle2D.Double(0.5, 0.5, w - 1, h - 1, arc, arc));
@@ -31,7 +31,7 @@ public final class Glass {
             g.setColor(new Color(0, 0, 0, 34 - i * 6));
             g.fill(new RoundRectangle2D.Double(-i, i * 2.5, w + i * 2, h + i, arc + i * 2, arc + i * 2));
         }
-        g.setColor(new Color(8, 28, 34, 212));
+        g.setColor(new Color(33, 17, 8, 212));
         g.fill(shape);
         g.setPaint(new GradientPaint(0, 0, new Color(255, 255, 255, 30), 0, h * 0.7f, new Color(255, 255, 255, 4)));
         g.fill(shape);

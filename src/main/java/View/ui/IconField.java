@@ -287,7 +287,7 @@ public final class IconField extends JPanel {
      */
     static void paintBox(Graphics2D g, int w, int h, boolean focused, boolean error, boolean good) {
         RoundRectangle2D box = new RoundRectangle2D.Double(PAD + 0.5, PAD + 0.5, w - 2 * PAD - 1, h - 2 * PAD - 1, 16, 16);
-        g.setColor(new Color(2, 10, 13, focused ? 130 : 105));
+        g.setColor(new Color(13, 6, 2, focused ? 130 : 105));
         g.fill(box);
         Color ring = error ? Theme.DANGER : focused ? Theme.alpha(Theme.CHALK, 0.8f)
                 : good ? Theme.alpha(Theme.SUCCESS, 0.6f) : Theme.LINE_STRONG;

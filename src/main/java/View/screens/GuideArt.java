@@ -458,7 +458,7 @@ final class GuideArt {
     /** The dark see-through plate behind small displays, as on the Home screen. */
     static void plate(Graphics2D g, double x, double y, double w, double h, double round) {
         RoundRectangle2D.Double shape = new RoundRectangle2D.Double(x, y, w, h, round, round);
-        g.setColor(new Color(6, 23, 27, 205));
+        g.setColor(new Color(27, 13, 6, 205));
         g.fill(shape);
         g.setColor(Theme.LINE_STRONG);
         g.setStroke(new BasicStroke(1f));

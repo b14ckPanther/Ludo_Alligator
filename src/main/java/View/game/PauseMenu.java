@@ -158,7 +158,7 @@ final class PauseMenu extends JComponent {
     @Override
     protected void paintComponent(Graphics g0) {
         Graphics2D g = Theme.quality(g0);
-        g.setColor(new Color(3, 12, 14, 170));
+        g.setColor(new Color(14, 7, 3, 170));
         g.fillRect(0, 0, getWidth(), getHeight());
         RoundRectangle2D shape = new RoundRectangle2D.Double(card.getX() + 0.5, card.getY() + 0.5,
                 card.getWidth() - 1, card.getHeight() - 1, 26, 26);

@@ -201,7 +201,7 @@ final class StartRollCard extends JComponent {
         }
         board.paint(g0, getWidth(), getHeight(), behind);
         Graphics2D g = Theme.quality(g0);
-        g.setColor(new Color(3, 12, 14, (int) (205 * Math.min(1, shown))));
+        g.setColor(new Color(14, 7, 3, (int) (205 * Math.min(1, shown))));
         g.fillRect(0, 0, getWidth(), getHeight());
         if (shown > 0.02f) {
             g.setComposite(java.awt.AlphaComposite.SrcOver.derive(Math.min(1, shown)));

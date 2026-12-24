@@ -179,7 +179,7 @@ public final class LeaveDialog extends JComponent {
     @Override
     protected void paintComponent(Graphics g0) {
         Graphics2D g = (Graphics2D) g0.create();
-        g.setColor(new Color(2, 10, 12, 170)); // dim the window behind the card
+        g.setColor(new Color(12, 6, 2, 170)); // dim the window behind the card
         g.fillRect(0, 0, getWidth(), getHeight());
         g.dispose();
     }

@@ -547,7 +547,7 @@ final class GuideCardScenes {
         }
 
         private void paintFront(Graphics2D g, RoundRectangle2D shape, Surprise drawn, Color accent) {
-            g.setPaint(new GradientPaint(0, (float) (-H / 2), new Color(0x183A42), 0, (float) (H / 2), Theme.INK));
+            g.setPaint(new GradientPaint(0, (float) (-H / 2), new Color(0x402617), 0, (float) (H / 2), Theme.INK));
             g.fill(shape);
             g.setColor(Theme.alpha(accent, 0.8f));
             g.setStroke(new BasicStroke(2f));
@@ -696,7 +696,7 @@ final class GuideCardScenes {
             // paused: the board goes dark
             double dark = GuideArt.span(t, PAUSE, PAUSE + 0.3);
             if (dark > 0) {
-                g.setColor(new Color(4, 14, 18, (int) (150 * dark)));
+                g.setColor(new Color(18, 8, 4, (int) (150 * dark)));
                 g.fill(plane.onScreen(new RoundRectangle2D.Double(-0.3, -0.3, 5.6, 3.6, 0.9, 0.9)));
                 Point2D.Double mid = plane.at(2.5, 1.5);
                 GuideArt.chip(g, mid.x, mid.y, "PAUSED", Theme.GOLD, dark);
@@ -713,7 +713,7 @@ final class GuideCardScenes {
                 double w = gt.getFontMetrics(textFont).stringWidth(text) + 24;
                 double x = star.x - w / 2;
                 double y = star.y - 58 + (1 - tip) * 6;
-                gt.setColor(new Color(6, 23, 27, 240));
+                gt.setColor(new Color(27, 13, 6, 240));
                 gt.fill(new RoundRectangle2D.Double(x, y, w, 46, 12, 12));
                 gt.setColor(Theme.LINE_STRONG);
                 gt.setStroke(new BasicStroke(1f));
@@ -836,9 +836,9 @@ final class GuideCardScenes {
             double y = 186;
             g.setColor(new Color(0, 0, 0, 120));
             g.fill(new RoundRectangle2D.Double(x, y + 6, 66, 42, 12, 12));
-            g.setColor(new Color(0x24454C));
+            g.setColor(new Color(0x493022));
             g.fill(new RoundRectangle2D.Double(x, y + 5, 66, 42, 12, 12));
-            g.setPaint(new GradientPaint(0, (float) y, new Color(0x3D6570), 0, (float) (y + 42), new Color(0x2B4D56)));
+            g.setPaint(new GradientPaint(0, (float) y, new Color(0x6B4B3A), 0, (float) (y + 42), new Color(0x533729)));
             g.fill(new RoundRectangle2D.Double(x, y + down, 66, 42, 12, 12));
             g.setColor(paused ? Theme.GOLD : Theme.alpha(Color.WHITE, 0.3f));
             g.setStroke(new BasicStroke(1.4f));

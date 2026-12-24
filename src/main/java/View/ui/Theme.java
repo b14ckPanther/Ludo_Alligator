@@ -19,24 +19,24 @@ import java.util.Map;
  * Keeping them here means every screen looks the same, and a color is
  * changed in one place only.
  *
- * <p>Look: dark teal background, light "chalk" text, a cream board, and the
+ * <p>Look: a night in old Damascus. Dark wood, brass lines, warm light text, and the
  * four player colors as the only strong colors on screen.
  */
 public final class Theme {
     private Theme() { }
 
     // background and text
-    public static final Color INK = new Color(0x06171B);
-    public static final Color INK_2 = new Color(0x0B2228);
-    public static final Color INK_3 = new Color(0x123139);
-    public static final Color LINE = new Color(255, 255, 255, 26);
-    public static final Color LINE_STRONG = new Color(255, 255, 255, 52);
-    public static final Color CHALK = new Color(0xF4EFE6);
-    public static final Color CHALK_DIM = new Color(0xA8BDBA);
-    public static final Color CHALK_FAINT = new Color(0x6E8A88);
+    public static final Color INK = new Color(0x120A06);
+    public static final Color INK_2 = new Color(0x1E120B);
+    public static final Color INK_3 = new Color(0x342013);
+    public static final Color LINE = new Color(255, 205, 130, 40);
+    public static final Color LINE_STRONG = new Color(255, 205, 130, 84);
+    public static final Color CHALK = new Color(0xF7ECD8);
+    public static final Color CHALK_DIM = new Color(0xD0B994);
+    public static final Color CHALK_FAINT = new Color(0xA0885F);
     public static final Color DANGER = new Color(0xFF6B6B);
     public static final Color SUCCESS = new Color(0x4ADE80);
-    public static final Color GOLD = new Color(0xFFC94A);
+    public static final Color GOLD = new Color(0xF0B84C);
 
     // board
     public static final Color SLAB = new Color(0xEDE6D8);
@@ -117,6 +117,11 @@ public final class Theme {
     /** JetBrains Mono, used for numbers that should line up (times, dates). */
     public static Font mono(int weight, float size) {
         return font("JetBrainsMono-" + weight, size, Font.MONOSPACED, Font.PLAIN);
+    }
+
+    /** Arabic letters like on an old shop sign, for the name of the Damascus nights. */
+    public static Font arabic(float size) {
+        return font("ArefRuqaa-700", size, Font.SERIF, Font.BOLD);
     }
 
     /** Hebrew manga letters for the anime scenes. */
