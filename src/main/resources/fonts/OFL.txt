@@ -5,6 +5,7 @@ Unbounded            Copyright 2022 The Unbounded Project Authors
 Bricolage Grotesque  Copyright 2022 The Bricolage Grotesque Project Authors
 JetBrains Mono       Copyright 2020 The JetBrains Mono Project Authors
 Karantina            Copyright 2020 The Karantina Project Authors
+Aref Ruqaa           Copyright 2015-2020 The Aref Ruqaa Project Authors
 
 Permission is hereby granted, free of charge, to any person obtaining a copy of
 the Font Software, to use, study, copy, merge, embed, modify, redistribute, and
