@@ -68,6 +68,23 @@ public class JarSmokeTest {
         Thread.sleep(2500);
         screenshot(frame[0], "1-home.png");
 
+        // every picture of the setup screen must be found inside the jar too
+        boolean painted = true;
+        try {
+            SwingUtilities.invokeAndWait(() -> app[0].showSetup());
+            Thread.sleep(2500);
+            SwingUtilities.invokeAndWait(() -> {
+                BufferedImage picture = new BufferedImage(frame[0].getWidth(), frame[0].getHeight(),
+                        BufferedImage.TYPE_INT_RGB);
+                frame[0].getContentPane().paint(picture.createGraphics());
+            });
+        } catch (java.lang.reflect.InvocationTargetException e) {
+            System.out.println("  " + e.getCause());
+            painted = false;
+        }
+        check("Setup screen is painted with all its pictures", painted);
+        screenshot(frame[0], "1b-setup.png");
+
         Game finished = playToTheEnd(4, 99);
         SwingUtilities.invokeAndWait(() -> app[0].showResults(finished));
         Thread.sleep(2500);
