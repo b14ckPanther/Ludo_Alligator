@@ -100,6 +100,8 @@ public final class GameScreen extends Screen implements GameListener {
     private static int chosenSpeed = -1;
     private int computerSpeed;
     private final DiceView dice = new DiceView();
+    /** The number of the scene pictures of this game. */
+    private final int pictures;
     private final GameButton rollButton = new GameButton("Roll the dice", Icon.DICE, GameButton.Variant.ACCENT);
     private final JLabel rollResult = Text.label(" ", Theme.ui(600, 14f), Theme.CHALK);
     private final JLabel clockLabel = Text.label("00:00", Theme.mono(600, 20f), Theme.CHALK);
@@ -171,7 +173,7 @@ public final class GameScreen extends Screen implements GameListener {
         layers.add(cutIn, JLayeredPane.MODAL_LAYER);
         layers.add(lineCutIn, JLayeredPane.MODAL_LAYER);
         layers.add(film, JLayeredPane.MODAL_LAYER);
-        CaptureCutIn.prepare();
+        pictures = CaptureCutIn.prepare(game.players().stream().map(Player::color).toList());
         startRollCard.onRoll(actions::rollForStart);
         // the picture of the board fills the whole window, so the backdrop is not painted under it
         startRollCard.behind(base::paint);
@@ -550,6 +552,7 @@ public final class GameScreen extends Screen implements GameListener {
         cutIn.close();
         lineCutIn.close();
         film.close();
+        CaptureCutIn.letGo(pictures);
         boardView.hold(false);
         pauseMenu.close();
         dice.arm(false, Theme.CHALK);

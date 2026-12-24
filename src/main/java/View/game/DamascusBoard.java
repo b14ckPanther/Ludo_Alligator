@@ -4,6 +4,7 @@ import Model.Piece;
 import Model.PlayerColor;
 import Model.Square;
 import View.ui.Anim;
+import View.ui.Memory;
 import View.ui.Quality;
 import View.ui.Settings;
 import View.ui.Theme;
@@ -65,7 +66,10 @@ final class DamascusBoard {
     private final double[][] dust = new double[46][];
     /** The big pictures the room is made of. They are let go soon after, and read again if the window changes its size. */
     private Map<String, BufferedImage> pictures;
-    private final Timer letGo = new Timer(4000, e -> pictures = null);
+    private final Timer letGo = new Timer(4000, e -> {
+        pictures = null;
+        Memory.tidy(200);
+    });
     private BufferedImage room;
     private BufferedImage gleam;
     private int roomW;
@@ -450,7 +454,7 @@ final class DamascusBoard {
     /** Sharp lines that shoot out from the hit, as in a fight scene. A picture that grows, so it costs next to nothing. */
     private void paintSpeedLines(Graphics2D g, double k) {
         Point2D.Double c = projection.at(hitAt.x, hitAt.y);
-        BufferedImage lines = CaptureCutIn.rays((int) (hitTime * 10) % 3);
+        BufferedImage lines = CaptureCutIn.rays();
         double s = Math.hypot(view.getWidth(), view.getHeight()) / lines.getWidth()
                 * (0.75 + 1.1 * Anim.Ease.OUT_CUBIC.apply(k));
         Composite old = g.getComposite();
