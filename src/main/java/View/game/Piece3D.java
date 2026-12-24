@@ -35,16 +35,10 @@ public final class Piece3D {
     private static final double[] HALF = unit(KEY[0] + VIEW[0], KEY[1] + VIEW[1], KEY[2] + VIEW[2]);
 
     // radius, height (bottom to top)
-    private static final double[][] PAWN = {
-        {0.98, 0.00}, {1.00, 0.07}, {0.97, 0.19}, {0.80, 0.29}, {0.58, 0.42}, {0.46, 0.70}, {0.38, 1.02},
-        {0.35, 1.20}, {0.52, 1.28}, {0.52, 1.36}, {0.33, 1.43}, {0.38, 1.56}, {0.48, 1.76}, {0.46, 1.94},
-        {0.34, 2.10}, {0.17, 2.19}, {0.0, 2.22}};
     private static final double[][] TROPHY = {
         {0.60, 0.00}, {0.62, 0.08}, {0.56, 0.16}, {0.30, 0.24}, {0.14, 0.38}, {0.11, 0.66}, {0.16, 0.86},
         {0.34, 1.00}, {0.62, 1.24}, {0.80, 1.60}, {0.87, 2.00}, {0.90, 2.18}, {0.84, 2.22}, {0.70, 2.12},
         {0.40, 2.02}, {0.0, 1.98}};
-    private static final double[][] DISC = {
-        {0.98, 0.00}, {1.00, 0.06}, {1.00, 0.20}, {0.96, 0.27}, {0.84, 0.30}, {0.74, 0.25}, {0.40, 0.25}, {0.0, 0.25}};
 
     private static final Map<String, Sprite> CACHE = new HashMap<>();
 
@@ -55,22 +49,11 @@ public final class Piece3D {
 
     private record Material(double metal, double gloss, double shine, double coat) { }
 
-    private static final Material PLASTIC = new Material(0, 0.85, 70, 0.5);
     private static final Material GOLD = new Material(1, 1.0, 120, 0);
-
-    /** A pawn in the given color. Its foot is 2 model units wide; unit says how many pixels that half width gets. */
-    public static Sprite pawn(Color color, int unit) {
-        return cached("pawn", PAWN, color, PLASTIC, unit);
-    }
 
     /** A gold cup. */
     public static Sprite trophy(int unit) {
         return cached("trophy", TROPHY, new Color(0xFFC53D), GOLD, unit);
-    }
-
-    /** A flat round token, for places where a pawn would be too tall. */
-    public static Sprite disc(Color color, int unit) {
-        return cached("disc", DISC, color, PLASTIC, unit);
     }
 
     private static synchronized Sprite cached(String shape, double[][] profile, Color color, Material material, int unit) {
