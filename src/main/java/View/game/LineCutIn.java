@@ -26,18 +26,20 @@ import java.util.function.Consumer;
  * or Space ends it.
  */
 final class LineCutIn extends JComponent {
-    /** What is said, in one or two parts, and how many seconds the scene takes. */
+    /** What is said, in one or two parts, how many seconds the scene takes and when the second part lands. */
     enum Line {
-        OPENING(2.7, "העיר הזאת", "שלי."),
-        TURN(2.5, "תורי.", "תתכוננו."),
-        SIX(2.7, "שש.", "הגורל בחר."),
-        WIN(2.5, "נגמר.");
+        OPENING(3.0, 1.45, "הקובייה בחרה.", "אני מתחיל."),
+        TURN(2.5, 0.85, "תורי.", "תתכוננו."),
+        SIX(2.7, 0.85, "שש.", "הגורל בחר."),
+        WIN(2.5, 0, "נגמר.");
 
         private final double seconds;
+        private final double second;
         private final String[] words;
 
-        Line(double seconds, String... words) {
+        Line(double seconds, double second, String... words) {
             this.seconds = seconds;
+            this.second = second;
             this.words = words;
         }
 
@@ -46,8 +48,6 @@ final class LineCutIn extends JComponent {
         }
     }
 
-    /** When the second word lands. */
-    private static final double SECOND = 0.85;
     private static final double CLOSE = 0.14;
 
     private PlayerColor who;
@@ -119,7 +119,7 @@ final class LineCutIn extends JComponent {
         Sfx.get().playClip(line.clip(who), 1.2f);
         running = Anim.run((int) (line.seconds * 1000), Anim.Ease.LINEAR, t -> {
             time = t * line.seconds;
-            if (!slammed && line.words.length > 1 && time >= SECOND) {
+            if (!slammed && line.words.length > 1 && time >= line.second) {
                 slammed = true;
                 Sfx.get().playClip("cutin/slam", 0.45f);
             }
@@ -171,7 +171,7 @@ final class LineCutIn extends JComponent {
             return;
         }
         boolean two = line.words.length > 1;
-        double hit = Math.max(0, 1 - (two && time >= SECOND ? time - SECOND : time) / 0.25);
+        double hit = Math.max(0, 1 - (two && time >= line.second ? time - line.second : time) / 0.25);
         Shape old = g.getClip();
         g.clip(CaptureCutIn.band(-w * 0.02, w * 1.02, w, h, half));
         g.setColor(Theme.mix(Theme.player(who), Color.BLACK, 0.80f));
@@ -186,12 +186,12 @@ final class LineCutIn extends JComponent {
         g.setClip(old);
         if (two) {
             CaptureCutIn.say(g, line.words[0], w * 0.955, h * 0.385, h * 0.15, w * 0.42, time - 0.15);
-            CaptureCutIn.say(g, line.words[1], w * 0.93, h * 0.56, h * 0.24, w * 0.42, time - SECOND);
+            CaptureCutIn.say(g, line.words[1], w * 0.93, h * 0.56, h * 0.24, w * 0.42, time - line.second);
         } else {
             CaptureCutIn.say(g, line.words[0], w * 0.92, h * 0.49, h * 0.29, w * 0.40, time - 0.25);
         }
         g.translate(-shake[0], -shake[1]);
-        double white = Math.max(0.9 * (1 - time / 0.10), two && time >= SECOND ? 0.5 * (1 - (time - SECOND) / 0.08) : 0);
+        double white = Math.max(0.9 * (1 - time / 0.10), two && time >= line.second ? 0.5 * (1 - (time - line.second) / 0.08) : 0);
         if (white > 0.01) {
             g.clip(CaptureCutIn.band(-w * 0.02, w * 1.02, w, h, half));
             g.setColor(Theme.alpha(Color.WHITE, (float) Math.min(1, white)));
