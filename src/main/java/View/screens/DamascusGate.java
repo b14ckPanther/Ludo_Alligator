@@ -4,6 +4,7 @@ import Model.PlayerColor;
 import View.ui.Anim;
 import View.ui.FrameClock;
 import View.ui.GlowAtlas;
+import View.ui.Kept;
 import View.ui.Quality;
 import View.ui.Theme;
 
@@ -80,6 +81,7 @@ final class DamascusGate extends JComponent {
 
     DamascusGate() {
         setOpaque(true);
+        shown = READ.keySet().containsAll(PICTURES) ? 1 : 0;
         Random r = new Random(3);
         for (int i = 0; i < puffs.length; i++) {
             puffs[i] = new double[]{r.nextDouble(), r.nextDouble(), 0.6 + r.nextDouble(), r.nextDouble() * 7};
@@ -108,7 +110,7 @@ final class DamascusGate extends JComponent {
     void start() {
         entering = 0;
         last = System.nanoTime();
-        if (READ.size() == PICTURES.size()) {
+        if (READ.keySet().containsAll(PICTURES)) {
             shown = 1;
         } else if (!asked) {
             // Home opens at once, dark; the scene comes in when its pictures are read
@@ -312,9 +314,10 @@ final class DamascusGate extends JComponent {
         madeFor = key;
         BufferedImage raw = read("gate.jpg");
         double k = Math.max(w * px / raw.getWidth(), h * px / raw.getHeight()) * ZOOM;
-        gate = scaled(raw, k, BufferedImage.TYPE_INT_RGB);
+        gate = Kept.get("gate/" + k, () -> scaled(raw, k, BufferedImage.TYPE_INT_RGB));
         for (PlayerColor color : PlayerColor.values()) {
-            men.put(color, scaled(read(color.name().toLowerCase(Locale.ROOT) + ".png"), k, BufferedImage.TYPE_INT_ARGB_PRE));
+            men.put(color, Kept.get("gate/" + color + "/" + k,
+                    () -> scaled(read(color.name().toLowerCase(Locale.ROOT) + ".png"), k, BufferedImage.TYPE_INT_ARGB_PRE)));
         }
         if (shade == null) {
             shade = shade();

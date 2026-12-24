@@ -35,8 +35,8 @@ public final class GlowAtlas {
         g.dispose();
     }
 
-    /** The light {@code light} (a square picture, made once and kept) in all its strengths. Event thread only. */
-    public static GlowAtlas of(BufferedImage light) {
+    /** The light {@code light} (a square picture, made once and kept) in all its strengths. */
+    public static synchronized GlowAtlas of(BufferedImage light) {
         return MADE.computeIfAbsent(light, GlowAtlas::new);
     }
 
