@@ -329,7 +329,7 @@ final class DamascusGate extends JComponent {
     }
 
     /** A round soft light. */
-    private static BufferedImage soft(int rgb) {
+    static BufferedImage soft(int rgb) {
         int size = 96;
         BufferedImage img = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
         for (int y = 0; y < size; y++) {
