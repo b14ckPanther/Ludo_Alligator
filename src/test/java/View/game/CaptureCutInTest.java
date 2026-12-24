@@ -1,0 +1,61 @@
+package View.game;
+
+import Model.PlayerColor;
+import org.junit.jupiter.api.Test;
+
+import java.awt.Graphics2D;
+import java.awt.image.BufferedImage;
+import java.util.Locale;
+import java.util.concurrent.atomic.AtomicInteger;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/** Any player can capture any other one, and the game always goes on after the scene. */
+class CaptureCutInTest {
+
+    @Test
+    void everyPairHasFacesAndEverySoundIsThere() {
+        for (PlayerColor color : PlayerColor.values()) {
+            assertNotNull(CaptureCutIn.face(color, "attack"));
+            assertNotNull(CaptureCutIn.face(color, "shock"));
+            String name = color.name().toLowerCase(Locale.ROOT);
+            assertNotNull(CaptureCutIn.smashPicture("hit-" + name));
+            assertNotNull(CaptureCutIn.smashPicture("whole-" + name));
+            for (int i = 0; i < 14; i++) {
+                assertNotNull(CaptureCutIn.smashPicture("break-" + name + "-" + i));
+            }
+        }
+        for (String clip : CaptureCutIn.clips()) {
+            assertNotNull(getClass().getResource("/sounds/" + clip + ".wav"), clip);
+        }
+    }
+
+    @Test
+    void skippingGoesOnWithTheGameOnce() {
+        CaptureCutIn scene = new CaptureCutIn();
+        AtomicInteger next = new AtomicInteger();
+        scene.setSize(640, 400);
+        scene.play(PlayerColor.RED, PlayerColor.BLUE, next::incrementAndGet);
+        assertTrue(scene.isOpen());
+        Graphics2D g = new BufferedImage(640, 400, BufferedImage.TYPE_INT_RGB).createGraphics();
+        scene.paint(g);
+        g.dispose();
+        scene.skip();
+        scene.skip();
+        assertFalse(scene.isOpen());
+        assertEquals(1, next.get());
+    }
+
+    @Test
+    void leavingTheGameForgetsWhatComesNext() {
+        CaptureCutIn scene = new CaptureCutIn();
+        AtomicInteger next = new AtomicInteger();
+        scene.play(PlayerColor.GREEN, PlayerColor.YELLOW, next::incrementAndGet);
+        scene.close();
+        assertFalse(scene.isOpen());
+        assertEquals(0, next.get());
+    }
+}
