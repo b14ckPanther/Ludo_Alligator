@@ -1,11 +1,11 @@
 <div align="center">
 
-<img src="docs/readme/ludo.gif" alt="The trailer, the main menu, then four computer players on the Hard board" width="100%" />
+<img src="docs/readme/ludo.gif" alt="The trailer, the main menu, who starts, the three tables and the podium" width="100%" />
 
-<img src="docs/readme/title.svg" alt="Ludo – Group Alligator. The classic board game, with questions, surprises and an alligator." width="100%" />
+<img src="docs/readme/title.svg" alt="Ludo – Group Alligator. Four men, one board, one night in old Damascus." width="100%" />
 
-A desktop Ludo game for 2 to 4 players on one computer, in Java 17 and Swing. Three boards, a question bank
-from the course, surprise squares, computer players, a trailer and an admin area for the questions.
+A desktop Ludo game for 2 to 4 players on one computer, in Java 17 and Swing. It takes place in old Damascus:
+three tables, anime scenes with voices, a question bank from the course, surprises and computer players.
 
 [Run it](#run-it) · [How to play](#how-to-play) · [Gallery](#gallery) · [How it's built](#how-its-built) · [Testing](#testing) · [Team](#team)
 
@@ -14,7 +14,7 @@ from the course, surprise squares, computer players, a trailer and an admin area
 ![Java](https://img.shields.io/badge/Java-17-06171B?style=flat-square)
 ![Swing](https://img.shields.io/badge/UI-Swing-06171B?style=flat-square)
 ![JavaFX](https://img.shields.io/badge/JavaFX-21_(intro_video)-06171B?style=flat-square)
-![JUnit](https://img.shields.io/badge/JUnit_5-336_tests-1DB36B?style=flat-square)
+![JUnit](https://img.shields.io/badge/JUnit_5-355_tests-1DB36B?style=flat-square)
 ![Platforms](https://img.shields.io/badge/runs_on-Windows_·_macOS_·_Linux-FFC94A?style=flat-square)
 
 Course project for *Software Engineering and Quality Assurance in Information Systems*, University of Haifa.
@@ -39,31 +39,39 @@ From there you pick the players, people or computers, and one of three boards:
 | A move is | the step die | step × (Boost − 1) | step × (UltraBoost − 1) |
 | Questions and surprises | none | 6 questions, 2 surprises | 9 questions, 3 surprises |
 
-**Status:** iteration 3 is done: the full game with all three boards, questions, surprises, Double Blocks,
+**Status:** the game is complete: all three levels, three tables, questions, surprises, Double Blocks,
 computer players, sound, the intro trailer, game history and the admin area for the question bank.
 
 ## Gallery
 
 <table>
 <tr>
-<td width="50%"><img src="docs/readme/intro.webp" alt="A frame of the trailer: the alligator on a giant Ludo board" width="100%"><br><b>The trailer.</b> Plays on every launch; hold Space for 0.7 s to skip it.</td>
-<td width="50%"><img src="docs/readme/loading.webp" alt="The loading screen: icon, title, four hopping pieces and a gold bar" width="100%"><br><b>Loading.</b> Fonts, pictures, sounds and questions, with a real progress bar.</td>
+<td width="50%"><img src="docs/readme/home.webp" alt="The main menu: four men walk through the gate of an old Damascus quarter" width="100%"><br><b>Home.</b> Four men, one board, one night in the old city.</td>
+<td width="50%"><img src="docs/readme/setup.webp" alt="The setup screen with four seat cards, three levels and three tables" width="100%"><br><b>New game.</b> A seat per player, then the level and the table.</td>
 </tr>
 <tr>
-<td><img src="docs/readme/home.webp" alt="The Home screen with a live demo game on a 3D board" width="100%"><br><b>Home.</b> A computer game plays itself on the board while you choose.</td>
-<td><img src="docs/readme/setup.webp" alt="The setup screen with four seat cards and the three boards" width="100%"><br><b>New game.</b> A seat card per player: name, color, person or computer.</td>
+<td><img src="docs/readme/who-starts.webp" alt="Four cards with a die each; Sleeman rolled the highest number" width="100%"><br><b>Who starts.</b> Everyone rolls, the highest number begins.</td>
+<td><img src="docs/readme/capture.webp" alt="A capture scene in a band over the board" width="100%"><br><b>Captures.</b> The attacker talks and their piece breaks the other one.</td>
 </tr>
 <tr>
-<td><img src="docs/readme/question.webp" alt="A question card over the Medium board" width="100%"><br><b>Questions.</b> Land on a ? square and answer within 45 seconds.</td>
-<td><img src="docs/readme/hard.webp" alt="Four computer players on the Hard board" width="100%"><br><b>The Hard board.</b> Three rings and the UltraBoost die.</td>
+<td><img src="docs/readme/courtyard.webp" alt="The Courtyard table at night with glass lanterns" width="100%"><br><b>Courtyard.</b> An old courtyard at night, with lanterns of colored glass.</td>
+<td><img src="docs/readme/bab-al-hara.webp" alt="The Bab al-Hara table at sunset with the alligator behind it" width="100%"><br><b>Bab al-Hara.</b> Sunset at the gate of the quarter, and the alligator is awake.</td>
 </tr>
 <tr>
-<td><img src="docs/readme/results.webp" alt="The results podium with the winner" width="100%"><br><b>Results.</b> The podium, the game time, and the game saved to the history.</td>
+<td><img src="docs/readme/coffeehouse.webp" alt="The Coffeehouse table with brass pots and lamps" width="100%"><br><b>Coffeehouse.</b> Brass, smoke and lamps on a Hard board.</td>
+<td><img src="docs/readme/question.webp" alt="A question card over a Medium board" width="100%"><br><b>Questions.</b> Land on a ? square and answer within 45 seconds.</td>
+</tr>
+<tr>
+<td><img src="docs/readme/loading.webp" alt="The alligator with open jaws in the loading film" width="100%"><br><b>Loading.</b> A short film while the pictures, sounds and questions load.</td>
+<td><img src="docs/readme/final-fight.webp" alt="The four men in front of the chained alligator" width="100%"><br><b>The final fight.</b> Four men save the quarter before the podium is shown.</td>
+</tr>
+<tr>
+<td><img src="docs/readme/results.webp" alt="The podium with the winner in the light" width="100%"><br><b>Results.</b> The podium, the game time, and the game saved to the history.</td>
 <td><img src="docs/readme/guide.webp" alt="How to play, chapter one" width="100%"><br><b>How to play.</b> Eight short chapters, each with a moving picture.</td>
 </tr>
 <tr>
-<td><img src="docs/readme/admin.webp" alt="The admin area with a tile per level" width="100%"><br><b>Admin area.</b> The question bank per level and the session time left.</td>
-<td><img src="docs/readme/questions.webp" alt="The question bank list with search and level filter" width="100%"><br><b>Question bank.</b> Search, add, edit and delete questions.</td>
+<td><img src="docs/readme/history.webp" alt="The list of saved games with four tiles on top" width="100%"><br><b>Game history.</b> Every finished game, with the podium and the length.</td>
+<td><img src="docs/readme/questions.webp" alt="The question bank with search and a level filter" width="100%"><br><b>Question bank.</b> The admin searches, adds, edits and deletes questions.</td>
 </tr>
 </table>
 
@@ -83,9 +91,9 @@ The launch scripts build the jar first if it is missing: `./run.sh` on macOS and
 | Operating system | Windows 10, macOS 12 or a 64-bit Linux desktop | Windows 11, macOS 14 or newer |
 | Java | Java 17 (JRE or JDK) | Java 21 |
 | Processor | 2 cores, 1.6 GHz | 4 cores, 2.5 GHz |
-| Memory | 2 GB RAM | 4 GB RAM |
+| Memory | 4 GB RAM | 8 GB RAM |
 | Screen | 1280 × 720 (the window is at least 1120 × 700) | 1920 × 1080 or a Retina screen |
-| Disk | 100 MB free for the jar and the `data` folder (the jar is about 73 MB) | |
+| Disk | 150 MB free for the jar and the `data` folder (the jar is about 98 MB) | |
 | Sound | optional; without a sound device the game stays silent | speakers or headphones |
 
 Good to know:
@@ -143,16 +151,25 @@ Good to know:
   pieces can't land on it or pass it. If no other move is possible, a blocked piece stops on the square
   before the block. A block on a start square keeps that color's pieces in the castle.
 
-**The Damascus board**
+**The three tables**
 
-The board lies on a table in an old Damascus courtyard at night: carved wood, brass and glass pieces, with
-lanterns that flicker. The rules are the same as before.
+The game takes place in old Damascus. You choose the table in the setup screen or in **Options → Board**; the
+rules are the same on all three, and each one has a board for Easy, Medium and Hard.
+
+| Table | Where |
+|---|---|
+| Courtyard | an old courtyard at night, with lanterns of colored glass |
+| Bab al-Hara | sunset at the gate of the quarter, with the alligator behind the table |
+| Coffeehouse | an old coffeehouse full of brass and lamps |
+
+**Scenes and films**
 
 - A capture plays a short anime scene in a band over the board: the attacker talks, their piece breaks the other
-  one, and the other player can't believe it. A click or Space skips it.
-- After it the captured piece is thrown through the air and crashes into its castle.
-- The camera moves in on captures, sixes and pieces that reach home.
-- With Quality Low or Animations Reduced the scenes and the camera stay out.
+  one, and the other player can't believe it. The piece is then thrown through the air into its castle.
+- The player who starts, a player's first turn, the first six and the winner have a short scene with a voice.
+- The alligator hunts after the first bad surprise of a game, and the four men fight it before the podium.
+- A click or Space skips a scene or a film. With Quality Low or Animations Reduced they stay out, and so does
+  the moving camera.
 
 **Questions (Medium and Hard)**
 - A move that ends on a question (?) square opens a question of the square's level: green easy,
@@ -176,7 +193,7 @@ then goes back to the Home screen; a game that was quit is not saved to the hist
 ### Sound, results and options
 
 The dice, captures, questions, right and wrong answers, a piece reaching home and the winner are recorded
-sounds inside the jar, with a music theme; the climbing steps, the question ticks and the clicks are made in
+sounds inside the jar, with music for oud and drums; the climbing steps, the question ticks and the clicks are made in
 code. The **Effects** and **Music** bars (under **Options → Sound** on Home and in the pause menu) start at 50%
 and keep their level for the next start. Sound and music can also be turned off in the pause menu, or for a
 whole run with `java -Dsound=off -jar dist/Ludo_Alligator.jar`.
@@ -190,7 +207,7 @@ podium, each place in its player's color and with a robot for computer players. 
 shows one level.
 
 **Options** on the Home screen has four tabs: **Sound** (the Effects and Music bars), **Graphics**
-(Quality High or Low, Animations Full or Reduced), **Board** (Damascus or Classic) and **Display** (Fullscreen or Windowed). Low leaves
+(Quality High or Low, Animations Full or Reduced), **Board** (Courtyard, Bab al-Hara or Coffeehouse) and **Display** (Fullscreen or Windowed). Low leaves
 out the moving room, the frosted glass, sparks and confetti. Sound, Graphics and Board are kept for the next start;
 the game always opens fullscreen.
 
@@ -275,8 +292,8 @@ src/main/java/
   Controller/   Main, and the link between screens and model
 src/main/resources/
   fonts/        fonts used by the screens (OFL license)
-  damascus/     the Damascus board, its pieces and the faces of the capture scene
-  images/       the app icon and the Home room picture
+  damascus/     the three tables, the pieces, the faces of the scenes and the films
+  images/       the app icon
   sounds/       recorded sounds and the music theme
   video/        intro.mp4, the trailer
 src/test/java/  unit tests (JUnit 5)
@@ -297,7 +314,7 @@ dist/Ludo_Alligator.jar   the runnable jar
 
 ## Testing
 
-- **336 unit tests in 49 classes** with JUnit 5.11 in `src/test/java`: run `mvn test` (needs Maven and JDK 17+).
+- **355 unit tests in 56 classes** with JUnit 5.11 in `src/test/java`: run `mvn test` (needs Maven and JDK 17+).
   The Jar check workflow also runs them on Windows, macOS and Linux.
 - **Acceptance tests:** [iteration 1](docs/iteration1/acceptance-test.md) (US-1 to US-6) and
   [iteration 2](docs/iteration2/acceptance-test.md) (US-7 to US-12); iteration 3 (US-13 to US-20)
@@ -331,8 +348,12 @@ dist/Ludo_Alligator.jar   the runnable jar
 | `ComputerPlayerTest` | the computer's choice of move, its answers and push-back target |
 | `CsvHistoryRepositoryTest` | the history file: course columns, color and computer columns, quoting, damaged rows |
 | `PlayerTest` | a player's pieces, place, computer flag and a lost turn; moving and sending back a piece |
-| `ProjectionTest`, `CameraTest`, `DamascusArtTest` | the Damascus board: squares and mouse at an angle, the camera, every picture is there |
-| `CaptureCutInTest` | the capture scene: faces, sounds and pictures for every pair, skipping goes on with the game once |
+| `StartRollTest`, `StartRollCardTest` | who starts: the highest roll, only tied players roll again, a fair chance for everyone; the die lands on its number |
+| `ProjectionTest`, `CameraTest`, `DamascusArtTest` | the tables: squares and mouse at an angle, the camera, a board of every size and every picture is there |
+| `CaptureCutInTest` | the capture scene: faces, sounds and pictures for every pair, every breaking piece lies inside the scene, skipping goes on with the game once |
+| `LineCutInTest`, `FilmSceneTest`, `MovieTest` | the short scenes and the films: every voice, picture and sound is there, skipping, a missing film |
+| `SurpriseCardTest`, `SplashScreenTest` | a surprise a computer closes early; Space and the window keys in the loading film |
+| `DamascusGateTest`, `ResultsScreenTest` | the four men at the gate, the podium in a small window and the light on the winner |
 | `SynthTest` | the sounds made in code |
 | `SfxSampleTest` | the recorded sound files, resampling and the volume limits |
 | `SequencerTest` | the game's animations play one after the other |
