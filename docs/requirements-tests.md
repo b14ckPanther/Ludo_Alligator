@@ -1,6 +1,6 @@
 # Requirements and their tests
 
-Every numbered requirement of the SRS and how it is checked: 78 in total, 60 automatic, 9 partly automatic, 6 by hand and 3 not yet tested.
+Every numbered requirement of the SRS and how it is checked: 78 in total, 62 automatic, 8 partly automatic, 7 by hand and 1 not yet tested.
 `RequirementsTableTest` checks that every requirement is here once and that every test named here exists.
 
 ## Game setup
@@ -60,7 +60,7 @@ Every numbered requirement of the SRS and how it is checked: 78 in total, 60 aut
 | P-QUE-3 | 45 seconds; no answer counts as wrong | partly | `QuestionMoveTest.noAnswerInTimeCountsAsWrong`<br>the countdown by hand |
 | P-QUE-4 | The right answer is shown | by hand | acceptance test |
 | P-QUE-5 | 1, 2 or 3 squares forward or back | automatic | `QuestionMoveTest.aRightAnswerMovesForwardByTheLevel`<br>`QuestionMoveTest.aWrongAnswerMovesBackByTheLevel` |
-| P-QUE-6 | These moves stop before a block | partly | `QuestionMoveTest.theMoveStopsBeforeAnOpponentsDoubleBlock`<br>`QuestionMoveTest.theMoveIsCancelledWhenTheBlockIsNext`<br>no test for the start square |
+| P-QUE-6 | These moves stop before a block | automatic | `QuestionMoveTest.theMoveStopsBeforeAnOpponentsDoubleBlock`<br>`QuestionMoveTest.theMoveIsCancelledWhenTheBlockIsNext`<br>`QuestionMoveTest.theMoveNeverGoesBehindTheStartSquare` |
 | P-QUE-7 | They may capture, but open nothing new | automatic | `QuestionMoveTest.theMoveCapturesALonePiece`<br>`QuestionMoveTest.theMoveNeverOpensAnotherQuestionOrSurprise` |
 | P-SUR-1 | Six surprises with the odds of the brief | automatic | `SurpriseTest.oddsAreTheOnesFromTheBrief`<br>`SurpriseTest.pushAnOpponentBackHalfTheRoll`<br>`SurpriseTest.theSurpriseRollDoesNotCountTowardThreeSixes` |
 
@@ -72,7 +72,7 @@ Every numbered requirement of the SRS and how it is checked: 78 in total, 60 aut
 | P-END-2 | The game ends when one player is left | automatic | `GameEventsTest.theLastPieceHomeEndsAGameOfTwo` |
 | P-END-3 | Results with every place and the time | partly | `GameControllerTest.theLastPieceHomeOpensTheResults`<br>the content by hand |
 | P-END-4 | Finished games are saved, a quit game is not | automatic | `GameControllerTest.quitGoesHomeWithoutResults`<br>`CsvHistoryRepositoryTest.rowHasTheTemplateColumnsFirst`<br>`ci/PlayThroughTest` |
-| P-END-5 | If saving fails, the results are still shown | not yet | in the code, without a test |
+| P-END-5 | If saving fails, the results are still shown | automatic | `ResultsTest.aGameThatCannotBeSavedStillShowsItsResults`<br>also by hand in iteration 1, step 5.5 |
 | P-HIS-1 | All games, newest first | partly | `HistoryScreenTest.everyGameHasAnAccessibleNameWithTheWinnerFirst`<br>`HistoryScreenTest.tilesAndListFollowTheFilter`<br>the order by hand |
 | P-CTL-1 | The time, without pauses | partly | `GamePauseTest.clockStopsWhilePaused`<br>the clock on the screen by hand |
 | P-CTL-2 | Pause, Resume and Quit | automatic | `GameControllerTest.computersPlayOnTheirOwnAndStopWhilePaused`<br>`GameControllerTest.quitGoesHomeWithoutResults` |
@@ -113,7 +113,7 @@ Every numbered requirement of the SRS and how it is checked: 78 in total, 60 aut
 | MNT-1 | Levels and odds are kept in one place | by hand | by reading the code: `Difficulty`, `Surprise` |
 | MNT-2 | The rules are tested with one command | automatic | `mvn test`, in every pull request |
 | POR-1 | One JAR on Windows, macOS and Linux | automatic | the Jar check workflow |
-| USE-1 | A new player ends the first turn within 2 minutes | not yet | needs 3 new players |
+| USE-1 | A new player ends the first turn within 2 minutes | by hand | three new players, each within 1.5 minutes |
 | USE-2 | Everything works with the mouse | by hand | acceptance test |
 | DB-1 | The columns of the course file | automatic | `CsvHistoryRepositoryTest.headerIsTheCourseHeaderThenTheExtraColumns`<br>`CsvHistoryRepositoryTest.rowHasTheTemplateColumnsFirst` |
 | DB-2 | Colors and computers in extra columns | automatic | `CsvHistoryRepositoryTest.colorsAndComputersAreReadBack`<br>`CsvHistoryRepositoryTest.oldRowsWithoutTheExtraColumnsAreStillRead` |

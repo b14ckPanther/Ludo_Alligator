@@ -127,6 +127,13 @@ class QuestionMoveTest {
     }
 
     @Test
+    void theMoveNeverGoesBehindTheStartSquare() {
+        piece.moveTo(2);
+        assertEquals(0, game.questionMoveTarget(piece, -3));
+        assertEquals(1, game.questionMoveTarget(piece, -1), "with room it goes the whole way");
+    }
+
+    @Test
     void theMoveStopsBeforeAnOpponentsDoubleBlock() {
         int at = land(QuestionLevel.HARD);
         int block = greenAt(at + 2);

@@ -107,12 +107,16 @@ public final class AppController {
      * under them (P-END-5).
      */
     public void showResults(Game game) {
+        frame.showScreen(results(game, history, this::playAgain, this::showHome));
+    }
+
+    static ResultsScreen results(Game game, HistoryRepository history, Runnable playAgain, Runnable showHome) {
         List<ResultsScreen.Place> places = new ArrayList<>();
         for (Player p : game.ranking()) {
             places.add(new ResultsScreen.Place(p.rank(), p.name(), p.color(), p.isComputer()));
         }
         long seconds = game.clock().elapsedMillis() / 1000;
-        ResultsScreen screen = new ResultsScreen(places, seconds, this::playAgain, this::showHome);
+        ResultsScreen screen = new ResultsScreen(places, seconds, playAgain, showHome);
         try {
             GameRecord saved = history.save(GameRecord.of(game, LocalDateTime.now()));
             screen.setMessage("Game time " + CsvHistoryRepository.formatDuration(seconds)
@@ -120,7 +124,7 @@ public final class AppController {
         } catch (RuntimeException e) {
             screen.setMessage("The game couldn't be saved to the history. " + e.getMessage(), true);
         }
-        frame.showScreen(screen);
+        return screen;
     }
 
     /** Opens the list of saved games (P-HIS-1). */
