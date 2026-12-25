@@ -158,11 +158,6 @@ public final class Game {
         return rules.isFinished(piece);
     }
 
-    /** True if the piece is in its home column (between the arrow and the finish). */
-    public boolean inHomeColumn(Piece piece) {
-        return rules.inHomeColumn(piece);
-    }
-
     /** How many of the player's pieces are at the finish. */
     public long finishedCount(Player player) {
         return player.pieces().stream().filter(this::isFinished).count();

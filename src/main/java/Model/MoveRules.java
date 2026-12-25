@@ -27,7 +27,8 @@ final class MoveRules {
         return piece.position() == board.finishIndex();
     }
 
-    boolean inHomeColumn(Piece piece) {
+    /** True if the piece is in its home column (between the arrow and the finish). */
+    private boolean inHomeColumn(Piece piece) {
         return piece.position() >= board.homeColumnStart() && !isFinished(piece);
     }
 
