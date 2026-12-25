@@ -1,0 +1,67 @@
+# T4.22: more checks than the course asks for. The reports are kept with each run.
+name: Quality
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  code:
+    name: Coverage and static analysis
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Tests, with the least coverage the Model may have
+        run: mvn -B -q verify
+      - name: Static analysis (SpotBugs)
+        run: mvn -B -q compile spotbugs:check
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage-and-spotbugs
+          path: |
+            target/site/jacoco
+            target/spotbugsXml.xml
+
+  rules:
+    name: Mutation tests of the rules
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Change the rules in small ways and see that a test notices
+        run: mvn -B test-compile org.pitest:pitest-maven:mutationCoverage
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mutation-report
+          path: target/pit-reports
+
+  play:
+    name: Whole games in the real window
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Play four games and watch the memory
+        run: |
+          mkdir -p play && cp dist/Ludo_Alligator.jar play/ && cd play
+          javac -cp Ludo_Alligator.jar -d classes ../ci/PlayThroughTest.java
+          xvfb-run -a -s '-screen 0 1440x900x24' java -Dludo.prefs=/ludo-play-test -Dsound=off -cp Ludo_Alligator.jar:classes PlayThroughTest
