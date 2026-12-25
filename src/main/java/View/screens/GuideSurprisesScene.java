@@ -91,8 +91,8 @@ final class GuideSurprisesScene extends GuideScene {
 
         paintList(g, drawn, GuideArt.span(t, TURNED, TURNED + 0.3), accent);
 
-        GuideArt.chip(g, CX, -222, "GREEN LANDS ON A GIFT", GREEN, GuideArt.window(t, 0.2, FLIP, 0.2));
-        GuideArt.chip(g, CX, -222, good(drawn) ? "GOOD LUCK" : "BAD LUCK", accent,
+        GuideSigns.chip(g, CX, -222, "GREEN LANDS ON A GIFT", GREEN, GuideArt.window(t, 0.2, FLIP, 0.2));
+        GuideSigns.chip(g, CX, -222, good(drawn) ? "GOOD LUCK" : "BAD LUCK", accent,
                 GuideArt.window(t, TURNED, length(), 0.2));
 
         // the card comes up from the square and turns over
@@ -127,7 +127,7 @@ final class GuideSurprisesScene extends GuideScene {
         Icons.draw(g, Icon.GIFT, -34, -62, 68, Color.WHITE);
         g.setFont(Theme.display(900, 17f));
         g.setColor(Color.WHITE);
-        GuideArt.centered(g, "Surprise!", 0, 46);
+        GuideSigns.centered(g, "Surprise!", 0, 46);
     }
 
     private void paintFront(Graphics2D g, RoundRectangle2D shape, Surprise drawn, Color accent) {
@@ -141,7 +141,7 @@ final class GuideSurprisesScene extends GuideScene {
         Icons.draw(g, iconOf(drawn), -20, -H / 2 + 38, 40, accent);
         g.setFont(Theme.ui(600, 11f));
         g.setColor(Theme.CHALK_FAINT);
-        GuideArt.centered(g, drawn.percent() + "% chance", 0, 2);
+        GuideSigns.centered(g, drawn.percent() + "% chance", 0, 2);
         float size = 14.5f;
         g.setFont(Theme.display(900, size));
         while (g.getFontMetrics().stringWidth(drawn.title()) > W - 24 && size > 9f) {
@@ -149,7 +149,7 @@ final class GuideSurprisesScene extends GuideScene {
             g.setFont(Theme.display(900, size));
         }
         g.setColor(Theme.CHALK);
-        GuideArt.centered(g, drawn.title(), 0, 28);
+        GuideSigns.centered(g, drawn.title(), 0, 28);
         g.setFont(Theme.ui(500, 12.5f));
         g.setColor(Theme.CHALK_DIM);
         FontMetrics fm = g.getFontMetrics();
@@ -158,14 +158,14 @@ final class GuideSurprisesScene extends GuideScene {
         for (String word : drawn.text().split(" ")) {
             String longer = line.isEmpty() ? word : line + " " + word;
             if (fm.stringWidth(longer) > W - 30 && !line.isEmpty()) {
-                GuideArt.centered(g, line, 0, y);
+                GuideSigns.centered(g, line, 0, y);
                 y += fm.getHeight();
                 line = word;
             } else {
                 line = longer;
             }
         }
-        GuideArt.centered(g, line, 0, y);
+        GuideSigns.centered(g, line, 0, y);
     }
 
     /** All six cards with their odds; the one that was drawn lights up. */
@@ -183,7 +183,7 @@ final class GuideSurprisesScene extends GuideScene {
             double y = -190 + i * 62;
             Graphics2D gr = GuideText.faded(g, 0.62 + 0.38 * on);
             gr.translate(-8 * Anim.Ease.OUT_CUBIC.apply(on), 0);
-            GuideArt.plate(gr, x, y, w, 52, 18);
+            GuideSigns.plate(gr, x, y, w, 52, 18);
             if (on > 0) {
                 RoundRectangle2D row = new RoundRectangle2D.Double(x, y, w, 52, 18, 18);
                 gr.setColor(Theme.alpha(c, (float) (0.14 * on)));

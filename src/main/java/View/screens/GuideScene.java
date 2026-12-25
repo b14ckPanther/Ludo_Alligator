@@ -153,10 +153,10 @@ abstract class GuideScene {
 
     static GuideScene of(GuideChapter chapter) {
         return switch (chapter) {
-            case GOAL -> new GuideBoardScenes.Goal();
-            case TURN -> new GuideBoardScenes.Turn();
-            case CAPTURE -> new GuideBoardScenes.Capture();
-            case BLOCK -> new GuideBoardScenes.Block();
+            case GOAL -> new GuideGoalScene();
+            case TURN -> new GuideTurnScene();
+            case CAPTURE -> new GuideCaptureScene();
+            case BLOCK -> new GuideBlockScene();
             case LEVELS -> new GuideLevelsScene();
             case QUESTIONS -> new GuideQuestionsScene();
             case SURPRISES -> new GuideSurprisesScene();
@@ -172,7 +172,7 @@ abstract class GuideScene {
 
     /** A few words next to the die, about what is happening now. */
     protected static void say(Graphics2D g, String text, Color dot, double shown) {
-        GuideArt.chip(g, HUD_X + 46, HUD_Y, text, dot, shown, true);
+        GuideSigns.chip(g, HUD_X + 46, HUD_Y, text, dot, shown, true);
     }
 
     /**
@@ -187,7 +187,7 @@ abstract class GuideScene {
         Graphics2D g = (Graphics2D) g0.create();
         g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, (float) Math.min(1, shown)));
         double s = 68;
-        GuideArt.plate(g, cx - s / 2, cy - s / 2, s, s, 22);
+        GuideSigns.plate(g, cx - s / 2, cy - s / 2, s, s, 22);
         g.setColor(Theme.alpha(player, 0.85f));
         g.setStroke(new BasicStroke(2f));
         g.draw(new RoundRectangle2D.Double(cx - s / 2 + 1, cy - s / 2 + 1, s - 2, s - 2, 21, 21));
@@ -217,6 +217,11 @@ abstract class GuideScene {
                 default -> GuideArt.tile(gp, c, r, Theme.TILE, Mark.NONE);
             }
         }
+    }
+
+    /** The middle of a square of the board. */
+    protected static double[] middleOf(Square square) {
+        return new double[]{square.col() + 0.5, square.row() + 0.5};
     }
 
     /** Turns a point 90 degrees clockwise round the middle of a board of n squares, once per turn. */

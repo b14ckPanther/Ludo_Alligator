@@ -117,7 +117,7 @@ final class GuideLevelsScene extends GuideScene {
             Color color = colorOf(levels[i]);
             double x = (i - 1) * (tab + 8) - tab / 2;
             Graphics2D gl = GuideText.faded(g, 0.55 + 0.45 * on);
-            GuideArt.plate(gl, x, -240, tab, 40, 16);
+            GuideSigns.plate(gl, x, -240, tab, 40, 16);
             RoundRectangle2D shape = new RoundRectangle2D.Double(x, -240, tab, 40, 16, 16);
             gl.setColor(Theme.alpha(color, (float) (0.2 * on)));
             gl.fill(shape);
@@ -143,7 +143,7 @@ final class GuideLevelsScene extends GuideScene {
         double from = STARTS[k];
         double to = k + 1 < STARTS.length ? STARTS[k + 1] : length();
         Graphics2D gf = GuideText.faded(g, GuideArt.window(t, from, to, 0.22));
-        GuideArt.plate(gf, -250, 126, 500, 100, 28);
+        GuideSigns.plate(gf, -250, 126, 500, 100, 28);
         Color level = colorOf(levels[LEVEL[k]]);
         gf.setColor(Theme.alpha(level, 0.9f));
         gf.fill(new RoundRectangle2D.Double(-250 + 26, 126, 70, 4, 4, 4));
@@ -205,6 +205,6 @@ final class GuideLevelsScene extends GuideScene {
     private static void label(Graphics2D g, Font font, String text, double cx, double y) {
         g.setFont(font);
         g.setColor(Theme.CHALK_FAINT);
-        GuideArt.centered(g, text, cx, y);
+        GuideSigns.centered(g, text, cx, y);
     }
 }

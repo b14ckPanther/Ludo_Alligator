@@ -99,7 +99,7 @@ final class GuideHelpScene extends GuideScene {
             g.setColor(new Color(18, 8, 4, (int) (150 * dark)));
             g.fill(plane.onScreen(new RoundRectangle2D.Double(-0.3, -0.3, 5.6, 3.6, 0.9, 0.9)));
             Point2D.Double mid = plane.at(2.5, 1.5);
-            GuideArt.chip(g, mid.x, mid.y, "PAUSED", Theme.GOLD, dark);
+            GuideSigns.chip(g, mid.x, mid.y, "PAUSED", Theme.GOLD, dark);
         }
 
         // the tip over the star
@@ -130,9 +130,9 @@ final class GuideHelpScene extends GuideScene {
         paintPanel(g, t, paused);
         paintEsc(g, t, paused);
 
-        GuideArt.chip(g, -150, -160, "HOVER A SQUARE", ORANGE, GuideArt.window(t, 0.2, TO_KEY, 0.2));
-        GuideArt.chip(g, -150, -160, "OPEN THE BOARD KEY", ORANGE, GuideArt.window(t, TO_KEY, PAUSE - 0.4, 0.2));
-        GuideArt.chip(g, -150, -160, "ESC: GAME AND CLOCK STOP", Theme.GOLD, GuideArt.window(t, PAUSE - 0.4, length(), 0.2));
+        GuideSigns.chip(g, -150, -160, "HOVER A SQUARE", ORANGE, GuideArt.window(t, 0.2, TO_KEY, 0.2));
+        GuideSigns.chip(g, -150, -160, "OPEN THE BOARD KEY", ORANGE, GuideArt.window(t, TO_KEY, PAUSE - 0.4, 0.2));
+        GuideSigns.chip(g, -150, -160, "ESC: GAME AND CLOCK STOP", Theme.GOLD, GuideArt.window(t, PAUSE - 0.4, length(), 0.2));
 
         // the mouse: to the star, then to the Board key button
         Point2D.Double star = plane.at(2.5, 1.5);
@@ -140,12 +140,12 @@ final class GuideHelpScene extends GuideScene {
         double second = Anim.Ease.IN_OUT_CUBIC.apply(GuideArt.span(t, TO_KEY, KEY - 0.2));
         double x = Anim.lerp(Anim.lerp(-40, star.x + 4, first), PX + PW - 62, second);
         double y = Anim.lerp(Anim.lerp(190, star.y + 2, first), PY + 86, second);
-        GuideArt.pointer(g, x, y, GuideArt.span(t, KEY, KEY + 0.3) % 1, GuideArt.window(t, 0.3, PAUSE - 0.2, 0.25));
+        GuideSigns.pointer(g, x, y, GuideArt.span(t, KEY, KEY + 0.3) % 1, GuideArt.window(t, 0.3, PAUSE - 0.2, 0.25));
     }
 
     /** The side panel of the game, small: the clock, the pause button and the Board key. */
     private void paintPanel(Graphics2D g, double t, boolean paused) {
-        GuideArt.plate(g, PX, PY, PW, 408, 26);
+        GuideSigns.plate(g, PX, PY, PW, 408, 26);
         // clock
         long seconds = 161 + (long) Math.floor(Math.min(t, PAUSE));
         Icons.draw(g, Icon.CLOCK, PX + 20, PY + 21, 20, paused ? Theme.GOLD : Theme.CHALK_DIM);
@@ -245,7 +245,7 @@ final class GuideHelpScene extends GuideScene {
         g.draw(new RoundRectangle2D.Double(x + 0.7, y + down + 0.7, 64.6, 40.6, 12, 12));
         g.setFont(Theme.ui(700, 15f));
         g.setColor(Theme.CHALK);
-        GuideArt.centered(g, "Esc", x + 33, y + down + 26.5);
+        GuideSigns.centered(g, "Esc", x + 33, y + down + 26.5);
         g.setFont(Theme.ui(600, 13f));
         g.setColor(Theme.CHALK_DIM);
         g.drawString(paused ? "paused, Esc again to go on" : "pauses the game", (float) (x + 80), (float) (y + 29));

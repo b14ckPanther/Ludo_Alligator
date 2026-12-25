@@ -106,9 +106,9 @@ final class GuideQuestionsScene extends GuideScene {
             String text = (right ? "+" : GuideText.sign(font, '\u2212', "-")) + "2";
             double y = at.y - 96 - 14 * GuideArt.span(t, MOVE, MOVE + 2.2);
             gm.setColor(new Color(0, 0, 0, 120));
-            GuideArt.centered(gm, text, at.x + 1.5, y + 2.5);
+            GuideSigns.centered(gm, text, at.x + 1.5, y + 2.5);
             gm.setColor(verdict);
-            GuideArt.centered(gm, text, at.x, y);
+            GuideSigns.centered(gm, text, at.x, y);
             gm.dispose();
         }
 
@@ -131,7 +131,7 @@ final class GuideQuestionsScene extends GuideScene {
         // the mouse goes to an answer and clicks it
         double[] target = answerBox(chosen);
         double come = Anim.Ease.IN_OUT_CUBIC.apply(GuideArt.span(t, 2.9, CLICK - 0.2));
-        GuideArt.pointer(g, Anim.lerp(230, target[0] + 96, come), Anim.lerp(120, target[1] + 22, come),
+        GuideSigns.pointer(g, Anim.lerp(230, target[0] + 96, come), Anim.lerp(120, target[1] + 22, come),
                 GuideArt.span(t, CLICK, CLICK + 0.3) % 1, GuideArt.window(t, 2.7, CLOSE, 0.25));
     }
 
@@ -154,7 +154,7 @@ final class GuideQuestionsScene extends GuideScene {
         g.fill(new RoundRectangle2D.Double(CARD_X + 18, CARD_Y + 18, 122, 22, 22, 22));
         g.setFont(Theme.ui(700, 11f));
         g.setColor(Theme.INK);
-        GuideArt.centered(g, "MEDIUM QUESTION", CARD_X + 79, CARD_Y + 33);
+        GuideSigns.centered(g, "MEDIUM QUESTION", CARD_X + 79, CARD_Y + 33);
 
         // the clock: 45 seconds, running until the answer is picked
         boolean answered = t >= CLICK + 0.15;
@@ -167,7 +167,7 @@ final class GuideQuestionsScene extends GuideScene {
         g.setColor(answered ? Theme.CHALK_FAINT : Theme.CHALK);
         g.draw(new Arc2D.Double(cx - 19, cy - 19, 38, 38, 90, 360 * left / 45, Arc2D.OPEN));
         g.setFont(Theme.mono(600, 13f));
-        GuideArt.centered(g, String.valueOf((int) Math.ceil(left)), cx, cy + 4.5);
+        GuideSigns.centered(g, String.valueOf((int) Math.ceil(left)), cx, cy + 4.5);
 
         g.setFont(Theme.ui(700, 15.5f));
         g.setColor(Theme.CHALK);
@@ -189,7 +189,7 @@ final class GuideQuestionsScene extends GuideScene {
             g.fill(new Ellipse2D.Double(box[0] + 8, box[1] + 8, 22, 22));
             g.setFont(Theme.ui(700, 12f));
             g.setColor(Theme.CHALK_DIM);
-            GuideArt.centered(g, String.valueOf((char) ('A' + i)), box[0] + 19, box[1] + 23.5);
+            GuideSigns.centered(g, String.valueOf((char) ('A' + i)), box[0] + 19, box[1] + 23.5);
             g.setFont(Theme.ui(600, 14f));
             g.setColor(Theme.CHALK);
             g.drawString(ANSWERS[i], (float) (box[0] + 40), (float) (box[1] + 24));
