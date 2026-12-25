@@ -29,6 +29,8 @@ import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.event.FocusAdapter;
+import java.awt.event.FocusEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.geom.AffineTransform;
@@ -142,7 +144,7 @@ public final class HomeScreen extends Screen {
         stack.setOpaque(false);
         stack.add(grid);
         stack.add(gate);
-        // pointing at a button calls one of the men a step forward
+        // pointing at a button, or choosing it with the keys, calls one of the men a step forward
         calls(play, PlayerColor.RED);
         calls(guide, PlayerColor.GREEN);
         calls(history, PlayerColor.YELLOW);
@@ -159,6 +161,17 @@ public final class HomeScreen extends Screen {
 
             @Override
             public void mouseExited(MouseEvent e) {
+                gate.call(null);
+            }
+        });
+        button.addFocusListener(new FocusAdapter() {
+            @Override
+            public void focusGained(FocusEvent e) {
+                gate.call(man);
+            }
+
+            @Override
+            public void focusLost(FocusEvent e) {
                 gate.call(null);
             }
         });

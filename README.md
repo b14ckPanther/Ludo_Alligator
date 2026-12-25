@@ -12,7 +12,7 @@ three tables, anime scenes with voices, a question bank from the course, surpris
 ![Java](https://img.shields.io/badge/Java-17-06171B?style=flat-square)
 ![Swing](https://img.shields.io/badge/UI-Swing-06171B?style=flat-square)
 ![JavaFX](https://img.shields.io/badge/JavaFX-21_(intro_video)-06171B?style=flat-square)
-![JUnit](https://img.shields.io/badge/JUnit_5-430_tests-1DB36B?style=flat-square)
+![JUnit](https://img.shields.io/badge/JUnit_5-450_tests-1DB36B?style=flat-square)
 ![Platforms](https://img.shields.io/badge/runs_on-Windows_·_macOS_·_Linux-FFC94A?style=flat-square)
 
 Course project for *Software Engineering and Quality Assurance in Information Systems*, University of Haifa.
@@ -122,20 +122,22 @@ Good to know:
 
 | Action | Mouse | Keyboard |
 |---|---|---|
+| Choose a button in the menus | point and click | arrow keys or Tab, then Space or Enter |
 | Skip the trailer | | hold Space for 0.7 s |
 | Roll the die | **Roll the dice** button or click the die | Space or Enter |
-| Move a piece | click a glowing piece | 1–4 |
-| See where a piece will land | hover over a glowing piece | |
+| Move a piece | click a glowing piece | 1–4, or the arrow keys and Enter |
+| Push back a piece of an opponent (surprise) | click a glowing piece | arrow keys and Enter |
+| See where a piece will land | hover over a glowing piece | arrow keys |
 | Show the board key | **Board key** button | K |
 | See what a square does | hover over the square | |
 | Answer a question | click an answer | 1–4 or A–D |
 | Close the answer result | **Continue** | Space or Enter |
 | Pause, then Resume or Quit | **Pause** button (top right) | Esc; then Esc to go on, or Q and Y to quit |
-| Sound effects or music on/off | **Sound** / **Music** in the pause menu | |
+| Sound effects or music on/off | **Sound** / **Music** in the pause menu | arrow keys, then Space or Enter |
 | Fullscreen or window | **Options → Display** on Home | F11 (Control-Command-F on macOS) |
 | Lighter graphics for a slower computer | **Options → Graphics → Low** on Home | |
 | Leave the game | **Exit** on Home, or close the window; **Leave Ludo?** asks first | Enter leaves, Esc stays |
-| Volume of the effects and the music | **Options → Sound** on Home, or the bars in the pause menu | arrow keys on a bar |
+| Volume of the effects and the music | **Options → Sound** on Home, or the bars in the pause menu | left and right on a bar |
 | How fast computer players play | **Normal** / **Fast** / **Turbo** under the clock | S |
 
 ### Rules
@@ -315,7 +317,7 @@ dist/Ludo_Alligator.jar   the runnable jar
 
 ## Testing
 
-- **438 unit tests in 70 classes** with JUnit 5.11 in `src/test/java`: run `mvn test` (needs Maven and JDK 17+).
+- **450 unit tests in 72 classes** with JUnit 5.11 in `src/test/java`: run `mvn test` (needs Maven and JDK 17+).
   The Jar check workflow also runs them on Windows, macOS and Linux.
 - **[Requirements and their tests](docs/requirements-tests.md):** every requirement of the SRS and how it is checked; a test keeps the table up to date.
 - **More quality checks,** run by the [Quality](.github/workflows/quality.yml) and

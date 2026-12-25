@@ -181,6 +181,28 @@ class GameControllerTest {
     }
 
     @Test
+    void theArrowsChooseAPieceAndSpacePicksIt() throws Exception {
+        open(false, 5, 2, 6);
+        rollForStart(1);
+        waitUntilStarted();
+        SwingUtilities.invokeAndWait(() -> key("roll"));
+        waitFor("the choice of a piece", () -> game.phase() == TurnPhase.CHOOSE_MOVE && screen.sequencer().isIdle());
+        SwingUtilities.invokeAndWait(() -> {
+            key("roll");
+            assertEquals(TurnPhase.CHOOSE_MOVE, game.phase(), "Space picks nothing before a piece is chosen");
+        });
+        waitFor("the second piece outside", () -> {
+            if (game.phase() == TurnPhase.CHOOSE_MOVE) {
+                key("nextPiece");
+                key("nextPiece");
+                key("roll");
+            }
+            return !game.players().get(0).pieces().get(1).inCastle();
+        });
+        assertTrue(game.players().get(0).pieces().get(0).inCastle(), "the first piece stayed");
+    }
+
+    @Test
     void aPauseStopsWhoStartsFirstUntilResume() throws Exception {
         open(true, 5, 2);
         SwingUtilities.invokeAndWait(controller::pause);

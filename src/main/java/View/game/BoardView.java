@@ -25,6 +25,7 @@ import java.awt.geom.Ellipse2D;
 import java.awt.Shape;
 import java.awt.geom.Point2D;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
@@ -76,6 +77,8 @@ public final class BoardView extends JComponent {
     /** Pieces the current player can move with this roll, and where each would go (P-DIC-8). */
     Map<Piece, Move> movable = Map.of();
     Piece hovered;
+    /** The piece chosen with the arrow keys, or null. The mouse only points, it does not choose. */
+    private Piece chosen;
     private final long born = System.nanoTime();
     /** The only timer of the board: highlights, idle effects and particles. Stops when there is nothing to show. */
     private final Timer pulse = new Timer(1000 / 40, e -> tick());
@@ -207,6 +210,7 @@ public final class BoardView extends JComponent {
             map.put(m.piece(), m);
         }
         movable = map;
+        chosen = null;
         if (map.isEmpty()) {
             hovered = null;
         } else {
@@ -225,8 +229,30 @@ public final class BoardView extends JComponent {
         setMovable(List.of());
     }
 
+    /**
+     * Goes to the next (1) or the one before (-1) of the pieces that can be picked,
+     * and shows it as if the mouse was on it. Enter then picks it.
+     */
+    public void chooseNext(int step) {
+        List<Piece> all = movable.keySet().stream()
+                .sorted(Comparator.comparing(Piece::color).thenComparing(Piece::number)).toList();
+        if (all.isEmpty()) {
+            return;
+        }
+        int at = all.indexOf(chosen);
+        Piece next = all.get(at < 0 ? (step > 0 ? 0 : all.size() - 1) : Math.floorMod(at + step, all.size()));
+        setHovered(next);
+        chosen = next;
+    }
+
+    /** The piece chosen with the arrow keys, or null. */
+    public Piece chosen() {
+        return chosen;
+    }
+
     private void setHovered(Piece piece) {
         if (piece != hovered) {
+            chosen = null;
             hovered = piece;
             updateCursor();
             repaint();

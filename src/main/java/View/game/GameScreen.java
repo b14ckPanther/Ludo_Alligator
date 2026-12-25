@@ -304,6 +304,11 @@ public final class GameScreen extends Screen implements GameListener {
                 }
             });
         }
+        // the arrows go through the pieces that can be picked, Space or Enter picks
+        bindKey("RIGHT", "nextPiece", () -> choosePiece(1));
+        bindKey("DOWN", "nextPiece", () -> choosePiece(1));
+        bindKey("LEFT", "pieceBefore", () -> choosePiece(-1));
+        bindKey("UP", "pieceBefore", () -> choosePiece(-1));
         bindKey("ESCAPE", "pause", this::pauseOrGoBack);
     }
 
@@ -324,8 +329,16 @@ public final class GameScreen extends Screen implements GameListener {
             questionDialog.pressContinue();
         } else if (surpriseCard.isOpen()) {
             surpriseCard.close();
+        } else if (boardView.chosen() != null) {
+            onPiecePicked(boardView.chosen());
         } else {
             onRollPressed();
+        }
+    }
+
+    private void choosePiece(int step) {
+        if (!game.isPaused() && sequencer.isIdle()) {
+            boardView.chooseNext(step);
         }
     }
 
@@ -428,9 +441,9 @@ public final class GameScreen extends Screen implements GameListener {
         }
         setHint(switch (game.phase()) {
             case ROLL -> game.nextRollIsBonus() ? "Surprise: roll the UltraBoost dice (Space)" : "Roll the dice (Space)";
-            case CHOOSE_MOVE -> "Pick a glowing piece (1-4)";
+            case CHOOSE_MOVE -> "Pick a glowing piece (1-4 or arrows)";
             case ANSWER_QUESTION -> "Answer the question (1-4 or A-D)";
-            case CHOOSE_PUSH_TARGET -> "Pick an opponent piece to push back";
+            case CHOOSE_PUSH_TARGET -> "Pick a piece to push back (arrows, Enter)";
             case GAME_OVER -> "Game over";
         });
         turnCard.repaint();
