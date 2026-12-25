@@ -20,8 +20,12 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import javax.swing.JLabel;
 import javax.swing.SwingUtilities;
+import java.awt.Component;
+import java.awt.Container;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
 import java.util.Random;
@@ -30,6 +34,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BooleanSupplier;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -223,6 +228,65 @@ class GameControllerTest {
         assertEquals(before, state(), "nothing is played during a pause");
         SwingUtilities.invokeAndWait(controller::resume);
         waitFor("the next action", () -> !before.equals(state()));
+    }
+
+    /** The time in the side panel, for example 00:07. */
+    private String clock() {
+        return texts(screen).stream().filter(t -> t.matches("\\d\\d:\\d\\d")).findFirst().orElse("none");
+    }
+
+    private static List<String> texts(Container in) {
+        List<String> found = new ArrayList<>();
+        for (Component c : in.getComponents()) {
+            if (c instanceof JLabel label && label.getText() != null) {
+                found.add(label.getText());
+            }
+            if (c instanceof Container inside) {
+                found.addAll(texts(inside));
+            }
+        }
+        return found;
+    }
+
+    @Test
+    void theClockOnTheScreenStopsDuringAPause() throws Exception {
+        open(false, 5, 2);
+        rollForStart(0);
+        waitUntilStarted();
+        waitFor("the first second", () -> clock().equals("00:01"));
+        SwingUtilities.invokeAndWait(controller::pause);
+        Thread.sleep(300);
+        String before = clock();
+        Thread.sleep(1500);
+        assertEquals(before, clock(), "the pause is not counted");
+        SwingUtilities.invokeAndWait(controller::resume);
+        waitFor("the clock going on", () -> !clock().equals(before));
+    }
+
+    @Test
+    void theKeyOfTheBoardOpensAndCloses() throws Exception {
+        open(false, 5, 2);
+        assertFalse(ask(this::keyShown), "the log is shown first");
+        SwingUtilities.invokeAndWait(() -> key("boardKey"));
+        waitFor("the key", this::keyShown);
+        SwingUtilities.invokeAndWait(() -> key("boardKey"));
+        waitFor("the log", () -> !keyShown());
+    }
+
+    private boolean keyShown() {
+        return keyShown(screen);
+    }
+
+    private static boolean keyShown(Container in) {
+        for (Component c : in.getComponents()) {
+            if (c.getClass().getSimpleName().equals("BoardKey")) {
+                return c.isVisible();
+            }
+            if (c instanceof Container inside && keyShown(inside)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private String state() {
