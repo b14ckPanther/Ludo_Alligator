@@ -12,7 +12,7 @@ three tables, anime scenes with voices, a question bank from the course, surpris
 ![Java](https://img.shields.io/badge/Java-17-06171B?style=flat-square)
 ![Swing](https://img.shields.io/badge/UI-Swing-06171B?style=flat-square)
 ![JavaFX](https://img.shields.io/badge/JavaFX-21_(intro_video)-06171B?style=flat-square)
-![JUnit](https://img.shields.io/badge/JUnit_5-450_tests-1DB36B?style=flat-square)
+![JUnit](https://img.shields.io/badge/JUnit_5-456_tests-1DB36B?style=flat-square)
 ![Platforms](https://img.shields.io/badge/runs_on-Windows_·_macOS_·_Linux-FFC94A?style=flat-square)
 
 Course project for *Software Engineering and Quality Assurance in Information Systems*, University of Haifa.
@@ -264,11 +264,12 @@ for 30 seconds; the dots under the fields show the tries left.
   | Proxy | `SessionQuestionRepository`: checks the admin session before every question bank call |
   | Singleton | `Sfx`: one sound player for the whole game |
 
-- **The trailer, kept apart.** `View.IntroVideo` is the only class that uses JavaFX: a `JFXPanel` laid over the
-  game window plays `video/intro.mp4`, cover-fit, and waits for a 0.7 s Space hold (key repeats on Linux count
-  as one hold). If JavaFX can't start, the video is missing or the codec is not supported, the game skips it
-  and writes the reason to stderr. JavaFX for Windows, Linux and Apple Silicon is in `lib/javafx` and packed
-  into the one jar.
+- **The trailer, kept apart.** `View.IntroVideo` is the only class that uses JavaFX: a `JFXPanel` over the
+  game window plays `video/intro.mp4` at its own 720p, and `FilmScreen` makes it as big as the window in the last
+  step, so it keeps 24 frames a second on slower computers too. `SkipHint` waits for a 0.7 s Space hold (key
+  repeats on Linux count as one hold). If JavaFX can't start, the video is missing or the codec is not supported,
+  the game skips it and writes the reason to stderr. JavaFX for Windows, Linux and Apple Silicon is in
+  `lib/javafx` and packed into the one jar.
 - **No lag after loading.** Fonts, pictures, sounds and questions start loading the moment the game is launched,
   while the trailer plays. The main menu is built and drawn under the loading screen, which then fades away
   over it. The trailer, the loading screen and the game share one window, so the screen goes fullscreen once.
@@ -317,7 +318,7 @@ dist/Ludo_Alligator.jar   the runnable jar
 
 ## Testing
 
-- **450 unit tests in 72 classes** with JUnit 5.11 in `src/test/java`: run `mvn test` (needs Maven and JDK 17+).
+- **456 unit tests in 74 classes** with JUnit 5.11 in `src/test/java`: run `mvn test` (needs Maven and JDK 17+).
   The Jar check workflow also runs them on Windows, macOS and Linux.
 - **[Requirements and their tests](docs/requirements-tests.md):** every requirement of the SRS and how it is checked; a test keeps the table up to date.
 - **More quality checks,** run by the [Quality](.github/workflows/quality.yml) and
