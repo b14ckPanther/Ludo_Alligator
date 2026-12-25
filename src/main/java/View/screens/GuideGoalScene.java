@@ -117,7 +117,8 @@ final class GuideGoalScene extends GuideScene {
         if (u > 1) {
             Path2D.Double line = new Path2D.Double();
             line.moveTo(way[1][0], way[1][1]);
-            for (int i = 2; i < hops && i <= u; i++) {
+            int reached = Math.min(hops - 1, (int) u);
+            for (int i = 2; i <= reached; i++) {
                 line.lineTo(way[i][0], way[i][1]);
             }
             if (u < hops) {
