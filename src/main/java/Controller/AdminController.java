@@ -3,12 +3,11 @@ package Controller;
 import Model.AdminAccountStore;
 import Model.AdminAuth;
 import Model.AdminSession;
-import Model.DataFiles;
 import Model.Question;
 import Model.QuestionRepository;
 import Model.SessionException;
 import Model.SessionQuestionRepository;
-import View.MainFrame;
+import View.Screen;
 import View.screens.AdminHomeScreen;
 import View.screens.AdminSignInScreen;
 import View.screens.PasswordScreen;
@@ -21,6 +20,7 @@ import java.awt.AWTEvent;
 import java.awt.Toolkit;
 import java.awt.event.AWTEventListener;
 import java.io.UncheckedIOException;
+import java.util.function.Consumer;
 
 /**
  * The admin screens: sign-in, the forced password change after the default
@@ -33,17 +33,20 @@ import java.io.UncheckedIOException;
 final class AdminController {
     static final String TIMED_OUT = "You were signed out after 10 minutes without activity.";
 
-    private final MainFrame frame;
+    /** Puts a screen in the window. */
+    private final Consumer<Screen> window;
     private final Runnable showHome;
-    private final AdminAccountStore accounts = new AdminAccountStore(DataFiles.adminFile());
-    private final AdminAuth auth = new AdminAuth(accounts);
+    private final AdminAccountStore accounts;
+    private final AdminAuth auth;
     private final AdminSession session = new AdminSession();
     private final QuestionRepository questions;
     private final Timer watch = new Timer(1000, e -> checkSession());
     private final AWTEventListener activity = e -> session.touch();
 
-    AdminController(MainFrame frame, QuestionRepository bank, Runnable showHome) {
-        this.frame = frame;
+    AdminController(Consumer<Screen> window, QuestionRepository bank, AdminAccountStore accounts, Runnable showHome) {
+        this.window = window;
+        this.accounts = accounts;
+        this.auth = new AdminAuth(accounts);
         this.questions = new SessionQuestionRepository(bank, session);
         this.showHome = showHome;
     }
@@ -54,7 +57,7 @@ final class AdminController {
     }
 
     void showSignIn() {
-        frame.showScreen(new AdminSignInScreen(this::signIn, showHome));
+        window.accept(new AdminSignInScreen(this::signIn, showHome));
     }
 
     private AdminAuth.Result signIn(String username, char[] password) {
@@ -66,7 +69,7 @@ final class AdminController {
             // after the default password that is always the new password screen (A-AUT-2)
             Anim.delay(AdminSignInScreen.OPEN_MILLIS, () -> {
                 if (mustChange) {
-                    frame.showScreen(new PasswordScreen(true, this::changePassword, this::signOut));
+                    window.accept(new PasswordScreen(true, this::changePassword, this::signOut));
                 } else {
                     showAdminHome();
                 }
@@ -89,15 +92,16 @@ final class AdminController {
 
     private void showAdminHome() {
         try {
-            frame.showScreen(new AdminHomeScreen(accounts.load().username(),
+            window.accept(new AdminHomeScreen(accounts.load().username(),
                     QuestionRepository.countByLevel(questions.findAll()),
                     session::millisLeft,
                     this::showQuestions,
-                    () -> frame.showScreen(new PasswordScreen(false, this::changePassword, this::showAdminHome)),
+                    () -> window.accept(new PasswordScreen(false, this::changePassword, this::showAdminHome)),
                     this::signOut));
-        } catch (SessionException e) {
+        } catch (SessionException | IllegalStateException | UncheckedIOException e) {
+            // the session is over, or the bank can't be read (REL-3)
             endSession();
-            frame.showScreen(new AdminSignInScreen(this::signIn, showHome).withMessage(e.getMessage()));
+            window.accept(new AdminSignInScreen(this::signIn, showHome).withMessage(e.getMessage()));
         }
     }
 
@@ -111,16 +115,17 @@ final class AdminController {
         try {
             QuestionListScreen list = new QuestionListScreen(questions.findAll(), () -> showEditor(null),
                     this::showEditor, this::deleteQuestion, this::showAdminHome);
-            frame.showScreen(notice == null ? list : list.withNotice(notice));
-        } catch (SessionException e) {
+            window.accept(notice == null ? list : list.withNotice(notice));
+        } catch (SessionException | IllegalStateException | UncheckedIOException e) {
+            // the session is over, or the bank can't be read (REL-3)
             endSession();
-            frame.showScreen(new AdminSignInScreen(this::signIn, showHome).withMessage(e.getMessage()));
+            window.accept(new AdminSignInScreen(this::signIn, showHome).withMessage(e.getMessage()));
         }
     }
 
     /** The form for a new question (null) or for one to edit (A-QM-3). */
     private void showEditor(Question question) {
-        frame.showScreen(new QuestionEditorScreen(question, this::saveQuestion, this::showQuestions));
+        window.accept(new QuestionEditorScreen(question, this::saveQuestion, this::showQuestions));
     }
 
     /**
@@ -134,9 +139,9 @@ final class AdminController {
             saved = questions.save(question);
         } catch (SessionException e) {
             endSession();
-            frame.showScreen(new AdminSignInScreen(this::signIn, showHome).withMessage(e.getMessage()));
+            window.accept(new AdminSignInScreen(this::signIn, showHome).withMessage(e.getMessage()));
             return e.getMessage();
-        } catch (IllegalArgumentException | UncheckedIOException e) {
+        } catch (IllegalArgumentException | IllegalStateException | UncheckedIOException e) {
             return e.getMessage();
         }
         showQuestions("Question #" + saved.id() + (question.id() == 0 ? " added" : " saved"));
@@ -153,9 +158,9 @@ final class AdminController {
             return null;
         } catch (SessionException e) {
             endSession();
-            frame.showScreen(new AdminSignInScreen(this::signIn, showHome).withMessage(e.getMessage()));
+            window.accept(new AdminSignInScreen(this::signIn, showHome).withMessage(e.getMessage()));
             return e.getMessage();
-        } catch (IllegalStateException | IllegalArgumentException e) {
+        } catch (IllegalStateException | IllegalArgumentException | UncheckedIOException e) {
             return e.getMessage();
         }
     }
@@ -179,7 +184,7 @@ final class AdminController {
     private void checkSession() {
         if (!session.isValid()) {
             endSession();
-            frame.showScreen(new AdminSignInScreen(this::signIn, showHome).withMessage(TIMED_OUT));
+            window.accept(new AdminSignInScreen(this::signIn, showHome).withMessage(TIMED_OUT));
         }
     }
 
