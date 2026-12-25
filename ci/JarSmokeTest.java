@@ -96,6 +96,8 @@ public class JarSmokeTest {
 
         // 3. the file next to the jar
         check("history.csv was made next to the jar", Files.exists(history));
+        check("first launch made the question bank and the admin account",
+                Files.exists(DataFiles.questionsDatabase()) && Files.exists(DataFiles.adminFile()));
         if (Files.exists(history)) {
             String text = Files.readString(history, StandardCharsets.UTF_8);
             String[] lines = text.split("\r\n");

@@ -6,8 +6,11 @@ import org.junit.jupiter.api.Test;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
+import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -89,5 +92,19 @@ class CaptureCutInTest {
         assertSame(face, CaptureCutIn.face(PlayerColor.RED, "attack"));
         CaptureCutIn.letGo(next);
         assertNotSame(face, CaptureCutIn.face(PlayerColor.RED, "attack"));
+    }
+
+    @Test
+    void atMostThreeCapturesOfAGameHaveTheScene() {
+        Set<PlayerColor> shown = EnumSet.noneOf(PlayerColor.class);
+        List<PlayerColor> seen = new ArrayList<>();
+        for (int capture = 0; capture < 40; capture++) {
+            PlayerColor attacker = PlayerColor.values()[capture / 2 % 4]; // everyone captures twice in a row
+            if (CaptureCutIn.hasScene(shown, attacker)) {
+                shown.add(attacker);
+                seen.add(attacker);
+            }
+        }
+        assertEquals(List.of(PlayerColor.values()).subList(0, 3), seen, "three scenes, each with another player");
     }
 }

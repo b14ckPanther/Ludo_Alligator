@@ -20,6 +20,7 @@ import View.screens.HowToPlayScreen;
 import View.screens.ResultsScreen;
 import View.screens.SetupScreen;
 
+import javax.swing.Timer;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -30,6 +31,9 @@ import java.util.Random;
  * so the screens don't know about each other.
  */
 public final class AppController {
+    /** Home is drawn before the first-launch files are made. */
+    private static final int DATA_DELAY_MS = 1000;
+
     private final MainFrame frame;
     private final Random random = new Random();
     private final HistoryRepository history = new CsvHistoryRepository(DataFiles.historyFile());
@@ -43,13 +47,27 @@ public final class AppController {
         this.admin = new AdminController(frame, questions, this::showHome);
         // Leave in "Leave Ludo?" (Exit, the close button, Cmd+Q) closes the game
         frame.setExitAction(this::exit);
-        // first launch: make the question bank and the default admin account (SRS 2.1.8)
-        try {
-            questions.createIfMissing();
-            admin.createAccountIfMissing();
-        } catch (RuntimeException e) {
-            // the game still opens; the problem is shown when a question is needed
-        }
+        Timer later = new Timer(DATA_DELAY_MS, e -> makeDataFiles());
+        later.setRepeats(false);
+        later.start();
+    }
+
+    /**
+     * First launch: makes the question bank and the default admin account (SRS 2.1.8). It is slow, so it
+     * runs on a side thread once Home is on the screen: loading the database library also holds up the
+     * first text Java draws. A screen that needs the data earlier makes it itself.
+     */
+    private void makeDataFiles() {
+        Thread files = new Thread(() -> {
+            try {
+                questions.createIfMissing();
+                admin.createAccountIfMissing();
+            } catch (RuntimeException e) {
+                // the game still opens; the problem is shown when a question is needed
+            }
+        }, "first-launch");
+        files.setDaemon(true);
+        files.start();
     }
 
     public void showHome() {

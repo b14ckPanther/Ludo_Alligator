@@ -68,4 +68,19 @@ class LineCutInTest {
         }
         assertEquals(List.of(LineCutIn.Line.OPENING, LineCutIn.Line.TURN), heard);
     }
+
+    @Test
+    void theSixLineIsSaidOncePerGame() {
+        Set<LineCutIn.Line> said = EnumSet.noneOf(LineCutIn.Line.class);
+        assertFalse(LineCutIn.atRoll(said, false, false), "not a six");
+        assertFalse(LineCutIn.atRoll(said, true, true), "a silent computer doesn't use it up");
+        int heard = 0;
+        for (int roll = 0; roll < 60; roll++) {
+            if (LineCutIn.atRoll(said, roll % 6 == 5, false)) {
+                said.add(LineCutIn.Line.SIX);
+                heard++;
+            }
+        }
+        assertEquals(1, heard);
+    }
 }
