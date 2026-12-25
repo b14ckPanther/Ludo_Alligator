@@ -87,7 +87,7 @@ public final class GameScreen extends Screen implements GameListener {
     }
 
     private final Game game;
-    private final MainFrame frame;
+    private final BoardLight frame;
     private final Actions actions;
     private final Sequencer sequencer = new Sequencer();
     private final BoardView boardView;
@@ -133,7 +133,7 @@ public final class GameScreen extends Screen implements GameListener {
     /** The player shown on the turn card. It changes only after the animations before it are done. */
     private Player shown;
 
-    public GameScreen(Game game, MainFrame frame, Actions actions) {
+    public GameScreen(Game game, BoardLight frame, Actions actions) {
         this.game = game;
         this.frame = frame;
         this.actions = actions;
