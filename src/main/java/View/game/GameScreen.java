@@ -87,7 +87,7 @@ public final class GameScreen extends Screen implements GameListener {
     }
 
     private final Game game;
-    private final MainFrame frame;
+    private final BoardLight frame;
     private final Actions actions;
     private final Sequencer sequencer = new Sequencer();
     private final BoardView boardView;
@@ -133,7 +133,7 @@ public final class GameScreen extends Screen implements GameListener {
     /** The player shown on the turn card. It changes only after the animations before it are done. */
     private Player shown;
 
-    public GameScreen(Game game, MainFrame frame, Actions actions) {
+    public GameScreen(Game game, BoardLight frame, Actions actions) {
         this.game = game;
         this.frame = frame;
         this.actions = actions;
@@ -216,6 +216,8 @@ public final class GameScreen extends Screen implements GameListener {
         top.add(clockBox, BorderLayout.WEST);
         GameButton keyButton = new GameButton("Board key", Icon.QUESTION, GameButton.Variant.SECONDARY).size(34, 13f);
         keyButton.setFocusable(false); // Space must roll the dice, not press this button
+        keyButton.setToolTipText("Board key or game log (K)");
+        bindKey("K", "boardKey", keyButton::press);
         keyButton.onClick(() -> {
             showingKey = !showingKey;
             infoCards.show(info, showingKey ? "key" : "log");
@@ -291,6 +293,13 @@ public final class GameScreen extends Screen implements GameListener {
 
     /** Space or Enter rolls the dice, or closes the question result (SRS 3.1.1). */
     private void bindKeys() {
+        // Q in the pause menu asks, Y quits
+        bindKey("Q", "quit", () -> {
+            if (isPaused()) {
+                pauseMenu.confirm(true);
+            }
+        });
+        bindKey("Y", "quitYes", pauseMenu::quitIfAsked);
         getInputMap(WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke("SPACE"), "roll");
         getInputMap(WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke("ENTER"), "roll");
         getActionMap().put("roll", new AbstractAction() {
@@ -359,6 +368,16 @@ public final class GameScreen extends Screen implements GameListener {
                 } else {
                     actions.resume();
                 }
+            }
+        });
+    }
+
+    private void bindKey(String key, String name, Runnable action) {
+        getInputMap(WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke(key), name);
+        getActionMap().put(name, new AbstractAction() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                action.run();
             }
         });
     }
@@ -910,6 +929,7 @@ public final class GameScreen extends Screen implements GameListener {
                     g.fill(DamascusCard.plate(8, y + 1, w - 16, 37, 8));
                 }
                 DamascusArt.medallion(g, p.color(), 28, y + 19.5, 15);
+                PieceMark.paint(g, p.color(), 39, y + 30, 6.5); // the sign on the pieces of this player
                 if (current) {
                     g.setColor(Theme.player(p.color()));
                     g.fill(new RoundRectangle2D.Double(8, y + 10, 3, 19, 3, 3));
@@ -1030,6 +1050,8 @@ public final class GameScreen extends Screen implements GameListener {
         Segmented<Integer> speed = new Segmented<>(List.of(0, 1, 2), i -> SPEED_NAMES[i], computerSpeed);
         speed.setFocusable(false); // Space must roll the dice
         speed.getAccessibleContext().setAccessibleName("Computer speed");
+        speed.setToolTipText("Computer speed (S)");
+        bindKey("S", "computerSpeed", () -> speed.choose((speed.value() + 1) % SPEED_NAMES.length));
         speed.onChange(i -> {
             computerSpeed = i;
             chosenSpeed = i;

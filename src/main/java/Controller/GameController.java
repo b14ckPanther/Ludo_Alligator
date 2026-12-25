@@ -13,6 +13,7 @@ import View.ui.Anim;
 import javax.swing.SwingUtilities;
 import java.util.List;
 import java.util.Random;
+import java.util.function.Consumer;
 
 /**
  * Controller for one running game. It passes the player's actions from the
@@ -21,7 +22,8 @@ import java.util.Random;
  */
 public final class GameController implements GameScreen.Actions, GameListener {
     private final Game game;
-    private final AppController app;
+    private final Runnable showHome;
+    private final Consumer<Game> showResults;
     private GameScreen screen;
     private final ComputerPlayer computer;
     /** "Who starts first", before the game itself. */
@@ -30,9 +32,10 @@ public final class GameController implements GameScreen.Actions, GameListener {
     /** True while a computer move is waiting to be played, so it is played once. */
     private boolean computerBusy;
 
-    public GameController(Game game, AppController app, ComputerPlayer computer) {
+    public GameController(Game game, ComputerPlayer computer, Runnable showHome, Consumer<Game> showResults) {
         this.game = game;
-        this.app = app;
+        this.showHome = showHome;
+        this.showResults = showResults;
         this.computer = computer;
     }
 
@@ -119,7 +122,7 @@ public final class GameController implements GameScreen.Actions, GameListener {
     public void quit() {
         game.removeListener(this);
         startRoll.stop();
-        app.showHome();
+        showHome.run();
     }
 
     // ------------------------------------------------------------------ from the model
@@ -141,7 +144,7 @@ public final class GameController implements GameScreen.Actions, GameListener {
     @Override
     public void gameOver(List<Player> ranking) {
         game.removeListener(this);
-        screen.sequencer().whenIdle(() -> Anim.delay(900, () -> screen.playFinal(() -> app.showResults(game))));
+        screen.sequencer().whenIdle(() -> Anim.delay(900, () -> screen.playFinal(() -> showResults.accept(game))));
     }
 
     /**

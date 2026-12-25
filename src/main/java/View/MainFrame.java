@@ -1,6 +1,7 @@
 package View;
 
 import Model.PlayerColor;
+import View.game.BoardLight;
 import View.ui.Anim;
 import View.ui.Backdrop;
 import View.ui.LeaveDialog;
@@ -48,7 +49,7 @@ import java.util.List;
  * {@link #showScreen(Screen)}. The camera walks out of the old screen
  * and through the light of the gate into the new one, and the animated background stays behind all of them.
  */
-public final class MainFrame extends JFrame {
+public final class MainFrame extends JFrame implements BoardLight {
     private static final boolean MAC = System.getProperty("os.name", "").toLowerCase().contains("mac");
     private static final BufferedImage GATE_LIGHT = Stage.light();
     private final Stage stage = new Stage();
@@ -315,11 +316,13 @@ public final class MainFrame extends JFrame {
     }
 
     /** Lights up the background on one player's side (null for none). */
+    @Override
     public void focusBackdrop(PlayerColor color) {
         stage.backdrop.focus(color);
     }
 
     /** Moves the background only while the screen lets it show through. The screen calls this when that changes. */
+    @Override
     public void updateBackdrop() {
         if (current != null && current.coversBackdrop()) {
             stage.backdrop.stop();

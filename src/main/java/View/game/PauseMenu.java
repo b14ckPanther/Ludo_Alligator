@@ -133,6 +133,13 @@ final class PauseMenu extends JComponent {
         setVisible(false);
     }
 
+    /** Y: quits, but only after Quit asked. */
+    void quitIfAsked() {
+        if (isVisible() && confirming) {
+            quitYes.press();
+        }
+    }
+
     boolean isConfirmingQuit() {
         return confirming;
     }
@@ -142,8 +149,8 @@ final class PauseMenu extends JComponent {
         confirming = on;
         title.setText(on ? "Quit this game?" : "Game paused");
         text.setText(on
-                ? "The game ends now and is not saved to the history. This can't be undone."
-                : "The clock is stopped. Press Esc or Resume to go on.");
+                ? "The game ends now and is not saved to the history. This can't be undone. Y quits, Esc keeps playing."
+                : "The clock is stopped. Esc goes on, Q quits.");
         sounds.setVisible(!on);
         effectsVolume.setVisible(!on);
         musicVolume.setVisible(!on);

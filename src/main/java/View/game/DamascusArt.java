@@ -155,8 +155,19 @@ public final class DamascusArt {
         }
         return SMALL.computeIfAbsent(name, n -> {
             BufferedImage whole = read(n + ".png");
-            return n.startsWith("piece-") ? whole : DamascusBoard.smaller(whole, (int) Math.ceil(DIE_WIDE * sharpest()));
+            return n.startsWith("piece-") ? marked(n, whole) : DamascusBoard.smaller(whole, (int) Math.ceil(DIE_WIDE * sharpest()));
         });
+    }
+
+    /** The piece with the sign of its color on the body. */
+    private static BufferedImage marked(String name, BufferedImage piece) {
+        BufferedImage out = new BufferedImage(piece.getWidth(), piece.getHeight(), BufferedImage.TYPE_INT_ARGB_PRE);
+        Graphics2D g = out.createGraphics();
+        g.drawImage(piece, 0, 0, null);
+        double k = piece.getWidth() / 449.0;
+        PieceMark.paint(g, PlayerColor.valueOf(name.substring("piece-".length()).toUpperCase(Locale.ROOT)), 225 * k, 280 * k, 36 * k);
+        g.dispose();
+        return out;
     }
 
     /** Pixels for one point on the sharpest screen of this computer, so a die is not kept bigger than it is seen. */

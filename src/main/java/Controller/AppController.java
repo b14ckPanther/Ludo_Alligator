@@ -94,7 +94,8 @@ public final class AppController {
             // the deck reads the bank on every draw, so admin changes count in the next question
             game.useQuestions(new QuestionDeck(questions::findAll, random));
         }
-        GameController controller = new GameController(game, this, new ComputerPlayer(random));
+        GameController controller = new GameController(game, new ComputerPlayer(random),
+                this::showHome, this::showResults);
         GameScreen screen = new GameScreen(game, frame, controller);
         controller.attach(screen);
         frame.showScreen(screen, () -> controller.start(random));
