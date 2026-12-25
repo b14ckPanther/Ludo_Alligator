@@ -56,7 +56,7 @@ class DoubleBlockTest {
         greenBlockAt(10);
         red.pieces().get(0).moveTo(8);
         red.pieces().get(1).moveTo(20);
-        List<Move> moves = game.findLegalMoves(red, new DiceRoll(5));
+        List<Move> moves = game.rules().findLegalMoves(red, new DiceRoll(5));
         assertEquals(List.of(new Move(red.pieces().get(1), 20, 25)), moves, "only the piece with a free way moves");
     }
 
@@ -65,7 +65,7 @@ class DoubleBlockTest {
         greenBlockAt(10);
         red.pieces().get(0).moveTo(6);
         red.pieces().get(1).moveTo(20);
-        List<Move> moves = game.findLegalMoves(red, new DiceRoll(4));
+        List<Move> moves = game.rules().findLegalMoves(red, new DiceRoll(4));
         assertEquals(List.of(new Move(red.pieces().get(1), 20, 24)), moves);
     }
 
@@ -73,7 +73,7 @@ class DoubleBlockTest {
     void stopsBeforeTheBlockWhenNothingElseCanMove() {
         greenBlockAt(10);
         red.pieces().get(0).moveTo(7);
-        List<Move> moves = game.findLegalMoves(red, new DiceRoll(5));
+        List<Move> moves = game.rules().findLegalMoves(red, new DiceRoll(5));
         assertEquals(List.of(new Move(red.pieces().get(0), 7, 9)), moves, "P-MOV-7: stops on the square before");
     }
 
@@ -81,18 +81,18 @@ class DoubleBlockTest {
     void noMoveWhenTheBlockIsRightInFront() {
         greenBlockAt(10);
         red.pieces().get(0).moveTo(9);
-        assertTrue(game.findLegalMoves(red, new DiceRoll(3)).isEmpty());
+        assertTrue(game.rules().findLegalMoves(red, new DiceRoll(3)).isEmpty());
     }
 
     @Test
     void cantComeOutOntoABlockedStart() {
         greenBlockAt(0);
-        assertTrue(game.findLegalMoves(red, new DiceRoll(6)).isEmpty(), "P-MOV-8");
+        assertTrue(game.rules().findLegalMoves(red, new DiceRoll(6)).isEmpty(), "P-MOV-8");
     }
 
     @Test
     void comesOutWhenTheStartIsFree() {
-        List<Move> moves = game.findLegalMoves(red, new DiceRoll(6));
+        List<Move> moves = game.rules().findLegalMoves(red, new DiceRoll(6));
         assertEquals(4, moves.size());
         assertTrue(moves.stream().allMatch(Move::isEnter));
     }

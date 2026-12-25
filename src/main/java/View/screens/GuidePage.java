@@ -9,23 +9,18 @@ import View.ui.Theme;
 import javax.accessibility.AccessibleRole;
 import javax.swing.SwingUtilities;
 import java.awt.AlphaComposite;
-import java.awt.BasicStroke;
-import java.awt.Color;
-import java.awt.GradientPaint;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.GraphicsConfiguration;
-import java.awt.RadialGradientPaint;
 import java.awt.Rectangle;
 import java.awt.geom.AffineTransform;
-import java.awt.geom.Ellipse2D;
-import java.awt.geom.Point2D;
 import java.awt.geom.Rectangle2D;
-import java.awt.geom.RoundRectangle2D;
 import java.awt.image.BufferedImage;
+import java.util.Arrays;
 import java.util.EnumMap;
-import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.function.Consumer;
@@ -37,8 +32,6 @@ import java.util.function.Consumer;
  * page slides out and the new one slides in.
  */
 final class GuidePage extends A11yComponent {
-    private static final int ARC = 36;
-
     private final Map<GuideChapter, GuideScene> scenes = new EnumMap<>(GuideChapter.class);
     private final FrameClock timer = new FrameClock(this::tick);
     private GuideChapter chapter = GuideChapter.GOAL;
@@ -112,7 +105,7 @@ final class GuidePage extends A11yComponent {
         this.direction = direction;
         sceneStart = System.nanoTime();
         round = 0;
-        java.util.Arrays.fill(lit, 0);
+        Arrays.fill(lit, 0);
         describe();
         arriving = Anim.run(560, Anim.Ease.OUT_CUBIC, v -> {
             arrived = v;
@@ -143,7 +136,13 @@ final class GuidePage extends A11yComponent {
             return far;
         });
         texts.keySet().removeIf(of -> Math.abs(of.ordinal() - at) > 1);
-        keepLights();
+        Set<Integer> colors = new HashSet<>();
+        for (GuideChapter of : GuideChapter.values()) {
+            if (Math.abs(of.ordinal() - at) <= 1) {
+                colors.add(of.accent().getRGB());
+            }
+        }
+        glass.keepOnly(colors);
         prepare();
     }
 
@@ -152,18 +151,16 @@ final class GuidePage extends A11yComponent {
     private int preparing;
     /** The first paint makes the glass; what is next to it is made after that. */
     private boolean prepareAfterPaint;
+    /** A new size: what was made ready for the chapters next to this one is made again. */
+    private final GuideGlass glass = new GuideGlass(() -> prepareAfterPaint = true);
 
     private void prepare() {
-        int w = getWidth();
         int h = getHeight();
-        if (!running || w <= 0 || h <= 0) {
+        if (!running || getWidth() <= 0 || h <= 0) {
             return;
         }
         double device = deviceScale();
-        double sceneW = Math.round(w * 0.56);
-        double k = sceneScale(sceneW, h);
-        double textX = sceneW + 26;
-        double textW = w - sceneW - 26 - 44;
+        Columns at = new Columns(getWidth());
         int ticket = ++preparing;
         for (int d : new int[]{1, -1}) {
             int i = chapter.ordinal() + d;
@@ -171,53 +168,43 @@ final class GuidePage extends A11yComponent {
                 continue;
             }
             GuideChapter of = GuideChapter.values()[i];
-            BufferedImage base = glassBase;
-            String baseKey = glassBaseKey;
-            if (base != null && !lights.containsKey(of.accent().getRGB())) {
-                RoundRectangle2D card = new RoundRectangle2D.Double(0.5, 0.5, w - 1, h - 1, ARC, ARC);
-                PREPARER.execute(() -> {
-                    BufferedImage[] made = makeLight(base, w, h, sceneW, of.accent(), device, card);
-                    SwingUtilities.invokeLater(() -> {
-                        if (ticket == preparing && baseKey.equals(glassBaseKey)) {
-                            lights.putIfAbsent(of.accent().getRGB(), made);
-                        }
-                    });
-                });
-            }
+            glass.prepare(of.accent(), PREPARER, () -> ticket == preparing);
             boolean needScene = !scenes.containsKey(of);
             GuideText known = texts.get(of);
-            boolean needText = known == null || !known.fits(of, textX, textW, h, device);
-            if (!needScene && !needText) {
-                continue;
-            }
-            PREPARER.execute(() -> {
-                GuideScene scene = null;
-                if (needScene) {
-                    // a new scene, drawn once where nobody sees it: its still pictures are made
-                    scene = GuideScene.of(of);
-                    BufferedImage scratch = new BufferedImage(8, 8, BufferedImage.TYPE_INT_ARGB_PRE);
-                    Graphics2D g = Theme.quality(scratch.createGraphics());
-                    g.scale(device * k, device * k);
-                    // a few moments, so every still part it has is made
-                    for (double t = 0; t < scene.length(); t += 0.5) {
-                        scene.paint(g, t, 0, k * device);
-                    }
-                    g.dispose();
-                }
-                GuideText text = needText ? new GuideText(of, textX, textW, h, device).warm() : null;
-                GuideScene made = scene;
-                SwingUtilities.invokeLater(() -> {
-                    if (ticket != preparing || !running) {
-                        return;
-                    }
-                    if (made != null) {
-                        scenes.putIfAbsent(of, made);
-                    }
-                    if (text != null) {
-                        texts.put(of, text);
-                    }
+            boolean needText = known == null || !known.fits(of, at.textX(), at.textW(), h, device);
+            if (needScene || needText) {
+                PREPARER.execute(() -> {
+                    GuideScene scene = needScene ? warmScene(of, sceneScale(at.sceneW(), h), device) : null;
+                    GuideText words = needText ? new GuideText(of, at.textX(), at.textW(), h, device).warm() : null;
+                    SwingUtilities.invokeLater(() -> keep(of, scene, words, ticket));
                 });
-            });
+            }
+        }
+    }
+
+    /** A new scene, drawn where nobody sees it: a few moments, so every still part it has is made. */
+    private static GuideScene warmScene(GuideChapter of, double k, double device) {
+        GuideScene scene = GuideScene.of(of);
+        BufferedImage scratch = new BufferedImage(8, 8, BufferedImage.TYPE_INT_ARGB_PRE);
+        Graphics2D g = Theme.quality(scratch.createGraphics());
+        g.scale(device * k, device * k);
+        for (double t = 0; t < scene.length(); t += 0.5) {
+            scene.paint(g, t, 0, k * device);
+        }
+        g.dispose();
+        return scene;
+    }
+
+    /** Keeps what was made in the background, unless the page has moved on since then. */
+    private void keep(GuideChapter of, GuideScene scene, GuideText words, int ticket) {
+        if (ticket != preparing || !running) {
+            return;
+        }
+        if (scene != null) {
+            scenes.putIfAbsent(of, scene);
+        }
+        if (words != null) {
+            texts.put(of, words);
         }
     }
 
@@ -259,9 +246,7 @@ final class GuidePage extends A11yComponent {
         text = null;
         leavingText = null;
         leavingScene = null;
-        glassBase = null;
-        glassBaseKey = "";
-        lights.clear();
+        glass.forget();
     }
 
     private GuideScene scene(GuideChapter of) {
@@ -325,6 +310,13 @@ final class GuidePage extends A11yComponent {
         return Math.min((sceneW - 28) / GuideScene.WIDTH, (h - 36) / GuideScene.HEIGHT);
     }
 
+    /** The picture on the left and the text on the right of it, for a page this wide. */
+    private record Columns(double sceneW, double textX, double textW) {
+        Columns(int w) {
+            this(Math.round(w * 0.56), Math.round(w * 0.56) + 26, w - Math.round(w * 0.56) - 26 - 44);
+        }
+    }
+
     @Override
     protected void paintComponent(Graphics g0) {
         if (still() || !running) {
@@ -337,67 +329,27 @@ final class GuidePage extends A11yComponent {
         Graphics2D g = Theme.quality(g0);
         int w = getWidth();
         int h = getHeight();
-        RoundRectangle2D card = new RoundRectangle2D.Double(0.5, 0.5, w - 1, h - 1, ARC, ARC);
-        double sceneW = Math.round(w * 0.56);
+        Columns at = new Columns(w);
         double scale = g.getTransform().getScaleX();
         if (behind != null) {
             Graphics2D gb = (Graphics2D) g0.create();
             behind.accept(gb);
             gb.dispose();
         }
-        double textX = sceneW + 26;
-        double textW = w - sceneW - 26 - 44;
-        if (text == null || !text.fits(chapter, textX, textW, h, scale)) {
-            GuideText ready = texts.remove(chapter);
-            text = ready != null && ready.fits(chapter, textX, textW, h, scale) ? ready
-                    : new GuideText(chapter, textX, textW, h, scale);
-        }
-        if (leaving != null && (leavingText == null || !leavingText.fits(leaving, textX, textW, h, scale))) {
-            leavingText = new GuideText(leaving, textX, textW, h, scale);
-        }
-
-        // the card: dark glass with a light in the chapter's color, drawn once per size and color;
-        // while the chapter changes, the light of the new one fades in over the old one
-        AffineTransform back = AffineTransform.getScaleInstance(1 / scale, 1 / scale);
+        layOutText(at, h, scale);
+        GuideGlass.Size size = new GuideGlass.Size(w, h, at.sceneW(), scale);
         if (leaving == null) {
-            g.drawImage(glass(w, h, sceneW, chapter.accent(), scale, card), back, null);
+            glass.paint(g, size, chapter.accent());
         } else {
-            float mix = (float) Anim.clamp01(arrived * 1.4);
-            g.drawImage(glassBase(w, h, sceneW, scale, card), back, null);
-            drawFaded(g, lightOf(w, h, sceneW, leaving.accent(), scale, card), back, 1 - mix);
-            drawFaded(g, lightOf(w, h, sceneW, chapter.accent(), scale, card), back, mix);
+            glass.paintChange(g, size, leaving.accent(), chapter.accent(), (float) Anim.clamp01(arrived * 1.4));
         }
         // a straight clip: a round one would make every picture below go the slow way
         Graphics2D gc = (Graphics2D) g.create();
         gc.clipRect(1, 1, w - 2, h - 2);
-
         if (leaving != null && arrived < 0.5) {
-            // the old page: a picture of it slides out
-            double alpha = 1 - arrived * 2;
-            double shift = -direction * arrived * 2 * 46;
-            paintLeavingScene(gc, w, h, sceneW, alpha, shift);
-            Graphics2D gt = GuideText.faded(gc, alpha);
-            for (int b = 0; b < leavingText.blocks(); b++) {
-                leavingText.paint(gt, b, 0, shift);
-            }
-            gt.dispose();
+            paintLeavingPage(gc, w, h, at.sceneW());
         }
-        double in = leaving == null ? 1 : Anim.clamp01(arrived * 1.6 - 0.3);
-        double shift = leaving == null ? 0 : direction * (1 - arrived) * 46;
-        paintScene(gc, h, sceneW, in, shift);
-        for (int b = 0; b < text.blocks(); b++) {
-            // while a new page comes in, its blocks come one after the other, each from a little to the side
-            double blockIn = leaving == null ? 1 : Anim.clamp01(arrived * 2.1 - 0.35 - b * 0.12);
-            if (in * blockIn <= 0.01) {
-                continue;
-            }
-            Graphics2D gt = blockIn * in < 1 ? GuideText.faded(gc, in * blockIn) : gc;
-            double on = b >= GuideText.STEPS_FROM ? lit[b - GuideText.STEPS_FROM] : 0;
-            text.paint(gt, b, on, shift + direction * (1 - blockIn) * 22);
-            if (gt != gc) {
-                gt.dispose();
-            }
-        }
+        paintOpenPage(gc, h, at.sceneW());
         gc.dispose();
         g.dispose();
         if (prepareAfterPaint) {
@@ -406,19 +358,49 @@ final class GuidePage extends A11yComponent {
         }
     }
 
-    private static void drawFaded(Graphics2D g, BufferedImage image, AffineTransform at, float alpha) {
-        if (alpha <= 0.004f) {
-            return;
+    /** Lays the text out again when the chapter, the size or the screen is another one. */
+    private void layOutText(Columns at, int h, double scale) {
+        if (text == null || !text.fits(chapter, at.textX(), at.textW(), h, scale)) {
+            GuideText ready = texts.remove(chapter);
+            text = ready != null && ready.fits(chapter, at.textX(), at.textW(), h, scale) ? ready
+                    : new GuideText(chapter, at.textX(), at.textW(), h, scale);
         }
-        Graphics2D gf = (Graphics2D) g.create();
-        if (alpha < 1) {
-            gf.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, alpha));
+        if (leaving != null && (leavingText == null || !leavingText.fits(leaving, at.textX(), at.textW(), h, scale))) {
+            leavingText = new GuideText(leaving, at.textX(), at.textW(), h, scale);
         }
-        gf.drawImage(image, at, null);
-        gf.dispose();
     }
 
-    /** The moving picture of the open chapter. */
+    /** The old page: a picture of it slides out. */
+    private void paintLeavingPage(Graphics2D g, int w, int h, double sceneW) {
+        double alpha = 1 - arrived * 2;
+        double shift = -direction * arrived * 2 * 46;
+        paintLeavingScene(g, w, h, sceneW, alpha, shift);
+        Graphics2D gt = GuideText.faded(g, alpha);
+        for (int b = 0; b < leavingText.blocks(); b++) {
+            leavingText.paint(gt, b, 0, shift);
+        }
+        gt.dispose();
+    }
+
+    /** The open page; while it comes in, its blocks come one after the other, each from a little to the side. */
+    private void paintOpenPage(Graphics2D g, int h, double sceneW) {
+        double in = leaving == null ? 1 : Anim.clamp01(arrived * 1.6 - 0.3);
+        double shift = leaving == null ? 0 : direction * (1 - arrived) * 46;
+        paintScene(g, h, sceneW, in, shift);
+        for (int b = 0; b < text.blocks(); b++) {
+            double blockIn = leaving == null ? 1 : Anim.clamp01(arrived * 2.1 - 0.35 - b * 0.12);
+            if (in * blockIn <= 0.01) {
+                continue;
+            }
+            Graphics2D gt = blockIn * in < 1 ? GuideText.faded(g, in * blockIn) : g;
+            double on = b >= GuideText.STEPS_FROM ? lit[b - GuideText.STEPS_FROM] : 0;
+            text.paint(gt, b, on, shift + direction * (1 - blockIn) * 22);
+            if (gt != g) {
+                gt.dispose();
+            }
+        }
+    }
+
     /** Makes the glass, the light behind it and the still parts of the scene before the page is seen. */
     void ahead(Graphics2D g) {
         paintComponent(g);
@@ -429,6 +411,7 @@ final class GuidePage extends A11yComponent {
         gs.dispose();
     }
 
+    /** The moving picture of the open chapter. */
     private void paintScene(Graphics2D g, int h, double sceneW, double alpha, double shift) {
         Rectangle clip = g.getClipBounds();
         Rectangle box = sceneBox();
@@ -487,95 +470,6 @@ final class GuidePage extends A11yComponent {
         gl.setTransform(new AffineTransform());
         gl.drawImage(leavingScene, (int) Math.round(device.getTranslateX()), (int) Math.round(device.getTranslateY()), null);
         gl.dispose();
-    }
-
-    private BufferedImage glassBase;
-    private String glassBaseKey = "";
-    /**
-     * Per chapter color: the light alone on a clear card (for the moment the
-     * chapter changes) and the glass with that light (while it is open). Both
-     * are made in the background for the chapters next to the open one.
-     */
-    private final Map<Integer, BufferedImage[]> lights = new HashMap<>();
-
-    /** The glass with the light of one color: what is seen while a chapter is open. */
-    private BufferedImage glass(int w, int h, double sceneW, Color accent, double scale, RoundRectangle2D card) {
-        return lit(w, h, sceneW, accent, scale, card)[1];
-    }
-
-    /** The light of one color alone. */
-    private BufferedImage lightOf(int w, int h, double sceneW, Color accent, double scale, RoundRectangle2D card) {
-        return lit(w, h, sceneW, accent, scale, card)[0];
-    }
-
-    private BufferedImage[] lit(int w, int h, double sceneW, Color accent, double scale, RoundRectangle2D card) {
-        BufferedImage base = glassBase(w, h, sceneW, scale, card);
-        return lights.computeIfAbsent(accent.getRGB(), rgb -> makeLight(base, w, h, sceneW, accent, scale, card));
-    }
-
-    /** Only the colors of the open chapter, the one leaving and those next to the open one are kept. */
-    private void keepLights() {
-        java.util.Set<Integer> keep = new java.util.HashSet<>();
-        int at = chapter.ordinal();
-        for (GuideChapter of : GuideChapter.values()) {
-            if (Math.abs(of.ordinal() - at) <= 1 || of == leaving) {
-                keep.add(of.accent().getRGB());
-            }
-        }
-        lights.keySet().retainAll(keep);
-    }
-
-    /** The light of one color, and the glass with it. Only reads the base, so it can run on any thread. */
-    private static BufferedImage[] makeLight(BufferedImage base, int w, int h, double sceneW, Color accent, double scale,
-                                             RoundRectangle2D card) {
-        BufferedImage light = new BufferedImage(base.getWidth(), base.getHeight(), BufferedImage.TYPE_INT_ARGB_PRE);
-        Graphics2D g = Theme.quality(light.createGraphics());
-        g.scale(scale, scale);
-        g.clip(card);
-        double r = Math.max(sceneW, h) * 0.75;
-        Point2D.Double c = new Point2D.Double(sceneW * 0.5, h * 0.56);
-        g.setPaint(new RadialGradientPaint(c, (float) r, new float[]{0f, 0.6f, 1f},
-                new Color[]{Theme.alpha(accent, 0.20f), Theme.alpha(accent, 0.05f), Theme.alpha(accent, 0f)}));
-        g.fill(new Ellipse2D.Double(c.x - r, c.y - r, r * 2, r * 2));
-        g.dispose();
-        BufferedImage glass = new BufferedImage(base.getWidth(), base.getHeight(), BufferedImage.TYPE_INT_ARGB_PRE);
-        Graphics2D gg = glass.createGraphics();
-        gg.drawImage(base, 0, 0, null);
-        gg.drawImage(light, 0, 0, null);
-        gg.dispose();
-        return new BufferedImage[]{light, glass};
-    }
-
-    /** The dark glass of the card, without a light. */
-    private BufferedImage glassBase(int w, int h, double sceneW, double scale, RoundRectangle2D card) {
-        String key = w + "x" + h + "@" + scale;
-        if (glassBase != null && key.equals(glassBaseKey)) {
-            return glassBase;
-        }
-        // a new size: what was made ready for the chapters next to this one is made again
-        lights.clear();
-        prepareAfterPaint = true;
-        BufferedImage img = new BufferedImage(Math.max(1, (int) Math.ceil(w * scale)), Math.max(1, (int) Math.ceil(h * scale)),
-                BufferedImage.TYPE_INT_ARGB_PRE);
-        Graphics2D g = Theme.quality(img.createGraphics());
-        g.scale(scale, scale);
-        g.setColor(new Color(23, 11, 5, 196));
-        g.fill(card);
-        g.clip(card);
-        g.setPaint(new GradientPaint(0, 0, new Color(255, 255, 255, 16), 0, h * 0.5f, new Color(255, 255, 255, 0)));
-        g.fillRect(0, 0, w, h);
-        // the side with the text is a little darker, so it reads well
-        g.setPaint(new GradientPaint((float) (sceneW - 60), 0, new Color(18, 8, 4, 0), (float) (sceneW + 40), 0,
-                new Color(18, 8, 4, 120)));
-        g.fillRect((int) (sceneW - 60), 0, (int) (w - sceneW + 60), h);
-        g.setClip(null);
-        g.setStroke(new BasicStroke(1.2f));
-        g.setColor(Theme.LINE_STRONG);
-        g.draw(card);
-        g.dispose();
-        glassBase = img;
-        glassBaseKey = key;
-        return img;
     }
 
     private double deviceScale() {

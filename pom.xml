@@ -177,6 +177,7 @@
         <configuration>
           <targetClasses>
             <param>Model.Game</param>
+            <param>Model.MoveRules</param>
             <param>Model.Board</param>
             <param>Model.ComputerPlayer</param>
             <param>Model.BoardFactory</param>

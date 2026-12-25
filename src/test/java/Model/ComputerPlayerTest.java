@@ -40,7 +40,7 @@ class ComputerPlayerTest {
         Piece nearHome = red.pieces().get(0);
         nearHome.moveTo(game.board().finishIndex() - 3);
         red.pieces().get(1).moveTo(5);
-        List<Move> moves = game.findLegalMoves(red, new DiceRoll(3));
+        List<Move> moves = game.rules().findLegalMoves(red, new DiceRoll(3));
         assertEquals(nearHome, computer.chooseMove(game, moves).piece());
     }
 
@@ -54,14 +54,14 @@ class ComputerPlayerTest {
         green.pieces().get(0).moveTo(game.board().route(PlayerColor.GREEN).indexOf(target));
         red.pieces().get(0).moveTo(at - 4);
         red.pieces().get(1).moveTo(at + 10);
-        List<Move> moves = game.findLegalMoves(red, new DiceRoll(4));
+        List<Move> moves = game.rules().findLegalMoves(red, new DiceRoll(4));
         assertEquals(at, computer.chooseMove(game, moves).to());
     }
 
     @Test
     void bringsAPieceOutOnASix() {
         red.pieces().get(0).moveTo(30);
-        List<Move> moves = game.findLegalMoves(red, new DiceRoll(6));
+        List<Move> moves = game.rules().findLegalMoves(red, new DiceRoll(6));
         assertTrue(computer.chooseMove(game, moves).isEnter());
     }
 

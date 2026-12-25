@@ -332,55 +332,95 @@ final class StartRollCard extends JComponent {
     }
 
     private void paintPlayer(Graphics2D g0, Player p, double x, double y, double w, double h) {
-        boolean winner = won > 0 && p == start.winner();
-        boolean tied = tie && start.leaders().contains(p);
-        boolean out = !start.isIn(p) || (tie && !tied) || (won > 0 && !winner);
-        boolean turn = won == 0 && !tie && (p == rolling || (rolling == null && p == start.current()));
-        Color c = Theme.player(p.color());
-        double pulse = 0.5 + 0.5 * Math.sin(System.nanoTime() / 1e9 * 4);
-        float seen = Math.min(1, shown);
-
+        Look look = lookOf(p);
         Graphics2D g = (Graphics2D) g0.create();
         g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
-        g.translate(x + w / 2, y + h / 2 - (turn ? 10 : 0));
-        double grow = winner ? 1 + 0.08 * won : out ? 0.94 : 1;
+        g.translate(x + w / 2, y + h / 2 - (look == Look.TURN ? 10 : 0));
+        double grow = switch (look) {
+            case WINNER -> 1 + 0.08 * won;
+            case OUT -> 0.94;
+            default -> 1;
+        };
         g.scale(grow, grow);
-        if (winner || tied || turn) {
-            // the light of a lantern behind the plate
-            Color light = winner || tied ? Theme.GOLD : Theme.mix(c, Color.WHITE, 0.2f);
-            double reach = 1.02 + 0.06 * pulse;
-            GlowAtlas.of(LIGHTS.computeIfAbsent(light.getRGB() & 0xFFFFFF, GlowAtlas::soft))
-                    .draw(g, -w * reach, -h * 0.86 * reach, 2 * w * reach, 2 * h * 0.86 * reach, seen * (0.62 + 0.25 * pulse));
+        if (look.lit()) {
+            paintLantern(g, p, look, w, h);
         }
         BufferedImage card = card(p, w, GlowAtlas.scale(g0));
         double k = (w + 2 * EDGE) / card.getWidth();
         g.drawImage(card, new AffineTransform(k, 0, 0, k, -w / 2 - EDGE, -h / 2 - EDGE), null);
-        if (winner || tied || turn) {
-            g.setStroke(new BasicStroke(winner || tied ? 3f : 2f));
-            g.setColor(winner || tied ? Theme.GOLD : Theme.mix(c, Color.WHITE, 0.25f));
+        if (look.lit()) {
+            g.setStroke(new BasicStroke(look.gold() ? 3f : 2f));
+            g.setColor(look.gold() ? Theme.GOLD : Theme.mix(Theme.player(p.color()), Color.WHITE, 0.25f));
             g.draw(DamascusCard.plate(-w / 2 - 3, -h / 2 - 3, w + 6, h + 6, 24));
         }
+        paintDie(g, p, w, h);
+        centered0(g, under(p), Theme.ui(700, 14f), h * 0.395, look.gold() ? Theme.GOLD : Theme.CHALK_DIM);
+        if (look == Look.OUT) {
+            // out of the light, but still there
+            g.setColor(Theme.alpha(NIGHT, 0.68f));
+            g.fill(DamascusCard.plate(-w / 2, -h / 2, w, h, 22));
+        }
+        g.dispose();
+    }
 
-        Integer number = start.rollOf(p);
+    /** How a player's plate looks at this moment. */
+    private enum Look {
+        WINNER, TIED, TURN, WAITING, OUT;
+
+        boolean gold() {
+            return this == WINNER || this == TIED;
+        }
+
+        boolean lit() {
+            return gold() || this == TURN;
+        }
+    }
+
+    private Look lookOf(Player p) {
+        if (won > 0) {
+            return p == start.winner() ? Look.WINNER : Look.OUT;
+        }
+        if (tie) {
+            return start.leaders().contains(p) ? Look.TIED : Look.OUT;
+        }
+        if (p == rolling || (rolling == null && p == start.current())) {
+            return Look.TURN;
+        }
+        return start.isIn(p) ? Look.WAITING : Look.OUT;
+    }
+
+    /** The light of a lantern behind the plate. */
+    private void paintLantern(Graphics2D g, Player p, Look look, double w, double h) {
+        double pulse = 0.5 + 0.5 * Math.sin(System.nanoTime() / 1e9 * 4);
+        Color light = look.gold() ? Theme.GOLD : Theme.mix(Theme.player(p.color()), Color.WHITE, 0.2f);
+        double reach = 1.02 + 0.06 * pulse;
+        GlowAtlas.of(LIGHTS.computeIfAbsent(light.getRGB() & 0xFFFFFF, GlowAtlas::soft))
+                .draw(g, -w * reach, -h * 0.86 * reach, 2 * w * reach, 2 * h * 0.86 * reach,
+                        Math.min(1, shown) * (0.62 + 0.25 * pulse));
+    }
+
+    /** The die of a player with its shadow: in the air while it is thrown, else with its number up. */
+    private void paintDie(Graphics2D g, Player p, double w, double h) {
         boolean flying = p == rolling;
+        Integer number = start.rollOf(p);
         double size = w * 0.40;
         double air = flying ? Math.abs(Math.sin(left * Math.PI * 2.5)) * left * h * 0.30 : 0;
         double cy = h * 0.115;
         double shadow = size * (1.02 - 0.5 * air / h);
         g.setColor(new Color(0, 0, 0, (int) (120 - Math.min(70, air))));
         g.fill(new Ellipse2D.Double(-shadow / 2, cy + size * 0.36, shadow, size * 0.22));
-        BufferedImage die = DamascusArt.small(dieName(flying ? left : 0, flying ? landing : number == null ? 0 : number));
+        BufferedImage die = DamascusArt.small(flying ? dieName(left, landing) : dieName(0, number == null ? 0 : number));
         double d = size * 1.5 / die.getWidth();
         g.drawImage(die, new AffineTransform(d, 0, 0, d, -size * 0.75, cy - air - size * 0.75), null);
+    }
 
-        String under = number != null && !flying ? "Rolled " + number : p.isComputer() ? "Computer" : p.color().displayName();
-        centered0(g, under, Theme.ui(700, 14f), h * 0.395, winner || tied ? Theme.GOLD : Theme.CHALK_DIM);
-        if (out) {
-            // out of the light, but still there
-            g.setColor(Theme.alpha(NIGHT, 0.68f));
-            g.fill(DamascusCard.plate(-w / 2, -h / 2, w, h, 22));
+    /** The words under the die: the number, or who this is before the roll. */
+    private String under(Player p) {
+        Integer number = start.rollOf(p);
+        if (number != null && p != rolling) {
+            return "Rolled " + number;
         }
-        g.dispose();
+        return p.isComputer() ? "Computer" : p.color().displayName();
     }
 
     /** The picture of the die: it turns while it is in the air, then lies with its number up (0: not rolled yet). */

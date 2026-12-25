@@ -286,10 +286,7 @@ final class CaptureCutIn extends JComponent {
             g.dispose();
             return;
         }
-        double hit = time >= SHOCK ? Math.max(0, 1 - (time - SHOCK) / 0.45)
-                : time >= BREAKS ? Math.max(0, 1 - (time - BREAKS) / 0.45) * 1.6
-                : time >= SECOND && time < CUT ? Math.max(0, 1 - (time - SECOND) / 0.25) : Math.max(0, 1 - time / 0.25);
-        double[] shake = shake(h * 0.012 * hit, time);
+        double[] shake = shake(h * 0.012 * hit(), time);
         Shape band = band(-w * 0.02, w * 1.02, w, h, half);
         Shape old = g.getClip();
         g.clip(band);
@@ -298,6 +295,52 @@ final class CaptureCutIn extends JComponent {
         paintStreaks(g, w, h, time);
         g.translate(shake[0], shake[1]);
 
+        paintFaces(g, w, h, half);
+        g.setClip(old);
+        paintWords(g, w, h);
+        g.translate(-shake[0], -shake[1]);
+        g.clip(band);
+        if (time >= CUT && time < SMASH) {
+            paintCut(g, w, h, half);
+        }
+        double white = white();
+        if (white > 0.01) {
+            g.setColor(Theme.alpha(Color.WHITE, (float) Math.min(1, white)));
+            g.fillRect(0, 0, (int) w + 1, (int) h + 1);
+        }
+        g.setClip(old);
+        paintEdges(g, w, h, half);
+        g.dispose();
+    }
+
+    /** How hard the picture shakes: at the first word, the second one, the break and the shock. */
+    private double hit() {
+        if (time >= SHOCK) {
+            return Math.max(0, 1 - (time - SHOCK) / 0.45);
+        }
+        if (time >= BREAKS) {
+            return Math.max(0, 1 - (time - BREAKS) / 0.45) * 1.6;
+        }
+        double since = time >= SECOND && time < CUT ? time - SECOND : time;
+        return Math.max(0, 1 - since / 0.25);
+    }
+
+    /** How strong the white flash is at the same four moments. */
+    private double white() {
+        double first = 0.9 * (1 - time / 0.10);
+        double later = 0;
+        if (time >= BREAKS) {
+            later = 1.2 - (time - BREAKS) / 0.07;
+        } else if (time >= SECOND) {
+            later = 0.5 * (1 - (time - SECOND) / 0.08);
+        }
+        double shock = time >= SHOCK ? 1 - (time - SHOCK) / 0.10 : 0;
+        return Math.max(Math.max(first, later), shock);
+    }
+
+    /** The two men, or the piece that is smashed between them. */
+    private void paintFaces(Graphics2D g, double w, double h, double half) {
+        boolean shocked = time >= SHOCK;
         boolean smashing = time >= SMASH && !shocked;
         if (smashing) {
             paintSmash(g, w, h);
@@ -314,31 +357,20 @@ final class CaptureCutIn extends JComponent {
             double left = w * (0.60 + 0.5 * (1 - push)) - (time - SHOCK) * w * 0.01;
             panel(g, face(victim, "shock"), left, w * 1.05 + 0.5 * w * (1 - push), w, h, half, 1.04 + 0.16 * push, victim);
         }
-        g.setClip(old);
+    }
+
+    /** What the attacker says, and then the one who was hit. */
+    private void paintWords(Graphics2D g, double w, double h) {
         String[] words = taunt(attacker);
         if (time < CUT) {
             // the first word stands above on the right, the second one lands big below it
             say(g, words[0], w * 0.965, h * 0.375, h * 0.15, 0, time - 0.15);
             say(g, words[1], w * 0.90, h * 0.555, h * 0.27, w * 0.42, time - SECOND);
-        } else if (shocked) {
+        } else if (time >= SHOCK) {
             double t = time - SHOCK;
             double[] fear = shake(h * 0.004, time);
             say(g, shock(victim), w * 0.615 + fear[0], h * 0.505 + fear[1], h * 0.25, w * 0.33, t - 0.05);
         }
-        g.translate(-shake[0], -shake[1]);
-        g.clip(band);
-        if (time >= CUT && time < SMASH) {
-            paintCut(g, w, h, half);
-        }
-        double white = Math.max(Math.max(0.9 * (1 - time / 0.10), time >= BREAKS ? 1.2 - (time - BREAKS) / 0.07 : time >= SECOND ? 0.5 * (1 - (time - SECOND) / 0.08) : 0),
-                shocked ? 1 - (time - SHOCK) / 0.10 : 0);
-        if (white > 0.01) {
-            g.setColor(Theme.alpha(Color.WHITE, (float) Math.min(1, white)));
-            g.fillRect(0, 0, (int) w + 1, (int) h + 1);
-        }
-        g.setClip(old);
-        paintEdges(g, w, h, half);
-        g.dispose();
     }
 
     /** The white lines above and below the band. */
