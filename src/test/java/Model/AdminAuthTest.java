@@ -76,4 +76,15 @@ class AdminAuthTest {
         AdminAccount b = AdminAccount.withPassword("admin", "same".toCharArray(), false);
         assertFalse(java.util.Arrays.equals(a.hash(), b.hash()), "a new salt every time");
     }
+
+    /** A damaged account file gives a message on the sign-in screen, not an error window. */
+    @Test
+    void aDamagedAccountFileIsReported(@org.junit.jupiter.api.io.TempDir java.nio.file.Path folder) throws Exception {
+        java.nio.file.Path file = folder.resolve("admin.properties");
+        java.nio.file.Files.writeString(file, "username=admin\nsalt=AAAA\nhash=AAAA\niterations=-5\n");
+        AdminAuth.Result result = new AdminAuth(new AdminAccountStore(file)).signIn("admin", "admin".toCharArray());
+        assertEquals(AdminAuth.Status.UNREADABLE, result.status());
+        assertFalse(result.ok());
+        assertTrue(result.message().contains("can't be read"));
+    }
 }

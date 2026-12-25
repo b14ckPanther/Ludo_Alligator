@@ -59,7 +59,8 @@ public final class CsvHistoryRepository implements HistoryRepository {
         }
         List<String> lines;
         try {
-            lines = Files.readAllLines(file, StandardCharsets.UTF_8);
+            // not readAllLines: one letter in another encoding (a file saved again by Excel) would lose every game
+            lines = new String(Files.readAllBytes(file), StandardCharsets.UTF_8).lines().toList();
         } catch (IOException e) {
             // can't read it at all: start with an empty history, saving will report the problem
             return;

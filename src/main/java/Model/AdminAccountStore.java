@@ -33,9 +33,15 @@ public final class AdminAccountStore {
         try (Reader in = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
             p.load(in);
             Base64.Decoder b64 = Base64.getDecoder();
-            return new AdminAccount(p.getProperty("username"), b64.decode(p.getProperty("salt")),
+            AdminAccount account = new AdminAccount(p.getProperty("username"), b64.decode(p.getProperty("salt")),
                     b64.decode(p.getProperty("hash")), Integer.parseInt(p.getProperty("iterations")),
                     Boolean.parseBoolean(p.getProperty("mustChangePassword")));
+            // other values would stop the password check with an error, or make it take minutes
+            if (account.username() == null || account.salt().length == 0
+                    || account.iterations() < 1 || account.iterations() > 10 * PasswordHasher.ITERATIONS) {
+                throw new IllegalArgumentException("A value is not possible");
+            }
+            return account;
         } catch (IOException e) {
             throw new UncheckedIOException("Couldn't read the admin account", e);
         } catch (RuntimeException e) {

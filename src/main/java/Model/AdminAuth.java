@@ -1,5 +1,6 @@
 package Model;
 
+import java.io.UncheckedIOException;
 import java.util.function.LongSupplier;
 
 /**
@@ -14,7 +15,7 @@ public final class AdminAuth {
     public static final int MIN_PASSWORD = 8;
 
     /** What happened on a sign-in try. */
-    public enum Status { SIGNED_IN, MUST_CHANGE_PASSWORD, WRONG, LOCKED }
+    public enum Status { SIGNED_IN, MUST_CHANGE_PASSWORD, WRONG, LOCKED, UNREADABLE }
 
     /**
      * @param attemptsLeft tries left before the lock (for WRONG)
@@ -31,6 +32,7 @@ public final class AdminAuth {
                 case SIGNED_IN, MUST_CHANGE_PASSWORD -> "";
                 case WRONG -> "Wrong username or password. " + attemptsLeft
                         + (attemptsLeft == 1 ? " try left." : " tries left.");
+                case UNREADABLE -> "The admin account file can't be read, so nobody can sign in.";
                 case LOCKED -> "Too many wrong tries. Try again in " + secondsLeft + " seconds.";
             };
         }
@@ -56,7 +58,12 @@ public final class AdminAuth {
         if (now < lockedUntil) {
             return new Result(Status.LOCKED, 0, (int) Math.ceil((lockedUntil - now) / 1000.0));
         }
-        AdminAccount account = store.load();
+        AdminAccount account;
+        try {
+            account = store.load();
+        } catch (IllegalStateException | UncheckedIOException e) {
+            return new Result(Status.UNREADABLE, MAX_ATTEMPTS - failures, 0);
+        }
         // the password is checked even if the username is wrong, so both take the same time
         boolean passwordOk = account.checkPassword(password == null ? new char[0] : password);
         boolean userOk = username != null && username.trim().equalsIgnoreCase(account.username());

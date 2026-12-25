@@ -538,8 +538,11 @@ final class CaptureCutIn extends JComponent {
     private static Properties places() {
         Properties places = new Properties();
         try (InputStream in = CaptureCutIn.class.getResourceAsStream("/damascus/smash/places.properties")) {
+            if (in == null) {
+                throw new IOException("places.properties is not in the jar");
+            }
             places.load(in);
-        } catch (IOException | NullPointerException e) {
+        } catch (IOException e) {
             throw new IllegalStateException("Missing places of the breaking pieces", e);
         }
         return places;

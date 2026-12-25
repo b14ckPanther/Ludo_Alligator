@@ -1,5 +1,6 @@
 package Controller;
 
+import Model.AdminAccountStore;
 import Model.BoardFactory;
 import Model.ComputerPlayer;
 import Model.CsvHistoryRepository;
@@ -44,7 +45,8 @@ public final class AppController {
 
     public AppController(MainFrame frame) {
         this.frame = frame;
-        this.admin = new AdminController(frame, questions, this::showHome);
+        this.admin = new AdminController(frame::showScreen, questions,
+                new AdminAccountStore(DataFiles.adminFile()), this::showHome);
         // Leave in "Leave Ludo?" (Exit, the close button, Cmd+Q) closes the game
         frame.setExitAction(this::exit);
         Timer later = new Timer(DATA_DELAY_MS, e -> makeDataFiles());
