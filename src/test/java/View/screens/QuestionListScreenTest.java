@@ -54,11 +54,11 @@ class QuestionListScreenTest {
     }
 
     private static int rows(QuestionListScreen screen) {
-        return Find.namesOf(screen, "$Row").size();
+        return Find.namesOf(screen, ".QuestionRow").size();
     }
 
     private static String status(QuestionListScreen screen) {
-        return Find.namesOf(screen, "$Status").get(0);
+        return Find.namesOf(screen, ".QuestionStatus").get(0);
     }
 
     @Test
@@ -67,8 +67,8 @@ class QuestionListScreenTest {
         assertEquals(33, rows(screen));
         assertEquals("Showing all 33 questions", status(screen));
         assertEquals(List.of("All questions: 33", "Easy: 11", "Medium: 11", "Hard: 11"),
-                Find.namesOf(screen, "$Count"));
-        assertEquals("Medium question: Question number 1?", Find.namesOf(screen, "$Row").get(0));
+                Find.namesOf(screen, ".QuestionCount"));
+        assertEquals("Medium question: Question number 1?", Find.namesOf(screen, ".QuestionRow").get(0));
     }
 
     @Test
@@ -78,7 +78,7 @@ class QuestionListScreenTest {
         assertEquals(1, rows(screen));
         assertEquals("Showing 1 of 33 questions", status(screen));
         // the counts are of the whole bank, not of what is shown
-        assertEquals("All questions: 33", Find.namesOf(screen, "$Count").get(0));
+        assertEquals("All questions: 33", Find.namesOf(screen, ".QuestionCount").get(0));
     }
 
     @Test
@@ -87,7 +87,7 @@ class QuestionListScreenTest {
         Find.field(screen, "Search questions").setText("giraffe");
         assertEquals(0, rows(screen));
         assertEquals(List.of("No question matches. Try other words or another level."),
-                Find.namesOf(screen, "$Empty"));
+                Find.namesOf(screen, ".NoQuestions"));
         Find.press(screen, "Clear the search");
         assertEquals(33, rows(screen));
         assertEquals("", Find.field(screen, "Search questions").getText());
@@ -104,7 +104,7 @@ class QuestionListScreenTest {
         assertEquals(List.of(5), deleted);
         assertEquals(32, rows(screen));
         assertEquals("Showing all 32 questions   \u00b7   Question #5 deleted", status(screen));
-        assertEquals("Hard: 10", Find.namesOf(screen, "$Count").get(3));
+        assertEquals("Hard: 10", Find.namesOf(screen, ".QuestionCount").get(3));
         assertFalse(Find.buttons(screen).contains("Yes, delete"));
     }
 
