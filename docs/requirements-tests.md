@@ -1,16 +1,16 @@
 # Requirements and their tests
 
-Every numbered requirement of the SRS and how it is checked: 78 in total, 62 automatic, 9 partly automatic and 7 by hand.
+Every numbered requirement of the SRS and how it is checked: 78 in total, 73 automatic, 2 partly automatic and 3 by hand.
 `RequirementsTableTest` checks that every requirement is here once and that every test named here exists.
 
 ## Game setup
 
 | ID | Requirement | Checked | Test |
 |---|---|---|---|
-| P-SET-1 | Start a new game from Home | by hand | acceptance test, US-1 |
+| P-SET-1 | Start a new game from Home | automatic | `NewGameTest.playOnHomeOpensTheSetupAndStartStartsTheGame` |
 | P-SET-2 | 2 to 4 players and a level | automatic | `GameConfigTest.needsTwoToFourPlayers`<br>`GameConfigTest.everyLevelCanBeChosen` |
 | P-SET-3 | A valid name and a free color for everyone | automatic | `GameConfigTest.namesTheSeatWithABadName`<br>`GameConfigTest.eachColorOnlyOnce`<br>`SetupPicturesTest.aColorTakenByAPlayerIsCrossedOutForTheOthers` |
-| P-SET-4 | A wrong value is marked and the game does not start | partly | `SetupPicturesTest.aFieldShowsAndDropsItsErrorBorder`<br>`GameConfigTest.namesTheSeatWithABadName`<br>the whole screen by hand |
+| P-SET-4 | A wrong value is marked and the game does not start | automatic | `NewGameTest.aWrongNameIsMarkedAndTheGameDoesNotStart`<br>`SetupPicturesTest.aFieldShowsAndDropsItsErrorBorder`<br>`GameConfigTest.namesTheSeatWithABadName` |
 | P-SET-5 | Turns go clockwise. Changed: the highest roll starts, not the first color | automatic | `StartRollTest.theWinnerPlaysFirstAndTheOthersFollowClockwise`<br>`GameControllerTest.theHighestRollHasTheFirstTurn` |
 
 ## Board
@@ -29,14 +29,14 @@ Every numbered requirement of the SRS and how it is checked: 78 in total, 62 aut
 
 | ID | Requirement | Checked | Test |
 |---|---|---|---|
-| P-DIC-1 | Whose turn it is, by name and color | by hand | acceptance test |
+| P-DIC-1 | Whose turn it is, by name and color | automatic | `GameHelpTest.theTurnCardShowsTheNameAndTheColor` |
 | P-DIC-2 | Dice roll only when the player asks | automatic | `GameControllerTest.rollingAndPickingAPieceMovesIt`<br>`GameControllerTest.theDiceOfTheGameWaitUntilTheStartIsDecided` |
 | P-DIC-3 | Step, Boost and UltraBoost dice are fair | automatic | `DiceStrategyTest.eachLevelGetsItsOwnDice`<br>`DiceStrategyTest.boostDiceShowEveryFaceAboutEquallyOften`<br>`DiceStrategyTest.ultraBoostDiceShowEveryFaceAboutEquallyOften` |
 | P-DIC-4 | Step x (N - 1) | automatic | `DiceRollTest.boostMovesStepTimesFaceMinusOne`<br>`DiceRollTest.ultraBoostMultipliesUpToFive` |
 | P-DIC-5 | A six gives another roll | automatic | `DiceRollTest.sixCountsWhateverTheBoostShows`<br>`ThreeSixesTest.twoSixesGiveAThirdRoll` |
 | P-DIC-6 | A third six is cancelled | automatic | `ThreeSixesTest.thirdSixIsCancelledAndTheTurnPasses` |
 | P-DIC-7 | No legal move: the reason is shown and the turn passes | automatic | `TurnRulesTest.withAllPiecesInTheCastleTheReasonIsASix`<br>`TurnRulesTest.goingPastTheFinishIsTheReason`<br>`GameEventsTest.aRollWithoutAMoveIsToldBeforeTheNextTurn` |
-| P-DIC-8 | The player picks a glowing piece and sees where it goes | partly | `GameControllerTest.rollingAndPickingAPieceMovesIt`<br>glow and preview by hand |
+| P-DIC-8 | The player picks a glowing piece and sees where it goes | automatic | `GameControllerTest.rollingAndPickingAPieceMovesIt`<br>`GameHelpTest.aPieceThatCanMoveGlowsAndShowsWhereItGoes` |
 
 ## Moves
 
@@ -57,8 +57,8 @@ Every numbered requirement of the SRS and how it is checked: 78 in total, 62 aut
 |---|---|---|---|
 | P-QUE-1 | A question of the level of the square | automatic | `QuestionDeckTest.drawsOnlyTheAskedLevel`<br>`QuestionMoveTest.aRightAnswerMovesForwardByTheLevel` |
 | P-QUE-2 | No repeats until the level is used up | automatic | `QuestionDeckTest.noRepeatUntilTheLevelIsUsedUp` |
-| P-QUE-3 | 45 seconds; no answer counts as wrong | partly | `QuestionMoveTest.noAnswerInTimeCountsAsWrong`<br>the countdown by hand |
-| P-QUE-4 | The right answer is shown | by hand | acceptance test |
+| P-QUE-3 | 45 seconds; no answer counts as wrong | automatic | `QuestionDialogTest.theCountdownStartsAt45AndGoesDown`<br>`QuestionDialogTest.whenTheTimeIsUpItCountsAsNoAnswer`<br>`QuestionMoveTest.noAnswerInTimeCountsAsWrong` |
+| P-QUE-4 | The right answer is shown | automatic | `QuestionDialogTest.afterAWrongAnswerTheRightOneIsShown` |
 | P-QUE-5 | 1, 2 or 3 squares forward or back | automatic | `QuestionMoveTest.aRightAnswerMovesForwardByTheLevel`<br>`QuestionMoveTest.aWrongAnswerMovesBackByTheLevel` |
 | P-QUE-6 | These moves stop before a block | automatic | `QuestionMoveTest.theMoveStopsBeforeAnOpponentsDoubleBlock`<br>`QuestionMoveTest.theMoveIsCancelledWhenTheBlockIsNext`<br>`QuestionMoveTest.theMoveNeverGoesBehindTheStartSquare` |
 | P-QUE-7 | They may capture, but open nothing new | automatic | `QuestionMoveTest.theMoveCapturesALonePiece`<br>`QuestionMoveTest.theMoveNeverOpensAnotherQuestionOrSurprise` |
@@ -70,13 +70,13 @@ Every numbered requirement of the SRS and how it is checked: 78 in total, 62 aut
 |---|---|---|---|
 | P-END-1 | Four pieces home take the next place | automatic | `GameEventsTest.theLastPieceHomeEndsAGameOfTwo`<br>`GameSimulationTest.hundredGamesAllEndWithAFullRanking` |
 | P-END-2 | The game ends when one player is left | automatic | `GameEventsTest.theLastPieceHomeEndsAGameOfTwo` |
-| P-END-3 | Results with every place and the time | partly | `GameControllerTest.theLastPieceHomeOpensTheResults`<br>the content by hand |
+| P-END-3 | Results with every place and the time | automatic | `GameControllerTest.theLastPieceHomeOpensTheResults`<br>`ResultsScreenTest.everyPlaceShowsItsPlayerAndTheTimeIsUnderIt` |
 | P-END-4 | Finished games are saved, a quit game is not | automatic | `GameControllerTest.quitGoesHomeWithoutResults`<br>`CsvHistoryRepositoryTest.rowHasTheTemplateColumnsFirst`<br>`ci/PlayThroughTest` |
 | P-END-5 | If saving fails, the results are still shown | automatic | `ResultsTest.aGameThatCannotBeSavedStillShowsItsResults`<br>also by hand in iteration 1, step 5.5 |
-| P-HIS-1 | All games, newest first | partly | `HistoryScreenTest.everyGameHasAnAccessibleNameWithTheWinnerFirst`<br>`HistoryScreenTest.tilesAndListFollowTheFilter`<br>the order by hand |
-| P-CTL-1 | The time, without pauses | partly | `GamePauseTest.clockStopsWhilePaused`<br>the clock on the screen by hand |
+| P-HIS-1 | All games, newest first | automatic | `HistoryScreenTest.theNewestGameIsOnTop`<br>`HistoryScreenTest.everyGameHasAnAccessibleNameWithTheWinnerFirst`<br>`HistoryScreenTest.tilesAndListFollowTheFilter` |
+| P-CTL-1 | The time, without pauses | automatic | `GamePauseTest.clockStopsWhilePaused`<br>`GameControllerTest.theClockOnTheScreenStopsDuringAPause` |
 | P-CTL-2 | Pause, Resume and Quit | automatic | `GameControllerTest.computersPlayOnTheirOwnAndStopWhilePaused`<br>`GameControllerTest.quitGoesHomeWithoutResults` |
-| P-CTL-3 | A key that explains the squares | by hand | acceptance test |
+| P-CTL-3 | A key that explains the squares | automatic | `GameControllerTest.theKeyOfTheBoardOpensAndCloses`<br>`GameHelpTest.everySquareOfEveryLevelIsExplained` |
 
 ## Admin
 
@@ -109,7 +109,7 @@ Every numbered requirement of the SRS and how it is checked: 78 in total, 62 aut
 | REL-4 | Missing files are made again | automatic | `SqliteQuestionRepositoryTest.missingDatabaseStartsWithTheStartingQuestions`<br>`ci/JarSmokeTest` |
 | SEC-1 | The bank is encrypted | automatic | `SqliteQuestionRepositoryTest.questionsAndAnswersCantBeReadInTheFile` |
 | SEC-2 | Only a salted hash of the password | automatic | `AdminAuthTest.onlyASaltedHashIsStored` |
-| SEC-3 | The game screens get one question, not the bank | partly | `QuestionDeckTest.drawsOnlyTheAskedLevel`<br>by reading the code |
+| SEC-3 | The game screens get one question, not the bank | automatic | `QuestionDeckTest.drawsOnlyTheAskedLevel`<br>`ArchitectureTest.theGameScreensDoNotKnowTheQuestionBank` |
 | MNT-1 | Levels and odds are kept in one place | by hand | by reading the code: `Difficulty`, `Surprise` |
 | MNT-2 | The rules are tested with one command | automatic | `mvn test`, in every pull request |
 | POR-1 | One JAR on Windows, macOS and Linux | automatic | the Jar check workflow |

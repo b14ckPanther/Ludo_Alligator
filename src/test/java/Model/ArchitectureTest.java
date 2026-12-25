@@ -63,6 +63,14 @@ class ArchitectureTest {
         assertEquals(List.of(), uses("View/", "\\bController\\s*\\."));
     }
 
+    /** The game gets one question at a time; only the admin side and the start of the program see the bank (SEC-3). */
+    @Test
+    void theGameScreensDoNotKnowTheQuestionBank() {
+        String bank = "\\b(\\w*QuestionRepository|QuestionDeck|DataFiles)\\b";
+        assertEquals(List.of(), uses("View/game/", bank));
+        assertEquals(List.of(), uses("Controller/GameController", bank));
+    }
+
     @Test
     void everyClassIsInModelViewOrController() {
         List<String> wrong = new ArrayList<>();
@@ -141,4 +149,5 @@ class ArchitectureTest {
         }
         return out.toString();
     }
+
 }

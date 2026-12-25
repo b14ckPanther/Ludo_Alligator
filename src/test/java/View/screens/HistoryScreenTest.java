@@ -1,5 +1,6 @@
 package View.screens;
 
+import Model.CsvHistoryRepository;
 import Model.Difficulty;
 import Model.GameRecord;
 import Model.PlayerColor;
@@ -7,12 +8,14 @@ import View.ui.Sfx;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import javax.accessibility.AccessibleContext;
 import javax.swing.JComponent;
 import javax.swing.KeyStroke;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -153,6 +156,19 @@ class HistoryScreenTest {
         assertEquals(4, list.getAccessibleChildrenCount());
         assertEquals(s.rowName(1), list.getAccessibleChild(1).getAccessibleContext().getAccessibleName());
         assertNotNull(Find.named(s, "Filter by difficulty").stream().findFirst().orElse(null));
+    }
+
+    @Test
+    void theNewestGameIsOnTop(@TempDir Path folder) {
+        CsvHistoryRepository history = new CsvHistoryRepository(folder.resolve("history.csv"));
+        for (int day : new int[] {2, 3, 1}) { // not saved in the order of their dates
+            history.save(game(day, Difficulty.EASY, 60, "Day" + day, "Aya"));
+        }
+        HistoryScreen s = screen(history.findAll());
+        assertEquals(3, s.rowCount());
+        for (int row = 0; row < 3; row++) {
+            assertTrue(s.rowName(row).contains("won by Day" + (3 - row)), s.rowName(row));
+        }
     }
 
     @Test
