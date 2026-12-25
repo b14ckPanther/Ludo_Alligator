@@ -201,7 +201,7 @@ final class DamascusGate extends JComponent {
             return;
         }
         if (Quality.roomsStill() && shown >= 1 && entering <= 0) {
-            still.paint(g0, w, h, g -> paintScene(g, w, h));
+            still.paintOnCard(g0, w, h, g -> paintScene(g, w, h));
         } else {
             still.clear();
             paintScene(g0, w, h);
