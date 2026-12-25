@@ -324,6 +324,7 @@ dist/Ludo_Alligator.jar   the runnable jar
 - **517 unit tests in 79 classes** with JUnit 5.11 in `src/test/java`: run `mvn test` (needs Maven and JDK 17+).
   The Jar check workflow also runs them on Windows, macOS and Linux.
 - **[Requirements and their tests](docs/requirements-tests.md):** every requirement of the SRS and how it is checked; a test keeps the table up to date.
+- **[Changes to the SRS](docs/srs-changes.md):** what is different in the final game, and why.
 - **More quality checks,** run by the [Quality](.github/workflows/quality.yml) and
   [Security scan](.github/workflows/codeql.yml) workflows on every pull request:
   - test coverage with JaCoCo; the build fails if the Model goes under 92% of its lines or 88% of its branches (`mvn verify`)
