@@ -12,7 +12,7 @@ three tables, anime scenes with voices, a question bank from the course, surpris
 ![Java](https://img.shields.io/badge/Java-17-06171B?style=flat-square)
 ![Swing](https://img.shields.io/badge/UI-Swing-06171B?style=flat-square)
 ![JavaFX](https://img.shields.io/badge/JavaFX-21_(intro_video)-06171B?style=flat-square)
-![JUnit](https://img.shields.io/badge/JUnit_5-366_tests-1DB36B?style=flat-square)
+![JUnit](https://img.shields.io/badge/JUnit_5-404_tests-1DB36B?style=flat-square)
 ![Platforms](https://img.shields.io/badge/runs_on-Windows_·_macOS_·_Linux-FFC94A?style=flat-square)
 
 Course project for *Software Engineering and Quality Assurance in Information Systems*, University of Haifa.
@@ -315,8 +315,15 @@ dist/Ludo_Alligator.jar   the runnable jar
 
 ## Testing
 
-- **366 unit tests in 58 classes** with JUnit 5.11 in `src/test/java`: run `mvn test` (needs Maven and JDK 17+).
+- **404 unit tests in 64 classes** with JUnit 5.11 in `src/test/java`: run `mvn test` (needs Maven and JDK 17+).
   The Jar check workflow also runs them on Windows, macOS and Linux.
+- **More quality checks,** run by the [Quality](.github/workflows/quality.yml) and
+  [Security scan](.github/workflows/codeql.yml) workflows on every pull request:
+  - test coverage with JaCoCo; the build fails if the Model goes under 92% of its lines or 88% of its branches (`mvn verify`)
+  - static analysis with SpotBugs (`mvn compile spotbugs:check`); the findings we left out, and why, are in `ci/spotbugs-exclude.xml`
+  - mutation tests of the game rules with PIT (`mvn test-compile org.pitest:pitest-maven:mutationCoverage`)
+  - whole games played in the real window, watching for errors and growing memory (`ci/PlayThroughTest.java`)
+  - GitHub's CodeQL security scan
 - **Acceptance tests:** [iteration 1](docs/iteration1/acceptance-test.md) (US-1 to US-6) and
   [iteration 2](docs/iteration2/acceptance-test.md) (US-7 to US-12); iteration 3 (US-13 to US-20)
   is in section 6.6 of the [iteration 3 report](docs/iteration3/iteration3_report_Alligator.pdf).
@@ -357,6 +364,11 @@ dist/Ludo_Alligator.jar   the runnable jar
 | `DamascusGateTest`, `ResultsScreenTest` | the four men at the gate, the podium in a small window and the light on the winner |
 | `SynthTest` | the sounds made in code |
 | `SfxSampleTest` | the recorded sound files, resampling and the volume limits |
+| `TurnRulesTest` | the home column, why no piece can move, and extra rolls |
+| `QuestionMoveTest`, `GameEventsTest` | where a piece goes after an answer, and what the screens are told, in which order |
+| `GameInvariantsTest` | 120 random games: after every action all the pieces, places and choices are still legal |
+| `DamagedFilesTest` | thousands of randomly damaged history, question and account files: the game never stops because of one |
+| `AdminControllerTest` | the way through the admin screens, also when the bank can't be read or written |
 | `SequencerTest` | the game's animations play one after the other |
 | `GuideChapterTest`, `GuideSceneTest`, `HowToPlayScreenTest` | How to play: its texts match the rules, every picture can be drawn, its keys |
 | `PasswordCheckTest` | the password rules ticked while typing agree with the model |
