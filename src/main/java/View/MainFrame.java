@@ -3,6 +3,7 @@ package View;
 import Model.PlayerColor;
 import View.game.BoardLight;
 import View.ui.Anim;
+import View.ui.ArrowKeys;
 import View.ui.Backdrop;
 import View.ui.LeaveDialog;
 import View.ui.Memory;
@@ -115,6 +116,7 @@ public final class MainFrame extends JFrame implements BoardLight {
             keys.registerKeyboardAction(e -> toggleFullscreen(), KeyStroke.getKeyStroke(KeyEvent.VK_F,
                     InputEvent.META_DOWN_MASK | InputEvent.CTRL_DOWN_MASK), JComponent.WHEN_IN_FOCUSED_WINDOW);
         }
+        ArrowKeys.on(this);
         // Cmd+Q on macOS asks too
         try {
             if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.APP_QUIT_HANDLER)) {
