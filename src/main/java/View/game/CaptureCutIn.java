@@ -33,6 +33,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Properties;
 import java.util.Random;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
@@ -90,6 +91,14 @@ final class CaptureCutIn extends JComponent {
     private Consumer<Graphics2D> under;
     /** The game as it was when the scene began: a frame copies it, so the board is not painted again each time. */
     private BufferedImage behind;
+
+    /** A game has many captures, so only a few of them stop it for the scene. */
+    static final int MOST_IN_A_GAME = 3;
+
+    /** The scene is for a player's first capture, for the first three players who capture. */
+    static boolean hasScene(Set<PlayerColor> shown, PlayerColor attacker) {
+        return shown.size() < MOST_IN_A_GAME && !shown.contains(attacker);
+    }
 
     CaptureCutIn() {
         setVisible(false);

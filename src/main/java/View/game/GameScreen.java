@@ -120,10 +120,10 @@ public final class GameScreen extends Screen implements GameListener {
     private final CaptureCutIn cutIn = new CaptureCutIn();
     private final FilmScene film = new FilmScene();
     private final LineCutIn lineCutIn = new LineCutIn();
-    /** The lines said at the start of a turn in this game; each one is said once, by one player. */
-    private final Set<LineCutIn.Line> turnLines = EnumSet.noneOf(LineCutIn.Line.class);
-    /** Who rolled a six already: that scene is shown once for each player. */
-    private final Set<PlayerColor> hadSix = EnumSet.noneOf(PlayerColor.class);
+    /** The lines said in this game: opening, turn and six are said once, by one player. */
+    private final Set<LineCutIn.Line> said = EnumSet.noneOf(LineCutIn.Line.class);
+    /** Whose capture scene was shown in this game. */
+    private final Set<PlayerColor> captureShown = EnumSet.noneOf(PlayerColor.class);
     /** The hunt is shown for the first bad surprise of a game only. */
     private boolean huntShown;
     /** True while "Who starts first" is paused; the game itself has not started yet then. */
@@ -581,9 +581,9 @@ public final class GameScreen extends Screen implements GameListener {
             setRollEnabled(false);
             players.repaint();
             boardView.repaint();
-            LineCutIn.Line line = LineCutIn.atTurn(turnLines, player.isComputer());
+            LineCutIn.Line line = LineCutIn.atTurn(said, player.isComputer());
             if (line != null) {
-                turnLines.add(line);
+                said.add(line);
                 Anim.delay(260, () -> speak(player, line, done));
             } else {
                 Anim.delay((int) (260 * pace), done);
@@ -602,7 +602,10 @@ public final class GameScreen extends Screen implements GameListener {
                 if (roll.isSix()) {
                     boardView.lookAtCastle(player.color());
                 }
-                boolean firstSix = roll.isSix() && hadSix.add(player.color());
+                boolean firstSix = LineCutIn.atRoll(said, roll.isSix(), silent(player));
+                if (firstSix) {
+                    said.add(LineCutIn.Line.SIX);
+                }
                 Anim.delay((int) ((roll.isSix() ? 380 : 220) * pace),
                         firstSix ? () -> speak(player, LineCutIn.Line.SIX, done) : done);
             });
@@ -645,7 +648,8 @@ public final class GameScreen extends Screen implements GameListener {
 
     @Override
     public void captured(Piece attacker, Piece victim) {
-        if (Quality.particles()) {
+        if (Quality.particles() && CaptureCutIn.hasScene(captureShown, attacker.color())) {
+            captureShown.add(attacker.color());
             sequencer.add(done -> {
                 boardView.hideTip();
                 boardView.hold(true);
@@ -700,9 +704,14 @@ public final class GameScreen extends Screen implements GameListener {
         }
     }
 
+    /** Computers at Turbo speed say nothing. */
+    private boolean silent(Player player) {
+        return player.isComputer() && computerSpeed == COMPUTER_PACE.length - 1;
+    }
+
     /** The player says a line over the board. Computers at Turbo speed don't stop for it. */
     private void speak(Player player, LineCutIn.Line line, Runnable done) {
-        if (player.isComputer() && computerSpeed == COMPUTER_PACE.length - 1) {
+        if (silent(player)) {
             done.run();
             return;
         }

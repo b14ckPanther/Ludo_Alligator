@@ -63,6 +63,11 @@ final class LineCutIn extends JComponent {
         return computer || said.contains(Line.TURN) ? null : Line.TURN;
     }
 
+    /** Only the first six of the game has a scene. A silent player leaves it for the next one. */
+    static boolean atRoll(Set<Line> said, boolean six, boolean silent) {
+        return six && !silent && !said.contains(Line.SIX);
+    }
+
     private PlayerColor who;
     private Line line;
     private double time;
