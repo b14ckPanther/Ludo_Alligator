@@ -296,6 +296,11 @@ final class GuideText {
         return copy;
     }
 
+    /** The sign the font has for this, or the plain one if it has none. */
+    static String sign(Font font, char wanted, String plain) {
+        return font.canDisplay(wanted) ? String.valueOf(wanted) : plain;
+    }
+
     private static Font headlineFont(float k) {
         return Theme.display(900, size(36f * k));
     }

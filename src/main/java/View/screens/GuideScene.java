@@ -157,10 +157,10 @@ abstract class GuideScene {
             case TURN -> new GuideBoardScenes.Turn();
             case CAPTURE -> new GuideBoardScenes.Capture();
             case BLOCK -> new GuideBoardScenes.Block();
-            case LEVELS -> new GuideCardScenes.Levels();
-            case QUESTIONS -> new GuideCardScenes.Questions();
-            case SURPRISES -> new GuideCardScenes.Surprises();
-            case HELP -> new GuideCardScenes.Help();
+            case LEVELS -> new GuideLevelsScene();
+            case QUESTIONS -> new GuideQuestionsScene();
+            case SURPRISES -> new GuideSurprisesScene();
+            case HELP -> new GuideHelpScene();
         };
     }
 
