@@ -321,16 +321,18 @@ dist/Ludo_Alligator.jar   the runnable jar
 
 ## Testing
 
-- **478 unit tests in 78 classes** with JUnit 5.11 in `src/test/java`: run `mvn test` (needs Maven and JDK 17+).
+- **517 unit tests in 79 classes** with JUnit 5.11 in `src/test/java`: run `mvn test` (needs Maven and JDK 17+).
   The Jar check workflow also runs them on Windows, macOS and Linux.
 - **[Requirements and their tests](docs/requirements-tests.md):** every requirement of the SRS and how it is checked; a test keeps the table up to date.
 - **More quality checks,** run by the [Quality](.github/workflows/quality.yml) and
   [Security scan](.github/workflows/codeql.yml) workflows on every pull request:
   - test coverage with JaCoCo; the build fails if the Model goes under 92% of its lines or 88% of its branches (`mvn verify`)
   - static analysis with SpotBugs (`mvn compile spotbugs:check`); the findings we left out, and why, are in `ci/spotbugs-exclude.xml`
-  - mutation tests of the game rules with PIT (`mvn test-compile org.pitest:pitest-maven:mutationCoverage`)
+  - mutation tests of the game rules with PIT: at least 95% of the small changes to the rules have to be noticed by a test
+    (`mvn test-compile org.pitest:pitest-maven:mutationCoverage`)
   - whole games played in the real window, watching for errors and growing memory (`ci/PlayThroughTest.java`)
   - the main menu on a computer without a graphics card: at least 45 frames a second with Auto (`ci/MenuSpeedTest.java`)
+  - the whole game with the mouse only, and every click answered within 0.2 seconds (`ci/MouseTest.java`)
   - GitHub's CodeQL security scan
 - **Acceptance tests:** [iteration 1](docs/iteration1/acceptance-test.md) (US-1 to US-6) and
   [iteration 2](docs/iteration2/acceptance-test.md) (US-7 to US-12); iteration 3 (US-13 to US-20)
