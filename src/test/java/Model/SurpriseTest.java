@@ -158,4 +158,12 @@ class SurpriseTest {
         assertTrue(game.lastRollWasBonus());
         assertEquals(1, game.sixesInRow(), "the bonus six isn't counted");
     }
+
+    @Test
+    void everySurpriseTellsThePlayerWhatHappens() {
+        for (Surprise s : Surprise.values()) {
+            assertFalse(s.title().isBlank());
+            assertTrue(s.text().endsWith("."), s + ": " + s.text());
+        }
+    }
 }

@@ -18,6 +18,7 @@ import javax.swing.SwingUtilities;
 import javax.swing.text.JTextComponent;
 import java.awt.Component;
 import java.awt.Container;
+import java.awt.event.MouseEvent;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
@@ -128,5 +129,29 @@ class QuestionDialogTest {
             dialog.showResult(QUESTION, 1, true, () -> { });
         });
         assertTrue(texts(dialog).contains("Right answer!"), texts(dialog).toString());
+    }
+
+    @Test
+    void aClickOnAnAnswerChoosesIt() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            JTextComponent unit = answerText(dialog, "Unit");
+            unit.dispatchEvent(new MouseEvent(unit, MouseEvent.MOUSE_CLICKED, System.currentTimeMillis(), 0, 2, 2, 1, false,
+                    MouseEvent.BUTTON1));
+        });
+        assertEquals(List.of(1), answers);
+        assertFalse(dialog.isAsking());
+    }
+
+    private static JTextComponent answerText(Container in, String answer) {
+        for (Component c : in.getComponents()) {
+            if (c instanceof JTextComponent text && text.getText().equals(answer)) {
+                return text;
+            }
+            JTextComponent inside = c instanceof Container more ? answerText(more, answer) : null;
+            if (inside != null) {
+                return inside;
+            }
+        }
+        return null;
     }
 }

@@ -4,11 +4,15 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Random;
 import java.util.Set;
 
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -154,5 +158,48 @@ class BoardFactoryTest {
             }
         }
         return cells;
+    }
+
+    @Test
+    void everyLevelHasItsNameAndCanBePlayed() {
+        assertEquals(List.of("Easy", "Medium", "Hard"), Arrays.stream(Difficulty.values()).map(Difficulty::displayName).toList());
+        assertEquals(List.of("easy", "medium", "hard"), Arrays.stream(Difficulty.values()).map(Difficulty::csvName).toList());
+        assertTrue(Arrays.stream(Difficulty.values()).allMatch(Difficulty::isAvailable));
+    }
+
+    @Test
+    void outsideTheGridThereIsNoSquare() {
+        Board b = board(Difficulty.EASY, 1);
+        int last = b.size() - 1;
+        int middle = b.size() / 2;
+        assertNull(b.at(-1, middle));
+        assertNull(b.at(middle, -1));
+        assertNull(b.at(b.size(), middle));
+        assertNull(b.at(middle, b.size()));
+        for (int[] edge : new int[][]{{0, middle}, {middle, 0}, {last, middle}, {middle, last}}) {
+            assertNotNull(b.at(edge[0], edge[1]), "the squares on the edge are on the board");
+        }
+    }
+
+    /** Two special squares next to each other are hard to read, so there is a normal one between them when there is room. */
+    @Test
+    void specialSquaresAreNotNextToEachOther() {
+        for (int seed = 0; seed < 50; seed++) {
+            for (Difficulty difficulty : Difficulty.values()) {
+                for (List<Square> ring : board(difficulty, seed).rings()) {
+                    for (int i = 0; i < ring.size(); i++) {
+                        Square a = ring.get(i);
+                        Square next = ring.get((i + 1) % ring.size());
+                        boolean drawn = drawn(a) || drawn(next);
+                        assertFalse(drawn && a.type() != SquareType.NORMAL && next.type() != SquareType.NORMAL,
+                                difficulty + " " + seed + ": " + a + " is next to " + next);
+                    }
+                }
+            }
+        }
+    }
+
+    private static boolean drawn(Square s) {
+        return s.type() == SquareType.SAFE || s.type() == SquareType.QUESTION || s.type() == SquareType.SURPRISE;
     }
 }

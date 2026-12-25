@@ -1,6 +1,6 @@
 # Requirements and their tests
 
-Every numbered requirement of the SRS and how it is checked: 78 in total, 73 automatic, 2 partly automatic and 3 by hand.
+Every numbered requirement of the SRS and how it is checked: 78 in total, 74 automatic, 2 partly automatic and 2 by hand.
 `RequirementsTableTest` checks that every requirement is here once and that every test named here exists.
 
 ## Game setup
@@ -100,7 +100,7 @@ Every numbered requirement of the SRS and how it is checked: 78 in total, 73 aut
 | ID | Requirement | Checked | Test |
 |---|---|---|---|
 | PER-1 | Home within 5 seconds | automatic | `ci/JarSmokeTest`, on three systems |
-| PER-2 | Quick answers to a click, a move within 3 seconds | partly | `ResponseTimeTest.aKeyIsAnsweredOnTheScreenWithinAFifthOfASecond`<br>`ResponseTimeTest.theLongestRollIsShownWithinThreeSeconds`<br>`ResponseTimeTest.straightToTheFinishIsShownWithinThreeSeconds`<br>the other buttons by hand |
+| PER-2 | Quick answers to a click, a move within 3 seconds | automatic | `ResponseTimeTest.aKeyIsAnsweredOnTheScreenWithinAFifthOfASecond`<br>`ResponseTimeTest.theLongestRollIsShownWithinThreeSeconds`<br>`ResponseTimeTest.straightToTheFinishIsShownWithinThreeSeconds`<br>`ci/MouseTest`: the time of every click, at most 0.2 seconds |
 | PER-3 | Saving within 1 second, history within 2 | automatic | `PerformanceTest.savingAGameTakesLessThanASecondWithTenThousandGames`<br>`HistoryScreenTest.tenThousandGamesOpenAndPaintWellUnderTwoSeconds`<br>`ci/JarSmokeTest` |
 | PER-4 | 1,000 questions and 10,000 games | automatic | `PerformanceTest.aBankOfAThousandQuestionsIsReadAndSavedQuickly`<br>`PerformanceTest.tenThousandGamesAreReadWellUnderTwoSeconds` |
 | REL-1 | Wrong actions change nothing; 100 games per level end | automatic | `GameSimulationTest.actionsInTheWrongPhaseChangeNothing`<br>`GameSimulationTest.hundredGamesAllEndWithAFullRanking` |
@@ -110,11 +110,11 @@ Every numbered requirement of the SRS and how it is checked: 78 in total, 73 aut
 | SEC-1 | The bank is encrypted | automatic | `SqliteQuestionRepositoryTest.questionsAndAnswersCantBeReadInTheFile` |
 | SEC-2 | Only a salted hash of the password | automatic | `AdminAuthTest.onlyASaltedHashIsStored` |
 | SEC-3 | The game screens get one question, not the bank | automatic | `QuestionDeckTest.drawsOnlyTheAskedLevel`<br>`ArchitectureTest.theGameScreensDoNotKnowTheQuestionBank` |
-| MNT-1 | Levels and odds are kept in one place | by hand | by reading the code: `Difficulty`, `Surprise` |
+| MNT-1 | Levels and odds are kept in one place | by hand | by reading the code: the numbers of a level are only in `Difficulty`, the odds only in `Surprise`, and the screens ask them |
 | MNT-2 | The rules are tested with one command | automatic | `mvn test`, in every pull request |
 | POR-1 | One JAR on Windows, macOS and Linux | automatic | the Jar check workflow |
-| USE-1 | A new player ends the first turn within 2 minutes | by hand | three new players, each within 1.5 minutes |
-| USE-2 | Everything works with the mouse | by hand | acceptance test |
+| USE-1 | A new player ends the first turn within 2 minutes | by hand | 25/12/2026: three students new to our game, each without help, in 1:00, up to 1:10 and up to 1:20 minutes |
+| USE-2 | Everything works with the mouse | partly | `ci/MouseTest`: every screen and a turn with the real pointer, no key pressed<br>`QuestionDialogTest.aClickOnAnAnswerChoosesIt`<br>the rest by hand in the acceptance test |
 | DB-1 | The columns of the course file | automatic | `CsvHistoryRepositoryTest.headerIsTheCourseHeaderThenTheExtraColumns`<br>`CsvHistoryRepositoryTest.rowHasTheTemplateColumnsFirst` |
 | DB-2 | Colors and computers in extra columns | automatic | `CsvHistoryRepositoryTest.colorsAndComputersAreReadBack`<br>`CsvHistoryRepositoryTest.oldRowsWithoutTheExtraColumnsAreStillRead` |
 | DB-3 | Commas and quotes | automatic | `CsvHistoryRepositoryTest.nameWithACommaOrAQuoteIsQuoted`<br>`CsvHistoryRepositoryTest.quotedFieldsAreSplitRight` |

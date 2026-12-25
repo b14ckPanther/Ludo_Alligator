@@ -217,4 +217,22 @@ class ComputerPlayerTest {
         greenBehind(from, 2);
         assertEquals(20, points(from, to), 0.001);
     }
+
+    @Test
+    void aWrongAnswerCanBeAnyOfTheOtherThree() {
+        Question q = new Question(1, QuestionLevel.HARD, "T", "Q?", List.of("a", "b", "c", "d"), 1);
+        int[] times = new int[Question.ANSWERS];
+        for (int i = 0; i < 4000; i++) {
+            times[computer.answer(q)]++;
+        }
+        assertTrue(times[0] > 500 && times[2] > 500 && times[3] > 500, java.util.Arrays.toString(times));
+    }
+
+    @Test
+    void anOwnPieceOnTheSquareIsNotACapture() {
+        int at = place(SquareType.NORMAL);
+        double empty = points(at - 1, at);
+        red.pieces().get(1).moveTo(at);
+        assertEquals(empty, points(at - 1, at), 1e-9);
+    }
 }

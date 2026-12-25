@@ -200,6 +200,7 @@
             <param>Model.DoubleBlockTest</param>
             <param>Model.GameConfigTest</param>
             <param>Model.GameEventsTest</param>
+            <param>Model.GameLogTest</param>
             <param>Model.GamePauseTest</param>
             <param>Model.PlayerTest</param>
             <param>Model.QuestionDeckTest</param>
@@ -215,6 +216,7 @@
           </targetTests>
           <threads>4</threads>
           <timeoutConstant>2000</timeoutConstant>
+          <mutationThreshold>95</mutationThreshold><!-- it is 97 or more; less means a rule lost its test -->
           <timestampedReports>false</timestampedReports>
           <outputFormats><param>HTML</param><param>CSV</param></outputFormats>
         </configuration>

@@ -80,3 +80,18 @@ jobs:
           mkdir -p speed && cp dist/Ludo_Alligator.jar speed/ && cd speed
           javac -cp Ludo_Alligator.jar -d classes ../ci/MenuSpeedTest.java
           xvfb-run -a -s '-screen 0 1920x1080x24' java -Dludo.prefs=/ludo-speed-test -Dsound=off -Dsun.java2d.xrender=false -cp Ludo_Alligator.jar:classes MenuSpeedTest
+
+  mouse:
+    name: The whole game with the mouse
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Click through every screen and time the answers
+        run: |
+          mkdir -p mouse && cp dist/Ludo_Alligator.jar mouse/ && cd mouse
+          javac -cp Ludo_Alligator.jar -d classes ../ci/MouseTest.java
+          xvfb-run -a -s '-screen 0 1440x900x24' java -Dludo.prefs=/ludo-mouse-test -Dsound=off -Dsun.java2d.xrender=false -cp Ludo_Alligator.jar:classes MouseTest

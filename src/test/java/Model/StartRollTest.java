@@ -153,4 +153,25 @@ class StartRollTest {
         };
         return new Game(config, BoardFactory.create(Difficulty.EASY, new Random(3)), random);
     }
+
+    @Test
+    void theRolledNumberIsGivenBackAndTheTiedStayIn() {
+        List<Player> all = newGame().players();
+        StartRoll start = new StartRoll(all);
+        int[] faces = {4, 4, 1};
+        for (int i = 0; i < faces.length; i++) {
+            int face = faces[i];
+            assertEquals(face, start.roll(new Random() {
+                @Override
+                public int nextInt(int bound) {
+                    return face - 1;
+                }
+            }));
+            assertEquals(face, start.rollOf(all.get(i)));
+        }
+        start.rollAgain();
+        assertTrue(start.isIn(all.get(0)));
+        assertTrue(start.isIn(all.get(1)));
+        assertFalse(start.isIn(all.get(2)));
+    }
 }
