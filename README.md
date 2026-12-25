@@ -321,7 +321,7 @@ dist/Ludo_Alligator.jar   the runnable jar
 
 ## Testing
 
-- **517 unit tests in 79 classes** with JUnit 5.11 in `src/test/java`: run `mvn test` (needs Maven and JDK 17+).
+- **521 unit tests in 80 classes** with JUnit 5.11 in `src/test/java`: run `mvn test` (needs Maven and JDK 17+).
   The Jar check workflow also runs them on Windows, macOS and Linux.
 - **[Requirements and their tests](docs/requirements-tests.md):** every requirement of the SRS and how it is checked; a test keeps the table up to date.
 - **[Changes to the SRS](docs/srs-changes.md):** what is different in the final game, and why.
@@ -372,6 +372,7 @@ dist/Ludo_Alligator.jar   the runnable jar
 | `CaptureCutInTest` | the capture scene: faces, sounds and pictures for every pair, every breaking piece lies inside the scene, skipping goes on with the game once, at most three scenes in a game |
 | `LineCutInTest`, `FilmSceneTest`, `MovieTest` | the short scenes and the films: every voice, picture and sound is there, skipping, a missing film |
 | `SurpriseCardTest`, `SplashScreenTest` | a surprise a computer closes early; Space and the window keys in the loading film |
+| `StillFrameTest` | a picture that stands still is drawn once and then copied, and drawn again when the size or the screen changes |
 | `DamascusGateTest`, `ResultsScreenTest` | the four men at the gate, the podium in a small window, the light on the winner, every name and the game time |
 | `SynthTest` | the sounds made in code |
 | `SfxSampleTest` | the recorded sound files, resampling and the volume limits |
