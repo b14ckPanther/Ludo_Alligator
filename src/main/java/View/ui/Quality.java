@@ -6,6 +6,9 @@ package View.ui;
  * the frosted glass, the demo board on Home, sparks and confetti; and long
  * animations are made shorter. Every screen asks here instead of reading
  * the option itself.
+ *
+ * <p>When Auto finds that the computer is slow, only the big backgrounds stand still
+ * ({@link #roomsStill()}). The scenes, the films and everything that belongs to the game stay.
  */
 public final class Quality {
     /** The longest animation in Low quality, in milliseconds. */
@@ -23,6 +26,14 @@ public final class Quality {
     /** True when the background should stand still: Low graphics or reduced motion. */
     public static boolean still() {
         return low() || Anim.reducedMotion();
+    }
+
+    /**
+     * True when the big pictures behind everything should stand still: the gate, the rooms and the
+     * lights of the board. They fill the window, so moving them costs more than all the rest.
+     */
+    public static boolean roomsStill() {
+        return still() || AutoGraphics.light();
     }
 
     /** Frosted glass (a blurred picture behind a card) is only drawn in High quality. */

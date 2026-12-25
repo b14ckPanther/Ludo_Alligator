@@ -13,8 +13,8 @@ import java.util.prefs.Preferences;
  * tests and screenshots never touch the player's real options.
  */
 public final class Settings {
-    /** How much eye candy is drawn. */
-    public enum Graphics { HIGH, LOW }
+    /** How much eye candy is drawn. Auto draws all of it, unless the computer is too slow ({@link AutoGraphics}). */
+    public enum Graphics { AUTO, HIGH, LOW }
 
     /** Full animations, or short ones (reduced motion). */
     public enum Motion { FULL, REDUCED }
@@ -59,7 +59,7 @@ public final class Settings {
     }
 
     public static synchronized Graphics graphics() {
-        if (graphics == null) graphics = read("graphics", Graphics.HIGH);
+        if (graphics == null) graphics = read("graphics", Graphics.AUTO);
         return graphics;
     }
 
@@ -98,6 +98,9 @@ public final class Settings {
             if (value == graphics()) return;
             graphics = value;
         }
+        if (value == Graphics.AUTO) {
+            AutoGraphics.again();
+        }
         write("graphics", value);
         changed();
     }
@@ -135,9 +138,10 @@ public final class Settings {
         motion = null;
         window = null;
         board = null;
+        AutoGraphics.reload();
     }
 
-    private static void changed() {
+    static void changed() {
         List<Runnable> copy;
         synchronized (Settings.class) {
             copy = new ArrayList<>(LISTENERS);
