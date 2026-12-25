@@ -38,9 +38,9 @@ class SettingsTest {
     }
 
     @Test
-    void theFirstRunIsFullscreenWithHighGraphicsAndFullMotion() {
+    void theFirstRunIsFullscreenWithAutoGraphicsAndFullMotion() {
         assertEquals(Settings.Window.FULLSCREEN, Settings.window());
-        assertEquals(Settings.Graphics.HIGH, Settings.graphics());
+        assertEquals(Settings.Graphics.AUTO, Settings.graphics());
         assertEquals(Settings.Motion.FULL, Settings.motion());
         assertFalse(Quality.low());
     }
@@ -72,7 +72,7 @@ class SettingsTest {
         Settings.node().put("graphics", "");
         Settings.reload();
         assertEquals(Settings.Window.FULLSCREEN, Settings.window());
-        assertEquals(Settings.Graphics.HIGH, Settings.graphics());
+        assertEquals(Settings.Graphics.AUTO, Settings.graphics());
     }
 
     @Test

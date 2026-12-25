@@ -27,7 +27,7 @@ import java.util.List;
  * the tabs at the top:
  * <ul>
  *   <li>Sound: the volume of the effects and the music.</li>
- *   <li>Graphics: High or Low quality, full or reduced animations.</li>
+ *   <li>Graphics: Auto, High or Low quality, full or reduced animations.</li>
  *   <li>Board: the courtyard, Bab al-Hara at sunset or the coffeehouse.</li>
  *   <li>Display: fullscreen or a window.</li>
  * </ul>
@@ -56,7 +56,9 @@ public final class OptionsCard extends JComponent {
             v -> Sfx.get().setMusicVolume(v));
     private final Segmented<Section> tabs = new Segmented<>(List.of(Section.values()), Section::title, Section.SOUND);
     private final Segmented<Settings.Graphics> quality = new Segmented<>(List.of(Settings.Graphics.values()),
-            q -> q == Settings.Graphics.HIGH ? "High" : "Low", Settings.graphics());
+            OptionsCard::title, Settings.graphics());
+    /** What Auto does on this computer. */
+    private final JLabel auto = Text.label(" ", Theme.ui(700, 13.5f), Theme.GOLD);
     private final Segmented<Settings.Motion> motion = new Segmented<>(List.of(Settings.Motion.values()),
             m -> m == Settings.Motion.FULL ? "Full" : "Reduced", Settings.motion());
     private final Segmented<Settings.Window> window = new Segmented<>(List.of(Settings.Window.values()),
@@ -148,18 +150,28 @@ public final class OptionsCard extends JComponent {
     private JPanel graphicsPage() {
         JPanel page = page();
         quality.getAccessibleContext().setAccessibleName("Graphics quality");
-        quality.getAccessibleContext().setAccessibleDescription("Low turns off the moving room, glass, sparks and long animations");
+        quality.getAccessibleContext().setAccessibleDescription("Auto makes the game lighter on a slow computer. "
+                + "Low turns off the moving room, glass, sparks, scenes and long animations");
         quality.onChange(Settings::setGraphics);
         add(page, name("Quality"), 8);
         add(page, quality, 6);
-        add(page, hint("Low leaves out the moving room, the glass, sparks and confetti, "
-                + "and keeps animations short. Use it on a slower computer."), 16);
+        add(page, hint("Auto shows everything, and lets the rooms stand still if this computer is too slow. "
+                + "Low also leaves out the glass, the scenes, sparks and confetti."), 6);
+        add(page, auto, 16);
         motion.getAccessibleContext().setAccessibleName("Animations");
         motion.onChange(Settings::setMotion);
         add(page, name("Animations"), 8);
         add(page, motion, 6);
         add(page, hint("Reduced makes every movement very short."), 0);
         return page;
+    }
+
+    private static String title(Settings.Graphics quality) {
+        return switch (quality) {
+            case AUTO -> "Auto";
+            case HIGH -> "High";
+            case LOW -> "Low";
+        };
     }
 
     private JPanel boardPage() {
@@ -230,6 +242,8 @@ public final class OptionsCard extends JComponent {
     /** The options can change elsewhere too (F11): the panel shows what is set now. */
     private void follow() {
         quality.setValue(Settings.graphics());
+        auto.setText(Settings.graphics() != Settings.Graphics.AUTO ? " "
+                : AutoGraphics.light() ? "Auto now: lighter, the rooms stand still" : "Auto now: everything is shown");
         motion.setValue(Settings.motion());
         window.setValue(Settings.window());
         board.setValue(Settings.board());

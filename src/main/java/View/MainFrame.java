@@ -291,7 +291,7 @@ public final class MainFrame extends JFrame implements BoardLight {
     public void showScreen(Screen next, Runnable arrived) {
         stage.arriveNow(); // still on the way to another screen
         Screen previous = current;
-        boolean moving = previous != null && previous.getWidth() > 0 && !Quality.still();
+        boolean moving = previous != null && previous.getWidth() > 0 && !Quality.roomsStill();
         VolatileImage picture = moving ? stage.pictureOf(previous) : null;
         if (previous != null) {
             previous.onHide();

@@ -12,7 +12,7 @@ three tables, anime scenes with voices, a question bank from the course, surpris
 ![Java](https://img.shields.io/badge/Java-17-06171B?style=flat-square)
 ![Swing](https://img.shields.io/badge/UI-Swing-06171B?style=flat-square)
 ![JavaFX](https://img.shields.io/badge/JavaFX-21_(intro_video)-06171B?style=flat-square)
-![JUnit](https://img.shields.io/badge/JUnit_5-456_tests-1DB36B?style=flat-square)
+![JUnit](https://img.shields.io/badge/JUnit_5-464_tests-1DB36B?style=flat-square)
 ![Platforms](https://img.shields.io/badge/runs_on-Windows_·_macOS_·_Linux-FFC94A?style=flat-square)
 
 Course project for *Software Engineering and Quality Assurance in Information Systems*, University of Haifa.
@@ -100,7 +100,8 @@ Good to know:
 
 - **Fullscreen** on every start. **Options → Display** or **F11** (Control-Command-F on macOS) switches to a
   window for that run; the next start is fullscreen again.
-- **Slower computer?** Choose **Options → Graphics → Low** on the Home screen.
+- **Slower computer?** The game notices by itself in the first seconds of the main menu and lets the big
+  backgrounds stand still. For even less, choose **Options → Graphics → Low**.
 - **The trailer** plays on Windows, Apple Silicon Macs and Linux with video codecs installed. Anywhere it can't
   play, or with `java -Dludo.intro=false -jar dist/Ludo_Alligator.jar`, the game goes straight to the loading screen.
 - **macOS** may say a downloaded jar is from an unidentified developer: right-click it, choose **Open** and
@@ -210,8 +211,10 @@ podium, each place in its player's color and with a robot for computer players. 
 shows one level.
 
 **Options** on the Home screen has four tabs: **Sound** (the Effects and Music bars), **Graphics**
-(Quality High or Low, Animations Full or Reduced), **Board** (Courtyard, Bab al-Hara or Coffeehouse) and **Display** (Fullscreen or Windowed). Low leaves
-out the moving room, the frosted glass, sparks and confetti. Sound, Graphics and Board are kept for the next start;
+(Quality Auto, High or Low, Animations Full or Reduced), **Board** (Courtyard, Bab al-Hara or Coffeehouse) and **Display** (Fullscreen or Windowed). Auto is
+on from the first start: it counts the frames of the main menu, and on a slow computer the rooms stand still while the
+scenes, the films, sparks and confetti stay. It remembers this for the next start. High is never made lighter. Low
+leaves out the moving room, the frosted glass, the scenes, sparks and confetti. Sound, Graphics and Board are kept for the next start;
 the game always opens fullscreen.
 
 ## Admin area
@@ -318,7 +321,7 @@ dist/Ludo_Alligator.jar   the runnable jar
 
 ## Testing
 
-- **456 unit tests in 74 classes** with JUnit 5.11 in `src/test/java`: run `mvn test` (needs Maven and JDK 17+).
+- **464 unit tests in 75 classes** with JUnit 5.11 in `src/test/java`: run `mvn test` (needs Maven and JDK 17+).
   The Jar check workflow also runs them on Windows, macOS and Linux.
 - **[Requirements and their tests](docs/requirements-tests.md):** every requirement of the SRS and how it is checked; a test keeps the table up to date.
 - **More quality checks,** run by the [Quality](.github/workflows/quality.yml) and
@@ -381,6 +384,7 @@ dist/Ludo_Alligator.jar   the runnable jar
 | `QuestionListScreenTest`, `QuestionEditorScreenTest` | the question bank and the question form: counts, search, delete asks twice, the marked field, the save keys |
 | `TextWrapTest`, `MotionTest`, `SecretFieldTest` | text drawn by the screens, the field shake and gliding list, the password cursor after the last dot |
 | `HistoryScreenTest` | game history: numbers on top, filter, list, 10,000 games shown in under 2 s |
+| `AutoGraphicsTest` | when Auto counts a computer as slow, what stands still then, and that it is remembered |
 | `SettingsTest`, `LeaveDialogTest` | options kept between runs and what Low changes; when **Leave Ludo?** is asked |
 | `FinishLayoutTest` | pieces in the finish stand side by side inside their triangle |
 | `PerformanceTest` | 10,000 games and 1,000 questions read and saved within the SRS limits |

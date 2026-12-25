@@ -140,7 +140,7 @@ final class HomeRoom extends JComponent {
                 loader.start();
             });
         }
-        if (!Quality.still()) {
+        if (!Quality.roomsStill()) {
             timer.start();
         }
     }
@@ -213,7 +213,7 @@ final class HomeRoom extends JComponent {
         double ih = img.getHeight() * scale;
         double ox = mouseX * w * 0.012;
         double oy = mouseY * h * 0.012;
-        if (Quality.still()) {
+        if (Quality.roomsStill()) {
             return; // nothing in the room moves
         }
         if (shown < 1 || Double.isNaN(paintedX)
@@ -270,8 +270,8 @@ final class HomeRoom extends JComponent {
 
     @Override
     protected void paintComponent(Graphics g0) {
-        if (Quality.low() && room != null && shown >= 1) {
-            // Low quality: nothing in the room moves, so it is drawn once and then copied
+        if (Quality.roomsStill() && room != null && shown >= 1) {
+            // nothing in the room moves, so it is drawn once and then copied
             still.paint(g0, getWidth(), getHeight(), this::paintRoom);
             return;
         }
@@ -279,7 +279,7 @@ final class HomeRoom extends JComponent {
         paintRoom(g0);
     }
 
-    /** Low quality keeps one picture of the room here. */
+    /** One picture of the room, for when it stands still. */
     private final View.ui.StillFrame still = new View.ui.StillFrame();
 
     private void paintRoom(Graphics g0) {
@@ -296,7 +296,7 @@ final class HomeRoom extends JComponent {
             g.dispose();
             return;
         }
-        double t = Quality.still() ? 0 : (System.nanoTime() - born) / 1e9;
+        double t = Quality.roomsStill() ? 0 : (System.nanoTime() - born) / 1e9;
 
         // the picture covers the window, a bit bigger so it can move with the mouse
         double scale = Math.max(w / (double) img.getWidth(), h / (double) img.getHeight()) * 1.05;

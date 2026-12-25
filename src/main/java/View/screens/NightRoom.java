@@ -92,7 +92,7 @@ final class NightRoom {
 
     void start() {
         ask(ready);
-        if (!Quality.still()) {
+        if (!Quality.roomsStill()) {
             timer.start();
         }
     }
@@ -314,7 +314,7 @@ final class NightRoom {
         Graphics2D g = (Graphics2D) g0.create();
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, shown));
-        double t = Quality.still() ? 0 : (System.nanoTime() - born) / 1e9;
+        double t = Quality.roomsStill() ? 0 : (System.nanoTime() - born) / 1e9;
         Rectangle2D place = cover(w, h);
         double iw = place.getWidth();
         double ih = place.getHeight();
