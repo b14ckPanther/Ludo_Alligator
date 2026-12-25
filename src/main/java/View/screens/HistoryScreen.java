@@ -368,7 +368,6 @@ public final class HistoryScreen extends NightScreen {
 
             double x = r * 2 + 14;
             g.setFont(Theme.display(900, 27f));
-            FontMetrics big = g.getFontMetrics();
             g.setColor(new Color(0xF3D08A));
             g.drawString("Game history", (float) x, (float) (cy - 3));
             g.setFont(Theme.ui(500, 13.5f));
