@@ -910,6 +910,7 @@ public final class GameScreen extends Screen implements GameListener {
                     g.fill(DamascusCard.plate(8, y + 1, w - 16, 37, 8));
                 }
                 DamascusArt.medallion(g, p.color(), 28, y + 19.5, 15);
+                PieceMark.paint(g, p.color(), 39, y + 30, 6.5); // the sign on the pieces of this player
                 if (current) {
                     g.setColor(Theme.player(p.color()));
                     g.fill(new RoundRectangle2D.Double(8, y + 10, 3, 19, 3, 3));
