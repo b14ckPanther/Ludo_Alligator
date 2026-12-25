@@ -2,10 +2,12 @@ package View.screens;
 
 import Model.PlayerColor;
 import View.ui.Anim;
+import View.ui.AutoGraphics;
 import View.ui.FrameClock;
 import View.ui.GlowAtlas;
 import View.ui.Kept;
 import View.ui.Quality;
+import View.ui.StillFrame;
 import View.ui.Theme;
 
 import javax.imageio.ImageIO;
@@ -78,6 +80,8 @@ final class DamascusGate extends JComponent {
     /** How far the scene has come out of the dark, 0 to 1. */
     private double shown;
     private boolean asked;
+    /** One picture of the whole scene, for when it stands still. */
+    private final StillFrame still = new StillFrame();
 
     DamascusGate() {
         setOpaque(true);
@@ -109,6 +113,7 @@ final class DamascusGate extends JComponent {
 
     void start() {
         entering = 0;
+        still.clear();
         last = System.nanoTime();
         if (READ.keySet().containsAll(PICTURES)) {
             shown = 1;
@@ -125,7 +130,7 @@ final class DamascusGate extends JComponent {
             reader.setDaemon(true);
             reader.start();
         }
-        if (!Quality.still()) {
+        if (!Quality.roomsStill()) {
             clock.start();
         }
         repaint();
@@ -142,7 +147,7 @@ final class DamascusGate extends JComponent {
 
     void resume() {
         last = System.nanoTime();
-        if (!Quality.still()) {
+        if (!Quality.roomsStill()) {
             clock.start();
         }
     }
@@ -154,7 +159,7 @@ final class DamascusGate extends JComponent {
 
     /** The camera goes through the gate, then calls done. */
     void enter(Runnable done) {
-        if (Quality.still()) {
+        if (Quality.roomsStill()) {
             done.run();
             return;
         }
@@ -183,6 +188,7 @@ final class DamascusGate extends JComponent {
             step[man.ordinal()] += (goal - step[man.ordinal()]) * (1 - Math.exp(-dt * 7));
         }
         repaint();
+        AutoGraphics.frame(now);
     }
 
     // ------------------------------------------------------------------ drawing
@@ -194,6 +200,15 @@ final class DamascusGate extends JComponent {
         if (w <= 0 || h <= 0) {
             return;
         }
+        if (Quality.roomsStill() && shown >= 1 && entering <= 0) {
+            still.paint(g0, w, h, g -> paintScene(g, w, h));
+        } else {
+            still.clear();
+            paintScene(g0, w, h);
+        }
+    }
+
+    private void paintScene(Graphics g0, int w, int h) {
         if (shown <= 0) {
             g0.setColor(Theme.INK);
             g0.fillRect(0, 0, w, h);

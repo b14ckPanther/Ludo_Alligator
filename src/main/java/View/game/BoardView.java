@@ -158,7 +158,7 @@ public final class BoardView extends JComponent {
     }
 
     boolean lively() {
-        return ambient && Quality.particles();
+        return ambient && !Quality.roomsStill();
     }
 
     double time() {

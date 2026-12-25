@@ -237,7 +237,7 @@ public final class SetupScreen extends Screen {
             tiles.get(i).enter(400 + i * 70);
         }
         startReveal.play(620);
-        if (!Quality.still()) {
+        if (!Quality.roomsStill()) {
             lastShine = time() - 2.2;
             life.start();
         }

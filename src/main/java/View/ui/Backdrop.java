@@ -31,7 +31,7 @@ public final class Backdrop {
     }
 
     public void start() {
-        if (!Quality.still()) timer.start();
+        if (!Quality.roomsStill()) timer.start();
     }
 
     public void stop() { timer.stop(); }

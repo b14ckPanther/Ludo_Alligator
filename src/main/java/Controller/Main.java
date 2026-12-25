@@ -2,6 +2,7 @@ package Controller;
 
 import Model.DataFiles;
 import Model.SqliteQuestionRepository;
+import View.ui.AutoGraphics;
 import View.ui.Memory;
 import View.AppIcon;
 import View.IntroVideo;
@@ -112,6 +113,7 @@ public final class Main {
 
     /** The loading screen; under it, once everything is loaded, the main menu. */
     private static void showLoading(MainFrame frame, JPanel cover) {
+        AutoGraphics.hold(true); // the loading screen is drawn over the menu
         Runnable buildGame = () -> {
             frame.getContentPane().setVisible(true);
             new AppController(frame).showHome();
@@ -120,6 +122,7 @@ public final class Main {
             frame.getLayeredPane().remove(cover);
             frame.getLayeredPane().repaint();
             frame.focusScreen();
+            AutoGraphics.hold(false);
             Sfx.get().holdMusic(false);
         };
         try {
