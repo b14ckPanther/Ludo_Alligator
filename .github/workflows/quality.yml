@@ -65,3 +65,18 @@ jobs:
           mkdir -p play && cp dist/Ludo_Alligator.jar play/ && cd play
           javac -cp Ludo_Alligator.jar -d classes ../ci/PlayThroughTest.java
           xvfb-run -a -s '-screen 0 1440x900x24' java -Dludo.prefs=/ludo-play-test -Dsound=off -cp Ludo_Alligator.jar:classes PlayThroughTest
+
+  speed:
+    name: Main menu on a slow computer
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Count the frames of the main menu, drawn without a graphics card
+        run: |
+          mkdir -p speed && cp dist/Ludo_Alligator.jar speed/ && cd speed
+          javac -cp Ludo_Alligator.jar -d classes ../ci/MenuSpeedTest.java
+          xvfb-run -a -s '-screen 0 1920x1080x24' java -Dludo.prefs=/ludo-speed-test -Dsound=off -Dsun.java2d.xrender=false -cp Ludo_Alligator.jar:classes MenuSpeedTest
