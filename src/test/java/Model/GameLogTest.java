@@ -188,7 +188,7 @@ class GameLogTest {
         green.pieces().get(0).moveTo(forGreen(block));
         green.pieces().get(1).moveTo(forGreen(block));
         piece.moveTo(from);
-        List<Move> moves = game.findLegalMoves(red, new DiceRoll(6, 3, MultiplierDie.BOOST)); // 6 x (3 - 1) = 12
+        List<Move> moves = game.rules().findLegalMoves(red, new DiceRoll(6, 3, MultiplierDie.BOOST)); // 6 x (3 - 1) = 12
         assertEquals(List.of(new Move(piece, from, block - 1)), moves);
     }
 

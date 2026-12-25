@@ -1,0 +1,173 @@
+package Model;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * The movement rules (P-MOV): which moves a roll allows, where a piece stops
+ * before a Double Block and why nothing can move. It only looks at the board
+ * and the pieces; {@link Game} is the one that moves them.
+ */
+final class MoveRules {
+    private final Board board;
+    private final List<Player> players;
+
+    /** @param players the players of the running game; their pieces are read at every call */
+    MoveRules(Board board, List<Player> players) {
+        this.board = board;
+        this.players = players;
+    }
+
+    /** The square a piece stands on, or null while it is in the castle. */
+    Square squareOf(Piece piece) {
+        return piece.inCastle() ? null : board.route(piece.color()).get(piece.position());
+    }
+
+    boolean isFinished(Piece piece) {
+        return piece.position() == board.finishIndex();
+    }
+
+    boolean inHomeColumn(Piece piece) {
+        return piece.position() >= board.homeColumnStart() && !isFinished(piece);
+    }
+
+    /** All pieces standing on this square right now (not in a castle, not finished). */
+    List<Piece> piecesOn(Square square) {
+        List<Piece> result = new ArrayList<>();
+        for (Player p : players) {
+            for (Piece piece : p.pieces()) {
+                if (!isFinished(piece) && squareOf(piece) == square) {
+                    result.add(piece);
+                }
+            }
+        }
+        return result;
+    }
+
+    /** True if two or more pieces of one other color stand on this square (a block, P-MOV-6). */
+    boolean hasOpponentBlock(Square square, PlayerColor mine) {
+        if (square.type() == SquareType.FINISH) {
+            return false;
+        }
+        for (Player p : players) {
+            if (p.color() != mine && piecesOn(square).stream().filter(x -> x.color() == p.color()).count() >= 2) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * All moves the player can make with this roll.
+     * <ul>
+     *   <li>P-MOV-1: a piece leaves the castle only on a six, onto its start square.
+     *       The player may also use the six for a piece that is already out.</li>
+     *   <li>P-MOV-2: a piece on the track moves exactly the movement value.</li>
+     *   <li>P-MOV-3: a piece in its home column moves by the step die only.</li>
+     *   <li>P-MOV-4: a move that would go past the finish is not allowed.</li>
+     *   <li>P-MOV-6: a piece may not land on or pass an opponent's Double Block.</li>
+     *   <li>P-MOV-7: if that leaves no move at all, a blocked piece stops on the
+     *       square before the block.</li>
+     *   <li>P-MOV-8: no piece comes out while an opponent's block is on the start square.</li>
+     * </ul>
+     */
+    List<Move> findLegalMoves(Player player, DiceRoll roll) {
+        List<Move> moves = new ArrayList<>();
+        boolean startBlocked = hasOpponentBlock(board.route(player.color()).get(0), player.color());
+        for (Piece piece : player.pieces()) {
+            if (piece.inCastle()) {
+                if (roll.isSix() && !startBlocked) {
+                    moves.add(new Move(piece, Piece.IN_CASTLE, 0));
+                }
+            } else if (!isFinished(piece)) {
+                int steps = stepsFor(piece, roll);
+                int target = piece.position() + steps;
+                if (steps > 0 && target <= board.finishIndex() && lastFreeIndex(piece, steps) == target) {
+                    moves.add(new Move(piece, piece.position(), target));
+                }
+            }
+        }
+        if (moves.isEmpty()) {
+            for (Piece piece : player.pieces()) {
+                if (piece.inCastle() || isFinished(piece)) {
+                    continue;
+                }
+                int steps = stepsFor(piece, roll);
+                if (steps > 0 && piece.position() + steps <= board.finishIndex()) {
+                    int stop = lastFreeIndex(piece, steps);
+                    if (stop > piece.position()) {
+                        moves.add(new Move(piece, piece.position(), stop));
+                    }
+                }
+            }
+        }
+        return moves;
+    }
+
+    /** How far a roll moves this piece: in the home column only the step die counts (P-MOV-3). */
+    private int stepsFor(Piece piece, DiceRoll roll) {
+        return inHomeColumn(piece) ? roll.step() : roll.moveSteps();
+    }
+
+    /** The furthest route index up to {@code steps} ahead that is before any opponent block. */
+    private int lastFreeIndex(Piece piece, int steps) {
+        List<Square> route = board.route(piece.color());
+        int reached = piece.position();
+        for (int i = piece.position() + 1; i <= piece.position() + steps; i++) {
+            if (hasOpponentBlock(route.get(i), piece.color())) {
+                break;
+            }
+            reached = i;
+        }
+        return reached;
+    }
+
+    /**
+     * Where a question move ends (P-QUE-6). It goes square by square and stops
+     * before an opponent block, never goes back past the start square, and
+     * doesn't happen at all if it would pass the finish.
+     *
+     * @param delta squares to move, positive forward, negative back
+     * @return the new route index, or the old one if the piece can't move
+     */
+    int shiftTarget(Piece piece, int delta) {
+        int from = piece.position();
+        int target = from + delta;
+        if (target > board.finishIndex()) {
+            return from;
+        }
+        target = Math.max(0, target);
+        int dir = Integer.signum(target - from);
+        int at = from;
+        while (at != target) {
+            Square next = board.route(piece.color()).get(at + dir);
+            if (hasOpponentBlock(next, piece.color())) {
+                break;
+            }
+            at += dir;
+        }
+        return at;
+    }
+
+    /** Why this roll moves nothing, in words for the log (P-DIC-7). */
+    String noMoveReason(Player player, DiceRoll roll) {
+        boolean noneOnBoard = player.pieces().stream().allMatch(p -> p.inCastle() || isFinished(p));
+        if (noneOnBoard && !roll.isSix()) {
+            return player.name() + " needs a six to leave the castle";
+        }
+        if (roll.hasMultiplier() && roll.moveSteps() == 0 && !roll.isSix()
+                && player.pieces().stream().noneMatch(this::inHomeColumn)) {
+            return player.name() + " rolled a 1 on the " + roll.kind().label() + " die, so nothing moves (x0)";
+        }
+        boolean startBlocked = hasOpponentBlock(board.route(player.color()).get(0), player.color());
+        if (noneOnBoard && startBlocked) {
+            return player.name() + " can't come out, a Double Block stands on the start square";
+        }
+        if (player.pieces().stream().anyMatch(p -> !p.inCastle() && !isFinished(p)
+                && stepsFor(p, roll) > 0 && lastFreeIndex(p, 1) == p.position())) {
+            return player.name() + " can't move, a Double Block is right in front";
+        }
+        // the pieces that are out would all go past the finish
+        return player.name() + " can't move with " + roll + ", it would go past the finish";
+    }
+}
