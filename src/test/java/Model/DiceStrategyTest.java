@@ -81,4 +81,11 @@ class DiceStrategyTest {
             assertEquals(dice.roll(a), dice.roll(b));
         }
     }
+
+    @Test
+    void everyLevelNamesItsSecondDie() {
+        assertEquals(MultiplierDie.NONE, new StandardDiceStrategy().multiplier());
+        assertEquals(MultiplierDie.BOOST, new BoostDiceStrategy().multiplier());
+        assertEquals(MultiplierDie.ULTRA_BOOST, new UltraBoostDiceStrategy().multiplier());
+    }
 }
