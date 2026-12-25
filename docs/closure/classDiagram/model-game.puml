@@ -1,0 +1,409 @@
+@startuml
+' Made from the compiled classes: every class of this part is here.
+!include style.puml
+title Model: the game and its rules
+class "Board" as Board {
+  - size : int
+  - cells : Map<Integer, Square>
+  - routes : Map<PlayerColor, List<Square>>
+  - track : List<Square>
+  - rings : List<List<Square>>
+  ~ addRing(List<Square>) : void
+  + at(int, int) : Square
+  + count(SquareType) : long
+  + finish(PlayerColor) : Square
+  + finishIndex() : int
+  + homeColumnStart() : int
+  ~ put(Square) : void
+  + rings() : List<List<Square>>
+  + route(PlayerColor) : List<Square>
+  ~ setRoute(PlayerColor, List<Square>) : void
+  ~ setTrack(List<Square>) : void
+  + size() : int
+  + squares() : Collection<Square>
+  + track() : List<Square>
+}
+class "BoardFactory" as BoardFactory <<Factory>> {
+  ~ {static} arrowCell(int, int, int) : int[]
+  + {static} create(Difficulty, Random) : Board
+  ~ {static} crossTrack(int) : List<int[]>
+  ~ {static} edgeOfGrid(int, int) : List<int[]>
+  ~ {static} rotate(int[], int, int) : int[]
+}
+class "BoostDiceStrategy" as BoostDiceStrategy {
+}
+class "ComputerPlayer" as ComputerPlayer {
+  - random : Random
+  + answer(Question) : int
+  + chooseMove(Game, List<Move>) : Move
+  + choosePushTarget(List<Piece>) : Piece
+  ~ inDanger(Game, PlayerColor, Square) : boolean
+  ~ score(Game, Move) : double
+}
+class "DiceRoll" as DiceRoll <<record>> {
+  - step : int
+  - multiplier : int
+  - kind : MultiplierDie
+  + hasMultiplier() : boolean
+  + isSix() : boolean
+  + moveSteps() : int
+}
+interface "DiceStrategy" as DiceStrategy <<Strategy>> {
+  + multiplier() : MultiplierDie
+  + roll(Random) : DiceRoll
+  + {static} stepDie(Random) : int
+}
+enum "Difficulty" as Difficulty {
+  EASY
+  MEDIUM
+  HARD
+  - displayName : String
+  - available : boolean
+  - gridSize : int
+  - safeSquares : int
+  - questionsPerLevel : int
+  - surpriseSquares : int
+  + arrowSquares() : int
+  + csvName() : String
+  + diceStrategy() : DiceStrategy
+  + displayName() : String
+  + gridSize() : int
+  + isAvailable() : boolean
+  + questionsPerLevel() : int
+  + ringCount() : int
+  + safeSquares() : int
+  + surpriseSquares() : int
+}
+class "Game" as Game {
+  - difficulty : Difficulty
+  - board : Board
+  - dice : DiceStrategy
+  - bonusDice : DiceStrategy
+  - random : Random
+  - clock : GameClock
+  - paused : boolean
+  - players : List<Player>
+  - rules : MoveRules
+  - listeners : List<GameListener>
+  - ranking : List<Player>
+  - current : int
+  - phase : TurnPhase
+  - lastRoll : DiceRoll
+  - legalMoves : List<Move>
+  - extraRoll : boolean
+  - sixesInRow : int
+  - bonusRolls : int
+  - lastRollWasBonus : boolean
+  - pushTargets : List<Piece>
+  - started : boolean
+  - questions : QuestionDeck
+  - questionPiece : Piece
+  - question : Question
+  + addListener(GameListener) : void
+  + answer(int) : void
+  + board() : Board
+  ~ captureAt(Piece) : void
+  + clock() : GameClock
+  + currentPlayer() : Player
+  + currentQuestion() : Question
+  + difficulty() : Difficulty
+  ~ endAction() : void
+  + finishedCount(Player) : long
+  ~ fire(Consumer<GameListener>) : void
+  + isBlockedFor(Square, PlayerColor) : boolean
+  + isFinished(Piece) : boolean
+  + isPaused() : boolean
+  + lastRoll() : DiceRoll
+  + lastRollWasBonus() : boolean
+  + legalMoves() : List<Move>
+  ~ log(String) : void
+  ~ nextPlayer() : void
+  + nextRollIsBonus() : boolean
+  + pause() : void
+  + phase() : TurnPhase
+  + piecesOn(Square) : List<Piece>
+  + play(Move) : void
+  + players() : List<Player>
+  + pushBack(Piece) : void
+  + pushTargets() : List<Piece>
+  + ranking() : List<Player>
+  + removeListener(GameListener) : void
+  + resume() : void
+  + roll() : DiceRoll
+  ~ rules() : MoveRules
+  ~ setPhase(TurnPhase) : void
+  + sixesInRow() : int
+  + squareOf(Piece) : Square
+  + start() : void
+  + startWith(Player) : void
+  + useQuestions(QuestionDeck) : void
+}
+class "GameClock" as GameClock {
+  - total : long
+  - startedAt : long
+  + elapsedMillis() : long
+  + pause() : void
+  + start() : void
+}
+class "GameConfig.Builder" as GameConfig_Builder <<Builder>> {
+  - difficulty : Difficulty
+  - seats : List<GameConfig.Seat>
+  + build() : GameConfig
+  + difficulty(Difficulty) : GameConfig.Builder
+  + seat(String, PlayerColor) : GameConfig.Builder
+  + seat(String, PlayerColor, boolean) : GameConfig.Builder
+}
+class "GameConfig.Seat" as GameConfig_Seat <<record>> {
+  - name : String
+  - color : PlayerColor
+  - computer : boolean
+}
+class "GameConfig" as GameConfig {
+  - difficulty : Difficulty
+  - seats : List<GameConfig.Seat>
+  + {static} builder() : GameConfig.Builder
+  + difficulty() : Difficulty
+  + seats() : List<GameConfig.Seat>
+}
+interface "GameListener" as GameListener <<Observer>> {
+  + captured(Piece, Piece) : void
+  + gameOver(List<Player>) : void
+  + log(String) : void
+  + noMove(Player, String) : void
+  + pauseChanged(boolean) : void
+  + phaseChanged(TurnPhase) : void
+  + pieceMoved(Piece, int, int) : void
+  + playerFinished(Player, int) : void
+  + pushBackRolled(Player, Piece, int, int) : void
+  + questionAnswered(Player, Question, int, boolean) : void
+  + questionAsked(Player, Piece, Question) : void
+  + rolled(Player, DiceRoll) : void
+  + surpriseOpened(Player, Piece, Surprise) : void
+  + turnSkipped(Player) : void
+  + turnStarted(Player) : void
+}
+class "Move" as Move <<Command>> {
+  - piece : Piece
+  - from : int
+  - to : int
+  + isEnter() : boolean
+}
+class "MoveRules" as MoveRules {
+  - board : Board
+  - players : List<Player>
+  ~ findLegalMoves(Player, DiceRoll) : List<Move>
+  ~ hasOpponentBlock(Square, PlayerColor) : boolean
+  ~ isFinished(Piece) : boolean
+  ~ noMoveReason(Player, DiceRoll) : String
+  ~ piecesOn(Square) : List<Piece>
+  ~ shiftTarget(Piece, int) : int
+  ~ squareOf(Piece) : Square
+}
+enum "MultiplierDie" as MultiplierDie {
+  NONE
+  BOOST
+  ULTRA_BOOST
+  - label : String
+  - faces : int
+  + faces() : int
+  + label() : String
+}
+class "Piece" as Piece {
+  - color : PlayerColor
+  - number : int
+  - position : int
+  + color() : PlayerColor
+  + inCastle() : boolean
+  ~ moveTo(int) : void
+  + number() : int
+  + position() : int
+}
+class "Player" as Player {
+  - name : String
+  - color : PlayerColor
+  - pieces : List<Piece>
+  - computer : boolean
+  - rank : int
+  - skipNextTurn : boolean
+  + color() : PlayerColor
+  + hasFinished() : boolean
+  + isComputer() : boolean
+  ~ loseNextTurn() : void
+  + name() : String
+  + pieces() : List<Piece>
+  + rank() : int
+  ~ setRank(int) : void
+  + skipsTurn() : boolean
+  ~ turnSkipped() : void
+}
+enum "PlayerColor" as PlayerColor {
+  RED
+  GREEN
+  YELLOW
+  BLUE
+  - displayName : String
+  + displayName() : String
+  + quadrant() : int
+}
+enum "QuestionLevel" as QuestionLevel {
+  EASY
+  MEDIUM
+  HARD
+  - displayName : String
+  - steps : int
+  + displayName() : String
+  + steps() : int
+}
+enum "SetupException.Field" as SetupException_Field {
+  PLAYER_COUNT
+  DIFFICULTY
+  NAME
+  COLOR
+}
+class "SetupException" as SetupException {
+  - field : SetupException.Field
+  - seat : int
+  + field() : SetupException.Field
+  + seat() : int
+}
+class "Square" as Square {
+  - row : int
+  - col : int
+  - ring : int
+  - type : SquareType
+  - owner : PlayerColor
+  - questionLevel : QuestionLevel
+  + col() : int
+  + isProtected() : boolean
+  + isTrack() : boolean
+  ~ mark(SquareType, PlayerColor) : void
+  ~ markQuestion(QuestionLevel) : void
+  + owner() : PlayerColor
+  + questionLevel() : QuestionLevel
+  + ring() : int
+  + row() : int
+  + type() : SquareType
+}
+enum "SquareType" as SquareType {
+  NORMAL
+  SAFE
+  START
+  ARROW
+  HOME
+  FINISH
+  QUESTION
+  SURPRISE
+  - safe : boolean
+  + isProtected() : boolean
+}
+class "StandardDiceStrategy" as StandardDiceStrategy {
+}
+class "StartRoll" as StartRoll {
+  - rolling : List<Player>
+  - rolls : Map<Player, Integer>
+  - next : int
+  + current() : Player
+  + isIn(Player) : boolean
+  + leaders() : List<Player>
+  + roll(Random) : int
+  + rollAgain() : void
+  + rollOf(Player) : Integer
+  + roundDone() : boolean
+  + winner() : Player
+}
+enum "Surprise" as Surprise {
+  TO_FINISH
+  PUSH_BACK
+  TO_CASTLE
+  BACK_THREE
+  LOSE_TURN
+  ULTRA_ROLL
+  - title : String
+  - text : String
+  - percent : int
+  + {static} draw(Random) : Surprise
+  + percent() : int
+  + text() : String
+  + title() : String
+}
+enum "TurnPhase" as TurnPhase {
+  ROLL
+  CHOOSE_MOVE
+  ANSWER_QUESTION
+  CHOOSE_PUSH_TARGET
+  GAME_OVER
+}
+class "UltraBoostDiceStrategy" as UltraBoostDiceStrategy {
+}
+class "Question" as Question #EEEEEE
+class "QuestionDeck" as QuestionDeck #EEEEEE
+Board o-- Square
+Board o-- PlayerColor
+Board ..> SquareType
+BoardFactory ..> Board
+BoardFactory ..> Difficulty
+BoardFactory ..> Square
+DiceStrategy <|.. BoostDiceStrategy
+BoostDiceStrategy ..> MultiplierDie
+BoostDiceStrategy ..> DiceRoll
+ComputerPlayer ..> Question
+ComputerPlayer ..> Move
+ComputerPlayer ..> Game
+ComputerPlayer ..> Piece
+ComputerPlayer ..> PlayerColor
+ComputerPlayer ..> Square
+DiceRoll o-- MultiplierDie
+DiceStrategy ..> MultiplierDie
+DiceStrategy ..> DiceRoll
+Difficulty ..> DiceStrategy
+Game o-- Difficulty
+Game o-- Board
+Game o-- DiceStrategy
+Game o-- GameClock
+Game o-- Player
+Game o-- MoveRules
+Game o-- GameListener
+Game o-- TurnPhase
+Game o-- DiceRoll
+Game o-- Move
+Game o-- Piece
+Game o-- QuestionDeck
+Game o-- Question
+Game ..> Square
+Game ..> PlayerColor
+GameConfig_Builder o-- Difficulty
+GameConfig_Builder o-- GameConfig_Seat
+GameConfig_Builder ..> PlayerColor
+GameConfig +-- GameConfig_Builder
+GameConfig_Seat o-- PlayerColor
+GameConfig +-- GameConfig_Seat
+GameConfig o-- Difficulty
+GameListener ..> Piece
+GameListener ..> Player
+GameListener ..> TurnPhase
+GameListener ..> Question
+GameListener ..> DiceRoll
+GameListener ..> Surprise
+Move o-- Piece
+MoveRules o-- Board
+MoveRules o-- Player
+MoveRules ..> Move
+MoveRules ..> DiceRoll
+MoveRules ..> Square
+MoveRules ..> PlayerColor
+MoveRules ..> Piece
+Piece o-- PlayerColor
+Player o-- PlayerColor
+Player o-- Piece
+SetupException +-- SetupException_Field
+Square o-- SquareType
+Square o-- PlayerColor
+Square o-- QuestionLevel
+DiceStrategy <|.. StandardDiceStrategy
+StandardDiceStrategy ..> MultiplierDie
+StandardDiceStrategy ..> DiceRoll
+StartRoll o-- Player
+DiceStrategy <|.. UltraBoostDiceStrategy
+UltraBoostDiceStrategy ..> MultiplierDie
+UltraBoostDiceStrategy ..> DiceRoll
+@enduml

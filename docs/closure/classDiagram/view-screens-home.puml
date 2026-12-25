@@ -1,0 +1,104 @@
+@startuml
+' Made from the compiled classes: every class of this part is here.
+!include style.puml
+title View.screens: the main menu, the setup and the results
+left to right direction
+class "DamascusGate" as DamascusGate {
+  {field} The scene of the Home screen: the gate
+  {field} of an old Damascus quarter at night
+  {field} with the four players in it.
+}
+class "HomeRoom" as HomeRoom {
+  {field} The picture behind the Home screen:
+  {field} the gate of an old Damascus quarter at
+  {field} night, without people.
+}
+class "HomeScreen" as HomeScreen {
+  {field} First screen of the game.
+}
+class "MiniBoard" as MiniBoard {
+  {field} A small picture of the board of a
+  {field} difficulty, for the Setup screen.
+}
+class "ResultsPodium" as ResultsPodium {
+  {field} The winner's name and the four men on
+  {field} plinths of walnut and brass, the
+  {field} winner in the light of the lanterns,
+  {field} while jasmine falls.
+}
+class "ResultsScreen" as ResultsScreen {
+  {field} Shown when a game ends (P-END-3):
+  {field} every place with the player's name and
+  {field} color on a podium, and how long the
+  {field} game took.
+}
+class "RisingRow" as RisingRow {
+  {field} A row whose content slides up and
+  {field} fades in.
+}
+class "SetupBoardPick" as SetupBoardPick {
+  {field} Picks the table the game is played on,
+  {field} next to Start: a small picture of each
+  {field} one.
+}
+class "SetupJoin" as SetupJoin {
+  {field} A free seat on the Setup screen: one
+  {field} big button that adds a player.
+}
+class "SetupLevelTile" as SetupLevelTile {
+  {field} One difficulty to choose on the Setup
+  {field} screen: its board lying on the table,
+  {field} its dice and what is on the board.
+}
+class "SetupMan" as SetupMan {
+  {field} The man of a color on his seat of the
+  {field} Setup screen, in front of the gate.
+}
+class "SetupRoom" as SetupRoom {
+  {field} The picture behind the Setup screen:
+  {field} the game room of the Home screen, out
+  {field} of focus and darker, so the seats and
+  {field} the boards stand in front of it.
+}
+class "SetupScreen" as SetupScreen {
+  {field} New game setup (P-SET-1 to P-SET-4),
+  {field} made like the lobby of a game.
+}
+class "SetupSeat" as SetupSeat {
+  {field} One of the four seats on the Setup
+  {field} screen.
+}
+class "SetupStatus" as SetupStatus {
+  {field} The line left of Start on the Setup
+  {field} screen: who plays on which board, or
+  {field} what is wrong with the setup.
+}
+class "SetupSwatches" as SetupSwatches {
+  {field} The four colors a seat on the Setup
+  {field} screen can pick from.
+}
+class "TypedLine" as TypedLine {
+  {field} One line of text that appears letter
+  {field} by letter, but keeps its final place
+  {field} from the start.
+}
+abstract class "Screen" as Screen #EEEEEE
+Screen <|-- HomeScreen
+HomeScreen o-- DamascusGate
+ResultsPodium <--> ResultsScreen
+Screen <|-- ResultsScreen
+ResultsScreen o-- TypedLine
+ResultsScreen o-- RisingRow
+SetupLevelTile <--> SetupScreen
+Screen <|-- SetupScreen
+SetupScreen o-- SetupBoardPick
+SetupScreen <--> SetupSeat
+SetupScreen <--> SetupStatus
+SetupScreen o-- SetupRoom
+SetupSeat <--> SetupSwatches
+SetupSeat o-- SetupJoin
+SetupSeat o-- SetupMan
+HomeScreen ..> HomeRoom
+SetupRoom ..> HomeRoom
+SetupLevelTile ..> MiniBoard
+@enduml

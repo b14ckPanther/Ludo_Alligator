@@ -1,0 +1,214 @@
+@startuml
+' Made from the compiled classes: every class of this part is here.
+!include style.puml
+title View.ui: the shared parts of the screens
+left to right direction
+abstract class "A11yComponent" as A11yComponent {
+  {field} Base class for our own painted
+  {field} controls.
+}
+class "Anim" as Anim {
+  {field} Small helper for animations.
+}
+class "ArrowKeys" as ArrowKeys {
+  {field} The arrow keys go from one button to
+  {field} the next on every screen, like in the
+  {field} menu of a console game; Space or Enter
+  {field} presses it.
+}
+class "AutoGraphics" as AutoGraphics {
+  {field} The Auto choice of the Graphics
+  {field} option.
+}
+class "Backdrop" as Backdrop {
+  {field} Background painted behind every
+  {field} screen: dark teal with four soft
+  {field} lights in the player colors that move
+  {field} slowly, darker edges and a bit of
+  {field} noise.
+}
+class "DamascusCard" as DamascusCard {
+  {field} The look of the cards over the
+  {field} Damascus board: a plate of dark walnut
+  {field} in a brass frame, with a band of
+  {field} mother-of-pearl stars like on the old
+  {field} boxes of the city.
+}
+class "Field" as Field {
+  {field} Text fields in the game style, with a
+  {field} placeholder text and a red border for
+  {field} errors.
+}
+class "FrameClock" as FrameClock {
+  {field} The one clock of the animations: 60
+  {field} times a second it calls everything
+  {field} that listens, on the event thread, all
+  {field} in the same go.
+}
+class "GameButton" as GameButton {
+  {field} The button used on all screens.
+}
+class "Glass" as Glass {
+  {field} The card used by the Options panel and
+  {field} the "Leave Ludo?" question: a plate of
+  {field} walnut in a brass frame.
+}
+class "GlowAtlas" as GlowAtlas {
+  {field} Soft lights (glows, shadows, dots)
+  {field} drawn fast.
+}
+class "IconArea" as IconArea {
+  {field} A field for a few lines of text, in
+  {field} the same box as IconField with an icon
+  {field} in front.
+}
+class "IconField" as IconField {
+  {field} A text field with an icon in front (or
+  {field} none), used on the admin screens.
+}
+class "Icons" as Icons {
+  {field} Icons drawn with Java2D shapes instead
+  {field} of image files, so they look sharp at
+  {field} any size.
+}
+class "Kept" as Kept {
+  {field} Big pictures that were made for one
+  {field} size of the window, kept for the next
+  {field} time a screen is opened.
+}
+class "LeaveDialog" as LeaveDialog {
+  {field} "Leave Ludo?": asked before the game
+  {field} closes, from the Exit button, the
+  {field} window's close button or Cmd+Q.
+}
+class "LockEmblem" as LockEmblem {
+  {field} The round emblem above the admin
+  {field} cards: a padlock (sign-in), a shield
+  {field} (new password) or a key (the admin
+  {field} area) on a dark disc with a ring
+  {field} around it.
+}
+class "Memory" as Memory {
+  {field} Asks Java to give memory it doesn't
+  {field} need back to the computer while the
+  {field} game runs.
+}
+class "Movie" as Movie {
+  {field} A short film made of pictures
+  {field} (art/damascus/pack_movie.py).
+}
+class "OptionsCard" as OptionsCard {
+  {field} The Options panel, opened from the
+  {field} Home screen.
+}
+class "Quality" as Quality {
+  {field} What the Graphics option means for the
+  {field} screens.
+}
+class "Reveal" as Reveal {
+  {field} Wraps one component and lets it come
+  {field} in: it fades in while it slides the
+  {field} last few pixels into place.
+}
+class "SecretField" as SecretField {
+  {field} A password field that draws its own
+  {field} round dots, one per letter, all the
+  {field} same distance apart.
+}
+class "Segmented" as Segmented {
+  {field} A row of options where exactly one is
+  {field} selected (like "2 players | 3 | 4").
+}
+class "Settings" as Settings {
+  {field} The player's options (US-OPT):
+  {field} graphics quality, animations and
+  {field} window mode.
+}
+class "Sfx" as Sfx <<Singleton>> {
+  {field} The one sound player of the game
+  {field} (Singleton, US-20).
+}
+class "Shake" as Shake {
+  {field} A short shake from side to side, to
+  {field} point at the field with a mistake in
+  {field} it.
+}
+class "Skin" as Skin {
+  {field} Keeps a finished drawing as a picture.
+}
+class "SmoothScroll" as SmoothScroll {
+  {field} Makes a list glide to its new place
+  {field} when the mouse wheel turns, instead of
+  {field} jumping there.
+}
+class "SpeedCheck" as SpeedCheck {
+  {field} Finds out from the times of the frames
+  {field} whether this computer can keep up.
+}
+class "StillFrame" as StillFrame {
+  {field} A picture of a part of the screen that
+  {field} does not move, drawn once and then
+  {field} only copied.
+}
+class "Surface" as Surface {
+  {field} Rounded see-through panel with a thin
+  {field} border.
+}
+class "Synth" as Synth {
+  {field} Sound building blocks for Sfx: tones,
+  {field} bells, knocks, noise and the
+  {field} background music.
+}
+class "Text" as Text {
+  {field} Helpers for labels and scroll panes in
+  {field} the game style.
+}
+class "Theme" as Theme {
+  {field} Colors, fonts and a few drawing
+  {field} helpers used by all the screens.
+}
+class "VolumeSlider" as VolumeSlider {
+  {field} A volume bar: an icon, a name, a track
+  {field} you can click or drag, and the value
+  {field} in percent.
+}
+A11yComponent <|-- GameButton
+GameButton o-- Icons
+GameButton o-- Anim
+GameButton o-- StillFrame
+IconArea o-- Icons
+IconField o-- Icons
+LeaveDialog o-- GameButton
+A11yComponent <|-- LockEmblem
+LockEmblem o-- Anim
+OptionsCard o-- VolumeSlider
+OptionsCard o-- Segmented
+OptionsCard o-- Settings
+A11yComponent <|-- Segmented
+Segmented o-- Skin
+Segmented o-- Icons
+SmoothScroll o-- Anim
+A11yComponent <|-- VolumeSlider
+VolumeSlider o-- Icons
+OptionsCard ..> AutoGraphics
+Quality ..> AutoGraphics
+Glass ..> DamascusCard
+Segmented ..> DamascusCard
+Anim ..> FrameClock
+LeaveDialog ..> Glass
+OptionsCard ..> Glass
+Anim ..> Quality
+Backdrop ..> Quality
+Field ..> SecretField
+IconField ..> SecretField
+GameButton ..> Sfx
+IconField ..> Sfx
+IconArea ..> Shake
+IconField ..> Shake
+AutoGraphics ..> SpeedCheck
+Sfx ..> Synth
+IconArea ..> Text
+LeaveDialog ..> Text
+Backdrop ..> Theme
+DamascusCard ..> Theme
+@enduml

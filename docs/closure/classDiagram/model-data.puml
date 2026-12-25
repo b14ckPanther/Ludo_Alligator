@@ -1,0 +1,211 @@
+@startuml
+' Made from the compiled classes: every class of this part is here.
+!include style.puml
+title Model: questions, admin and saved data
+class "AdminAccount" as AdminAccount <<record>> {
+  - username : String
+  - salt : byte[]
+  - hash : byte[]
+  - iterations : int
+  - mustChangePassword : boolean
+  + checkPassword(char[]) : boolean
+  + {static} createDefault() : AdminAccount
+  + {static} withPassword(String, char[], boolean) : AdminAccount
+}
+class "AdminAccountStore" as AdminAccountStore {
+  - file : Path
+  + load() : AdminAccount
+  + save(AdminAccount) : void
+}
+class "AdminAuth.Result" as AdminAuth_Result <<record>> {
+  - status : AdminAuth.Status
+  - attemptsLeft : int
+  - secondsLeft : int
+  + message() : String
+  + ok() : boolean
+}
+enum "AdminAuth.Status" as AdminAuth_Status {
+  SIGNED_IN
+  MUST_CHANGE_PASSWORD
+  WRONG
+  LOCKED
+  UNREADABLE
+}
+class "AdminAuth" as AdminAuth {
+  - store : AdminAccountStore
+  - clock : LongSupplier
+  - failures : int
+  - lockedUntil : long
+  + changePassword(char[], char[]) : String
+  ~ {static} checkNewPassword(char[], char[]) : String
+  + signIn(String, char[]) : AdminAuth.Result
+}
+class "AdminSession" as AdminSession {
+  - clock : LongSupplier
+  - timeout : long
+  - open : boolean
+  - lastActivity : long
+  + end() : void
+  + isValid() : boolean
+  + millisLeft() : long
+  + start() : void
+  + touch() : void
+}
+class "CsvHistoryRepository" as CsvHistoryRepository {
+  - file : Path
+  - records : List<GameRecord>
+  - lastId : int
+  ~ {static} decode(List<String>) : GameRecord
+  ~ {static} encode(GameRecord) : String
+  + file() : Path
+  + {static} formatDuration(long) : String
+  ~ {static} parseDuration(String) : long
+  ~ {static} parseLine(String) : List<String>
+  ~ {static} quote(String) : String
+}
+class "DataFiles" as DataFiles {
+  + {static} adminFile() : Path
+  + {static} folder() : Path
+  + {static} historyFile() : Path
+  ~ {static} homeFolder() : Path
+  ~ {static} isWritable(Path) : boolean
+  + {static} questionsDatabase() : Path
+  + {static} questionsFile() : Path
+}
+class "DefaultQuestions" as DefaultQuestions {
+  ~ {static} all() : List<Question>
+}
+class "EncryptedQuestionRepository" as EncryptedQuestionRepository {
+  - file : Path
+  - cipher : QuestionCipher
+  + createIfMissing() : void
+  ~ write(List<Question>) : void
+}
+class "GameRecord" as GameRecord <<record>> {
+  - id : int
+  - endedAt : LocalDateTime
+  - difficulty : Difficulty
+  - durationSeconds : long
+  - places : List<String>
+  - colors : List<PlayerColor>
+  - computers : List<Boolean>
+  + hasColors() : boolean
+  + {static} of(Game, LocalDateTime) : GameRecord
+  + withId(int) : GameRecord
+}
+interface "HistoryRepository" as HistoryRepository <<Repository>> {
+  + findAll() : List<GameRecord>
+  + save(GameRecord) : GameRecord
+}
+class "PasswordHasher" as PasswordHasher {
+  + {static} hash(char[], byte[], int) : byte[]
+  + {static} matches(char[], byte[], int, byte[]) : boolean
+  + {static} newSalt() : byte[]
+}
+class "Question" as Question {
+  - id : int
+  - level : QuestionLevel
+  - topic : String
+  - text : String
+  - answers : List<String>
+  - correct : int
+  + answers() : List<String>
+  + correctAnswer() : String
+  + correctIndex() : int
+  + id() : int
+  + isCorrect(int) : boolean
+  + {static} letter(int) : char
+  + level() : QuestionLevel
+  + text() : String
+  + topic() : String
+  + withId(int) : Question
+}
+class "QuestionCipher" as QuestionCipher {
+  - random : SecureRandom
+  ~ decrypt(byte[]) : String
+  ~ encrypt(String) : byte[]
+  ~ {static} key(byte[]) : SecretKeySpec
+}
+class "QuestionDeck" as QuestionDeck {
+  - bank : Supplier<List<Question>>
+  - random : Random
+  - asked : Map<QuestionLevel, Set<Integer>>
+  + askedCount(QuestionLevel) : int
+  + draw(QuestionLevel) : Optional<Question>
+}
+enum "QuestionException.Field" as QuestionException_Field {
+  LEVEL
+  TOPIC
+  TEXT
+  ANSWER
+  CORRECT
+}
+class "QuestionException" as QuestionException {
+  - field : QuestionException.Field
+  - answer : int
+  + answer() : int
+  + field() : QuestionException.Field
+}
+interface "QuestionRepository" as QuestionRepository <<Repository>> {
+  + {static} countByLevel(List<Question>) : Map<QuestionLevel, Integer>
+  + delete(int) : void
+  + {static} deleteProblem(List<Question>, int) : String
+  + findAll() : List<Question>
+  + save(Question) : Question
+}
+class "QuestionSearch" as QuestionSearch {
+  + {static} filter(List<Question>, Optional<QuestionLevel>, String) : List<Question>
+}
+class "SessionException" as SessionException {
+}
+class "SessionQuestionRepository" as SessionQuestionRepository <<Proxy>> {
+  - bank : QuestionRepository
+  - session : AdminSession
+}
+class "SqliteQuestionRepository" as SqliteQuestionRepository {
+  - database : Path
+  - oldFile : Path
+  - random : SecureRandom
+  - keySalt : byte[]
+  - key : SecretKey
+  + createIfMissing() : void
+}
+enum "Difficulty" as Difficulty #EEEEEE
+class "Game" as Game #EEEEEE
+enum "PlayerColor" as PlayerColor #EEEEEE
+enum "QuestionLevel" as QuestionLevel #EEEEEE
+AdminAccountStore ..> AdminAccount
+AdminAuth_Result o-- AdminAuth_Status
+AdminAuth +-- AdminAuth_Result
+AdminAuth +-- AdminAuth_Status
+AdminAuth o-- AdminAccountStore
+HistoryRepository <|.. CsvHistoryRepository
+CsvHistoryRepository o-- GameRecord
+CsvHistoryRepository ..> PlayerColor
+DefaultQuestions ..> Question
+DefaultQuestions ..> QuestionLevel
+QuestionRepository <|.. EncryptedQuestionRepository
+EncryptedQuestionRepository o-- QuestionCipher
+EncryptedQuestionRepository ..> Question
+GameRecord o-- Difficulty
+GameRecord o-- PlayerColor
+GameRecord ..> Game
+HistoryRepository ..> GameRecord
+Question o-- QuestionLevel
+QuestionDeck o-- Question
+QuestionDeck o-- QuestionLevel
+QuestionException +-- QuestionException_Field
+QuestionRepository ..> QuestionLevel
+QuestionRepository ..> Question
+QuestionSearch ..> Question
+QuestionSearch ..> QuestionLevel
+QuestionRepository <|.. SessionQuestionRepository
+SessionQuestionRepository o-- QuestionRepository
+SessionQuestionRepository o-- AdminSession
+SessionQuestionRepository ..> Question
+QuestionRepository <|.. SqliteQuestionRepository
+SqliteQuestionRepository ..> Question
+AdminAccount ..> PasswordHasher
+AdminAccountStore ..> PasswordHasher
+SessionQuestionRepository ..> SessionException
+@enduml
