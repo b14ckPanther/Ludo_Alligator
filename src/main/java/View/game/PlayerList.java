@@ -1,0 +1,99 @@
+package View.game;
+
+import Model.Player;
+import Model.Game;
+import View.ui.DamascusCard;
+import View.ui.Icons;
+import View.ui.Icons.Icon;
+import View.ui.Theme;
+
+import javax.swing.JComponent;
+import java.awt.BasicStroke;
+import java.awt.Color;
+import java.awt.Dimension;
+import java.awt.GradientPaint;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.geom.RoundRectangle2D;
+import java.util.function.Supplier;
+
+/** List of the players in turn order. The current one is highlighted. */
+final class PlayerList extends JComponent {
+    private final Game game;
+    private final Supplier<Player> shown;
+
+    /** The list asks for the player whose turn is shown each time it is drawn. */
+    PlayerList(Game game, Supplier<Player> shown) {
+        this.game = game;
+        this.shown = shown;
+        int rows = game.players().size();
+        Dimension d = new Dimension(360, 40 + rows * 40);
+        setPreferredSize(d);
+        setMaximumSize(new Dimension(Integer.MAX_VALUE, d.height));
+    }
+
+    @Override
+    protected void paintComponent(Graphics g0) {
+        Graphics2D g = Theme.quality(g0);
+        int w = getWidth();
+        DamascusCard.quiet(g, w, getHeight());
+        g.setFont(Theme.ui(700, 13f));
+        g.setColor(Theme.CHALK_DIM);
+        g.drawString("Players", 18, 26);
+        g.setFont(Theme.ui(500, 12f));
+        String right = "Pieces home";
+        g.drawString(right, w - 18 - g.getFontMetrics().stringWidth(right), 26);
+
+        int y = 40;
+        for (Player p : game.players()) {
+            boolean current = p == shown.get();
+            if (current) {
+                g.setColor(Theme.alpha(Theme.player(p.color()), 0.14f));
+                g.fill(DamascusCard.plate(8, y + 1, w - 16, 37, 8));
+            }
+            DamascusArt.medallion(g, p.color(), 28, y + 19.5, 15);
+            PieceMark.paint(g, p.color(), 39, y + 30, 6.5); // the sign on the pieces of this player
+            if (current) {
+                g.setColor(Theme.player(p.color()));
+                g.fill(new RoundRectangle2D.Double(8, y + 10, 3, 19, 3, 3));
+            }
+            // how far the player is: one part of the bar for every piece that is home
+            double barW = w - 52 - 112;
+            long done = game.finishedCount(p);
+            g.setColor(new Color(255, 255, 255, 18));
+            g.fill(new RoundRectangle2D.Double(52, y + 31, barW, 3, 3, 3));
+            if (done > 0) {
+                g.setPaint(new GradientPaint(52, 0, Theme.playerDeep(p.color()), (float) (52 + barW), 0,
+                        Theme.mix(Theme.player(p.color()), Color.WHITE, 0.3f)));
+                g.fill(new RoundRectangle2D.Double(52, y + 31, barW * done / 4.0, 3, 3, 3));
+            }
+            g.setFont(Theme.ui(current ? 700 : 600, 15f));
+            g.setColor(p.hasFinished() ? Theme.CHALK_DIM : Theme.CHALK);
+            g.drawString(p.name(), 52, y + 23);
+            if (p.isComputer()) {
+                // computer players get a small robot after the name (US-19)
+                double bx = 52 + g.getFontMetrics().stringWidth(p.name()) + 8;
+                Icons.draw(g, Icon.BOT, bx, y + 11, 15, Theme.CHALK_FAINT);
+            }
+            if (p.hasFinished()) {
+                g.setFont(Theme.display(900, 13f));
+                g.setColor(Theme.GOLD);
+                g.drawString("#" + p.rank(), w - 120, y + 24);
+            }
+            long home = game.finishedCount(p);
+            for (int i = 0; i < 4; i++) {
+                double dotX = w - 26 - (3 - i) * 17;
+                if (i < home) {
+                    g.setColor(Theme.player(p.color()));
+                    g.fill(DamascusCard.star(dotX, y + 18, 8));
+                } else {
+                    g.setColor(Theme.alpha(DamascusCard.BRASS, 0.55f));
+                    g.setStroke(new BasicStroke(1.1f));
+                    g.draw(DamascusCard.star(dotX, y + 18, 6.5));
+                }
+            }
+            y += 40;
+        }
+        g.dispose();
+    }
+}

@@ -1,0 +1,87 @@
+package View.game;
+
+import Model.Player;
+import View.ui.Anim;
+import View.ui.DamascusCard;
+import View.ui.Theme;
+
+import javax.swing.JComponent;
+import java.awt.BasicStroke;
+import java.awt.Color;
+import java.awt.Dimension;
+import java.awt.FontMetrics;
+import java.awt.GradientPaint;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.Shape;
+import java.util.function.Supplier;
+
+/** Shows whose turn it is, with the player's name and color (P-DIC-1). */
+final class TurnCard extends JComponent {
+    private final Supplier<Player> shown;
+    private double flash;
+    private String hint = "Roll the dice";
+
+    /** The card asks for the player each time it is drawn. */
+    TurnCard(Supplier<Player> shown) {
+        this.shown = shown;
+        setPreferredSize(new Dimension(360, 96));
+        setMaximumSize(new Dimension(Integer.MAX_VALUE, 96));
+    }
+
+    /** Short help text under the name of the player. */
+    void setHint(String text) {
+        hint = text;
+        repaint();
+    }
+
+    void flash() {
+        Anim.run(700, Anim.Ease.OUT_CUBIC, t -> {
+            flash = 1 - t;
+            repaint();
+        });
+    }
+
+    @Override
+    protected void paintComponent(Graphics g0) {
+        Graphics2D g = Theme.quality(g0);
+        Player p = shown.get();
+        Color c = Theme.player(p.color());
+        int w = getWidth();
+        int h = getHeight();
+        Shape shape = DamascusCard.plate(1, 1, w - 2, h - 2, 14);
+        g.setColor(new Color(27, 13, 6, 190));
+        g.fill(shape);
+        g.setPaint(new GradientPaint(0, 0, Theme.alpha(c, 0.42f + (float) flash * 0.3f), w, 0, Theme.alpha(c, 0.04f)));
+        g.fill(shape);
+        g.setColor(DamascusCard.BRASS);
+        g.setStroke(new BasicStroke(1.8f));
+        g.draw(shape);
+        g.setStroke(new BasicStroke(1f));
+        g.setColor(Theme.alpha(DamascusCard.BRASS, 0.35f));
+        g.draw(DamascusCard.plate(5, 5, w - 10, h - 10, 12));
+
+        // the man who plays now; he comes a little closer when his turn starts
+        double d = 68;
+        double x = 16;
+        double y = (h - 56) / 2.0;
+        DamascusArt.medallion(g, p.color(), x + d / 2, h / 2.0, d / 2 + flash * 4);
+
+        float tx = (float) (x + d + 16);
+        g.setFont(Theme.ui(600, 12.5f));
+        g.setColor(Theme.alpha(Theme.CHALK, 0.75f));
+        g.drawString(p.color().displayName() + "'s turn", tx, (float) (y + 16));
+        g.setFont(Theme.display(900, 21f));
+        g.setColor(Theme.CHALK);
+        FontMetrics fm = g.getFontMetrics();
+        String name = p.name();
+        while (fm.stringWidth(name) > w - tx - 20 && name.length() > 3) {
+            name = name.substring(0, name.length() - 1);
+        }
+        g.drawString(name, tx, (float) (y + 40));
+        g.setFont(Theme.ui(500, 13.5f));
+        g.setColor(Theme.CHALK_DIM);
+        g.drawString(hint, tx, (float) (y + 60));
+        g.dispose();
+    }
+}
