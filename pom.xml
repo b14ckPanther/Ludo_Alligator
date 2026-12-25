@@ -178,6 +178,7 @@
           <targetClasses>
             <param>Model.Game</param>
             <param>Model.Board</param>
+            <param>Model.ComputerPlayer</param>
             <param>Model.BoardFactory</param>
             <param>Model.*DiceStrategy</param>
             <param>Model.DiceRoll</param>
@@ -210,6 +211,7 @@
             <param>Model.ThreeSixesTest</param>
             <param>Model.AllComputersTest</param>
             <param>Model.TurnRulesTest</param>
+            <param>Model.ComputerPlayerTest</param>
           </targetTests>
           <threads>4</threads>
           <timeoutConstant>2000</timeoutConstant>
