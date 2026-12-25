@@ -1,7 +1,5 @@
 package View.game;
 
-import java.awt.Shape;
-import View.ui.DamascusCard;
 import Model.DiceRoll;
 import Model.Game;
 import Model.GameListener;
@@ -18,7 +16,6 @@ import View.MainFrame;
 import View.Screen;
 import View.ui.Anim;
 import View.ui.GameButton;
-import View.ui.Icons;
 import View.ui.Icons.Icon;
 import View.ui.Surface;
 import View.ui.Text;
@@ -38,25 +35,17 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.KeyStroke;
 import javax.swing.Timer;
-import java.awt.BasicStroke;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
-import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
-import java.awt.FontMetrics;
-import java.awt.GradientPaint;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.event.ActionEvent;
-import java.awt.geom.RoundRectangle2D;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
-import java.util.ArrayDeque;
-import java.util.ArrayList;
-import java.util.Deque;
 
 /**
  * The screen of a running game: the board on the left and a side panel on
@@ -106,9 +95,9 @@ public final class GameScreen extends Screen implements GameListener {
     private final JLabel rollResult = Text.label(" ", Theme.ui(600, 14f), Theme.CHALK);
     private final JLabel clockLabel = Text.label("00:00", Theme.mono(600, 20f), Theme.CHALK);
     private final Timer clockTimer;
-    private final TurnCard turnCard = new TurnCard();
-    private final Players players;
-    private final Feed feed = new Feed();
+    private final TurnCard turnCard;
+    private final PlayerList players;
+    private final GameLog feed = new GameLog();
     /** The side panel. It takes the width of the scroll area, so nothing is cut off on the right. */
     private final JPanel side = new SidePanel();
     private final CardLayout infoCards = new CardLayout();
@@ -138,7 +127,8 @@ public final class GameScreen extends Screen implements GameListener {
         this.frame = frame;
         this.actions = actions;
         this.boardView = new BoardView(game);
-        this.players = new Players();
+        this.turnCard = new TurnCard(() -> shown);
+        this.players = new PlayerList(game, () -> shown);
         this.shown = game.currentPlayer();
         game.addListener(this);
 
@@ -291,7 +281,7 @@ public final class GameScreen extends Screen implements GameListener {
         return tray;
     }
 
-    /** Space or Enter rolls the dice, or closes the question result (SRS 3.1.1). */
+    /** The keys of the game (SRS 3.1.1). */
     private void bindKeys() {
         // Q in the pause menu asks, Y quits
         bindKey("Q", "quit", () -> {
@@ -300,76 +290,67 @@ public final class GameScreen extends Screen implements GameListener {
             }
         });
         bindKey("Y", "quitYes", pauseMenu::quitIfAsked);
-        getInputMap(WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke("SPACE"), "roll");
-        getInputMap(WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke("ENTER"), "roll");
-        getActionMap().put("roll", new AbstractAction() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                if (isPaused()) {
-                    return;
-                }
-                if (film.isOpen()) {
-                    film.skip();
-                } else if (cutIn.isOpen()) {
-                    cutIn.skip();
-                } else if (lineCutIn.isOpen()) {
-                    lineCutIn.skip();
-                } else if (startRollCard.isOpen()) {
-                    startRollCard.roll();
-                } else if (questionDialog.isShowingResult()) {
-                    questionDialog.pressContinue();
-                } else if (surpriseCard.isOpen()) {
-                    surpriseCard.close();
-                } else {
-                    onRollPressed();
-                }
-            }
-        });
+        bindKey("SPACE", "roll", this::rollOrGoOn);
+        bindKey("ENTER", "roll", this::rollOrGoOn);
         // keys 1-4 pick the current player's piece with that number, or answer A-D
-        // while a question is open; A-D answer too (SRS 3.1.1)
+        // while a question is open; A-D answer too
         for (int i = 1; i <= 4; i++) {
             int number = i - 1;
-            getInputMap(WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke(String.valueOf(i)), "piece" + i);
-            getActionMap().put("piece" + i, new AbstractAction() {
-                @Override
-                public void actionPerformed(ActionEvent e) {
-                    if (game.isPaused()) {
-                        return;
-                    }
-                    if (questionDialog.isAsking()) {
-                        questionDialog.choose(number);
-                    } else {
-                        onPiecePicked(game.currentPlayer().pieces().get(number));
-                    }
-                }
-            });
+            bindKey(String.valueOf(i), "piece" + i, () -> pickOrAnswer(number));
             String letter = String.valueOf(Question.letter(number));
-            getInputMap(WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke(letter), "answer" + letter);
-            getActionMap().put("answer" + letter, new AbstractAction() {
-                @Override
-                public void actionPerformed(ActionEvent e) {
-                    if (!game.isPaused()) {
-                        questionDialog.choose(number);
-                    }
+            bindKey(letter, "answer" + letter, () -> {
+                if (!game.isPaused()) {
+                    questionDialog.choose(number);
                 }
             });
         }
-        // Esc pauses, and in the pause menu it resumes or leaves the quit question (P-CTL-2)
-        getInputMap(WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke("ESCAPE"), "pause");
-        getActionMap().put("pause", new AbstractAction() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                if (film.isOpen()) {
-                    film.skip();
-                } else if (!isPaused()) {
-                    actions.pause();
-                } else if (pauseMenu.isConfirmingQuit()) {
-                    pauseMenu.confirm(false);
-                } else {
-                    actions.resume();
-                }
-            }
-        });
+        bindKey("ESCAPE", "pause", this::pauseOrGoBack);
+    }
+
+    /** Space or Enter: skips the open scene, closes the open card, or rolls the dice. */
+    private void rollOrGoOn() {
+        if (isPaused()) {
+            return;
+        }
+        if (film.isOpen()) {
+            film.skip();
+        } else if (cutIn.isOpen()) {
+            cutIn.skip();
+        } else if (lineCutIn.isOpen()) {
+            lineCutIn.skip();
+        } else if (startRollCard.isOpen()) {
+            startRollCard.roll();
+        } else if (questionDialog.isShowingResult()) {
+            questionDialog.pressContinue();
+        } else if (surpriseCard.isOpen()) {
+            surpriseCard.close();
+        } else {
+            onRollPressed();
+        }
+    }
+
+    private void pickOrAnswer(int number) {
+        if (game.isPaused()) {
+            return;
+        }
+        if (questionDialog.isAsking()) {
+            questionDialog.choose(number);
+        } else {
+            onPiecePicked(game.currentPlayer().pieces().get(number));
+        }
+    }
+
+    /** Esc pauses, and in the pause menu it resumes or leaves the quit question (P-CTL-2). */
+    private void pauseOrGoBack() {
+        if (film.isOpen()) {
+            film.skip();
+        } else if (!isPaused()) {
+            actions.pause();
+        } else if (pauseMenu.isConfirmingQuit()) {
+            pauseMenu.confirm(false);
+        } else {
+            actions.resume();
+        }
     }
 
     private void bindKey(String key, String name, Runnable action) {
@@ -833,216 +814,9 @@ public final class GameScreen extends Screen implements GameListener {
 
     // ------------------------------------------------------------------ side panel parts
 
-    /** Shows whose turn it is, with the player's name and color (P-DIC-1). */
-    private final class TurnCard extends JComponent {
-        private double flash;
-        private String hint = "Roll the dice";
-
-        TurnCard() {
-            setPreferredSize(new Dimension(360, 96));
-            setMaximumSize(new Dimension(Integer.MAX_VALUE, 96));
-        }
-
-        void flash() {
-            Anim.run(700, Anim.Ease.OUT_CUBIC, t -> {
-                flash = 1 - t;
-                repaint();
-            });
-        }
-
-        @Override
-        protected void paintComponent(Graphics g0) {
-            Graphics2D g = Theme.quality(g0);
-            Player p = shown;
-            Color c = Theme.player(p.color());
-            int w = getWidth();
-            int h = getHeight();
-            Shape shape = DamascusCard.plate(1, 1, w - 2, h - 2, 14);
-            g.setColor(new Color(27, 13, 6, 190));
-            g.fill(shape);
-            g.setPaint(new GradientPaint(0, 0, Theme.alpha(c, 0.42f + (float) flash * 0.3f), w, 0, Theme.alpha(c, 0.04f)));
-            g.fill(shape);
-            g.setColor(DamascusCard.BRASS);
-            g.setStroke(new BasicStroke(1.8f));
-            g.draw(shape);
-            g.setStroke(new BasicStroke(1f));
-            g.setColor(Theme.alpha(DamascusCard.BRASS, 0.35f));
-            g.draw(DamascusCard.plate(5, 5, w - 10, h - 10, 12));
-
-            // the man who plays now; he comes a little closer when his turn starts
-            double d = 68;
-            double x = 16;
-            double y = (h - 56) / 2.0;
-            DamascusArt.medallion(g, p.color(), x + d / 2, h / 2.0, d / 2 + flash * 4);
-
-            float tx = (float) (x + d + 16);
-            g.setFont(Theme.ui(600, 12.5f));
-            g.setColor(Theme.alpha(Theme.CHALK, 0.75f));
-            g.drawString(p.color().displayName() + "'s turn", tx, (float) (y + 16));
-            g.setFont(Theme.display(900, 21f));
-            g.setColor(Theme.CHALK);
-            FontMetrics fm = g.getFontMetrics();
-            String name = p.name();
-            while (fm.stringWidth(name) > w - tx - 20 && name.length() > 3) {
-                name = name.substring(0, name.length() - 1);
-            }
-            g.drawString(name, tx, (float) (y + 40));
-            g.setFont(Theme.ui(500, 13.5f));
-            g.setColor(Theme.CHALK_DIM);
-            g.drawString(hint, tx, (float) (y + 60));
-            g.dispose();
-        }
-    }
-
     /** Short help text under the current player's name. */
     public void setHint(String text) {
-        turnCard.hint = text;
-        turnCard.repaint();
-    }
-
-    /** List of the players in turn order. The current one is highlighted. */
-    private final class Players extends JComponent {
-        Players() {
-            int rows = game.players().size();
-            Dimension d = new Dimension(360, 40 + rows * 40);
-            setPreferredSize(d);
-            setMaximumSize(new Dimension(Integer.MAX_VALUE, d.height));
-        }
-
-        @Override
-        protected void paintComponent(Graphics g0) {
-            Graphics2D g = Theme.quality(g0);
-            int w = getWidth();
-            DamascusCard.quiet(g, w, getHeight());
-            g.setFont(Theme.ui(700, 13f));
-            g.setColor(Theme.CHALK_DIM);
-            g.drawString("Players", 18, 26);
-            g.setFont(Theme.ui(500, 12f));
-            String right = "Pieces home";
-            g.drawString(right, w - 18 - g.getFontMetrics().stringWidth(right), 26);
-
-            int y = 40;
-            for (Player p : game.players()) {
-                boolean current = p == shown;
-                if (current) {
-                    g.setColor(Theme.alpha(Theme.player(p.color()), 0.14f));
-                    g.fill(DamascusCard.plate(8, y + 1, w - 16, 37, 8));
-                }
-                DamascusArt.medallion(g, p.color(), 28, y + 19.5, 15);
-                PieceMark.paint(g, p.color(), 39, y + 30, 6.5); // the sign on the pieces of this player
-                if (current) {
-                    g.setColor(Theme.player(p.color()));
-                    g.fill(new RoundRectangle2D.Double(8, y + 10, 3, 19, 3, 3));
-                }
-                // how far the player is: one part of the bar for every piece that is home
-                double barW = w - 52 - 112;
-                long done = game.finishedCount(p);
-                g.setColor(new Color(255, 255, 255, 18));
-                g.fill(new RoundRectangle2D.Double(52, y + 31, barW, 3, 3, 3));
-                if (done > 0) {
-                    g.setPaint(new GradientPaint(52, 0, Theme.playerDeep(p.color()), (float) (52 + barW), 0,
-                            Theme.mix(Theme.player(p.color()), Color.WHITE, 0.3f)));
-                    g.fill(new RoundRectangle2D.Double(52, y + 31, barW * done / 4.0, 3, 3, 3));
-                }
-                g.setFont(Theme.ui(current ? 700 : 600, 15f));
-                g.setColor(p.hasFinished() ? Theme.CHALK_DIM : Theme.CHALK);
-                g.drawString(p.name(), 52, y + 23);
-                if (p.isComputer()) {
-                    // computer players get a small robot after the name (US-19)
-                    double bx = 52 + g.getFontMetrics().stringWidth(p.name()) + 8;
-                    Icons.draw(g, Icon.BOT, bx, y + 11, 15, Theme.CHALK_FAINT);
-                }
-                if (p.hasFinished()) {
-                    g.setFont(Theme.display(900, 13f));
-                    g.setColor(Theme.GOLD);
-                    g.drawString("#" + p.rank(), w - 120, y + 24);
-                }
-                long home = game.finishedCount(p);
-                for (int i = 0; i < 4; i++) {
-                    double dotX = w - 26 - (3 - i) * 17;
-                    if (i < home) {
-                        g.setColor(Theme.player(p.color()));
-                        g.fill(DamascusCard.star(dotX, y + 18, 8));
-                    } else {
-                        g.setColor(Theme.alpha(DamascusCard.BRASS, 0.55f));
-                        g.setStroke(new BasicStroke(1.1f));
-                        g.draw(DamascusCard.star(dotX, y + 18, 6.5));
-                    }
-                }
-                y += 40;
-            }
-            g.dispose();
-        }
-    }
-
-    /** The last game events, newest on top (SRS 3.1.1: log of recent events). */
-    private static final class Feed extends JComponent {
-        private final Deque<String> lines = new ArrayDeque<>();
-
-        Feed() {
-            setPreferredSize(new Dimension(360, 200));
-        }
-
-        void add(String text) {
-            lines.addFirst(text);
-            while (lines.size() > 8) {
-                lines.removeLast();
-            }
-            repaint();
-        }
-
-        @Override
-        protected void paintComponent(Graphics g0) {
-            Graphics2D g = Theme.quality(g0);
-            int w = getWidth();
-            int h = getHeight();
-            DamascusCard.quiet(g, w, h);
-            g.setFont(Theme.ui(700, 13f));
-            g.setColor(Theme.CHALK_DIM);
-            g.drawString("Game log", 18, 26);
-            g.setFont(Theme.ui(500, 13.5f));
-            FontMetrics fm = g.getFontMetrics();
-            int y = 50;
-            int i = 0;
-            for (String line : new ArrayList<>(lines)) {
-                if (y > h - 8) {
-                    break;
-                }
-                // older lines fade out
-                float fade = Math.max(0.25f, 1f - i * 0.16f);
-                g.setColor(Theme.alpha(Theme.CHALK_DIM, fade));
-                g.fill(DamascusCard.star(21, y - 5, 4));
-                String text = line;
-                while (fm.stringWidth(text) > w - 52 && text.length() > 4) {
-                    text = text.substring(0, text.length() - 2);
-                }
-                if (!text.equals(line)) {
-                    text = text + "...";
-                }
-                g.setColor(Theme.alpha(Theme.CHALK, fade));
-                g.drawString(text, 32, y);
-                y += fm.getHeight() + 4;
-                i++;
-            }
-            g.dispose();
-        }
-    }
-
-    /** A small icon next to a label (the clock). */
-    private static final class IconLabel extends JComponent {
-        private final Icon icon;
-
-        IconLabel(Icon icon) {
-            this.icon = icon;
-            setPreferredSize(new Dimension(20, 26));
-        }
-
-        @Override
-        protected void paintComponent(Graphics g0) {
-            Graphics2D g = Theme.quality(g0);
-            Icons.draw(g, icon, 0, 3, 20, Theme.CHALK_DIM);
-            g.dispose();
-        }
+        turnCard.setHint(text);
     }
 
     /** A row with a Normal / Fast / Turbo choice for the computer players. */
@@ -1082,33 +856,5 @@ public final class GameScreen extends Screen implements GameListener {
     /** How fast the current turn is shown: 1 = normal, smaller = faster. */
     public double pace() {
         return pace;
-    }
-
-    /** A panel that always fits the width of its scroll area and only scrolls up and down. */
-    private static final class SidePanel extends JPanel implements javax.swing.Scrollable {
-        @Override
-        public java.awt.Dimension getPreferredScrollableViewportSize() {
-            return getPreferredSize();
-        }
-
-        @Override
-        public int getScrollableUnitIncrement(java.awt.Rectangle visible, int orientation, int direction) {
-            return 16;
-        }
-
-        @Override
-        public int getScrollableBlockIncrement(java.awt.Rectangle visible, int orientation, int direction) {
-            return Math.max(16, visible.height - 32);
-        }
-
-        @Override
-        public boolean getScrollableTracksViewportWidth() {
-            return true;
-        }
-
-        @Override
-        public boolean getScrollableTracksViewportHeight() {
-            return getParent() != null && getPreferredSize().height < getParent().getHeight();
-        }
     }
 }

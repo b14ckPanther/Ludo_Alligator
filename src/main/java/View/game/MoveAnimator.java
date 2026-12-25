@@ -17,6 +17,13 @@ import java.awt.geom.Point2D;
  * where to draw it.
  */
 final class MoveAnimator {
+    /** A longer walk than this, in milliseconds, is a run. The longest roll of the dice is shorter. */
+    private static final int LONGEST_WALK = 2200;
+    private static final int RUN = 2400;
+    /** Jumps of a piece that runs, and the least time between two sounds of its steps. */
+    private static final int RUN_JUMPS = 14;
+    private static final double RUN_SOUND = 0.045;
+
     private final BoardView view;
     private final Board board;
     private final BoardEffects effects;
@@ -93,16 +100,50 @@ final class MoveAnimator {
         int steps = Math.max(1, to - from);
         int perSquare = (int) (Math.max(70, Math.min(160, 1800.0 / steps)) * pace);
         effects.clearTrail();
+        if (steps * perSquare > LONGEST_WALK * pace) {
+            runAlong(piece, from, to, done);
+            return;
+        }
         step(piece, from, from, to, perSquare, done);
+    }
+
+    /**
+     * Straight to the finish (P-SUR-1) can be nearly the whole route: the piece runs along
+     * the same squares in one go, so that it arrives within 3 seconds (PER-2).
+     */
+    private void runAlong(Piece piece, int from, int to, Runnable done) {
+        walking = piece;
+        double[] sound = {-1};
+        Anim.run((int) (RUN * pace), Anim.Ease.LINEAR, t -> {
+            double way = from + (to - from) * t;
+            int at = Math.min(to - 1, (int) way);
+            Point2D.Double a = view.routePoint(piece, at);
+            Point2D.Double b = view.routePoint(piece, at + 1);
+            walkAt = new Point2D.Double(Anim.lerp(a.x, b.x, way - at), Anim.lerp(a.y, b.y, way - at));
+            hop = Math.abs(Math.sin(Math.PI * t * RUN_JUMPS)) * 0.5;
+            if (t < 1 && t - sound[0] >= RUN_SOUND) {
+                sound[0] = t;
+                Sfx.get().step((int) (t * RUN_JUMPS));
+            }
+            if (Quality.particles()) {
+                effects.addTrail(Theme.player(piece.color()), walkAt.x, walkAt.y - hop, view.time());
+                view.wake();
+            }
+            view.refresh();
+        }, () -> arrive(piece, to, done));
+    }
+
+    private void arrive(Piece piece, int to, Runnable done) {
+        if (to == board.finishIndex()) {
+            Sfx.get().play(Sfx.Sound.PIECE_HOME);
+            burstFinish(piece);
+        }
+        land(piece, to, done);
     }
 
     private void step(Piece piece, int first, int at, int to, int ms, Runnable done) {
         if (at >= to) {
-            if (to == board.finishIndex()) {
-                Sfx.get().play(Sfx.Sound.PIECE_HOME);
-                burstFinish(piece);
-            }
-            land(piece, to, done);
+            arrive(piece, to, done);
             return;
         }
         Sfx.get().step(at - first);
