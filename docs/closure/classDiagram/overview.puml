@@ -1,0 +1,38 @@
+@startuml
+' The packages and which one uses which.
+!include style.puml
+title Ludo, group Alligator: the packages (MVC)
+skinparam packageStyle rectangle
+rectangle "**Controller**\nMain, AppController, GameController,\nStartRollController, AdminController" as C
+rectangle "**View**\nthe window, the trailer, the loading screen" as V
+rectangle "**View.game**\nthe game screen, the board, the scenes" as VG
+rectangle "**View.screens**\nmenu, setup, results, guide, history, admin" as VS
+rectangle "**View.ui**\nbuttons, icons, sound, clock, options" as VU
+rectangle "**Model**\nrules, players, dice, questions, saved data\nno Swing code" as M
+C ..> M
+C ..> V
+C ..> VG
+C ..> VS
+C ..> VU
+V ..> M
+V ..> VG
+V ..> VS
+V ..> VU
+VG ..> M
+VG ..> V
+VG ..> VU
+VS ..> M
+VS ..> V
+VS ..> VG
+VS ..> VU
+VU ..> M
+legend bottom
+185 classes, one page for each part
+|= Sign |= Meaning |
+| grey box | a class from another page |
+| line with <U+25C7> | has it as a field |
+| line with <U+25B7> | extends or implements it |
+| dashed arrow | uses it |
+| two arrows | each one knows the other |
+endlegend
+@enduml

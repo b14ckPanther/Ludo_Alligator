@@ -1,0 +1,169 @@
+@startuml
+' Made from the compiled classes: every class of this part is here.
+!include style.puml
+title View.screens: the admin area and the game history
+left to right direction
+class "AdminHomeScreen" as AdminHomeScreen {
+  {field} First screen after the admin signs in:
+  {field} how many questions the bank has per
+  {field} level (A-QM-1) and how it stands
+  {field} against the smallest bank allowed
+  {field} (A-QM-6), the way to the question bank
+  {field} and to a new password, and Sign out.
+}
+class "AdminSignInScreen" as AdminSignInScreen {
+  {field} Admin sign-in (A-AUT-1, A-AUT-3).
+}
+abstract class "AuthScreen" as AuthScreen {
+  {field} The look the admin sign-in and the new
+  {field} password screen share: a narrow glass
+  {field} card in the night room with the round
+  {field} emblem on its top edge, a title, and
+  {field} the rows of the form under it.
+}
+class "BankStatus" as BankStatus <<record>> {
+  {field} The numbers the admin area shows about
+  {field} the question bank: how many questions
+  {field} every level has (A-QM-1), what share
+  {field} of the bank that is, and how far the
+  {field} bank is from the smallest size it may
+  {field} have (A-QM-6: at least 30 questions,
+  {field} and no level empty).
+}
+class "FadingList" as FadingList {
+  {field} The list in its scroll pane; what it
+  {field} holds fades into the glass under its
+  {field} top and bottom edge.
+}
+class "HintPill" as HintPill {
+  {field} The help line under an admin card: a
+  {field} dark pill with an icon.
+}
+class "HistoryScreen" as HistoryScreen {
+  {field} All saved games, newest first, with
+  {field} the date, difficulty, finishing order
+  {field} and duration of each one (P-HIS-1).
+}
+class "HistoryStats" as HistoryStats <<record>> {
+  {field} The numbers on top of the game
+  {field} history, for the games that are shown:
+  {field} how many, their average length, who
+  {field} won the most of them (with the color
+  {field} of that player's last win) and the
+  {field} shortest game.
+}
+class "HistoryStatusLine" as HistoryStatusLine {
+  {field} How many games are shown, over the
+  {field} list, and the order on the right.
+}
+class "HistoryStrip" as HistoryStrip {
+  {field} Draws one saved game of the history as
+  {field} a strip of glass.
+}
+class "HistoryStrips" as HistoryStrips {
+  {field} The games as strips of glass.
+}
+class "HistoryTile" as HistoryTile {
+  {field} One number on a small glass tile, with
+  {field} an icon in a ring of its color.
+}
+class "HistoryTitle" as HistoryTitle {
+  {field} The title of the card, with the
+  {field} history icon in a glass ring.
+}
+class "NightRoom" as NightRoom {
+  {field} The picture behind the admin sign-in
+  {field} screens: the game room of the Home
+  {field} screen late at night, out of focus and
+  {field} dark, with the four lanterns still
+  {field} glowing and a few fireflies.
+}
+abstract class "NightScreen" as NightScreen {
+  {field} The look all the admin screens share:
+  {field} the game room at night behind one
+  {field} glass card, and a Back button in the
+  {field} top left corner.
+}
+class "NoQuestions" as NoQuestions {
+  {field} Shown in place of the rows when no
+  {field} question matches the search.
+}
+class "Note" as Note {
+  {field} One or more lines of text on an admin
+  {field} card, with a small sign in front for
+  {field} errors and notices.
+}
+class "PasswordCheck" as PasswordCheck <<record>> {
+  {field} What a new password has so far, for
+  {field} the ticks and the strength bar of the
+  {field} new password screen.
+}
+class "PasswordScreen" as PasswordScreen {
+  {field} Sets a new admin password (A-AUT-2).
+}
+class "QuestionCount" as QuestionCount {
+  {field} One number on top: all questions
+  {field} (level null), or the questions of one
+  {field} level.
+}
+class "QuestionEditorScreen" as QuestionEditorScreen {
+  {field} Adds a new question or edits one from
+  {field} the bank (A-QM-3): level, topic, text,
+  {field} the four answers and which one is
+  {field} right.
+}
+class "QuestionListScreen" as QuestionListScreen {
+  {field} The question bank in the admin area
+  {field} (A-QM-1, A-QM-2): every question with
+  {field} its level, topic and text, the number
+  {field} of questions per level, a search box
+  {field} for the text or topic, and a filter by
+  {field} level.
+}
+class "QuestionRow" as QuestionRow {
+  {field} One question on a strip of glass: the
+  {field} level in its color, the topic, the
+  {field} text and the right answer, with Edit
+  {field} and Delete on the right.
+}
+class "QuestionRows" as QuestionRows {
+  {field} The rows under each other.
+}
+class "QuestionStatus" as QuestionStatus {
+  {field} How many questions are shown, on the
+  {field} right of the counts, with a green note
+  {field} after a save or a delete.
+}
+abstract class "Screen" as Screen #EEEEEE
+NightScreen <|-- AdminHomeScreen
+AdminHomeScreen o-- BankStatus
+AdminHomeScreen o-- HintPill
+AuthScreen <|-- AdminSignInScreen
+AdminSignInScreen o-- Note
+NightScreen <|-- AuthScreen
+NightScreen <|-- HistoryScreen
+HistoryScreen o-- HistoryStrips
+HistoryScreen o-- HistoryStatusLine
+HistoryScreen o-- HistoryTile
+Screen <|-- NightScreen
+NightScreen o-- NightRoom
+NightScreen o-- HintPill
+AuthScreen <|-- PasswordScreen
+PasswordScreen o-- Note
+NightScreen <|-- QuestionEditorScreen
+QuestionEditorScreen o-- Note
+NightScreen <|-- QuestionListScreen
+QuestionListScreen o-- QuestionRows
+QuestionListScreen o-- QuestionStatus
+QuestionListScreen o-- QuestionCount
+HistoryScreen ..> FadingList
+QuestionListScreen ..> FadingList
+HistoryScreen ..> HistoryStats
+HistoryStatusLine ..> HistoryStrip
+HistoryStrips ..> HistoryStrip
+HistoryScreen ..> HistoryTitle
+QuestionListScreen ..> NoQuestions
+PasswordScreen ..> PasswordCheck
+QuestionListScreen ..> QuestionRow
+QuestionRows ..> QuestionRow
+@enduml

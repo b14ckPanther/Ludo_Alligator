@@ -1,0 +1,70 @@
+@startuml
+' Made from the compiled classes: every class of this part is here.
+!include style.puml
+title Controller: the link between the model and the screens
+class "AdminController" as AdminController {
+  - window : Consumer<Screen>
+  - showHome : Runnable
+  - accounts : AdminAccountStore
+  - auth : AdminAuth
+  - session : AdminSession
+  - questions : QuestionRepository
+  - watch : Timer
+  - activity : AWTEventListener
+  ~ createAccountIfMissing() : void
+  ~ showSignIn() : void
+}
+class "AppController" as AppController {
+  - frame : MainFrame
+  - random : Random
+  - history : HistoryRepository
+  - questions : SqliteQuestionRepository
+  - admin : AdminController
+  - lastConfig : GameConfig
+  + exit() : void
+  + playAgain() : void
+  ~ {static} results(Game, HistoryRepository, Runnable, Runnable) : ResultsScreen
+  + showGuide() : void
+  + showHistory() : void
+  + showHome() : void
+  + showResults(Game) : void
+  + showSetup() : void
+  + startGame(GameConfig) : void
+}
+class "GameController" as GameController {
+  - game : Game
+  - showHome : Runnable
+  - showResults : Consumer<Game>
+  - screen : GameScreen
+  - computer : ComputerPlayer
+  - startRoll : StartRollController
+  - showScheduled : boolean
+  - computerBusy : boolean
+  + attach(GameScreen) : void
+  + start(Random) : void
+}
+class "Main" as Main {
+  + {static} main(String[]) : void
+  ~ {static} report(Throwable) : void
+}
+class "StartRollController" as StartRollController {
+  - game : Game
+  - screen : GameScreen
+  - random : Random
+  - start : StartRoll
+  - running : boolean
+  - paused : boolean
+  - held : Runnable
+  ~ begin() : void
+  ~ isRunning() : boolean
+  ~ pause(boolean) : void
+  ~ roll() : void
+  ~ stop() : void
+}
+interface "GameListener" as GameListener #EEEEEE
+interface "GameScreen.Actions" as GameScreen_Actions #EEEEEE
+AppController o-- AdminController
+GameScreen_Actions <|.. GameController
+GameListener <|.. GameController
+GameController o-- StartRollController
+@enduml

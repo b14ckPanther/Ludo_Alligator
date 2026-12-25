@@ -1,0 +1,11 @@
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam classAttributeIconSize 0
+skinparam nodesep 25
+skinparam ranksep 40
+hide empty members
+skinparam class {
+  BackgroundColor White
+  BorderColor #444444
+}

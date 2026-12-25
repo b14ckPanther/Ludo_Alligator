@@ -1,0 +1,128 @@
+@startuml
+' Made from the compiled classes: every class of this part is here.
+!include style.puml
+title View.screens: How to play
+left to right direction
+class "GuideArt" as GuideArt {
+  {field} The drawing kit of the guide.
+}
+class "GuideBackdrop" as GuideBackdrop {
+  {field} What is behind the guide: the room
+  {field} picture, darker, with a little light
+  {field} in the color of the chapter.
+}
+class "GuideBlockScene" as GuideBlockScene {
+  {field} Two green pieces make a Double Block;
+  {field} red rolls a five but has to stop right
+  {field} before it.
+}
+class "GuideCaptureScene" as GuideCaptureScene {
+  {field} Blue lands on a yellow piece and sends
+  {field} it back to its castle; on the star
+  {field} nobody is captured.
+}
+enum "GuideChapter" as GuideChapter {
+  {field} The chapters of the guide for new
+  {field} players (US-16, USE-1), in the order
+  {field} they are read.
+}
+class "GuideGlass" as GuideGlass {
+  {field} The card behind a page of the guide:
+  {field} dark glass with a light in the color
+  {field} of the chapter.
+}
+class "GuideGoalScene" as GuideGoalScene {
+  {field} A red piece leaves its castle, goes
+  {field} all the way round the classic board
+  {field} and into the middle.
+}
+class "GuideHelpScene" as GuideHelpScene {
+  {field} The mouse shows the three kinds of
+  {field} help: a tip on a square, the Board key
+  {field} and the pause.
+}
+class "GuideLevelsScene" as GuideLevelsScene {
+  {field} The real board of each level, one
+  {field} after the other, and how far a roll
+  {field} goes on it.
+}
+class "GuidePage" as GuidePage {
+  {field} One page of the guide: the moving
+  {field} picture of the chapter on the left and
+  {field} its few lines of text on the right.
+}
+class "GuideQuestionsScene" as GuideQuestionsScene {
+  {field} A piece lands on a yellow question
+  {field} square, the question is answered and
+  {field} the piece moves.
+}
+abstract class "GuideScene" as GuideScene {
+  {field} The moving picture of one chapter of
+  {field} the guide: a few seconds that show the
+  {field} rule and then start again.
+}
+class "GuideSigns" as GuideSigns {
+  {field} The small things drawn over a scene of
+  {field} the guide: plates with words, the
+  {field} mouse pointer and sparks.
+}
+class "GuideSurprisesScene" as GuideSurprisesScene {
+  {field} A piece lands on a gift square and a
+  {field} card turns over; each time another one
+  {field} of the six.
+}
+class "GuideText" as GuideText {
+  {field} The text of one chapter of the guide,
+  {field} in its column on the right of the
+  {field} page.
+}
+class "GuideTrack" as GuideTrack {
+  {field} The way through the guide, drawn as a
+  {field} row of board squares: one square per
+  {field} chapter, and a pawn that hops to the
+  {field} chapter being read.
+}
+class "GuideTurnScene" as GuideTurnScene {
+  {field} A six brings a red piece out and gives
+  {field} another roll; then the player picks
+  {field} the piece and it moves.
+}
+class "HowToPlayScreen" as HowToPlayScreen {
+  {field} The guide for new players (US-16,
+  {field} USE-1), as a small tutorial: eight
+  {field} chapters, each with a moving picture
+  {field} of the rule and three short steps.
+}
+class "HomeRoom" as HomeRoom #EEEEEE
+abstract class "Screen" as Screen #EEEEEE
+GuideBackdrop o-- HomeRoom
+GuideScene <|-- GuideBlockScene
+GuideBlockScene o-- GuideArt
+GuideScene <|-- GuideCaptureScene
+GuideCaptureScene o-- GuideArt
+GuideScene <|-- GuideGoalScene
+GuideGoalScene o-- GuideArt
+GuideScene <|-- GuideHelpScene
+GuideHelpScene o-- GuideArt
+GuideScene <|-- GuideLevelsScene
+GuideLevelsScene o-- GuideArt
+GuidePage o-- GuideChapter
+GuidePage o-- GuideScene
+GuidePage o-- GuideText
+GuidePage o-- GuideGlass
+GuideScene <|-- GuideQuestionsScene
+GuideQuestionsScene o-- GuideArt
+GuideScene <|-- GuideSurprisesScene
+GuideSurprisesScene o-- GuideArt
+GuideText o-- GuideChapter
+GuideTrack o-- GuideChapter
+GuideScene <|-- GuideTurnScene
+GuideTurnScene o-- GuideArt
+Screen <|-- HowToPlayScreen
+HowToPlayScreen o-- HomeRoom
+HowToPlayScreen o-- GuidePage
+HowToPlayScreen o-- GuideTrack
+HowToPlayScreen o-- GuideBackdrop
+GuideBlockScene ..> GuideSigns
+GuideCaptureScene ..> GuideSigns
+@enduml

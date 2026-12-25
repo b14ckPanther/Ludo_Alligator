@@ -1,0 +1,188 @@
+@startuml
+' Made from the compiled classes: every class of this part is here.
+!include style.puml
+title View.game: the game screen, the board and the scenes
+left to right direction
+class "BoardEffects" as BoardEffects {
+  {field} The short effects over the board:
+  {field} sparks and dust, the glowing trail
+  {field} behind a moving piece, the flash of a
+  {field} capture and the message at the top.
+}
+class "BoardKey" as BoardKey {
+  {field} Small key in the side panel that
+  {field} explains the special squares of the
+  {field} board being played.
+}
+interface "BoardLight" as BoardLight {
+  {field} What the game screen needs from the
+  {field} window: the light behind the board.
+}
+class "BoardView" as BoardView {
+  {field} Draws the board and the pieces.
+}
+class "Camera" as Camera {
+  {field} The camera over the Damascus board.
+}
+class "CaptureCutIn" as CaptureCutIn {
+  {field} The anime scene of a capture on the
+  {field} Damascus board.
+}
+class "DamascusArt" as DamascusArt {
+  {field} The pictures of the Damascus board.
+}
+class "DamascusBoard" as DamascusBoard {
+  {field} The Damascus night: the board on a
+  {field} table in an old courtyard, seen at an
+  {field} angle.
+}
+class "DiceView" as DiceView {
+  {field} The die on the side panel.
+}
+class "FilmScene" as FilmScene {
+  {field} A short film over the whole game
+  {field} screen: the alligator hunts the
+  {field} quarter after a bad surprise, and the
+  {field} four heroes beat it when the game is
+  {field} over.
+}
+class "FinishLayout" as FinishLayout {
+  {field} Where the pieces that reached the
+  {field} finish stand, inside the triangle of
+  {field} their color in the middle of the
+  {field} board.
+}
+class "GameLog" as GameLog {
+  {field} The last game events, newest on top
+  {field} (SRS 3.1.1: log of recent events).
+}
+interface "GameScreen.Actions" as GameScreen_Actions {
+}
+class "GameScreen" as GameScreen {
+  {field} The screen of a running game: the
+  {field} board on the left and a side panel on
+  {field} the right.
+}
+class "HintPainter" as HintPainter {
+  {field} Draws the help for the player on top
+  {field} of the board: the rings round the
+  {field} pieces that can move and the way they
+  {field} would go, the ring round a Double
+  {field} Block, and the tip that says what the
+  {field} square under the mouse does.
+}
+class "IconLabel" as IconLabel {
+  {field} A small icon next to a label (the
+  {field} clock).
+}
+class "LineCutIn" as LineCutIn {
+  {field} A short anime scene with one player
+  {field} who says a line: at the first turn, at
+  {field} the first six and at the end.
+}
+class "MoveAnimator" as MoveAnimator {
+  {field} Plays the moves on the board: a piece
+  {field} walks square by square, jumps out of
+  {field} its castle or back into it, lands with
+  {field} a squash, and a capture shakes the
+  {field} board.
+}
+class "PauseMenu" as PauseMenu {
+  {field} The pause menu over the board
+  {field} (P-CTL-2): Resume and Quit.
+}
+class "Piece3D" as Piece3D {
+  {field} Small software renderer for the round
+  {field} 3D objects of the game: the pawns and
+  {field} the trophy.
+}
+class "PieceMark" as PieceMark {
+  {field} A sign for every color, so the pieces
+  {field} can be told apart without seeing the
+  {field} colors: red a diamond, green a ring,
+  {field} yellow a triangle, blue a square.
+}
+class "PiecePainter" as PiecePainter {
+  {field} Decides where and how big the pieces
+  {field} are on the board, with the drop at the
+  {field} start of the game, the small hop of
+  {field} the pieces that can move and the
+  {field} squash when a piece lands.
+}
+class "PlayerList" as PlayerList {
+  {field} List of the players in turn order.
+}
+class "Projection" as Projection {
+  {field} Turns places on the board (in squares:
+  {field} x = column, y = row) into pixels and
+  {field} back.
+}
+class "QuestionDialog" as QuestionDialog {
+  {field} The question card shown over the board
+  {field} (P-QUE-3, P-QUE-4).
+}
+class "Sequencer" as Sequencer {
+  {field} Plays screen animations one after
+  {field} another.
+}
+class "SidePanel" as SidePanel {
+  {field} A panel that always fits the width of
+  {field} its scroll area and only scrolls up
+  {field} and down.
+}
+class "SquareGuide" as SquareGuide {
+  {field} What every kind of square does, in one
+  {field} sentence (P-CTL-3).
+}
+class "StartRollCard" as StartRollCard {
+  {field} "Who starts first?" over the board: a
+  {field} card with a die for every player.
+}
+class "SurpriseCard" as SurpriseCard {
+  {field} The surprise card over the board
+  {field} (P-SUR-1).
+}
+class "TurnCard" as TurnCard {
+  {field} Shows whose turn it is, with the
+  {field} player's name and color (P-DIC-1).
+}
+interface "GameListener" as GameListener #EEEEEE
+abstract class "Screen" as Screen #EEEEEE
+BoardEffects <--> BoardView
+BoardView o-- Projection
+BoardView <--> DamascusBoard
+BoardView <--> HintPainter
+BoardView <--> PiecePainter
+BoardView <--> MoveAnimator
+DamascusBoard o-- Camera
+DamascusBoard o-- Projection
+GameScreen +-- GameScreen_Actions
+Screen <|-- GameScreen
+GameListener <|.. GameScreen
+GameScreen o-- BoardLight
+GameScreen o-- Sequencer
+GameScreen o-- BoardView
+GameScreen o-- DiceView
+GameScreen o-- TurnCard
+GameScreen o-- PlayerList
+GameScreen o-- GameLog
+GameScreen o-- QuestionDialog
+GameScreen o-- SurpriseCard
+GameScreen o-- StartRollCard
+GameScreen o-- CaptureCutIn
+GameScreen o-- FilmScene
+GameScreen o-- LineCutIn
+GameScreen o-- PauseMenu
+MoveAnimator o-- BoardEffects
+MoveAnimator o-- PiecePainter
+GameScreen ..> BoardKey
+DamascusBoard ..> DamascusArt
+DiceView ..> DamascusArt
+BoardView ..> FinishLayout
+MoveAnimator ..> FinishLayout
+GameScreen ..> IconLabel
+DamascusArt ..> PieceMark
+PlayerList ..> PieceMark
+GameScreen ..> SidePanel
+HintPainter ..> SquareGuide
+@enduml

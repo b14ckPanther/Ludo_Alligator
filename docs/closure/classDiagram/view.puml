@@ -1,0 +1,54 @@
+@startuml
+' Made from the compiled classes: every class of this part is here.
+!include style.puml
+title View: the window, the trailer and the loading screen
+class "AppIcon" as AppIcon {
+  {field} Window and dock icon: the alligator
+  {field} captain picture in images/app-
+  {field} icon.png.
+}
+class "FilmScreen" as FilmScreen {
+  {field} Shows a film that is drawn at its own
+  {field} size, made bigger to fill the whole
+  {field} screen.
+}
+class "IntroVideo" as IntroVideo {
+  {field} Plays the trailer (/video/intro.mp4)
+  {field} before the game opens.
+}
+class "MacFullScreen" as MacFullScreen {
+  {field} The full screen of macOS itself, the
+  {field} one of the green button: the window
+  {field} gets a space of its own, so three
+  {field} fingers up, swiping to another space
+  {field} and Command-Tab work as in every other
+  {field} program.
+}
+class "MainFrame" as MainFrame {
+  {field} The only window of the game.
+}
+abstract class "Screen" as Screen {
+  {field} Base class for a full-window screen
+  {field} (Home, Setup, Board, Results,
+  {field} History).
+}
+class "SkipHint" as SkipHint {
+  {field} "HOLD SPACE TO SKIP" over the intro,
+  {field} with a ring that fills while Space is
+  {field} held.
+}
+class "SplashScreen" as SplashScreen {
+  {field} The loading screen between the intro
+  {field} and the main menu, laid over the game
+  {field} window.
+}
+interface "BoardLight" as BoardLight #EEEEEE
+FilmScreen o-- SkipHint
+IntroVideo o-- FilmScreen
+IntroVideo o-- SkipHint
+BoardLight <|.. MainFrame
+MainFrame o-- Screen
+MainFrame o-- MacFullScreen
+MainFrame ..> AppIcon
+SplashScreen ..> AppIcon
+@enduml

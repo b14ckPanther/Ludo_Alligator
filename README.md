@@ -287,8 +287,8 @@ for 30 seconds; the dots under the fields show the tries left.
   committed jar on Windows, macOS and Linux and checks the limits from the SRS: Home within 5 s, History with
   10,000 games within 2 s and saving a game within 1 s.
 
-The [class diagram](docs/iteration3/classDiagram_Alligator.svg) shows every class: white for iterations 1 and 2,
-light green for the classes added in iteration 3.
+The [class diagram](docs/closure/classDiagram_Alligator.pdf) shows every class of the final game, one page for each
+part. The one from [iteration 3](docs/iteration3/classDiagram_Alligator.svg) shows what was new then.
 
 ### Project structure
 
@@ -404,6 +404,7 @@ dist/Ludo_Alligator.jar   the runnable jar
 
 | Iteration | Documents |
 |---|---|
+| Closure | [class diagram](docs/closure/classDiagram_Alligator.pdf) |
 | 3 | [system report](docs/iteration3/iteration3_report_Alligator.pdf) · [tests document](docs/iteration3/iteration3_tests_Alligator.pdf) · [class diagram](docs/iteration3/classDiagram_Alligator.png) · [scrum report](docs/iteration3/iteration3_scrumReport_Alligator.xlsx) |
 | 2 | [system report](docs/iteration2/iteration2_report_Alligator.pdf) · [design patterns](docs/iteration2/iteration2_dp_Alligator.pdf) · [scrum report](docs/iteration2/iteration2_scrumReport_Alligator.xlsx) · [acceptance test](docs/iteration2/acceptance-test.md) · [double-click test](docs/iteration2/jar-double-click.md) · [class diagram](docs/iteration2/classDiagram_Alligator.png) |
 | 1 | [system report](docs/iteration1/iteration1_report_Alligator.pdf) · [scrum report](docs/iteration1/iteration1_scrumReport_Alligator.xlsx) · [acceptance test](docs/iteration1/acceptance-test.md) · [Windows / macOS jar test](docs/iteration1/jar-test-windows-macos.md) · [class diagram](docs/iteration1/classDiagram_Alligator.png) |
