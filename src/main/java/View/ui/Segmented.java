@@ -87,6 +87,9 @@ public class Segmented<T> extends A11yComponent {
 
     public T value() { return options.get(selected); }
 
+    /** Chooses a value as if it was clicked. */
+    public void choose(T value) { select(options.indexOf(value), true); }
+
     public void setValue(T value) { select(options.indexOf(value), false); }
 
     private void select(int index, boolean user) {

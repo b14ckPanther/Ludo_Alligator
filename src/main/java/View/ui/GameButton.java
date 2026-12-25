@@ -123,6 +123,13 @@ public class GameButton extends A11yComponent {
         repaint();
     }
 
+    /** Does what a click does, for a key of the screen. */
+    public void press() {
+        if (isEnabled()) {
+            fire();
+        }
+    }
+
     private void fire() {
         Sfx.get().play(Sfx.Sound.CLICK);
         for (Runnable r : List.copyOf(actions)) r.run();
