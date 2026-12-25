@@ -215,8 +215,13 @@ public final class SqliteQuestionRepository implements QuestionRepository {
                 for (int i = 0; i < CELLS.length; i++) {
                     cells[i] = decrypt(k, r.getBytes(CELLS[i]), id, CELLS[i]);
                 }
-                list.add(new Question(id, QuestionLevel.valueOf(r.getString("level")), r.getString("topic"),
-                        cells[0], List.of(cells[1], cells[2], cells[3], cells[4]), parseCorrect(cells[5])));
+                try {
+                    list.add(new Question(id, QuestionLevel.valueOf(String.valueOf(r.getString("level"))), String.valueOf(r.getString("topic")),
+                            cells[0], List.of(cells[1], cells[2], cells[3], cells[4]), parseCorrect(cells[5])));
+                } catch (IllegalArgumentException e) {
+                    // the level or the topic was changed outside the game
+                    throw new IllegalStateException("The question database is damaged", e);
+                }
             }
         }
         return List.copyOf(list);
