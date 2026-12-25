@@ -12,7 +12,7 @@ three tables, anime scenes with voices, a question bank from the course, surpris
 ![Java](https://img.shields.io/badge/Java-17-06171B?style=flat-square)
 ![Swing](https://img.shields.io/badge/UI-Swing-06171B?style=flat-square)
 ![JavaFX](https://img.shields.io/badge/JavaFX-21_(intro_video)-06171B?style=flat-square)
-![JUnit](https://img.shields.io/badge/JUnit_5-464_tests-1DB36B?style=flat-square)
+![JUnit](https://img.shields.io/badge/JUnit_5-478_tests-1DB36B?style=flat-square)
 ![Platforms](https://img.shields.io/badge/runs_on-Windows_·_macOS_·_Linux-FFC94A?style=flat-square)
 
 Course project for *Software Engineering and Quality Assurance in Information Systems*, University of Haifa.
@@ -321,7 +321,7 @@ dist/Ludo_Alligator.jar   the runnable jar
 
 ## Testing
 
-- **464 unit tests in 75 classes** with JUnit 5.11 in `src/test/java`: run `mvn test` (needs Maven and JDK 17+).
+- **478 unit tests in 78 classes** with JUnit 5.11 in `src/test/java`: run `mvn test` (needs Maven and JDK 17+).
   The Jar check workflow also runs them on Windows, macOS and Linux.
 - **[Requirements and their tests](docs/requirements-tests.md):** every requirement of the SRS and how it is checked; a test keeps the table up to date.
 - **More quality checks,** run by the [Quality](.github/workflows/quality.yml) and
@@ -330,6 +330,7 @@ dist/Ludo_Alligator.jar   the runnable jar
   - static analysis with SpotBugs (`mvn compile spotbugs:check`); the findings we left out, and why, are in `ci/spotbugs-exclude.xml`
   - mutation tests of the game rules with PIT (`mvn test-compile org.pitest:pitest-maven:mutationCoverage`)
   - whole games played in the real window, watching for errors and growing memory (`ci/PlayThroughTest.java`)
+  - the main menu on a computer without a graphics card: at least 45 frames a second with Auto (`ci/MenuSpeedTest.java`)
   - GitHub's CodeQL security scan
 - **Acceptance tests:** [iteration 1](docs/iteration1/acceptance-test.md) (US-1 to US-6) and
   [iteration 2](docs/iteration2/acceptance-test.md) (US-7 to US-12); iteration 3 (US-13 to US-20)
@@ -368,7 +369,7 @@ dist/Ludo_Alligator.jar   the runnable jar
 | `CaptureCutInTest` | the capture scene: faces, sounds and pictures for every pair, every breaking piece lies inside the scene, skipping goes on with the game once, at most three scenes in a game |
 | `LineCutInTest`, `FilmSceneTest`, `MovieTest` | the short scenes and the films: every voice, picture and sound is there, skipping, a missing film |
 | `SurpriseCardTest`, `SplashScreenTest` | a surprise a computer closes early; Space and the window keys in the loading film |
-| `DamascusGateTest`, `ResultsScreenTest` | the four men at the gate, the podium in a small window and the light on the winner |
+| `DamascusGateTest`, `ResultsScreenTest` | the four men at the gate, the podium in a small window, the light on the winner, every name and the game time |
 | `SynthTest` | the sounds made in code |
 | `SfxSampleTest` | the recorded sound files, resampling and the volume limits |
 | `TurnRulesTest` | the home column, why no piece can move, and extra rolls |
@@ -376,6 +377,9 @@ dist/Ludo_Alligator.jar   the runnable jar
 | `GameInvariantsTest` | 120 random games: after every action all the pieces, places and choices are still legal |
 | `DamagedFilesTest` | thousands of randomly damaged history, question and account files: the game never stops because of one |
 | `AdminControllerTest` | the way through the admin screens, also when the bank can't be read or written |
+| `NewGameTest` | from Play on Home to a new game; a wrong name is marked and nothing starts |
+| `GameHelpTest` | whose turn it is, the glow of a piece and the square it goes to, the explanation of every square |
+| `QuestionDialogTest` | the 45 seconds, no answer in time, and the right answer after a wrong one |
 | `SequencerTest` | the game's animations play one after the other |
 | `GuideChapterTest`, `GuideSceneTest`, `HowToPlayScreenTest` | How to play: its texts match the rules, every picture can be drawn, its keys |
 | `PasswordCheckTest` | the password rules ticked while typing agree with the model |
@@ -383,12 +387,12 @@ dist/Ludo_Alligator.jar   the runnable jar
 | `AdminHomeScreenTest`, `BankStatusTest` | the admin area: greeting, session time, buttons, the Q key; the level tiles and the bank against its minimum |
 | `QuestionListScreenTest`, `QuestionEditorScreenTest` | the question bank and the question form: counts, search, delete asks twice, the marked field, the save keys |
 | `TextWrapTest`, `MotionTest`, `SecretFieldTest` | text drawn by the screens, the field shake and gliding list, the password cursor after the last dot |
-| `HistoryScreenTest` | game history: numbers on top, filter, list, 10,000 games shown in under 2 s |
+| `HistoryScreenTest` | game history: newest game first, numbers on top, filter, list, 10,000 games shown in under 2 s |
 | `AutoGraphicsTest` | when Auto counts a computer as slow, what stands still then, and that it is remembered |
 | `SettingsTest`, `LeaveDialogTest` | options kept between runs and what Low changes; when **Leave Ludo?** is asked |
 | `FinishLayoutTest` | pieces in the finish stand side by side inside their triangle |
 | `PerformanceTest` | 10,000 games and 1,000 questions read and saved within the SRS limits |
-| `ArchitectureTest` | the MVC rules: Model uses no View, Controller, Swing or AWT; View never calls the Controller; every class is in one of the three packages |
+| `ArchitectureTest` | the MVC rules: Model uses no View, Controller, Swing or AWT; View never calls the Controller; the game screens don't know the question bank; every class is in one of the three packages |
 
 </details>
 
