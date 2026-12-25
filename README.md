@@ -315,7 +315,7 @@ dist/Ludo_Alligator.jar   the runnable jar
 
 ## Testing
 
-- **430 unit tests in 69 classes** with JUnit 5.11 in `src/test/java`: run `mvn test` (needs Maven and JDK 17+).
+- **438 unit tests in 70 classes** with JUnit 5.11 in `src/test/java`: run `mvn test` (needs Maven and JDK 17+).
   The Jar check workflow also runs them on Windows, macOS and Linux.
 - **[Requirements and their tests](docs/requirements-tests.md):** every requirement of the SRS and how it is checked; a test keeps the table up to date.
 - **More quality checks,** run by the [Quality](.github/workflows/quality.yml) and

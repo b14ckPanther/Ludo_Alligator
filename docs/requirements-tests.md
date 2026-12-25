@@ -1,6 +1,6 @@
 # Requirements and their tests
 
-Every numbered requirement of the SRS and how it is checked: 78 in total, 62 automatic, 8 partly automatic, 7 by hand and 1 not yet tested.
+Every numbered requirement of the SRS and how it is checked: 78 in total, 62 automatic, 9 partly automatic and 7 by hand.
 `RequirementsTableTest` checks that every requirement is here once and that every test named here exists.
 
 ## Game setup
@@ -100,7 +100,7 @@ Every numbered requirement of the SRS and how it is checked: 78 in total, 62 aut
 | ID | Requirement | Checked | Test |
 |---|---|---|---|
 | PER-1 | Home within 5 seconds | automatic | `ci/JarSmokeTest`, on three systems |
-| PER-2 | Quick answers to a click, a move within 3 seconds | not yet | seen by hand, not measured in a test |
+| PER-2 | Quick answers to a click, a move within 3 seconds | partly | `ResponseTimeTest.aKeyIsAnsweredOnTheScreenWithinAFifthOfASecond`<br>`ResponseTimeTest.theLongestRollIsShownWithinThreeSeconds`<br>`ResponseTimeTest.straightToTheFinishIsShownWithinThreeSeconds`<br>the other buttons by hand |
 | PER-3 | Saving within 1 second, history within 2 | automatic | `PerformanceTest.savingAGameTakesLessThanASecondWithTenThousandGames`<br>`HistoryScreenTest.tenThousandGamesOpenAndPaintWellUnderTwoSeconds`<br>`ci/JarSmokeTest` |
 | PER-4 | 1,000 questions and 10,000 games | automatic | `PerformanceTest.aBankOfAThousandQuestionsIsReadAndSavedQuickly`<br>`PerformanceTest.tenThousandGamesAreReadWellUnderTwoSeconds` |
 | REL-1 | Wrong actions change nothing; 100 games per level end | automatic | `GameSimulationTest.actionsInTheWrongPhaseChangeNothing`<br>`GameSimulationTest.hundredGamesAllEndWithAFullRanking` |
