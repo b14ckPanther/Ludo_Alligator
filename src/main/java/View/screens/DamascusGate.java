@@ -287,8 +287,13 @@ final class DamascusGate extends JComponent {
         }
     }
 
-    /** Sparks and dust that rise through the light. */
-    private void paintSparks(Graphics2D g, double x, double y, double iw, double ih) {
+    /**
+     * Sparks and dust that rise through the light. Each one is a small picture that is soft already,
+     * so it is copied without smoothing it again: it looks the same and takes less of the processor.
+     */
+    private void paintSparks(Graphics2D g0, double x, double y, double iw, double ih) {
+        Graphics2D g = (Graphics2D) g0.create();
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
         for (double[] p : sparks) {
             double life = (p[0] + time * 0.05 * p[2]) % 1;
             double cx = x + iw * (0.36 + 0.62 * p[1] + 0.012 * Math.sin(time * 0.9 * p[2] + p[3]));
@@ -297,6 +302,7 @@ final class DamascusGate extends JComponent {
             double r = iw * (0.0012 + 0.0022 * p[2]);
             light(g, SPARK, cx, cy, r, r, Math.sin(Math.PI * life) * blink);
         }
+        g.dispose();
     }
 
     private static void light(Graphics2D g, int rgb, double cx, double cy, double rx, double ry, double alpha) {
