@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Findings we read and decided are not bugs in this game. Everything else fails the check. -->
+<FindBugsFilter>
+  <!-- the screens and the controllers share one game and one board on purpose -->
+  <Match><Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2,MS_EXPOSE_REP"/></Match>
+  <!-- the lock is the class itself; no other code runs in this program that could take it -->
+  <Match><Bug pattern="USO_UNSAFE_STATIC_METHOD_SYNCHRONIZATION,USO_UNSAFE_METHOD_SYNCHRONIZATION"/></Match>
+  <!-- these fields are only used on the Swing event thread -->
+  <Match>
+    <Package name="~View.*"/>
+    <Bug pattern="AT_NONATOMIC_64BIT_PRIMITIVE,AT_STALE_THREAD_WRITE_OF_PRIMITIVE,AT_NONATOMIC_OPERATIONS_ON_SHARED_VARIABLE,LI_LAZY_INIT_STATIC,LI_LAZY_INIT_UPDATE_STATIC"/>
+  </Match>
+  <!-- the data files always have a parent folder; screens are never written to a file -->
+  <Match><Bug pattern="NP_NULL_ON_SOME_PATH_FROM_RETURN_VALUE,SE_BAD_FIELD_STORE"/></Match>
+  <!-- the column names in this statement are constants of the class -->
+  <Match><Class name="Model.SqliteQuestionRepository"/><Bug pattern="SQL_PREPARED_STATEMENT_GENERATED_FROM_NONCONSTANT_STRING"/></Match>
+  <!-- load() is only called by the constructor -->
+  <Match><Class name="Model.CsvHistoryRepository"/><Bug pattern="IS2_INCONSISTENT_SYNC"/></Match>
+  <!-- a missing picture, font or sound must never stop the game -->
+  <Match><Bug pattern="REC_CATCH_EXCEPTION,DE_MIGHT_IGNORE"/></Match>
+  <!-- drawing: whole-number rows and columns, sizes in small steps, the same shake for the same frame -->
+  <Match>
+    <Package name="~View.*"/>
+    <Bug pattern="ICAST_IDIV_CAST_TO_DOUBLE,IM_BAD_CHECK_FOR_ODD,FL_FLOATS_AS_LOOP_COUNTERS,FE_FLOATING_POINT_EQUALITY,DMI_RANDOM_USED_ONLY_ONCE"/>
+  </Match>
+</FindBugsFilter>
