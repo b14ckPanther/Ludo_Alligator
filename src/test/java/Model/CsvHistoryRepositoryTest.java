@@ -136,4 +136,16 @@ class CsvHistoryRepositoryTest {
         assertEquals(2, repo.findAll().size());
         assertEquals(4, repo.save(record()).id(), "numbers go on after the highest one");
     }
+
+    /** Excel can save the file in another encoding: only the name looks wrong, no game is lost (REL-2). */
+    @Test
+    void aFileSavedInAnotherEncodingKeepsAllItsGames(@org.junit.jupiter.api.io.TempDir java.nio.file.Path folder) throws Exception {
+        java.nio.file.Path csv = folder.resolve("history.csv");
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        out.write((CsvHistoryRepository.HEADER + "\r\n1,easy,24/12/2026;12:00:00,Nour,").getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        out.write(new byte[]{(byte) 0xE0, (byte) 0xE9, (byte) 0xE4}); // a Hebrew name in windows-1255
+        out.write(",,,00:10:00\r\n2,easy,24/12/2026;13:00:00,Lama,Aya,,,00:12:00\r\n".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        java.nio.file.Files.write(csv, out.toByteArray());
+        assertEquals(2, new CsvHistoryRepository(csv).findAll().size());
+    }
 }
