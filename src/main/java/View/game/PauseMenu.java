@@ -1,5 +1,6 @@
 package View.game;
 
+import View.Screen;
 import View.ui.GameButton;
 import View.ui.Sfx;
 import View.ui.VolumeSlider;
@@ -14,9 +15,11 @@ import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTextArea;
+import javax.swing.SwingUtilities;
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Component;
+import java.awt.Container;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Graphics;
@@ -60,6 +63,8 @@ final class PauseMenu extends JComponent {
         setOpaque(false);
         setVisible(false);
         setLayout(new GridBagLayout());
+        // the keys stay in the menu while it is open
+        setFocusCycleRoot(true);
         // clicks outside the card must not reach the board under it
         addMouseListener(new MouseAdapter() { });
 
@@ -76,7 +81,6 @@ final class PauseMenu extends JComponent {
         sounds.add(music);
         for (GameButton b : new GameButton[]{sound, music}) {
             b.size(36, 13.5f);
-            b.setFocusable(false);
         }
         sound.onClick(() -> {
             Sfx.get().setEffectsOn(!Sfx.get().effectsOn());
@@ -93,7 +97,6 @@ final class PauseMenu extends JComponent {
         buttons.setOpaque(false);
         for (GameButton b : new GameButton[]{resume, quit, quitYes, quitNo}) {
             b.size(44, 15f);
-            b.setFocusable(false); // Space and Enter stay with the game screen
         }
         addPart(buttons, 0);
         add(card);
@@ -127,10 +130,18 @@ final class PauseMenu extends JComponent {
         musicVolume.setValue(Sfx.get().musicVolume(), false);
         confirm(false);
         setVisible(true);
+        resume.requestFocusInWindow();
     }
 
     void close() {
+        if (!isVisible()) {
+            return;
+        }
         setVisible(false);
+        Container game = SwingUtilities.getAncestorOfClass(Screen.class, this);
+        if (game != null) {
+            game.requestFocusInWindow(); // Space rolls the dice again
+        }
     }
 
     /** Y: quits, but only after Quit asked. */
@@ -160,6 +171,7 @@ final class PauseMenu extends JComponent {
         buttons.add(on ? quitNo : quit);
         revalidate();
         repaint();
+        (on ? quitNo : resume).requestFocusInWindow();
     }
 
     @Override
