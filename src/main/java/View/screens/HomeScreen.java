@@ -58,14 +58,13 @@ public final class HomeScreen extends Screen {
         NightRoom.preload();
     }
     /** How far each menu button has come in: 0 is hidden to the left, 1 is in its place. */
-    private final double[] entered = {1, 1, 1, 1, 1, 1};
+    private final double[] entered = {1, 1, 1, 1, 1, 1, 1};
     private final JPanel buttons = new JPanel() {
         @Override
         protected void paintChildren(Graphics g) {
             int button = 0;
             for (Component c : getComponents()) {
-                boolean row = c instanceof GameButton || c instanceof JPanel;
-                double in = row ? entered[Math.min(button++, entered.length - 1)] : 1;
+                double in = c instanceof GameButton ? entered[Math.min(button++, entered.length - 1)] : 1;
                 if (in <= 0.001) {
                     continue;
                 }
@@ -79,8 +78,9 @@ public final class HomeScreen extends Screen {
     };
     private final GameButton play;
     private final JTextArea blurb;
-    /** Goes on with the game that was left in the middle, or null when there is none. */
-    private GameButton goOn;
+    /** Goes on with the game that was left in the middle; it can't be pressed when there is none. */
+    private final GameButton goOn;
+    private Runnable onContinue = () -> { };
 
     public HomeScreen(Runnable onPlay, Runnable onGuide, Runnable onHistory, Runnable onAdmin, Runnable onExit) {
         // the menu keeps its width, the board gets the rest of the window
@@ -101,6 +101,7 @@ public final class HomeScreen extends Screen {
                 + "Roll a six to leave your castle, break the pieces in your way and be the first "
                 + "to bring all four home.", Theme.ui(400, 17f), Theme.CHALK, 430);
         blurb.setAlignmentX(Component.LEFT_ALIGNMENT);
+        blurb.setMinimumSize(blurb.getPreferredSize()); // in a small window the buttons shrink, not the text
         left.add(blurb);
         left.add(Box.createVerticalStrut(34));
 
@@ -116,7 +117,12 @@ public final class HomeScreen extends Screen {
         buttons.setOpaque(false);
         buttons.setLayout(new BoxLayout(buttons, BoxLayout.Y_AXIS));
         buttons.setAlignmentX(Component.LEFT_ALIGNMENT);
+        goOn = new GameButton("Continue", Icon.PLAY, GameButton.Variant.SECONDARY).size(50, 15f)
+                .onClick(() -> gate.enter(onContinue));
+        goOn.setEnabled(false);
+        goOn.setToolTipText("There is no game to go on with");
         addButton(play);
+        addButton(goOn);
         addButton(guide);
         addButton(history);
         addButton(adminButton);
@@ -157,26 +163,11 @@ public final class HomeScreen extends Screen {
         add(stack, BorderLayout.CENTER);
     }
 
-    /**
-     * There is a game that was left in the middle: Continue becomes the first button, and Play stands next to it.
-     * The text says which game it is.
-     */
-    public void offerSaved(SavedGame saved, Runnable onContinue) {
-        goOn = new GameButton("Continue", Icon.PLAY, GameButton.Variant.PRIMARY).size(58, 18f)
-                .onClick(() -> gate.enter(onContinue));
-        play.setVariant(GameButton.Variant.SECONDARY);
-        play.setToolTipText("A new game takes the place of the saved one");
-        // drawn by paintChildren above, so it needs no buffer of its own
-        JPanel row = new JPanel(new BorderLayout(10, 0), false);
-        row.setOpaque(false);
-        row.setAlignmentX(Component.LEFT_ALIGNMENT);
-        row.add(goOn, BorderLayout.CENTER);
-        row.add(play, BorderLayout.EAST); // moves it here from its own line
-        Dimension size = new Dimension(460, 58);
-        row.setPreferredSize(size);
-        row.setMinimumSize(size);
-        row.setMaximumSize(size);
-        buttons.add(row, 0);
+    /** There is a game that was left in the middle: Continue can be pressed, and the text says which game it is. */
+    public void offerSaved(SavedGame saved, Runnable whenContinued) {
+        onContinue = whenContinued;
+        goOn.setEnabled(true);
+        goOn.setToolTipText(null);
         calls(goOn, PlayerColor.RED);
         blurb.setText(about(saved));
     }
@@ -279,7 +270,7 @@ public final class HomeScreen extends Screen {
     @Override
     public void onShow() {
         wordmark.reveal();
-        (goOn != null ? goOn : play).requestFocusInWindow();
+        play.requestFocusInWindow();
         gate.call(null);
         gate.start();
         resting = false;

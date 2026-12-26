@@ -19,7 +19,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Home offers Continue only when there is a game to go on with. */
+/** Continue on Home can be pressed only when there is a game to go on with. */
 class HomeSavedGameTest {
     private static boolean effectsWereOn;
 
@@ -50,9 +50,10 @@ class HomeSavedGameTest {
         Runnable nothing = () -> { };
         SwingUtilities.invokeAndWait(() -> {
             HomeScreen plain = new HomeScreen(nothing, nothing, nothing, nothing, nothing);
-            assertFalse(Find.buttons(plain).contains("Continue"));
+            assertFalse(Find.named(plain, "Continue").get(0).isEnabled(), "shown, but there is nothing to go on with");
             HomeScreen home = new HomeScreen(played::incrementAndGet, nothing, nothing, nothing, nothing);
             home.offerSaved(saved(), continued::incrementAndGet);
+            assertTrue(Find.named(home, "Continue").get(0).isEnabled());
             assertTrue(Find.buttons(home).containsAll(java.util.List.of("Continue", "Play")));
             Find.press(home, "Continue");
         });
