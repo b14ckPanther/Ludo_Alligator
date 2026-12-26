@@ -144,7 +144,7 @@ final class GuideCaptureScene extends GuideScene {
     private void paintSafeSquares(Graphics2D g0, double shown) {
         Graphics2D g = (Graphics2D) g0.create();
         g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, (float) shown));
-        g.setFont(Theme.ui(700, 11.5f));
+        g.setFont(Theme.drawn(700, 11.5f));
         String[] names = {"START", "STAR", "HOME COLUMN"};
         double[] widths = new double[3];
         double total = g.getFontMetrics().stringWidth("SAFE:") + 14;

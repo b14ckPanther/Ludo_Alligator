@@ -124,6 +124,7 @@ public final class GameScreen extends Screen implements GameListener {
     private boolean startRollPaused;
     private final PauseMenu pauseMenu;
     private final TurnTimer turnTimer;
+    private final TipCard tips = new TipCard();
     private boolean showingKey;
     /** The player shown on the turn card. It changes only after the animations before it are done. */
     private Player shown;
@@ -180,6 +181,7 @@ public final class GameScreen extends Screen implements GameListener {
         startRollCard.behind(base::paint);
         cutIn.behind(base::paint);
         lineCutIn.behind(base::paint);
+        layers.add(tips, Integer.valueOf(JLayeredPane.MODAL_LAYER + 1));
         // the pause menu lies over everything, the question card included
         pauseMenu = new PauseMenu(game::isStarted, actions::resume, actions::quit);
         layers.add(pauseMenu, JLayeredPane.POPUP_LAYER);
@@ -469,6 +471,13 @@ public final class GameScreen extends Screen implements GameListener {
         if (game.phase() != TurnPhase.ANSWER_QUESTION && game.phase() != TurnPhase.GAME_OVER) {
             turnTimer.go();
         }
+        tips.first(switch (game.phase()) {
+            case ROLL -> game.nextRollIsBonus() ? null : TipCard.Tip.ROLL;
+            case CHOOSE_MOVE -> TipCard.Tip.MOVE;
+            case ANSWER_QUESTION -> TipCard.Tip.QUESTION;
+            case CHOOSE_PUSH_TARGET -> TipCard.Tip.PUSH;
+            case GAME_OVER -> null;
+        });
         turnCard.repaint();
         players.repaint();
     }
@@ -478,6 +487,7 @@ public final class GameScreen extends Screen implements GameListener {
     public void phaseChanged(TurnPhase phase) {
         turnTimer.renew();
         turnCard.repaint();
+        tips.close();
     }
 
     private void repaintTurnCard() {
@@ -609,6 +619,7 @@ public final class GameScreen extends Screen implements GameListener {
         surpriseCard.setVisible(false);
         startRollCard.drop();
         recapCard.drop();
+        tips.close();
         cutIn.close();
         lineCutIn.close();
         film.close();
@@ -708,7 +719,7 @@ public final class GameScreen extends Screen implements GameListener {
 
     @Override
     public void captured(Piece attacker, Piece victim) {
-        if (Quality.particles() && CaptureCutIn.hasScene(captureShown, attacker.color())) {
+        if (Quality.scenes() && CaptureCutIn.hasScene(captureShown, attacker.color())) {
             captureShown.add(attacker.color());
             sequencer.add(done -> {
                 boardView.hideTip();
@@ -753,7 +764,13 @@ public final class GameScreen extends Screen implements GameListener {
     public void surpriseOpened(Player player, Piece piece, Surprise surprise) {
         sequencer.add(done -> {
             boardView.hideTip();
-            surpriseCard.open(player, surprise, pace, done);
+            surpriseCard.open(player, surprise, pace, () -> {
+                tips.close();
+                done.run();
+            });
+            if (!player.isComputer()) {
+                tips.first(TipCard.Tip.SURPRISE);
+            }
             if (player.isComputer()) {
                 whenPlaying((int) (2600 * pace), surpriseCard::closeByItself);
             }

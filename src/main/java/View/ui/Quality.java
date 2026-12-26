@@ -46,6 +46,11 @@ public final class Quality {
         return !still();
     }
 
+    /** The anime scenes and films: they need everything {@link #particles()} needs, and can be turned off. */
+    public static boolean scenes() {
+        return particles() && Settings.on(Settings.Flag.SCENES);
+    }
+
     /** How long an animation of {@code millis} really runs with the current options. */
     public static int duration(int millis) {
         return duration(millis, low(), Anim.reducedMotion());

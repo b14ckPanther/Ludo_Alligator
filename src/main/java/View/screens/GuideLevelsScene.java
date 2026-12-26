@@ -127,7 +127,7 @@ final class GuideLevelsScene extends GuideScene {
             gl.setFont(Theme.display(700, 13f));
             gl.setColor(Theme.mix(color, Color.WHITE, 0.3f + 0.5f * (float) on));
             gl.drawString(levels[i].displayName(), (float) (x + 16), -222.5f);
-            gl.setFont(Theme.ui(600, 9.5f));
+            gl.setFont(Theme.drawn(600, 9.5f));
             gl.setColor(Theme.CHALK_DIM);
             gl.drawString(BOARD[i], (float) (x + 16), -208.5f);
             double dice = x + tab - (i == 0 ? 26 : 52);
@@ -154,7 +154,7 @@ final class GuideLevelsScene extends GuideScene {
     private void paintExample(Graphics2D g, int k, double since, double t) {
         Font words = Theme.display(700, 20f);
         Font big = Theme.display(900, 24f);
-        Font small = Theme.ui(600, 11f);
+        Font small = Theme.drawn(600, 11f);
         FontMetrics fm = g.getFontMetrics(words);
         double rolling = GuideArt.rolling(since, 0.25, 0.95);
         boolean two = SECOND[k] > 0;

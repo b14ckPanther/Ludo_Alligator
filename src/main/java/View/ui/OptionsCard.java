@@ -11,6 +11,8 @@ import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.KeyStroke;
+import javax.swing.Timer;
+import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.Color;
 import java.awt.Component;
@@ -20,27 +22,31 @@ import java.awt.Graphics2D;
 import java.awt.GridBagLayout;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 
 /**
- * The Options panel, opened from the Home screen. Five parts, picked with
+ * The Options panel, opened from the Home screen. Six parts, picked with
  * the tabs at the top:
  * <ul>
  *   <li>Sound: the volume of the effects and the music.</li>
  *   <li>Graphics: Auto, High or Low quality, full or reduced animations.</li>
  *   <li>Board: the courtyard, Bab al-Hara at sunset or the coffeehouse.</li>
- *   <li>Game: the turn timer.</li>
+ *   <li>Scenes: anime scenes, subtitles and trailer on or off.</li>
+ *   <li>Game: the turn timer and the tips.</li>
  *   <li>Display: fullscreen or a window.</li>
  * </ul>
  * Every option works at once and is kept for the next run. Esc, Done or a
  * click outside closes the panel.
  */
 public final class OptionsCard extends JComponent {
-    private static final int CARD_WIDTH = 480;
+    private static final int CARD_WIDTH = 580;
+    private static final int SWITCH_WIDTH = 150;
 
     /** The parts of the panel, in the order of the tabs. */
     public enum Section {
-        SOUND("Sound"), GRAPHICS("Graphics"), BOARD("Board"), GAME("Game"), DISPLAY("Display");
+        SOUND("Sound"), SCENES("Scenes"), GRAPHICS("Graphics"), BOARD("Board"), GAME("Game"), DISPLAY("Display");
 
         private final String title;
 
@@ -68,6 +74,15 @@ public final class OptionsCard extends JComponent {
             Settings.Board::title, Settings.board());
     private final Segmented<Settings.TurnTime> turnTime = new Segmented<>(List.of(Settings.TurnTime.values()),
             Settings.TurnTime::title, Settings.turnTime());
+    private final Segmented<Settings.TextSize> textSize = new Segmented<>(List.of(Settings.TextSize.values()),
+            Settings.TextSize::title, Settings.textSize());
+    private final Map<Settings.Flag, Segmented<Boolean>> flags = new EnumMap<>(Settings.Flag.class);
+    private final VolumeSlider voices = new VolumeSlider(Icon.USER, "Voices", Sfx.get().voicesVolume(),
+            this::voicesMoved);
+    /** Lets you hear a voice when the bar stands still, not at every step. */
+    private final Timer sample = new Timer(280, e -> Sfx.get().playClip("lines/red-turn", 1.2f));
+    private Runnable onClose = () -> { };
+    private Runnable forgetTips = () -> { };
     private final CardLayout pages = new CardLayout();
     private final JPanel body = new JPanel(pages);
     private final Runnable follow = this::follow;
@@ -132,6 +147,7 @@ public final class OptionsCard extends JComponent {
         body.setOpaque(false);
         body.add(soundPage(), Section.SOUND.name());
         body.add(graphicsPage(), Section.GRAPHICS.name());
+        body.add(scenesPage(), Section.SCENES.name());
         body.add(boardPage(), Section.BOARD.name());
         body.add(gamePage(), Section.GAME.name());
         body.add(displayPage(), Section.DISPLAY.name());
@@ -147,7 +163,8 @@ public final class OptionsCard extends JComponent {
         JPanel page = page();
         add(page, hint("Drag a bar or use the arrow keys."), 16);
         add(page, effects, 8);
-        add(page, music, 0);
+        add(page, music, 8);
+        add(page, voices, 0);
         return page;
     }
 
@@ -178,6 +195,66 @@ public final class OptionsCard extends JComponent {
         };
     }
 
+    private JPanel scenesPage() {
+        JPanel page = page();
+        flag(page, Settings.Flag.SCENES, "Anime scenes", "Off: the game goes on without scenes and films.");
+        flag(page, Settings.Flag.SUBTITLES, "Subtitles", "The words in the scenes.");
+        flag(page, Settings.Flag.TRAILER, "Trailer", "The film when the game opens.");
+        return page;
+    }
+
+    /** One option that is on or off, with its name, the switch and what it does. */
+    private void flag(JPanel page, Settings.Flag flag, String title, String about) {
+        Segmented<Boolean> choice = new Segmented<>(List.of(true, false), on -> on ? "On" : "Off", Settings.on(flag));
+        choice.getAccessibleContext().setAccessibleName(title);
+        choice.onChange(on -> Settings.set(flag, on));
+        flags.put(flag, choice);
+        JPanel texts = page();
+        add(texts, name(title), 2);
+        add(texts, Text.label(about, Theme.ui(500, 13.5f), Theme.CHALK_DIM), 0);
+        JPanel line = row();
+        line.add(texts);
+        line.add(Box.createHorizontalGlue());
+        line.add(new JPanel(new BorderLayout()) {
+            {
+                setOpaque(false);
+                add(choice);
+            }
+
+            @Override
+            public Dimension getPreferredSize() {
+                return new Dimension(SWITCH_WIDTH, super.getPreferredSize().height);
+            }
+
+            @Override
+            public Dimension getMinimumSize() {
+                return getPreferredSize();
+            }
+
+            @Override
+            public Dimension getMaximumSize() {
+                return getPreferredSize();
+            }
+        });
+        add(page, line, 14);
+    }
+
+    private void voicesMoved(float volume) {
+        Sfx.get().setVoicesVolume(volume);
+        sample.setRepeats(false);
+        sample.restart();
+    }
+
+    /** Runs when the panel closes, so the screen under it can follow. */
+    public void onClose(Runnable action) {
+        onClose = action;
+    }
+
+    /** What "Show the tips again" does; the tips belong to the game screen. */
+    public void onForgetTips(Runnable action) {
+        forgetTips = action;
+    }
+
     private JPanel boardPage() {
         JPanel page = page();
         board.getAccessibleContext().setAccessibleName("Board");
@@ -196,7 +273,15 @@ public final class OptionsCard extends JComponent {
         add(page, name("Turn timer"), 8);
         add(page, turnTime, 6);
         add(page, hint("Time for each roll and each choice. When it runs out, the computer plays that one for you. "
-                + "Questions keep their own 45 seconds."), 0);
+                + "Questions keep their own 45 seconds."), 18);
+        flag(page, Settings.Flag.TIPS, "Tips", "Each one is shown once, the first time you need it.");
+        GameButton again = new GameButton("Show the tips again", Icon.QUESTION, GameButton.Variant.SECONDARY).size(38, 13.5f);
+        again.onClick(() -> {
+            forgetTips.run();
+            Settings.set(Settings.Flag.TIPS, true);
+            again.setText("They will be shown again");
+        });
+        add(page, again, 0);
         return page;
     }
 
@@ -207,7 +292,13 @@ public final class OptionsCard extends JComponent {
         add(page, name("Window"), 8);
         add(page, window, 6);
         boolean mac = System.getProperty("os.name", "").toLowerCase().contains("mac");
-        add(page, hint("F11" + (mac ? " or Control-Command-F" : "") + " switches at any time."), 0);
+        add(page, hint("F11" + (mac ? " or Control-Command-F" : "") + " switches at any time."), 16);
+        textSize.getAccessibleContext().setAccessibleName("Text size");
+        textSize.onChange(Settings::setTextSize);
+        add(page, name("Text size"), 8);
+        add(page, textSize, 6);
+        add(page, hint("You see the new size when you close this panel."), 16);
+        flag(page, Settings.Flag.HIGH_CONTRAST, "High contrast", "Brighter text and stronger lines.");
         return page;
     }
 
@@ -263,12 +354,15 @@ public final class OptionsCard extends JComponent {
         window.setValue(Settings.window());
         board.setValue(Settings.board());
         turnTime.setValue(Settings.turnTime());
+        textSize.setValue(Settings.textSize());
+        flags.forEach((flag, choice) -> choice.setValue(Settings.on(flag)));
         repaint();
     }
 
     public void open() {
         effects.setValue(Sfx.get().effectsVolume(), false);
         music.setValue(Sfx.get().musicVolume(), false);
+        voices.setValue(Sfx.get().voicesVolume(), false);
         follow();
         Settings.onChange(follow);
         setVisible(true);
@@ -278,8 +372,13 @@ public final class OptionsCard extends JComponent {
     }
 
     public void close() {
+        boolean wasOpen = isVisible();
         Settings.removeListener(follow);
+        sample.stop();
         setVisible(false);
+        if (wasOpen) {
+            onClose.run();
+        }
     }
 
     @Override

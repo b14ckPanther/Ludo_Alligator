@@ -57,6 +57,47 @@ public final class Settings {
         public String title() { return seconds == 0 ? "Off" : seconds + " s"; }
     }
 
+    /** Size of the normal text. Titles are big already and stay as they are. */
+    public enum TextSize {
+        NORMAL("Normal", 1f), LARGE("Large", 1.14f), EXTRA("Extra large", 1.28f);
+
+        private final String title;
+        private final float scale;
+
+        TextSize(String title, float scale) {
+            this.title = title;
+            this.scale = scale;
+        }
+
+        public String title() { return title; }
+
+        public float scale() { return scale; }
+    }
+
+    /** Options that are only on or off. */
+    public enum Flag {
+        /** The anime scenes and films during a game. */
+        SCENES(true),
+        /** The trailer when the game is opened. */
+        TRAILER(true),
+        /** The words in the scenes. */
+        SUBTITLES(true),
+        /** Short tips the first time something happens. */
+        TIPS(true),
+        /** Brighter text and lines. */
+        HIGH_CONTRAST(false);
+
+        private final boolean first;
+        /** What is set now, or null when it was not read yet. */
+        private volatile Boolean on;
+
+        Flag(boolean first) { this.first = first; }
+
+        String key() { return name().toLowerCase(java.util.Locale.ROOT); }
+    }
+
+    private static final String TIP_SEEN = "tip.";
+
     static final String NODE = "/View/ui";
     private static final List<Runnable> LISTENERS = new ArrayList<>();
     private static Graphics graphics;
@@ -64,6 +105,7 @@ public final class Settings {
     private static Window window;
     private static Board board;
     private static TurnTime turnTime;
+    private static TextSize textSize;
 
     private Settings() { }
 
@@ -122,6 +164,53 @@ public final class Settings {
         changed();
     }
 
+    public static synchronized TextSize textSize() {
+        if (textSize == null) textSize = read("textSize", TextSize.NORMAL);
+        return textSize;
+    }
+
+    public static void setTextSize(TextSize value) {
+        synchronized (Settings.class) {
+            if (value == textSize()) return;
+            textSize = value;
+        }
+        write("textSize", value);
+        changed();
+    }
+
+    /** Asked while drawing, so it is read from the disk only once. */
+    public static boolean on(Flag flag) {
+        Boolean now = flag.on;
+        if (now == null) {
+            now = node().getBoolean(flag.key(), flag.first);
+            flag.on = now;
+        }
+        return now;
+    }
+
+    public static void set(Flag flag, boolean on) {
+        if (on == on(flag)) {
+            return;
+        }
+        flag.on = on;
+        node().putBoolean(flag.key(), on);
+        changed();
+    }
+
+    /** True the first time only, for each tip. */
+    public static boolean firstTime(String tip) {
+        if (node().getBoolean(TIP_SEEN + tip, false)) {
+            return false;
+        }
+        node().putBoolean(TIP_SEEN + tip, true);
+        return true;
+    }
+
+    /** All tips are shown once more. */
+    public static void forgetTips(Iterable<String> tips) {
+        tips.forEach(tip -> node().remove(TIP_SEEN + tip));
+    }
+
     public static void setGraphics(Graphics value) {
         synchronized (Settings.class) {
             if (value == graphics()) return;
@@ -168,6 +257,10 @@ public final class Settings {
         window = null;
         board = null;
         turnTime = null;
+        textSize = null;
+        for (Flag flag : Flag.values()) {
+            flag.on = null;
+        }
         AutoGraphics.reload();
     }
 

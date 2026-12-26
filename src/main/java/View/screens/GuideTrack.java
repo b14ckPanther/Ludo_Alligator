@@ -192,7 +192,7 @@ final class GuideTrack extends A11yComponent {
             }
         }
 
-        g.setFont(Theme.ui(600, 12f));
+        g.setFont(Theme.drawn(600, 12f));
         FontMetrics fm = g.getFontMetrics();
         for (int i = 0; i < CHAPTERS.length; i++) {
             GuideChapter chapter = CHAPTERS[i];
@@ -220,7 +220,7 @@ final class GuideTrack extends A11yComponent {
                 g.draw(new RoundRectangle2D.Double(cx - s / 2, mid - s / 2, s, s, s * 0.32, s * 0.32));
             }
             g.setColor(here ? Theme.CHALK : i == hovered ? Theme.CHALK : reached ? Theme.CHALK_DIM : Theme.CHALK_FAINT);
-            g.setFont(Theme.ui(here ? 700 : 600, 12f));
+            g.setFont(Theme.drawn(here ? 700 : 600, 12f));
             g.drawString(chapter.shortTitle(), (float) (cx - g.getFontMetrics().stringWidth(chapter.shortTitle()) / 2.0),
                     (float) (top + TILE + 8 + fm.getAscent()));
         }

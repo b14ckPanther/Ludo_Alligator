@@ -104,6 +104,12 @@ public final class Text {
         return out;
     }
 
+    /** The same font, made smaller only if the text would not fit into the width. */
+    public static Font shrink(Graphics g, Font font, String text, double width) {
+        int needed = g.getFontMetrics(font).stringWidth(text);
+        return needed <= width ? font : font.deriveFont((float) (font.getSize2D() * width / needed * 0.99));
+    }
+
     /** The text, or its start with three dots when it is wider than {@code width}. */
     public static String fit(String text, int width, ToIntFunction<String> measure) {
         if (measure.applyAsInt(text) <= width) {
