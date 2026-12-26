@@ -19,6 +19,7 @@ import java.util.function.Supplier;
 /** Shows whose turn it is, with the player's name and color (P-DIC-1). */
 final class TurnCard extends JComponent {
     private final Supplier<Player> shown;
+    private TurnTimer timer;
     private double flash;
     private String hint = "Roll the dice";
 
@@ -27,6 +28,11 @@ final class TurnCard extends JComponent {
         this.shown = shown;
         setPreferredSize(new Dimension(360, 96));
         setMaximumSize(new Dimension(Integer.MAX_VALUE, 96));
+    }
+
+    /** The ring of this timer is drawn on the card while it runs. */
+    void setTimer(TurnTimer turnTimer) {
+        timer = turnTimer;
     }
 
     /** Short help text under the name of the player. */
@@ -47,6 +53,7 @@ final class TurnCard extends JComponent {
         Graphics2D g = Theme.quality(g0);
         Player p = shown.get();
         Color c = Theme.player(p.color());
+        boolean timed = timer != null && timer.isShown();
         int w = getWidth();
         int h = getHeight();
         Shape shape = DamascusCard.plate(1, 1, w - 2, h - 2, 14);
@@ -75,13 +82,16 @@ final class TurnCard extends JComponent {
         g.setColor(Theme.CHALK);
         FontMetrics fm = g.getFontMetrics();
         String name = p.name();
-        while (fm.stringWidth(name) > w - tx - 20 && name.length() > 3) {
+        while (fm.stringWidth(name) > w - tx - (timed ? 66 : 20) && name.length() > 3) {
             name = name.substring(0, name.length() - 1);
         }
         g.drawString(name, tx, (float) (y + 40));
         g.setFont(Theme.ui(500, 13.5f));
         g.setColor(Theme.CHALK_DIM);
         g.drawString(hint, tx, (float) (y + 60));
+        if (timed) {
+            timer.paint(g, w - 38, 36, 20);
+        }
         g.dispose();
     }
 }
