@@ -27,6 +27,7 @@ import java.awt.Graphics2D;
 import java.awt.GridBagLayout;
 import java.awt.event.MouseAdapter;
 import java.awt.geom.RoundRectangle2D;
+import java.util.function.BooleanSupplier;
 
 /**
  * The pause menu over the board (P-CTL-2): Resume and Quit. Quit asks a
@@ -58,8 +59,11 @@ final class PauseMenu extends JComponent {
             v -> Sfx.get().setMusicVolume(v));
     private final JPanel buttons = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
     private boolean confirming;
+    private final BooleanSupplier kept;
 
-    PauseMenu(Runnable onResume, Runnable onQuit) {
+    /** @param kept true if the game can be continued later (not while the players still roll for the start) */
+    PauseMenu(BooleanSupplier kept, Runnable onResume, Runnable onQuit) {
+        this.kept = kept;
         setOpaque(false);
         setVisible(false);
         setLayout(new GridBagLayout());
@@ -160,7 +164,9 @@ final class PauseMenu extends JComponent {
         confirming = on;
         title.setText(on ? "Quit this game?" : "Game paused");
         text.setText(on
-                ? "The game ends now and is not saved to the history. This can't be undone. Y quits, Esc keeps playing."
+                ? kept.getAsBoolean()
+                        ? "The game is kept, and Continue on Home goes on from here. Y quits, Esc keeps playing."
+                        : "The game didn't start yet, so there is nothing to keep. Y quits, Esc keeps playing."
                 : "The clock is stopped. Esc goes on, Q quits.");
         sounds.setVisible(!on);
         effectsVolume.setVisible(!on);

@@ -63,6 +63,24 @@ public final class QuestionDeck {
         return Optional.of(picked);
     }
 
+    /** The numbers of the questions asked so far, by level (for a saved game). */
+    Map<QuestionLevel, Set<Integer>> asked() {
+        Map<QuestionLevel, Set<Integer>> copy = new EnumMap<>(QuestionLevel.class);
+        asked.forEach((level, ids) -> copy.put(level, Set.copyOf(ids)));
+        return copy;
+    }
+
+    /** A saved game goes on: these questions were already asked in it. */
+    void setAsked(Map<QuestionLevel, Set<Integer>> before) {
+        before.forEach((level, ids) -> asked.get(level).addAll(ids));
+    }
+
+    /** The question with this number, or another one of the level if the admin deleted it meanwhile. */
+    Optional<Question> find(int id, QuestionLevel level) {
+        Optional<Question> same = bank.get().stream().filter(q -> q.id() == id && q.level() == level).findFirst();
+        return same.isPresent() ? same : draw(level);
+    }
+
     /** How many questions of this level were asked since the level last started over. */
     public int askedCount(QuestionLevel level) {
         return asked.get(level).size();

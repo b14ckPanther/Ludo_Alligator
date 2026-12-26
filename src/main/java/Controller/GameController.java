@@ -50,6 +50,12 @@ public final class GameController implements GameScreen.Actions, GameListener {
         startRoll.begin();
     }
 
+    /** A saved game goes on where it was left; nobody rolls for the start again. */
+    public void goOn() {
+        screen.showRecap();
+        game.goOn();
+    }
+
     private boolean isRollingForStart() {
         return startRoll != null && startRoll.isRunning();
     }
@@ -117,11 +123,13 @@ public final class GameController implements GameScreen.Actions, GameListener {
         }
     }
 
-    /** Quit from the pause menu: the game is dropped, not saved to the history (P-CTL-2). */
+    /** Quit from the pause menu: the game doesn't go to the history (P-CTL-2), but it can be continued from Home. */
     @Override
     public void quit() {
         game.removeListener(this);
-        startRoll.stop();
+        if (startRoll != null) {
+            startRoll.stop();
+        }
         showHome.run();
     }
 

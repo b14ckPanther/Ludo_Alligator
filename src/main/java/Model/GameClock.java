@@ -8,6 +8,11 @@ public final class GameClock {
     private long total;
     private long startedAt = -1;
 
+    /** Goes on from the time an earlier part of the game took. */
+    void setPlayed(long millis) {
+        total = millis * 1_000_000;
+    }
+
     public void start() {
         if (startedAt < 0) {
             startedAt = System.nanoTime();

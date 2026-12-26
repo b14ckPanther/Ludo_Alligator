@@ -13,6 +13,8 @@ import Model.GameRecord;
 import Model.HistoryRepository;
 import Model.Player;
 import Model.QuestionDeck;
+import Model.SavedGame;
+import Model.SavedGameStore;
 import View.MainFrame;
 import View.game.GameScreen;
 import View.screens.HistoryScreen;
@@ -26,6 +28,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
+import java.util.function.Consumer;
 
 /**
  * Moves between the screens. Each screen gets callbacks for its buttons,
@@ -40,6 +43,8 @@ public final class AppController {
     private final HistoryRepository history = new CsvHistoryRepository(DataFiles.historyFile());
     private final SqliteQuestionRepository questions =
             new SqliteQuestionRepository(DataFiles.questionsDatabase(), DataFiles.questionsFile());
+    private final SavedGameStore savedGames = new SavedGameStore(DataFiles.savedGameFile());
+    private final AutoSave autoSave = new AutoSave(savedGames);
     private final AdminController admin;
     private GameConfig lastConfig;
 
@@ -72,8 +77,34 @@ public final class AppController {
         files.start();
     }
 
+    /** Home; with a game that was left in the middle it offers to go on with it. */
     public void showHome() {
-        frame.showScreen(new HomeScreen(this::showSetup, this::showGuide, this::showHistory, admin::showSignIn, frame::requestExit));
+        autoSave.leave();
+        HomeScreen home = new HomeScreen(this::showSetup, this::showGuide, this::showHistory, admin::showSignIn,
+                frame::requestExit);
+        savedGames.load().ifPresent(saved -> home.offerSaved(saved, () -> continueGame(saved)));
+        frame.showScreen(home);
+    }
+
+    /** Goes on with the saved game. If its values don't fit together it is removed, and Home is shown without it. */
+    private void continueGame(SavedGame saved) {
+        Game game;
+        try {
+            game = Game.restore(saved, saved.difficulty() == Difficulty.EASY ? null : deck(), random);
+        } catch (RuntimeException e) {
+            savedGames.delete();
+            showHome();
+            return;
+        }
+        GameConfig.Builder again = GameConfig.builder().difficulty(saved.difficulty());
+        saved.seats().forEach(s -> again.seat(s.name(), s.color(), s.computer()));
+        lastConfig = again.build();
+        open(game, GameController::goOn);
+    }
+
+    /** The deck reads the bank on every draw, so admin changes count in the next question. */
+    private QuestionDeck deck() {
+        return new QuestionDeck(questions::findAll, random);
     }
 
     /** Opens the guide for new players (US-16). */
@@ -91,14 +122,19 @@ public final class AppController {
         lastConfig = config;
         Game game = new Game(config, BoardFactory.create(config.difficulty(), random), random);
         if (config.difficulty() != Difficulty.EASY) {
-            // the deck reads the bank on every draw, so admin changes count in the next question
-            game.useQuestions(new QuestionDeck(questions::findAll, random));
+            game.useQuestions(deck());
         }
+        open(game, c -> c.start(random));
+    }
+
+    /** Shows the game screen and saves the game from now on; {@code begin} runs once the screen is there. */
+    private void open(Game game, Consumer<GameController> begin) {
+        autoSave.follow(game);
         GameController controller = new GameController(game, new ComputerPlayer(random),
                 this::showHome, this::showResults);
         GameScreen screen = new GameScreen(game, frame, controller);
         controller.attach(screen);
-        frame.showScreen(screen, () -> controller.start(random));
+        frame.showScreen(screen, () -> begin.accept(controller));
     }
 
     /**
@@ -142,6 +178,7 @@ public final class AppController {
     }
 
     public void exit() {
+        autoSave.leave();
         frame.dispose();
         System.exit(0);
     }

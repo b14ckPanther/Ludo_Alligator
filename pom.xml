@@ -196,6 +196,7 @@
           </targetClasses>
           <targetTests>
             <param>Model.BoardFactoryTest</param>
+            <param>Model.SavedGameTest</param>
             <param>Model.DiceRollTest</param>
             <param>Model.DiceStrategyTest</param>
             <param>Model.DoubleBlockTest</param>

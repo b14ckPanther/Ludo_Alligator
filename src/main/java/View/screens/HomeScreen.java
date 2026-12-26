@@ -2,6 +2,7 @@ package View.screens;
 
 import View.ui.Quality;
 import Model.PlayerColor;
+import Model.SavedGame;
 import View.MainFrame;
 import View.Screen;
 import View.ui.Anim;
@@ -57,7 +58,7 @@ public final class HomeScreen extends Screen {
         NightRoom.preload();
     }
     /** How far each menu button has come in: 0 is hidden to the left, 1 is in its place. */
-    private final double[] entered = {1, 1, 1, 1, 1, 1};
+    private final double[] entered = {1, 1, 1, 1, 1, 1, 1};
     private final JPanel buttons = new JPanel() {
         @Override
         protected void paintChildren(Graphics g) {
@@ -76,6 +77,10 @@ public final class HomeScreen extends Screen {
         }
     };
     private final GameButton play;
+    private final JTextArea blurb;
+    /** Goes on with the game that was left in the middle; it can't be pressed when there is none. */
+    private final GameButton goOn;
+    private Runnable onContinue = () -> { };
 
     public HomeScreen(Runnable onPlay, Runnable onGuide, Runnable onHistory, Runnable onAdmin, Runnable onExit) {
         // the menu keeps its width, the board gets the rest of the window
@@ -92,10 +97,12 @@ public final class HomeScreen extends Screen {
         left.add(wordmark);
         left.add(Box.createVerticalStrut(4));
         left.add(Box.createVerticalStrut(12));
-        JTextArea blurb = Text.wrapping("Four men, one board, one night in the old city. "
+        blurb = Text.wrapping("Four men, one board, one night in the old city. "
                 + "Roll a six to leave your castle, break the pieces in your way and be the first "
                 + "to bring all four home.", Theme.ui(400, 17f), Theme.CHALK, 430);
         blurb.setAlignmentX(Component.LEFT_ALIGNMENT);
+        // three lines: in a small window the buttons shrink, not the text
+        blurb.setMinimumSize(new Dimension(430, 3 * blurb.getFontMetrics(blurb.getFont()).getHeight()));
         left.add(blurb);
         left.add(Box.createVerticalStrut(34));
 
@@ -111,7 +118,12 @@ public final class HomeScreen extends Screen {
         buttons.setOpaque(false);
         buttons.setLayout(new BoxLayout(buttons, BoxLayout.Y_AXIS));
         buttons.setAlignmentX(Component.LEFT_ALIGNMENT);
+        goOn = new GameButton("Continue", Icon.PLAY, GameButton.Variant.SECONDARY).size(50, 15f)
+                .onClick(() -> gate.enter(onContinue));
+        goOn.setEnabled(false);
+        goOn.setToolTipText("There is no game to go on with");
         addButton(play);
+        addButton(goOn);
         addButton(guide);
         addButton(history);
         addButton(adminButton);
@@ -150,6 +162,23 @@ public final class HomeScreen extends Screen {
         calls(history, PlayerColor.YELLOW);
         calls(adminButton, PlayerColor.BLUE);
         add(stack, BorderLayout.CENTER);
+    }
+
+    /** There is a game that was left in the middle: Continue can be pressed, and the text says which game it is. */
+    public void offerSaved(SavedGame saved, Runnable whenContinued) {
+        onContinue = whenContinued;
+        goOn.setEnabled(true);
+        goOn.setToolTipText(null);
+        calls(goOn, PlayerColor.RED);
+        blurb.setText(about(saved));
+    }
+
+    /** For example: Your Hard game is waiting. It's Aya's turn, after 12:31 of play. */
+    static String about(SavedGame saved) {
+        return "Your " + saved.difficulty().displayName() + " game is waiting. It's "
+                + saved.seats().get(saved.current()).name() + "'s turn, after "
+                + Theme.formatDuration(saved.playedMillis() / 1000)
+                + " of play. A new game takes the place of this one.";
     }
 
     private void calls(JComponent button, PlayerColor man) {
@@ -300,6 +329,7 @@ public final class HomeScreen extends Screen {
 
         Wordmark() {
             setPreferredSize(new Dimension(560, 178));
+            setMinimumSize(new Dimension(430, 178));
             setMaximumSize(new Dimension(620, 178));
         }
 
