@@ -1,5 +1,6 @@
 package View.screens;
 
+import View.ui.Turned;
 import View.MainFrame;
 import View.Screen;
 import View.ui.A11yComponent;
@@ -8,6 +9,7 @@ import View.ui.GameButton;
 import View.ui.Icons.Icon;
 import View.ui.LockEmblem;
 import View.ui.Theme;
+import View.ui.Words;
 
 import javax.accessibility.AccessibleRole;
 import javax.swing.AbstractAction;
@@ -75,6 +77,7 @@ abstract class NightScreen extends Screen {
         layer = new JPanel(null) {
             @Override
             public void doLayout() {
+                Turned.round(card);
                 place();
             }
 
@@ -216,6 +219,14 @@ abstract class NightScreen extends Screen {
             int x = EDGE + b.width + 14;
             int headingH = heading.getPreferredSize().height;
             heading.setBounds(x, top + (HEADER_HEIGHT - headingH) / 2, Math.max(0, right - x), headingH);
+        }
+
+        if (View.ui.Words.rightToLeft()) {
+            for (JComponent c : new JComponent[]{back, cornerAction, heading}) {
+                if (c != null) {
+                    c.setLocation(w - c.getX() - c.getWidth(), c.getY());
+                }
+            }
         }
 
         cardHome = cardPlace(w, h);
@@ -365,6 +376,7 @@ abstract class NightScreen extends Screen {
         @Override
         protected void paintComponent(Graphics g0) {
             Graphics2D g = Theme.quality(g0);
+            Words.turn(g, getWidth());
             int w = getWidth();
             room.paintGlass(g, layer.getWidth(), layer.getHeight(), cardHome);
             if (emblem != null) {
@@ -404,15 +416,15 @@ abstract class NightScreen extends Screen {
             this.subtitle = subtitle;
             setOpaque(false);
             setFocusable(false);
-            getAccessibleContext().setAccessibleName(title);
-            getAccessibleContext().setAccessibleDescription(subtitle);
+            getAccessibleContext().setAccessibleName(Words.say(title));
+            getAccessibleContext().setAccessibleDescription(Words.say(subtitle));
         }
 
         @Override
         public Dimension getPreferredSize() {
             FontMetrics big = getFontMetrics(Theme.display(900, 21f));
             FontMetrics small = getFontMetrics(Theme.ui(500, 13.5f));
-            return new Dimension(Math.max(big.stringWidth(title), small.stringWidth(subtitle)) + 4,
+            return new Dimension(Math.max(Words.width(big, title), Words.width(small, subtitle)) + 4,
                     big.getHeight() + small.getHeight());
         }
 
@@ -422,11 +434,11 @@ abstract class NightScreen extends Screen {
             g.setFont(Theme.display(900, 21f));
             FontMetrics big = g.getFontMetrics();
             g.setColor(Theme.CHALK);
-            g.drawString(title, 0f, big.getAscent());
+            Words.draw(g, title, 0f, big.getAscent());
             g.setFont(Theme.ui(500, 13.5f));
             FontMetrics small = g.getFontMetrics();
             g.setColor(Theme.CHALK_DIM);
-            g.drawString(View.ui.Text.fit(subtitle, getWidth(), small::stringWidth), 0f,
+            Words.draw(g, View.ui.Text.fit(Words.say(subtitle), getWidth(), small::stringWidth), 0f,
                     big.getHeight() + small.getAscent());
             g.dispose();
         }

@@ -1,6 +1,7 @@
 package View.screens;
 
 import View.ui.Theme;
+import View.ui.Words;
 
 import java.awt.AlphaComposite;
 import java.awt.BasicStroke;
@@ -9,7 +10,6 @@ import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
-import java.awt.font.TextAttribute;
 import java.awt.geom.AffineTransform;
 import java.awt.geom.Ellipse2D;
 import java.awt.geom.Point2D;
@@ -18,7 +18,6 @@ import java.awt.geom.RoundRectangle2D;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 
 /**
  * The text of one chapter of the guide, in its column on the right of the
@@ -80,7 +79,7 @@ final class GuideText {
             size -= 0.05f;
         }
         k = size;
-        kicker = Theme.ui(700, size(13f * k)).deriveFont(Map.of(TextAttribute.TRACKING, 0.1f));
+        kicker = Theme.spaced(Theme.ui(700, size(13f * k)), 0.1f);
         headline = headlineFont(k);
         lead = leadFont(k);
         stepTitle = stepTitleFont(k);
@@ -93,10 +92,10 @@ final class GuideText {
         sm = g.getFontMetrics(stepTitle);
         badge = 32 * k;
         indent = badge + 14 * k;
-        headLines = wrap(of.headline(), hm, width);
-        leadLines = wrap(of.lead(), lm, width);
+        headLines = wrap(Words.say(of.headline()), hm, width);
+        leadLines = wrap(Words.say(of.lead()), lm, width);
         for (GuideChapter.Step step : of.steps()) {
-            stepLines.add(wrap(step.text(), tm, width - indent - 12 * k));
+            stepLines.add(wrap(Words.say(step.text()), tm, width - indent - 12 * k));
         }
         g.dispose();
 
@@ -108,7 +107,8 @@ final class GuideText {
         double y = Math.max(22, (h - textHeight(Theme.quality(scratch.createGraphics()), of, width, k)) / 2 + 4);
         double right = x + width + 44;
         tops[0] = y;
-        bounds[0] = new Rectangle2D.Double(x - 4, y - 40 * k - 10, right - x + 4, 170 * k + 20);
+        bounds[0] = new Rectangle2D.Double(x - (Words.rightToLeft() ? 24 * k : 4), y - 40 * k - 10,
+                right - x + (Words.rightToLeft() ? 28 * k : 4), 170 * k + 20);
         y += 20 * k;
         tops[1] = y;
         double headH = headLines.size() * hm.getHeight() * 0.92;
@@ -121,7 +121,7 @@ final class GuideText {
         for (int i = 0; i < of.steps().size(); i++) {
             tops[STEPS_FROM + i] = y;
             double rowH = rowHeight(i);
-            bounds[STEPS_FROM + i] = new Rectangle2D.Double(x - 12 * k - 3, y - 2 * k - 3, width + 12 * k + 6, rowH + 6);
+            bounds[STEPS_FROM + i] = new Rectangle2D.Double(x - (Words.rightToLeft() ? 0 : 12 * k) - 3, y - 2 * k - 3, width + 12 * k + 6, rowH + 6);
             y += rowH + 8 * k;
         }
     }
@@ -218,6 +218,10 @@ final class GuideText {
 
     /** Draws a block straight, in the coordinates of the page. */
     private void draw(Graphics2D g, int block, double on) {
+        if (Words.rightToLeft()) {
+            g.translate(2 * x, 0);
+            Words.turn(g, width);
+        }
         double y = tops[block];
         switch (block) {
             case 0 -> {
@@ -225,17 +229,17 @@ final class GuideText {
                 g.setFont(number);
                 g.setColor(Theme.alpha(of.accent(), 0.09f));
                 String n = "0" + of.number();
-                g.drawString(n, (float) (x + width - g.getFontMetrics().stringWidth(n) + 16 * k), (float) (y + 96 * k));
+                Words.draw(g, n, (float) (x + width - Words.width(g.getFontMetrics(), n) + 16 * k), (float) (y + 96 * k));
                 g.setFont(kicker);
                 g.setColor(Theme.mix(of.accent(), Color.WHITE, 0.2f));
-                g.drawString("CHAPTER " + of.number() + "  /  " + of.title().toUpperCase(), (float) x, (float) (y + 13 * k));
+                Words.draw(g, Words.say("CHAPTER " + of.number()) + "  /  " + (Words.rightToLeft() ? Words.say(of.title()) : of.title().toUpperCase()), (float) x, (float) (y + 13 * k));
             }
             case 1 -> {
                 g.setFont(headline);
                 g.setColor(Theme.CHALK);
                 for (String line : headLines) {
                     y += hm.getHeight() * 0.92;
-                    g.drawString(line, (float) x, (float) (y - hm.getDescent() * 0.6));
+                    Words.draw(g, line, (float) x, (float) (y - hm.getDescent() * 0.6));
                 }
             }
             case 2 -> {
@@ -243,7 +247,7 @@ final class GuideText {
                 g.setColor(Theme.mix(Theme.CHALK, Theme.CHALK_DIM, 0.35f));
                 for (String line : leadLines) {
                     y += lm.getHeight();
-                    g.drawString(line, (float) x, (float) (y - lm.getDescent()));
+                    Words.draw(g, line, (float) x, (float) (y - lm.getDescent()));
                 }
             }
             default -> drawStep(g, block - STEPS_FROM, y, on);
@@ -273,19 +277,19 @@ final class GuideText {
         g.setFont(badgeFont);
         g.setColor(Theme.mix(Theme.mix(of.accent(), Color.WHITE, 0.45f), Theme.INK, (float) on));
         String n = String.valueOf(i + 1);
-        g.drawString(n, (float) (x + badge / 2 - g.getFontMetrics().stringWidth(n) / 2.0),
+        Words.draw(g, n, (float) (x + badge / 2 - Words.width(g.getFontMetrics(), n) / 2.0),
                 (float) (by + badge / 2 + g.getFontMetrics().getAscent() * 0.36));
 
         g.setFont(stepTitle);
         g.setColor(Theme.CHALK);
         double ty = y + 4 * k + sm.getAscent();
-        g.drawString(step.title(), (float) (x + indent), (float) ty);
+        Words.draw(g, step.title(), (float) (x + indent), (float) ty);
         g.setFont(stepText);
         g.setColor(Theme.mix(Theme.CHALK_DIM, Theme.CHALK, (float) (0.45 * on)));
         ty += sm.getDescent();
         for (String line : lines) {
             ty += tm.getHeight();
-            g.drawString(line, (float) (x + indent), (float) (ty - tm.getDescent()));
+            Words.draw(g, line, (float) (x + indent), (float) (ty - tm.getDescent()));
         }
     }
 
@@ -324,10 +328,10 @@ final class GuideText {
         FontMetrics tm = g.getFontMetrics(stepTextFont(k));
         FontMetrics sm = g.getFontMetrics(stepTitleFont(k));
         double indent = 46 * k;
-        double height = 20 * k + wrap(of.headline(), hm, width).size() * hm.getHeight() * 0.92 + 12 * k
-                + wrap(of.lead(), lm, width).size() * lm.getHeight() + 22 * k;
+        double height = 20 * k + wrap(Words.say(of.headline()), hm, width).size() * hm.getHeight() * 0.92 + 12 * k
+                + wrap(Words.say(of.lead()), lm, width).size() * lm.getHeight() + 22 * k;
         for (GuideChapter.Step step : of.steps()) {
-            height += sm.getHeight() + wrap(step.text(), tm, width - indent - 12 * k).size() * tm.getHeight() + 22 * k;
+            height += sm.getHeight() + wrap(Words.say(step.text()), tm, width - indent - 12 * k).size() * tm.getHeight() + 22 * k;
         }
         return height;
     }
@@ -343,7 +347,7 @@ final class GuideText {
         String line = "";
         for (String word : text.split(" ")) {
             String longer = line.isEmpty() ? word : line + " " + word;
-            if (fm.stringWidth(longer) > width && !line.isEmpty()) {
+            if (Words.width(fm, longer) > width && !line.isEmpty()) {
                 lines.add(line);
                 line = word;
             } else {

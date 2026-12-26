@@ -5,6 +5,7 @@ import View.ui.Anim;
 import View.ui.Icons;
 import View.ui.Icons.Icon;
 import View.ui.Theme;
+import View.ui.Words;
 
 import javax.accessibility.AccessibleRole;
 import java.awt.BasicStroke;
@@ -33,7 +34,7 @@ final class SetupStatus extends A11yComponent {
 
     void fail(String message) {
         problem = message;
-        getAccessibleContext().setAccessibleName(message);
+        getAccessibleContext().setAccessibleName(Words.say(message));
         Anim.run(420, Anim.Ease.LINEAR, t -> {
             shake = t;
             repaint();
@@ -64,21 +65,22 @@ final class SetupStatus extends A11yComponent {
     @Override
     protected void paintComponent(Graphics g0) {
         Graphics2D g = Theme.quality(g0);
+        Words.turn(g, getWidth());
         int h = getHeight();
         if (problem == null) {
             String text = summary();
-            getAccessibleContext().setAccessibleName(text);
+            getAccessibleContext().setAccessibleName(Words.say(text));
             g.setFont(Theme.ui(600, 15f));
             FontMetrics fm = g.getFontMetrics();
             Icons.draw(g, Icon.FLAG, 2, (h - 18) / 2.0, 18, Theme.CHALK_DIM);
             g.setColor(Theme.CHALK_DIM);
-            g.drawString(text, 30, (h - fm.getHeight()) / 2f + fm.getAscent());
+            Words.draw(g, text, 30, (h - fm.getHeight()) / 2f + fm.getAscent());
         } else {
             // the problem, on a red plate that shakes once
             g.setFont(Theme.ui(700, 15f));
             FontMetrics fm = g.getFontMetrics();
             double dx = shake < 1 ? Math.sin(shake * Math.PI * 6) * (1 - shake) * 8 : 0;
-            double w = Math.min(getWidth() - 10, fm.stringWidth(problem) + 60);
+            double w = Math.min(getWidth() - 10, Words.width(fm, problem) + 60);
             RoundRectangle2D plate = new RoundRectangle2D.Double(1 + dx, (h - 42) / 2.0, w, 42, 42, 42);
             g.setColor(new Color(60, 12, 16, 215));
             g.fill(plate);
@@ -89,10 +91,10 @@ final class SetupStatus extends A11yComponent {
             g.setColor(new Color(60, 12, 16));
             g.setFont(Theme.display(900, 13f));
             FontMetrics bang = g.getFontMetrics();
-            g.drawString("!", (float) (22 + dx - bang.stringWidth("!") / 2.0), (h - bang.getHeight()) / 2f + bang.getAscent());
+            Words.draw(g, "!", (float) (22 + dx - Words.width(bang, "!") / 2.0), (h - bang.getHeight()) / 2f + bang.getAscent());
             g.setFont(Theme.ui(700, 15f));
             g.setColor(new Color(0xFFD9D9));
-            g.drawString(problem, (float) (42 + dx), (h - fm.getHeight()) / 2f + fm.getAscent());
+            Words.draw(g, problem, (float) (42 + dx), (h - fm.getHeight()) / 2f + fm.getAscent());
         }
         g.dispose();
     }

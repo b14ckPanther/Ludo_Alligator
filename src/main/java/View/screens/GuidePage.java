@@ -5,6 +5,7 @@ import View.ui.Anim;
 import View.ui.FrameClock;
 import View.ui.Quality;
 import View.ui.Theme;
+import View.ui.Words;
 
 import javax.accessibility.AccessibleRole;
 import javax.swing.SwingUtilities;
@@ -216,8 +217,8 @@ final class GuidePage extends A11yComponent {
     });
 
     private void describe() {
-        getAccessibleContext().setAccessibleName("Chapter " + chapter.number() + " of " + GuideChapter.values().length
-                + ": " + chapter.title());
+        getAccessibleContext().setAccessibleName(Words.say("Chapter " + chapter.number() + " of " + GuideChapter.values().length
+                + ": " + chapter.title()));
         getAccessibleContext().setAccessibleDescription(chapter.spoken());
     }
 

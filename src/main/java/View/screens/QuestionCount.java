@@ -5,6 +5,7 @@ import Model.QuestionLevel;
 import View.ui.A11yComponent;
 import View.ui.DamascusCard;
 import View.ui.Theme;
+import View.ui.Words;
 
 import javax.accessibility.AccessibleRole;
 import java.awt.Color;
@@ -37,7 +38,7 @@ final class QuestionCount extends A11yComponent {
     void update(List<Question> questions) {
         int before = value;
         value = (int) questions.stream().filter(q -> level == null || q.level() == level).count();
-        getAccessibleContext().setAccessibleName(label + ": " + value);
+        getAccessibleContext().setAccessibleName(Words.say(label + ": " + value));
         if (String.valueOf(before).length() != String.valueOf(value).length()) {
             revalidate();
         }
@@ -46,14 +47,15 @@ final class QuestionCount extends A11yComponent {
 
     @Override
     public Dimension getPreferredSize() {
-        int labelW = getFontMetrics(Theme.ui(600, 13f)).stringWidth(label);
-        int valueW = getFontMetrics(Theme.display(700, 13f)).stringWidth(String.valueOf(value));
+        int labelW = Words.width(getFontMetrics(Theme.ui(600, 13f)), label);
+        int valueW = Words.width(getFontMetrics(Theme.display(700, 13f)), String.valueOf(value));
         return new Dimension(14 + 8 + 8 + labelW + 8 + valueW + 14, HEIGHT);
     }
 
     @Override
     protected void paintComponent(Graphics g0) {
         Graphics2D g = Theme.quality(g0);
+        Words.turn(g, getWidth());
         int w = getWidth();
         int h = getHeight();
         Shape pill = DamascusCard.plate(0.5, 0.5, w - 1, h - 1, 8);
@@ -67,12 +69,12 @@ final class QuestionCount extends A11yComponent {
         FontMetrics fm = g.getFontMetrics();
         float baseline = (float) ((h - fm.getHeight()) / 2.0 + fm.getAscent());
         g.setColor(Theme.CHALK_DIM);
-        g.drawString(label, 30f, baseline);
-        int x = 30 + fm.stringWidth(label) + 8;
+        Words.draw(g, label, 30f, baseline);
+        int x = 30 + Words.width(fm, label) + 8;
         g.setFont(Theme.display(700, 13f));
         FontMetrics big = g.getFontMetrics();
         g.setColor(Theme.CHALK);
-        g.drawString(String.valueOf(value), (float) x, (float) ((h - big.getHeight()) / 2.0 + big.getAscent()));
+        Words.draw(g, String.valueOf(value), (float) x, (float) ((h - big.getHeight()) / 2.0 + big.getAscent()));
         g.dispose();
     }
 }

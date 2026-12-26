@@ -5,6 +5,7 @@ import View.ui.DamascusCard;
 import View.ui.GameButton;
 import View.ui.Icons.Icon;
 import View.ui.Theme;
+import View.ui.Words;
 
 import javax.swing.AbstractAction;
 import javax.swing.JComponent;
@@ -59,8 +60,8 @@ public final class TourScreen extends Screen {
         @Override
         public void doLayout() {
             int middle = getWidth() / 2;
-            play.setBounds(middle - 250, top() + 232, 240, 54);
-            watch.setBounds(middle + 10, top() + 232, 240, 54);
+            play.setBounds(middle + (Words.rightToLeft() ? 10 : -250), top() + 232, 240, 54);
+            watch.setBounds(middle + (Words.rightToLeft() ? -250 : 10), top() + 232, 240, 54);
             home.setBounds(middle - 70, top() + 304, 140, 44);
         }
 
@@ -79,7 +80,7 @@ public final class TourScreen extends Screen {
             g.setFont(font);
             g.setColor(color);
             FontMetrics fm = g.getFontMetrics();
-            g.drawString(words, (getWidth() - fm.stringWidth(words)) / 2f, top() + y);
+            Words.draw(g, words, (getWidth() - Words.width(fm, words)) / 2f, top() + y);
         }
     }
 }

@@ -8,6 +8,7 @@ import View.ui.Segmented;
 import View.ui.SmoothScroll;
 import View.ui.Text;
 import View.ui.Theme;
+import View.ui.Words;
 
 import javax.swing.AbstractAction;
 import javax.swing.BorderFactory;
@@ -44,6 +45,11 @@ import java.util.Optional;
  */
 public final class HistoryScreen extends NightScreen {
     static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("EEE d MMM yyyy", Locale.ENGLISH);
+    /** The day in the language of the player. */
+    static String day(java.time.LocalDateTime when) {
+        return View.ui.Words.rightToLeft() ? DAY.withLocale(View.ui.Settings.language().locale()).format(when) : DAY.format(when);
+    }
+
     static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm", Locale.ENGLISH);
 
     private final List<GameRecord> all;
@@ -73,7 +79,7 @@ public final class HistoryScreen extends NightScreen {
         filter = new Segmented<>(options, o -> o.map(Difficulty::displayName).orElse("All"), Optional.empty());
         filter.accent(o -> o.map(HistoryScreen::levelColor).orElse(Theme.CHALK));
         filter.setPreferredSize(new Dimension(360, 42));
-        filter.getAccessibleContext().setAccessibleName("Filter by difficulty");
+        filter.getAccessibleContext().setAccessibleName(Words.say("Filter by difficulty"));
         filter.onChange(this::show);
 
         JPanel card = card();
@@ -276,7 +282,7 @@ public final class HistoryScreen extends NightScreen {
         if (r.computers().get(0)) {
             s.append(" (computer)");
         }
-        s.append(". ").append(DAY.format(r.endedAt())).append(' ').append(TIME.format(r.endedAt()))
+        s.append(". ").append(day(r.endedAt())).append(' ').append(TIME.format(r.endedAt()))
                 .append(", ").append(r.difficulty().displayName())
                 .append(", ").append(Theme.formatDuration(r.durationSeconds()));
         for (int i = 1; i < r.places().size(); i++) {

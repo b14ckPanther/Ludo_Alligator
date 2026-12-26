@@ -2,6 +2,7 @@ package View.screens;
 
 import View.ui.Anim;
 import View.ui.Theme;
+import View.ui.Words;
 
 import java.awt.AlphaComposite;
 import java.awt.BasicStroke;
@@ -45,7 +46,7 @@ final class GuideSigns {
         g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, (float) Anim.clamp01(shown)));
         Font caps = Theme.drawn(700, 12f);
         FontMetrics fm = g.getFontMetrics(caps);
-        double w = fm.stringWidth(text) + 42;
+        double w = Words.width(fm, text) + 42;
         double h = 30;
         double x = fromLeft ? cx : cx - w / 2;
         double y = cy - h / 2 + (1 - Math.min(1, shown)) * 8;
@@ -56,13 +57,13 @@ final class GuideSigns {
         g.fill(new Ellipse2D.Double(x + 12, y + h / 2 - 5, 10, 10));
         g.setFont(caps);
         g.setColor(Theme.CHALK);
-        g.drawString(text, (float) (x + 30), (float) (y + h / 2 + fm.getAscent() / 2.0 - 1.5));
+        Words.draw(g, text, (float) (x + 30), (float) (y + h / 2 + fm.getAscent() / 2.0 - 1.5));
         g.dispose();
     }
 
     /** Text with its middle at cx and its baseline at y. */
     static void centered(Graphics2D g, String text, double cx, double y) {
-        g.drawString(text, (float) (cx - g.getFontMetrics().stringWidth(text) / 2.0), (float) y);
+        Words.draw(g, text, (float) (cx - Words.width(g.getFontMetrics(), text) / 2.0), (float) y);
     }
 
     /** The mouse pointer; pressed is 0 to 1 while the button is down. */

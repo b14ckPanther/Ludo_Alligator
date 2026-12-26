@@ -9,6 +9,7 @@ import View.ui.Settings;
 import View.ui.Sfx;
 import View.ui.Skin;
 import View.ui.Theme;
+import View.ui.Words;
 
 import javax.accessibility.AccessibleRole;
 import javax.swing.AbstractAction;
@@ -75,9 +76,9 @@ final class SetupLevelTile extends A11yComponent {
         setFocusable(level.isAvailable());
         setEnabled(level.isAvailable());
         setCursor(Cursor.getPredefinedCursor(level.isAvailable() ? Cursor.HAND_CURSOR : Cursor.DEFAULT_CURSOR));
-        getAccessibleContext().setAccessibleName(level.displayName() + " difficulty"
-                + (level.isAvailable() ? "" : ", not available yet"));
-        getAccessibleContext().setAccessibleDescription(String.join(", ", facts));
+        getAccessibleContext().setAccessibleName(Words.say(level.displayName() + " difficulty"
+                + (level.isAvailable() ? "" : ", not available yet")));
+        getAccessibleContext().setAccessibleDescription(Words.say(facts[0]) + ", " + Words.say(facts[1]) + ", " + Words.say(facts[2]) + ", " + Words.say(facts[3]));
         addMouseListener(new MouseAdapter() {
             @Override
             public void mouseEntered(MouseEvent e) {
@@ -283,31 +284,37 @@ final class SetupLevelTile extends A11yComponent {
         }
 
         double x = boardArea(w, ch) + 12;
+        // the board stays where it is; the text next to it starts at the right when that is where it is read from
+        Graphics2D gt = (Graphics2D) g.create();
+        if (Words.rightToLeft()) {
+            gt.translate(x - 16, 0);
+            Words.turn(gt, w);
+        }
         double room = w - x - 16;
-        g.setFont(Theme.display(900, ch > 150 ? 21f : 18f));
-        FontMetrics fm = g.getFontMetrics();
+        gt.setFont(Theme.display(900, ch > 150 ? 21f : 18f));
+        FontMetrics fm = gt.getFontMetrics();
         double nameY = ch > 150 ? 40 : 31;
-        g.setColor(Theme.CHALK);
-        g.drawString(level.displayName(), (float) x, (float) nameY);
+        gt.setColor(Theme.CHALK);
+        Words.draw(gt, level.displayName(), (float) x, (float) nameY);
         int bars = level.ordinal() + 1;
-        double bx = x + fm.stringWidth(level.displayName()) + 12;
+        double bx = x + Words.width(fm, level.displayName()) + 12;
         for (int i = 0; i < 3; i++) {
-            g.setColor(i < bars ? accent : Theme.LINE_STRONG);
-            g.fill(new RoundRectangle2D.Double(bx + i * 9, nameY - 15, 6, 16, 3, 3));
+            gt.setColor(i < bars ? accent : Theme.LINE_STRONG);
+            gt.fill(new RoundRectangle2D.Double(bx + i * 9, nameY - 15, 6, 16, 3, 3));
         }
         double line = Math.max(17, Math.min(23, (ch - nameY - 18) / facts.length));
         double fy = nameY + line + 2;
         for (int i = 0; i < facts.length; i++) {
             float size = 13f;
-            g.setFont(Theme.ui(600, size));
-            while (size > 10.5f && g.getFontMetrics().stringWidth(facts[i]) > room - 22) {
+            gt.setFont(Theme.ui(600, size));
+            while (size > 10.5f && Words.width(gt.getFontMetrics(), facts[i]) > room - 22) {
                 size -= 0.5f;
-                g.setFont(Theme.ui(600, size));
+                gt.setFont(Theme.ui(600, size));
             }
             boolean none = factIcons[i] == Icon.CLOSE;
-            Icons.draw(g, factIcons[i], x, fy - 11.5, 14, none ? Theme.CHALK_FAINT : Theme.mix(accent, Color.WHITE, 0.25f));
-            g.setColor(none ? Theme.CHALK_FAINT : Theme.mix(Theme.CHALK_DIM, Theme.CHALK, 0.35f + 0.4f * on));
-            g.drawString(facts[i], (float) (x + 22), (float) fy);
+            Icons.draw(gt, factIcons[i], x, fy - 11.5, 14, none ? Theme.CHALK_FAINT : Theme.mix(accent, Color.WHITE, 0.25f));
+            gt.setColor(none ? Theme.CHALK_FAINT : Theme.mix(Theme.CHALK_DIM, Theme.CHALK, 0.35f + 0.4f * on));
+            Words.draw(gt, facts[i], (float) (x + 22), (float) fy);
             fy += line;
         }
 
@@ -324,13 +331,14 @@ final class SetupLevelTile extends A11yComponent {
             double size = 26 * Math.min(1, on * 1.15);
             double cx = w - 27;
             double cy = 27;
-            g.setColor(accent);
-            g.fill(new Ellipse2D.Double(cx - size / 2, cy - size / 2, size, size));
-            Icons.draw(g, Icon.CHECK, cx - size * 0.33, cy - size * 0.33, size * 0.66,
+            gt.setColor(accent);
+            gt.fill(new Ellipse2D.Double(cx - size / 2, cy - size / 2, size, size));
+            Icons.draw(gt, Icon.CHECK, cx - size * 0.33, cy - size * 0.33, size * 0.66,
                     level == Difficulty.MEDIUM ? Theme.INK : Color.WHITE);
         } else if (!level.isAvailable()) {
-            Icons.draw(g, Icon.LOCK, w - 38, 18, 18, Theme.CHALK_FAINT);
+            Icons.draw(gt, Icon.LOCK, w - 38, 18, 18, Theme.CHALK_FAINT);
         }
+        gt.dispose();
     }
 
     /** A small die for the difficulty tiles. turn tilts it, value is the number of dots (0 = show the text). */
@@ -351,7 +359,7 @@ final class SetupLevelTile extends A11yComponent {
         if (value == 0) {
             g.setFont(Theme.display(900, (float) (size * 0.5)));
             FontMetrics fm = g.getFontMetrics();
-            g.drawString(text, -fm.stringWidth(text) / 2f, fm.getAscent() / 2f - 2);
+            Words.draw(g, text, -Words.width(fm, text) / 2f, fm.getAscent() / 2f - 2);
         } else {
             double d = size * 0.17;
             double o = size * 0.24;

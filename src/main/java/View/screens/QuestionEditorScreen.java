@@ -13,6 +13,7 @@ import View.ui.Segmented;
 import View.ui.Sfx;
 import View.ui.Text;
 import View.ui.Theme;
+import View.ui.Words;
 
 import javax.accessibility.AccessibleRole;
 import javax.swing.AbstractAction;
@@ -94,7 +95,7 @@ public final class QuestionEditorScreen extends NightScreen {
         level = new Segmented<>(Arrays.asList(QuestionLevel.values()), QuestionLevel::displayName,
                 question == null ? QuestionLevel.EASY : question.level());
         level.accent(Theme::level);
-        level.getAccessibleContext().setAccessibleName("Level");
+        level.getAccessibleContext().setAccessibleName(Words.say("Level"));
         save = new GameButton(original == null ? "Add question" : "Save changes", Icon.CHECK,
                 GameButton.Variant.PRIMARY).size(48, 15f).onClick(this::submit);
         cancel = new GameButton("Cancel", GameButton.Variant.GHOST).size(48, 15f).onClick(this::goBack);
@@ -328,7 +329,7 @@ public final class QuestionEditorScreen extends NightScreen {
             setOpaque(false);
             setFocusable(true);
             setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-            setToolTipText("Mark answer " + Question.letter(index) + " as the right one");
+            setToolTipText(Words.say("Mark answer " + Question.letter(index) + " as the right one"));
             addMouseListener(new MouseAdapter() {
                 @Override public void mouseEntered(MouseEvent e) { hover = true; repaint(); }
                 @Override public void mouseExited(MouseEvent e) { hover = false; repaint(); }
@@ -365,8 +366,8 @@ public final class QuestionEditorScreen extends NightScreen {
         }
 
         void turn(boolean nowOn) {
-            getAccessibleContext().setAccessibleName("Right answer: " + Question.letter(index)
-                    + (nowOn ? ", selected" : ", not selected"));
+            getAccessibleContext().setAccessibleName(Words.say("Right answer: " + Question.letter(index)
+                    + (nowOn ? ", selected" : ", not selected")));
             if (nowOn == on && lit == (nowOn ? 1 : 0)) {
                 return;
             }
@@ -410,7 +411,7 @@ public final class QuestionEditorScreen extends NightScreen {
             FontMetrics fm = g.getFontMetrics();
             String letter = String.valueOf(Question.letter(index));
             g.setColor(Theme.mix(hover ? Theme.CHALK : Theme.CHALK_DIM, Theme.INK, (float) t));
-            g.drawString(letter, (float) (cx - fm.stringWidth(letter) / 2.0),
+            Words.draw(g, letter, (float) (cx - Words.width(fm, letter) / 2.0),
                     (float) (cy - fm.getHeight() / 2.0 + fm.getAscent()));
             g.dispose();
         }

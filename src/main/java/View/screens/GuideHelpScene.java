@@ -9,6 +9,7 @@ import View.ui.Anim;
 import View.ui.Icons.Icon;
 import View.ui.Icons;
 import View.ui.Theme;
+import View.ui.Words;
 
 import java.awt.BasicStroke;
 import java.awt.Color;
@@ -110,7 +111,7 @@ final class GuideHelpScene extends GuideScene {
             Font titleFont = Theme.drawn(700, 13f);
             Font textFont = Theme.drawn(500, 12.5f);
             String text = "Pieces on a star can't be captured";
-            double w = gt.getFontMetrics(textFont).stringWidth(text) + 24;
+            double w = Words.width(gt.getFontMetrics(textFont), text) + 24;
             double x = star.x - w / 2;
             double y = star.y - 58 + (1 - tip) * 6;
             gt.setColor(new Color(27, 13, 6, 240));
@@ -120,10 +121,10 @@ final class GuideHelpScene extends GuideScene {
             gt.draw(new RoundRectangle2D.Double(x + 0.5, y + 0.5, w - 1, 45, 12, 12));
             gt.setFont(titleFont);
             gt.setColor(Theme.CHALK);
-            gt.drawString("Safe square", (float) (x + 12), (float) (y + 19));
+            Words.draw(gt, "Safe square", (float) (x + 12), (float) (y + 19));
             gt.setFont(textFont);
             gt.setColor(Theme.CHALK_DIM);
-            gt.drawString(text, (float) (x + 12), (float) (y + 36));
+            Words.draw(gt, text, (float) (x + 12), (float) (y + 36));
             gt.dispose();
         }
 
@@ -151,7 +152,7 @@ final class GuideHelpScene extends GuideScene {
         Icons.draw(g, Icon.CLOCK, PX + 20, PY + 21, 20, paused ? Theme.GOLD : Theme.CHALK_DIM);
         g.setFont(Theme.drawnMono(600, 21f));
         g.setColor(paused ? Theme.GOLD : Theme.CHALK);
-        g.drawString(Theme.formatDuration(seconds), (float) (PX + 50), (float) (PY + 39));
+        Words.draw(g, Theme.formatDuration(seconds), (float) (PX + 50), (float) (PY + 39));
         // pause button
         double bx = PX + PW - 40;
         double by = PY + 31;
@@ -172,10 +173,10 @@ final class GuideHelpScene extends GuideScene {
         g.draw(button);
         g.setFont(Theme.drawn(700, 13.5f));
         FontMetrics fm = g.getFontMetrics();
-        double tw = fm.stringWidth("Board key") + 24;
+        double tw = Words.width(fm, "Board key") + 24;
         Icons.draw(g, Icon.QUESTION, PX + PW / 2 - tw / 2, PY + 76, 16, Theme.CHALK);
         g.setColor(Theme.CHALK);
-        g.drawString("Board key", (float) (PX + PW / 2 - tw / 2 + 24), (float) (PY + 89));
+        Words.draw(g, "Board key", (float) (PX + PW / 2 - tw / 2 + 24), (float) (PY + 89));
 
         // until the key is opened, the panel shows the game log, as in a game
         double log = 1 - GuideArt.span(t, KEY, KEY + 0.25);
@@ -183,14 +184,14 @@ final class GuideHelpScene extends GuideScene {
             Graphics2D gl = GuideText.faded(g, log);
             gl.setFont(Theme.drawn(700, 11.5f));
             gl.setColor(Theme.CHALK_FAINT);
-            gl.drawString("GAME LOG", (float) (PX + 26), (float) (PY + 140));
+            Words.draw(gl, "GAME LOG", (float) (PX + 26), (float) (PY + 140));
             gl.setFont(Theme.drawn(500, 13f));
             for (int i = 0; i < LOG.length; i++) {
                 double y = PY + 170 + i * 32;
                 gl.setColor(i % 2 == 0 ? RED : BLUE);
                 gl.fill(new Ellipse2D.Double(PX + 26, y - 9, 8, 8));
                 gl.setColor(Theme.alpha(Theme.CHALK_DIM, 1f - i * 0.16f));
-                gl.drawString(LOG[i], (float) (PX + 44), (float) y);
+                Words.draw(gl, LOG[i], (float) (PX + 44), (float) y);
             }
             gl.dispose();
         }
@@ -224,7 +225,7 @@ final class GuideHelpScene extends GuideScene {
             gt.dispose();
             gr.setFont(Theme.drawn(700, 14f));
             gr.setColor(Theme.CHALK);
-            gr.drawString(KEY_NAMES[i], (float) (x + 54), (float) (y + 25));
+            Words.draw(gr, KEY_NAMES[i], (float) (x + 54), (float) (y + 25));
             gr.dispose();
         }
     }
@@ -248,6 +249,6 @@ final class GuideHelpScene extends GuideScene {
         GuideSigns.centered(g, "Esc", x + 33, y + down + 26.5);
         g.setFont(Theme.drawn(600, 13f));
         g.setColor(Theme.CHALK_DIM);
-        g.drawString(paused ? "paused, Esc again to go on" : "pauses the game", (float) (x + 80), (float) (y + 29));
+        Words.draw(g, paused ? "paused, Esc again to go on" : "pauses the game", (float) (x + 80), (float) (y + 29));
     }
 }

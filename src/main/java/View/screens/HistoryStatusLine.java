@@ -5,6 +5,7 @@ import View.ui.Icons.Icon;
 import View.ui.Icons;
 import View.ui.Text;
 import View.ui.Theme;
+import View.ui.Words;
 
 import javax.accessibility.AccessibleRole;
 import java.awt.Dimension;
@@ -24,7 +25,7 @@ final class HistoryStatusLine extends A11yComponent {
 
     void say(String text) {
         this.text = text;
-        getAccessibleContext().setAccessibleName(text);
+        getAccessibleContext().setAccessibleName(Words.say(text));
         repaint();
     }
 
@@ -40,15 +41,16 @@ final class HistoryStatusLine extends A11yComponent {
     @Override
     protected void paintComponent(Graphics g0) {
         Graphics2D g = Theme.quality(g0);
+        Words.turn(g, getWidth());
         int h = getHeight();
         g.setFont(Theme.ui(600, 13.5f));
         FontMetrics fm = g.getFontMetrics();
         String order = "Newest first";
-        int orderW = fm.stringWidth(order);
+        int orderW = Words.width(fm, order);
         g.setColor(Theme.CHALK);
-        g.drawString(Text.fit(text, getWidth() - orderW - 40, fm::stringWidth), 2f, HistoryStrip.middle(fm, h / 2.0));
+        Words.draw(g, Text.fit(Words.say(text), getWidth() - orderW - 40, fm::stringWidth), 2f, HistoryStrip.middle(fm, h / 2.0));
         g.setColor(Theme.CHALK_FAINT);
-        g.drawString(order, getWidth() - 2 - orderW, HistoryStrip.middle(fm, h / 2.0));
+        Words.draw(g, order, getWidth() - 2 - orderW, HistoryStrip.middle(fm, h / 2.0));
         Icons.draw(g, Icon.ARROW, getWidth() - orderW - 22, h / 2.0 - 7, 14, Theme.CHALK_FAINT);
         g.dispose();
     }

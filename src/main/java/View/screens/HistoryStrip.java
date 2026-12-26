@@ -8,6 +8,7 @@ import View.ui.Icons.Icon;
 import View.ui.Icons;
 import View.ui.Text;
 import View.ui.Theme;
+import View.ui.Words;
 
 import java.awt.BasicStroke;
 import java.awt.Color;
@@ -15,12 +16,10 @@ import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.Graphics2D;
 import java.awt.Shape;
-import java.awt.font.TextAttribute;
 import java.awt.geom.Ellipse2D;
 import java.awt.geom.Line2D;
 import java.awt.geom.RoundRectangle2D;
 import java.util.Locale;
-import java.util.Map;
 
 /** Draws one saved game of the history as a strip of glass. */
 final class HistoryStrip {
@@ -32,7 +31,9 @@ final class HistoryStrip {
     private static final Color[] MEDALS = {
         new Color(0xFFC94A), new Color(0xD5DEE2), new Color(0xD8925A), new Color(0x5E7A79)
     };
-    private static final Font BADGE = Theme.ui(800, 11f).deriveFont(Map.of(TextAttribute.TRACKING, 0.08f));
+    private static Font badge() {
+        return Theme.spaced(Theme.ui(800, 11f), 0.08f);
+    }
 
     private HistoryStrip() { }
 
@@ -40,7 +41,9 @@ final class HistoryStrip {
      * One saved game on a strip of glass: when it ended, the level in its
      * color, how long it took, and the places as a podium, 1st with a crown.
      */
-    static void paint(Graphics2D g, GameRecord r, int w, int h, boolean hover, boolean focus) {
+    static void paint(Graphics2D g0, GameRecord r, int w, int h, boolean hover, boolean focus) {
+        Graphics2D g = (Graphics2D) g0.create();
+        Words.turn(g, w);
         Color levelColor = HistoryScreen.levelColor(r.difficulty());
         PlayerColor winner = r.colors().get(0);
         DamascusCard.tile(g, w, h, winner == null ? Theme.GOLD : Theme.player(winner), hover, focus);
@@ -62,16 +65,16 @@ final class HistoryStrip {
         g.setFont(Theme.ui(700, 15f));
         FontMetrics fm = g.getFontMetrics();
         g.setColor(Theme.CHALK);
-        g.drawString(HistoryScreen.DAY.format(r.endedAt()), (float) x, (float) (mid - 4));
+        Words.draw(g, HistoryScreen.day(r.endedAt()), (float) x, (float) (mid - 4));
         g.setFont(Theme.mono(600, 12f));
         fm = g.getFontMetrics();
         g.setColor(Theme.CHALK_FAINT);
-        g.drawString(HistoryScreen.TIME.format(r.endedAt()) + "  \u00b7  #" + r.id(), (float) x, (float) (mid + 4 + fm.getAscent()));
+        Words.draw(g, HistoryScreen.TIME.format(r.endedAt()) + "  \u00b7  #" + r.id(), (float) x, (float) (mid + 4 + fm.getAscent()));
         x += narrow ? 140 : 160;
 
         // the level badge in the level's color
         String levelName = r.difficulty().displayName().toUpperCase(Locale.ROOT);
-        g.setFont(BADGE);
+        g.setFont(badge());
         fm = g.getFontMetrics();
         double badgeW = 72;
         RoundRectangle2D badge = new RoundRectangle2D.Double(x, mid - 12, badgeW, 24, 24, 24);
@@ -81,7 +84,7 @@ final class HistoryStrip {
         g.setStroke(new BasicStroke(1f));
         g.draw(badge);
         g.setColor(Theme.mix(levelColor, Color.WHITE, 0.45f));
-        g.drawString(levelName, (float) (x + (badgeW - fm.stringWidth(levelName)) / 2.0), middle(fm, mid));
+        Words.draw(g, levelName, (float) (x + (badgeW - Words.width(fm, levelName)) / 2.0), middle(fm, mid));
         x += badgeW + 16;
 
         // the length, with a clock
@@ -90,8 +93,8 @@ final class HistoryStrip {
         fm = g.getFontMetrics();
         g.setColor(Theme.CHALK);
         String length = Theme.formatDuration(r.durationSeconds());
-        g.drawString(length, (float) (x + 22), middle(fm, mid));
-        x += 22 + fm.stringWidth("0:00:00") + 12;
+        Words.draw(g, length, (float) (x + 22), middle(fm, mid));
+        x += 22 + Words.width(fm, "0:00:00") + 12;
         g.setColor(Theme.alpha(Color.WHITE, 0.10f));
         g.draw(new Line2D.Double(x, 16, x, h - 16));
         x += 16;
@@ -105,6 +108,7 @@ final class HistoryStrip {
             paintChip(g, r, i, x, mid, chipW);
             x += chipW + gap;
         }
+        g.dispose();
     }
 
     /** One place: the medal with the place (a crown for 1st), the player's color, the name, and a robot for the computer. */
@@ -132,7 +136,7 @@ final class HistoryStrip {
             FontMetrics fm = g.getFontMetrics();
             String place = String.valueOf(i + 1);
             g.setColor(i == 3 ? Theme.CHALK : ink);
-            g.drawString(place, (float) (mx + (m - fm.stringWidth(place)) / 2.0), middle(fm, mid));
+            Words.draw(g, place, (float) (mx + (m - Words.width(fm, place)) / 2.0), middle(fm, mid));
         }
 
         double x2 = mx + m + 9;
@@ -155,10 +159,10 @@ final class HistoryStrip {
         FontMetrics fm = g.getFontMetrics();
         String name = Text.fit(r.places().get(i), (int) Math.max(0, end - x2), fm::stringWidth);
         g.setColor(i == 0 ? Theme.CHALK : Theme.alpha(Theme.CHALK, 0.88f));
-        g.drawString(name, (float) x2, middle(fm, mid));
+        Words.drawAsIs(g, name, (float) x2, middle(fm, mid));
         if (computer) {
             // DB-2: this place was played by the computer
-            Icons.draw(g, Icon.BOT, x2 + fm.stringWidth(name) + 6, mid - 8, 16, Theme.CHALK_DIM);
+            Icons.draw(g, Icon.BOT, x2 + Words.width(fm, name) + 6, mid - 8, 16, Theme.CHALK_DIM);
         }
     }
 

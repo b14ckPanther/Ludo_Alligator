@@ -1,5 +1,7 @@
 package View.screens;
 
+import View.ui.Words;
+import View.ui.Turned;
 import View.MainFrame;
 import View.Screen;
 import View.ui.Anim;
@@ -62,9 +64,9 @@ public final class HowToPlayScreen extends Screen {
         JPanel content = new JPanel(new BorderLayout(0, 14));
         content.setOpaque(false);
         content.setBorder(BorderFactory.createEmptyBorder(MainFrame.titleBarInset() + 14, 44, 20, 44));
-        content.add(header(), BorderLayout.NORTH);
+        content.add(turned(header()), BorderLayout.NORTH);
         content.add(page, BorderLayout.CENTER);
-        content.add(footer(), BorderLayout.SOUTH);
+        content.add(turned(footer()), BorderLayout.SOUTH);
 
         // the room is behind the guide, over the whole window; it is a still picture here, drawn from a copy
         JPanel stack = new JPanel(null) {
@@ -97,6 +99,11 @@ public final class HowToPlayScreen extends Screen {
         next.onClick(this::forward);
         bindKeys();
         refresh();
+    }
+
+    private static <T extends java.awt.Container> T turned(T part) {
+        Turned.round(part);
+        return part;
     }
 
     private JComponent header() {
@@ -142,8 +149,8 @@ public final class HowToPlayScreen extends Screen {
     }
 
     private void bindKeys() {
-        bind("LEFT", () -> showChapter(page.chapter().ordinal() - 1));
-        bind("RIGHT", () -> showChapter(page.chapter().ordinal() + 1));
+        bind(Words.rightToLeft() ? "RIGHT" : "LEFT", () -> showChapter(page.chapter().ordinal() - 1));
+        bind(Words.rightToLeft() ? "LEFT" : "RIGHT", () -> showChapter(page.chapter().ordinal() + 1));
         bind("HOME", () -> showChapter(0));
         bind("END", () -> showChapter(CHAPTERS.length - 1));
         bind("ENTER", this::forward);

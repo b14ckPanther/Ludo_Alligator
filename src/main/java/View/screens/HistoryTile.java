@@ -7,6 +7,7 @@ import View.ui.Icons.Icon;
 import View.ui.Icons;
 import View.ui.Text;
 import View.ui.Theme;
+import View.ui.Words;
 
 import javax.accessibility.AccessibleRole;
 import java.awt.BasicStroke;
@@ -16,10 +17,8 @@ import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.Graphics2D;
 import java.awt.Graphics;
-import java.awt.font.TextAttribute;
 import java.awt.geom.Ellipse2D;
 import java.util.Locale;
-import java.util.Map;
 import java.util.function.LongFunction;
 
 /**
@@ -28,7 +27,9 @@ import java.util.function.LongFunction;
  */
 final class HistoryTile extends A11yComponent {
     static final int HEIGHT = 86;
-    private static final Font SMALL_CAPS = Theme.ui(700, 11.5f).deriveFont(Map.of(TextAttribute.TRACKING, 0.06f));
+    private static Font smallCaps() {
+        return Theme.spaced(Theme.ui(700, 11.5f), 0.06f);
+    }
     private final String label;
     private final Icon icon;
     private final Color accent;
@@ -68,7 +69,7 @@ final class HistoryTile extends A11yComponent {
 
     private void named() {
         String words = label.charAt(0) + label.substring(1).toLowerCase(Locale.ROOT);
-        getAccessibleContext().setAccessibleName(words + ": " + finalText());
+        getAccessibleContext().setAccessibleName(Words.say(words) + ": " + finalText());
         repaint();
     }
 
@@ -76,7 +77,7 @@ final class HistoryTile extends A11yComponent {
         if (value < 0) {
             return "-";
         }
-        return name == null ? format.apply(value) : name + ", " + format.apply(value);
+        return name == null ? Words.say(format.apply(value)) : name + ", " + Words.say(format.apply(value));
     }
 
     void progress(double t) {
@@ -94,6 +95,7 @@ final class HistoryTile extends A11yComponent {
     @Override
     protected void paintComponent(Graphics g0) {
         Graphics2D g = Theme.quality(g0);
+        Words.turn(g, getWidth());
         int w = getWidth();
         int h = getHeight();
         DamascusCard.tile(g, w, h, accent, false, false);
@@ -111,10 +113,10 @@ final class HistoryTile extends A11yComponent {
 
         double x = rx + ring + 14;
         int room = (int) (w - x - 14);
-        g.setFont(SMALL_CAPS);
+        g.setFont(smallCaps());
         FontMetrics small = g.getFontMetrics();
         g.setColor(Theme.CHALK_FAINT);
-        g.drawString(Text.fit(label, room, small::stringWidth), (float) x, (float) (h / 2.0 - 12));
+        Words.draw(g, Text.fit(Words.say(label), room, small::stringWidth), (float) x, (float) (h / 2.0 - 12));
 
         long now = value < 0 ? -1 : Math.round(value * progress);
         double base = h / 2.0 + 18;
@@ -123,7 +125,7 @@ final class HistoryTile extends A11yComponent {
             FontMetrics big = g.getFontMetrics();
             g.setColor(Theme.CHALK);
             String text = now < 0 ? "-" : format.apply(now);
-            g.drawString(Text.fit(text, room, big::stringWidth), (float) x, (float) base);
+            Words.draw(g, Text.fit(Words.say(text), room, big::stringWidth), (float) x, (float) base);
         } else {
             // the color dot, the name, and the number of wins after it
             double dot = 10;
@@ -137,16 +139,16 @@ final class HistoryTile extends A11yComponent {
             FontMetrics wfm = g.getFontMetrics();
             g.setFont(Theme.display(800, 18f));
             FontMetrics big = g.getFontMetrics();
-            if (big.stringWidth(name) + 8 + wfm.stringWidth(wins) > w - nx - 14) {
+            if (Words.width(big, name) + 8 + Words.width(wfm, wins) > w - nx - 14) {
                 wins = HistoryScreen.count(now); // the name first: only the number when room is short
             }
-            int winsW = wfm.stringWidth(wins);
+            int winsW = Words.width(wfm, wins);
             String shownName = Text.fit(name, (int) Math.max(20, w - nx - 14 - winsW - 8), big::stringWidth);
             g.setColor(Theme.CHALK);
-            g.drawString(shownName, (float) nx, (float) base - 2);
+            Words.drawAsIs(g, shownName, (float) nx, (float) base - 2);
             g.setFont(Theme.ui(600, 13f));
             g.setColor(Theme.CHALK_DIM);
-            g.drawString(wins, (float) (nx + big.stringWidth(shownName) + 8), (float) base - 2);
+            Words.draw(g, wins, (float) (nx + Words.width(big, shownName) + 8), (float) base - 2);
         }
         g.dispose();
     }

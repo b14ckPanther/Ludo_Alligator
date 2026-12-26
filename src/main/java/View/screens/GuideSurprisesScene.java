@@ -8,6 +8,7 @@ import View.ui.Anim;
 import View.ui.Icons.Icon;
 import View.ui.Icons;
 import View.ui.Theme;
+import View.ui.Words;
 
 import java.awt.BasicStroke;
 import java.awt.Color;
@@ -144,7 +145,7 @@ final class GuideSurprisesScene extends GuideScene {
         GuideSigns.centered(g, drawn.percent() + "% chance", 0, 2);
         float size = 14.5f;
         g.setFont(Theme.display(900, size));
-        while (g.getFontMetrics().stringWidth(drawn.title()) > W - 24 && size > 9f) {
+        while (Words.width(g.getFontMetrics(), drawn.title()) > W - 24 && size > 9f) {
             size -= 0.5f;
             g.setFont(Theme.display(900, size));
         }
@@ -155,9 +156,9 @@ final class GuideSurprisesScene extends GuideScene {
         FontMetrics fm = g.getFontMetrics();
         double y = 52;
         String line = "";
-        for (String word : drawn.text().split(" ")) {
+        for (String word : Words.say(drawn.text()).split(" ")) {
             String longer = line.isEmpty() ? word : line + " " + word;
-            if (fm.stringWidth(longer) > W - 30 && !line.isEmpty()) {
+            if (Words.width(fm, longer) > W - 30 && !line.isEmpty()) {
                 GuideSigns.centered(g, line, 0, y);
                 y += fm.getHeight();
                 line = word;
@@ -174,7 +175,7 @@ final class GuideSurprisesScene extends GuideScene {
         double w = 300;
         g.setFont(Theme.drawn(700, 11.5f));
         g.setColor(Theme.CHALK_DIM);
-        g.drawString("SIX CARDS, ONE IS DRAWN", (float) (x + 4), -203f);
+        Words.draw(g, "SIX CARDS, ONE IS DRAWN", (float) (x + 4), -203f);
         Surprise[] all = Surprise.values();
         for (int i = 0; i < all.length; i++) {
             Surprise s = all[i];
@@ -197,11 +198,11 @@ final class GuideSurprisesScene extends GuideScene {
             Icons.draw(gr, iconOf(s), x + 18, y + 17, 18, c);
             gr.setFont(Theme.drawn(700, 14f));
             gr.setColor(Theme.CHALK);
-            gr.drawString(s.title(), (float) (x + 54), (float) (y + 31));
+            Words.draw(gr, s.title(), (float) (x + 54), (float) (y + 31));
             gr.setFont(Theme.drawnMono(600, 12f));
             gr.setColor(Theme.CHALK_DIM);
             String odds = s.percent() + "%";
-            gr.drawString(odds, (float) (x + w - 16 - gr.getFontMetrics().stringWidth(odds)), (float) (y + 31));
+            Words.draw(gr, odds, (float) (x + w - 16 - Words.width(gr.getFontMetrics(), odds)), (float) (y + 31));
             gr.dispose();
         }
     }

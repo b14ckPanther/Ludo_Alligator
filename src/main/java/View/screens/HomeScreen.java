@@ -15,6 +15,7 @@ import View.ui.Text;
 import View.ui.OptionsCard;
 import View.ui.StillFrame;
 import View.ui.Theme;
+import View.ui.Words;
 
 import javax.swing.BorderFactory;
 import javax.swing.Box;
@@ -84,6 +85,7 @@ public final class HomeScreen extends Screen {
     private final GameButton play;
     private final JTextArea blurb;
     private final Settings.TextSize builtWith = Settings.textSize();
+    private final Settings.Language writtenIn = Settings.language();
     private Runnable onNewLook = () -> { };
     /** Goes on with the game that was left in the middle; it can't be pressed when there is none. */
     private final GameButton goOn;
@@ -130,7 +132,7 @@ public final class HomeScreen extends Screen {
         goOn = new GameButton("Continue", Icon.PLAY, GameButton.Variant.SECONDARY).size(50, 15f)
                 .onClick(() -> gate.enter(onContinue));
         goOn.setEnabled(false);
-        goOn.setToolTipText("There is no game to go on with");
+        goOn.setToolTipText(Words.say("There is no game to go on with"));
         addButton(play);
         addButton(goOn);
         GameButton hunt = new GameButton("The Hunt", Icon.FLAG, GameButton.Variant.SECONDARY).size(50, 15f)
@@ -398,7 +400,7 @@ public final class HomeScreen extends Screen {
         /** One letter and its shadow, at the screen's pixel scale, made the first time it is needed. */
         private BufferedImage letter(int i, String ch, PlayerColor color, Font f, FontMetrics fm, Graphics2D like) {
             double scale = like.getTransform().getScaleX();
-            int w = (int) Math.ceil((fm.stringWidth(ch) + PAD * 2) * scale);
+            int w = (int) Math.ceil((Words.width(fm, ch) + PAD * 2) * scale);
             int h = (int) Math.ceil((fm.getAscent() + fm.getDescent() + PAD * 2) * scale);
             BufferedImage img = letters[i];
             if (img == null || img.getWidth() != w || img.getHeight() != h) {
@@ -411,11 +413,11 @@ public final class HomeScreen extends Screen {
                 // shadow: the same letter drawn a few times, a bit lower and darker each time
                 for (int k = 9; k >= 1; k--) {
                     g.setColor(Theme.mix(new Color(0x7A4A16), Theme.INK, 0.25f + k * 0.07f));
-                    g.drawString(ch, (float) (x + k * 0.9), (float) (y + k * 1.1));
+                    Words.draw(g, ch, (float) (x + k * 0.9), (float) (y + k * 1.1));
                 }
                 g.setPaint(new LinearGradientPaint(0, y - fm.getAscent() * 0.75f, 0, y, new float[]{0f, 0.45f, 0.55f, 1f},
                         new Color[]{new Color(0xFFF0C2), new Color(0xF0B84C), new Color(0xB9771F), new Color(0xF3C566)}));
-                g.drawString(ch, x, y);
+                Words.draw(g, ch, x, y);
                 g.dispose();
                 letters[i] = img;
             }
@@ -425,16 +427,16 @@ public final class HomeScreen extends Screen {
         private void paintGroup(Graphics2D g, double wide) {
             g.setFont(Theme.display(700, 20f));
             FontMetrics small = g.getFontMetrics();
-            double gap = (wide - small.stringWidth(GROUP)) / (GROUP.length() - 1);
+            double gap = (wide - Words.width(small, GROUP)) / (GROUP.length() - 1);
             double x = 7;
             for (int i = 0; i < GROUP.length(); i++) {
                 String ch = String.valueOf(GROUP.charAt(i));
                 g.setColor(new Color(0, 0, 0, 170));
-                g.drawString(ch, (float) x + 1.5f, 27.5f);
+                Words.draw(g, ch, (float) x + 1.5f, 27.5f);
                 g.setPaint(new LinearGradientPaint(0, 8, 0, 26, new float[]{0f, 1f},
                         new Color[]{new Color(0xFFE9B0), new Color(0xD9962F)}));
-                g.drawString(ch, (float) x, 26f);
-                x += small.stringWidth(ch) + gap;
+                Words.draw(g, ch, (float) x, 26f);
+                x += Words.width(small, ch) + gap;
             }
         }
 
@@ -450,7 +452,7 @@ public final class HomeScreen extends Screen {
             // the name of our group over the title, as wide as the title
             Graphics2D ga = (Graphics2D) g.create();
             ga.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, (float) Anim.clamp01(drop[0])));
-            double wide = fm.stringWidth(word) + SPACE * 3 - 14;
+            double wide = Words.width(fm, word) + SPACE * 3 - 14;
             group.paint(ga, 560, 40, gp -> paintGroup(Theme.quality(gp), wide));
             ga.dispose();
             double base = BASE;
@@ -476,7 +478,7 @@ public final class HomeScreen extends Screen {
                     gl.fillRect((int) at - 40, 0, 240, getHeight());
                 }
                 gl.dispose();
-                x += fm.stringWidth(ch) + SPACE;
+                x += Words.width(fm, ch) + SPACE;
             }
             g.dispose();
         }
@@ -489,7 +491,7 @@ public final class HomeScreen extends Screen {
     }
 
     private void followLook() {
-        if (builtWith != Settings.textSize() && isShowing()) {
+        if ((builtWith != Settings.textSize() || writtenIn != Settings.language()) && isShowing()) {
             onNewLook.run();
         }
     }

@@ -5,6 +5,7 @@ import View.ui.Icons;
 import View.ui.Icons.Icon;
 import View.ui.StillFrame;
 import View.ui.Theme;
+import View.ui.Words;
 
 import javax.accessibility.AccessibleRole;
 import java.awt.BasicStroke;
@@ -31,7 +32,8 @@ final class HuntBanner extends A11yComponent {
 
     HuntBanner() {
         super(AccessibleRole.LABEL);
-        getAccessibleContext().setAccessibleName("The Hunt. " + LINE + " " + String.join(". ", RULES));
+        getAccessibleContext().setAccessibleName(Words.say("The Hunt") + ". " + Words.say(LINE) + " "
+                + java.util.Arrays.stream(RULES).map(Words::say).collect(java.util.stream.Collectors.joining(". ")));
     }
 
     @Override
@@ -41,6 +43,7 @@ final class HuntBanner extends A11yComponent {
 
     private void paintBanner(Graphics2D g0) {
         Graphics2D g = Theme.quality(g0);
+        Words.turn(g, getWidth());
         int w = getWidth();
         int h = getHeight();
         RoundRectangle2D plate = new RoundRectangle2D.Double(1, 1, w - 2, h - 2, 24, 24);
@@ -56,16 +59,16 @@ final class HuntBanner extends A11yComponent {
         double line = (h - 24) / 5.0;
         float big = 19f;
         g.setFont(Theme.display(900, big));
-        while (big > 12 && g.getFontMetrics().stringWidth(LINE) > room) {
+        while (big > 12 && Words.width(g.getFontMetrics(), LINE) > room) {
             big -= 0.5f;
             g.setFont(Theme.display(900, big));
         }
         g.setColor(Theme.GOLD);
-        g.drawString(LINE, (float) x, (float) (12 + line * 0.72));
+        Words.draw(g, LINE, (float) x, (float) (12 + line * 0.72));
         for (int i = 0; i < RULES.length; i++) {
             float size = 14f;
             g.setFont(Theme.ui(600, size));
-            while (size > 10 && g.getFontMetrics().stringWidth(RULES[i]) > room - 24) {
+            while (size > 10 && Words.width(g.getFontMetrics(), RULES[i]) > room - 24) {
                 size -= 0.5f;
                 g.setFont(Theme.ui(600, size));
             }
@@ -73,7 +76,7 @@ final class HuntBanner extends A11yComponent {
             double base = 12 + line * (i + 1) + (line + fm.getAscent() - fm.getDescent()) / 2;
             Icons.draw(g, ICONS[i], x, base - 12, 14, Theme.GOLD);
             g.setColor(Theme.CHALK);
-            g.drawString(RULES[i], (float) x + 24, (float) base);
+            Words.draw(g, RULES[i], (float) x + 24, (float) base);
         }
         g.setColor(Theme.alpha(Theme.GOLD, 0.7f));
         g.setStroke(new BasicStroke(1.8f));

@@ -6,6 +6,7 @@ import View.ui.Icons;
 import View.ui.Icons.Icon;
 import View.ui.Text;
 import View.ui.Theme;
+import View.ui.Words;
 
 import javax.accessibility.AccessibleRole;
 import java.awt.AlphaComposite;
@@ -64,7 +65,7 @@ final class Note extends A11yComponent {
         boolean fresh = !next.isEmpty() && !(next.equals(this.text) && kind == this.kind);
         this.kind = kind;
         this.text = next;
-        getAccessibleContext().setAccessibleName(next);
+        getAccessibleContext().setAccessibleName(Words.say(next));
         int before = lines.size();
         wrap(Math.max(getWidth(), width));
         if (lines.size() != before) {
@@ -109,7 +110,7 @@ final class Note extends A11yComponent {
 
     private List<String> linesFor(int width) {
         FontMetrics fm = getFontMetrics(font);
-        return Text.wrap(text, width, signWidth(), fm::stringWidth);
+        return Text.wrap(Words.say(text), width, signWidth(), fm::stringWidth);
     }
 
     @Override
@@ -127,6 +128,7 @@ final class Note extends A11yComponent {
             wrap(getWidth());
         }
         Graphics2D g = Theme.quality(g0);
+        Words.turn(g, getWidth());
         g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, (float) Anim.clamp01(shown)));
         g.translate(0, (1 - shown) * 5);
         g.setFont(font);
@@ -141,7 +143,7 @@ final class Note extends A11yComponent {
         // a short note keeps to the middle of the height it was given
         double top = Math.max(0, (getHeight() - lines.size() * lineH) / 2.0);
         for (int i = 0; i < lines.size(); i++) {
-            int textW = fm.stringWidth(lines.get(i));
+            int textW = Words.width(fm, lines.get(i));
             int sign = i == 0 ? signWidth() : 0;
             double x = centered ? (getWidth() - textW - sign) / 2.0 : 0;
             double baseline = top + i * lineH + fm.getAscent();
@@ -149,7 +151,7 @@ final class Note extends A11yComponent {
                 paintSign(g, x, top + i * lineH + (lineH - 17) / 2.0, color);
             }
             g.setColor(color);
-            g.drawString(lines.get(i), (float) (x + sign), (float) baseline);
+            Words.draw(g, lines.get(i), (float) (x + sign), (float) baseline);
         }
         g.dispose();
     }
