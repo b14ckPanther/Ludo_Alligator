@@ -5,6 +5,7 @@ import View.ui.Quality;
 import View.ui.Settings;
 import Model.PlayerColor;
 import Model.SavedGame;
+import Model.Scar;
 import View.MainFrame;
 import View.Screen;
 import View.ui.Anim;
@@ -37,6 +38,7 @@ import java.awt.event.FocusAdapter;
 import java.awt.event.FocusEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.util.List;
 import java.awt.geom.AffineTransform;
 import java.awt.image.BufferedImage;
 import java.awt.LinearGradientPaint;
@@ -195,6 +197,11 @@ public final class HomeScreen extends Screen {
                 + saved.seats().get(saved.current()).name() + "'s turn, after "
                 + Theme.formatDuration(saved.playedMillis() / 1000)
                 + " of play. A new game takes the place of this one.";
+    }
+
+    /** The alligator over the gate shows the scars of the last hunt and who made them. */
+    public void remember(List<Scar> scars) {
+        gate.remember(scars);
     }
 
     /** The button in the corner: the best moments of the game in three minutes. */

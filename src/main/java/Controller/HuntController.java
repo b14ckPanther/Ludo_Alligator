@@ -35,7 +35,15 @@ public final class HuntController implements HuntScreen.Actions, HuntListener {
 
     /** The screen is there: first the film, then the first turn. */
     void begin() {
-        screen.playOpening(hunt::start);
+        begin(() -> { });
+    }
+
+    /** @param before runs after the film, right before the first turn */
+    void begin(Runnable before) {
+        screen.playOpening(() -> {
+            before.run();
+            hunt.start();
+        });
     }
 
     @Override

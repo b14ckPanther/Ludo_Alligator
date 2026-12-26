@@ -16,6 +16,9 @@ import Model.Player;
 import Model.QuestionDeck;
 import Model.SavedGame;
 import Model.SavedGameStore;
+import Model.Scar;
+import Model.ScarStore;
+import Model.Wounds;
 import View.MainFrame;
 import View.ShowMenu;
 import View.game.GameScreen;
@@ -27,6 +30,7 @@ import View.screens.ResultsScreen;
 import View.screens.SetupScreen;
 
 import javax.swing.Timer;
+import java.io.UncheckedIOException;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -49,6 +53,9 @@ public final class AppController {
     private final SavedGameStore savedGames = new SavedGameStore(DataFiles.savedGameFile());
     private final AutoSave autoSave = new AutoSave(savedGames);
     private final AdminController admin;
+    private final ScarStore scars = new ScarStore(DataFiles.scarsFile());
+    /** Who wounded the alligator in the hunt that is played now, or null. */
+    private Wounds wounds;
     private final TourController tour;
     private final ShowController show;
     /** Leaves the game that is played now, when the talk jumps to another moment. */
@@ -92,10 +99,12 @@ public final class AppController {
     public void showHome() {
         autoSave.leave();
         show.stop();
+        keepScars();
         HomeScreen home = new HomeScreen(this::showSetup, this::showGuide, this::showHistory, admin::showSignIn,
                 frame::requestExit);
         home.whenLookChanges(this::showHome);
         home.whenHunt(this::showHuntSetup);
+        home.remember(scars.load());
         home.whenTour(tour::open);
         home.whenReset(tour::open);
         savedGames.load().ifPresent(saved -> home.offerSaved(saved, () -> continueGame(saved)));
@@ -106,6 +115,7 @@ public final class AppController {
     private void showMoment(ShowMenu.Moment moment) {
         autoSave.leave();
         leaveGame.run();
+        keepScars();
         leaveGame = () -> { };
         tour.stop();
         show.open(moment);
@@ -149,13 +159,34 @@ public final class AppController {
     /** The Hunt is a mode of its own: it is not saved and doesn't go to the game history. */
     void startHunt(GameConfig team) {
         lastTeam = team;
+        keepScars();
         Hunt hunt = new Hunt(team.seats(), deck(), random);
+        wounds = new Wounds();
+        hunt.addListener(wounds);
+        List<Scar> before = scars.load();
         HuntController controller = new HuntController(hunt, new ComputerPlayer(random), this::showHome,
                 () -> startHunt(team));
         HuntScreen screen = new HuntScreen(hunt, frame, controller);
         controller.attach(screen);
         leaveGame = controller::leave;
-        frame.showScreen(screen, controller::begin);
+        frame.showScreen(screen, () -> controller.begin(() -> {
+            if (!before.isEmpty()) {
+                screen.remember(before);
+            }
+        }));
+    }
+
+    /** The hunt is over or left: from now on the alligator has the scars of this one. Without a hit the old ones stay. */
+    private void keepScars() {
+        List<Scar> made = wounds == null ? List.of() : wounds.scars();
+        wounds = null;
+        if (!made.isEmpty()) {
+            try {
+                scars.save(made);
+            } catch (UncheckedIOException e) {
+                // only the scars are lost, that is no reason to stop anybody
+            }
+        }
     }
 
     /** Called by the setup screen with a config that already passed the checks. */
@@ -220,6 +251,7 @@ public final class AppController {
     }
 
     public void exit() {
+        keepScars();
         autoSave.leave();
         frame.dispose();
         System.exit(0);
