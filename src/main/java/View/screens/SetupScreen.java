@@ -54,6 +54,8 @@ import java.util.function.Consumer;
 public final class SetupScreen extends Screen {
 
     private final Segmented<Integer> count;
+    /** True when the seats are for The Hunt: one team, no levels to choose. */
+    private final boolean hunt;
     private final SetupBoardPick boardPick;
     private final List<SetupLevelTile> tiles = new ArrayList<>();
     private final List<SetupSeat> seats = new ArrayList<>();
@@ -75,12 +77,23 @@ public final class SetupScreen extends Screen {
      * @param onBack   called when the player goes back to Home
      */
     public SetupScreen(GameConfig previous, Consumer<GameConfig> onStart, Runnable onBack) {
+        this(previous, onStart, onBack, false);
+    }
+
+    /** The seats for The Hunt: a team of one to four. */
+    public static SetupScreen forHunt(GameConfig previous, Consumer<GameConfig> onStart, Runnable onBack) {
+        return new SetupScreen(previous, onStart, onBack, true);
+    }
+
+    private SetupScreen(GameConfig previous, Consumer<GameConfig> onStart, Runnable onBack, boolean hunt) {
         this.onStart = onStart;
+        this.hunt = hunt;
         if (previous != null) {
             difficulty = previous.difficulty();
         }
         int initialCount = previous == null ? 4 : previous.seats().size();
-        count = new Segmented<>(List.of(2, 3, 4), n -> n + " players", initialCount);
+        count = new Segmented<>(hunt ? List.of(1, 2, 3, 4) : List.of(2, 3, 4),
+                n -> hunt ? String.valueOf(n) : n + " players", initialCount);
         count.getAccessibleContext().setAccessibleName("Number of players");
         count.onChange(n -> changeCount());
 
@@ -106,9 +119,12 @@ public final class SetupScreen extends Screen {
             seatRow.add(seat);
         }
 
-        JPanel tileRow = new JPanel(new GridLayout(1, Difficulty.values().length, 16, 0));
+        JPanel tileRow = new JPanel(new GridLayout(1, hunt ? 1 : Difficulty.values().length, 16, 0));
         tileRow.setOpaque(false);
-        for (Difficulty d : Difficulty.values()) {
+        if (hunt) {
+            tileRow.add(new HuntBanner());
+        }
+        for (Difficulty d : hunt ? new Difficulty[0] : Difficulty.values()) {
             SetupLevelTile tile = new SetupLevelTile(this, tiles, d);
             tiles.add(tile);
             tileRow.add(tile);
@@ -117,7 +133,7 @@ public final class SetupScreen extends Screen {
         JPanel footer = new JPanel(new BorderLayout(18, 0));
         footer.setOpaque(false);
         footer.add(status, BorderLayout.CENTER);
-        start = new GameButton("Start game", Icon.PLAY, GameButton.Variant.PRIMARY).size(60, 18f);
+        start = new GameButton(hunt ? "Start the hunt" : "Start game", Icon.PLAY, GameButton.Variant.PRIMARY).size(60, 18f);
         start.setPreferredSize(new Dimension(250, 60));
         start.onClick(this::tryStart);
         boardPick = new SetupBoardPick(() -> tiles.forEach(SetupLevelTile::repaint));
@@ -203,6 +219,11 @@ public final class SetupScreen extends Screen {
         status.clear();
     }
 
+    /** What is played, for the line left of Start. */
+    String modeName() {
+        return hunt ? "The Hunt" : difficulty.displayName() + " board";
+    }
+
     /** The line left of Start shows who plays, so it is drawn again after a change. */
     void refreshStatus() {
         status.repaint();
@@ -269,14 +290,16 @@ public final class SetupScreen extends Screen {
         titleBox.setOpaque(false);
         titleBox.setLayout(new BoxLayout(titleBox, BoxLayout.Y_AXIS));
         titleBox.add(Box.createVerticalGlue());
-        titleBox.add(Text.label("New game", Theme.display(900, 31f), Theme.CHALK));
-        titleBox.add(Text.label("Take your seats, then pick a level and a table.", Theme.ui(500, 15f), Theme.CHALK_DIM));
+        titleBox.add(Text.label(hunt ? "The Hunt" : "New game", Theme.display(900, 31f), Theme.CHALK));
+        titleBox.add(Text.label(hunt ? "One team, one to four players, against the alligator."
+                : "Take your seats, then pick a level and a table.", Theme.ui(500, 15f), Theme.CHALK_DIM));
         titleBox.add(Box.createVerticalGlue());
         header.add(titleBox, BorderLayout.CENTER);
 
         // "All computers": one click to watch a whole game played by the computer (US-19)
         GameButton allComputers = new GameButton("All computers", Icon.BOT, GameButton.Variant.SECONDARY).size(42, 14f);
-        allComputers.setToolTipText("Every player is the computer: watch a whole game");
+        allComputers.setToolTipText(hunt ? "Every player is the computer: watch a whole hunt"
+                : "Every player is the computer: watch a whole game");
         allComputers.onClick(() -> {
             // the free seats too, so a player added later is a computer as well
             for (SetupSeat seat : seats) {
@@ -298,6 +321,9 @@ public final class SetupScreen extends Screen {
     void tryStart() {
         clearErrors();
         GameConfig.Builder builder = GameConfig.builder().difficulty(difficulty);
+        if (hunt) {
+            builder.team();
+        }
         for (int i = 0; i < count.value(); i++) {
             SetupSeat seat = seats.get(i);
             builder.seat(seat.name.getText(), seat.color, seat.who.value());
@@ -368,8 +394,8 @@ public final class SetupScreen extends Screen {
             } else if (i >= now && seat.taken) {
                 seat.leave();
             }
-            // only the last player can be sent away, and two always stay
-            seat.remove.setVisible(seat.taken && i == now - 1 && now > GameConfig.MIN_PLAYERS);
+            // only the last player can be sent away, and two always stay (one in a hunt)
+            seat.remove.setVisible(seat.taken && i == now - 1 && now > (hunt ? 1 : GameConfig.MIN_PLAYERS));
         }
         status.repaint();
         repaint();

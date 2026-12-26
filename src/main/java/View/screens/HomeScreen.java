@@ -60,7 +60,7 @@ public final class HomeScreen extends Screen {
         NightRoom.preload();
     }
     /** How far each menu button has come in: 0 is hidden to the left, 1 is in its place. */
-    private final double[] entered = {1, 1, 1, 1, 1, 1, 1};
+    private final double[] entered = {1, 1, 1, 1, 1, 1, 1, 1};
     private final JPanel buttons = new JPanel() {
         @Override
         protected void paintChildren(Graphics g) {
@@ -85,6 +85,7 @@ public final class HomeScreen extends Screen {
     /** Goes on with the game that was left in the middle; it can't be pressed when there is none. */
     private final GameButton goOn;
     private Runnable onContinue = () -> { };
+    private Runnable onHunt = () -> { };
 
     public HomeScreen(Runnable onPlay, Runnable onGuide, Runnable onHistory, Runnable onAdmin, Runnable onExit) {
         // the menu keeps its width, the board gets the rest of the window
@@ -128,6 +129,9 @@ public final class HomeScreen extends Screen {
         goOn.setToolTipText("There is no game to go on with");
         addButton(play);
         addButton(goOn);
+        GameButton hunt = new GameButton("The Hunt", Icon.FLAG, GameButton.Variant.SECONDARY).size(50, 15f)
+                .onClick(() -> gate.enter(onHunt));
+        addButton(hunt);
         addButton(guide);
         addButton(history);
         addButton(adminButton);
@@ -162,6 +166,7 @@ public final class HomeScreen extends Screen {
         stack.add(gate);
         // pointing at a button, or choosing it with the keys, calls one of the men a step forward
         calls(play, PlayerColor.RED);
+        calls(hunt, PlayerColor.RED);
         calls(guide, PlayerColor.GREEN);
         calls(history, PlayerColor.YELLOW);
         calls(adminButton, PlayerColor.BLUE);
@@ -183,6 +188,11 @@ public final class HomeScreen extends Screen {
                 + saved.seats().get(saved.current()).name() + "'s turn, after "
                 + Theme.formatDuration(saved.playedMillis() / 1000)
                 + " of play. A new game takes the place of this one.";
+    }
+
+    /** The mode where everybody plays together against the alligator. */
+    public void whenHunt(Runnable action) {
+        onHunt = action;
     }
 
     private void calls(JComponent button, PlayerColor man) {
