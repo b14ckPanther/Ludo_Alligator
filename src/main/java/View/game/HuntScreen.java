@@ -86,8 +86,8 @@ public final class HuntScreen extends Screen implements HuntListener, Playable {
         void again();
     }
 
-    /** One of so many rolls flies out of the window. */
-    private static final int ESCAPES = 15;
+    /** One of so many rolls flies out of the window: it happens in about one hunt of four. */
+    private static final int ESCAPES = 40;
     private static final double COMPUTER_PACE = 0.6;
     private static final Color WATER = new Color(0x5FC6D8);
 
