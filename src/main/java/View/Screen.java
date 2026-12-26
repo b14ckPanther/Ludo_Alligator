@@ -53,6 +53,17 @@ public abstract class Screen extends JPanel {
         return null;
     }
 
+    private Runnable reset = () -> { };
+
+    /** What Ctrl/Cmd+R and F5 do on this screen. Only Home and the three-minute tour have something for it. */
+    public final void whenReset(Runnable action) {
+        reset = action;
+    }
+
+    final void reset() {
+        reset.run();
+    }
+
     /** An option changed (for example the graphics quality); the screen follows at once. */
     public void settingsChanged() {
         repaint();
