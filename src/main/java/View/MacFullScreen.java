@@ -22,6 +22,8 @@ final class MacFullScreen {
     private boolean on;
     /** The window is on its way in or out; macOS ignores a second request meanwhile. */
     private boolean moving;
+    /** This move was asked for by the game, not by the green button or a gesture. */
+    private boolean asked;
 
     private MacFullScreen(Window window, Consumer<Boolean> changed) throws ReflectiveOperationException {
         this.window = window;
@@ -67,22 +69,28 @@ final class MacFullScreen {
         }
         try {
             moving = true;
+            asked = true;
             Class<?> application = Class.forName(PACKAGE + "Application");
             Object app = application.getMethod("getApplication").invoke(null);
             application.getMethod("requestToggleFullScreen", Window.class).invoke(app, window);
         } catch (ReflectiveOperationException | RuntimeException e) {
             moving = false; // it stays a window
+            asked = false;
         }
     }
 
     private void arrived(boolean fullscreen) {
-        boolean asked = moving && wanted != on;
+        boolean byGame = asked;
+        asked = false;
         moving = false;
         on = fullscreen;
-        if (!asked) {
+        if (!byGame) {
             wanted = fullscreen; // the player used the green button or a gesture
         }
-        changed.accept(fullscreen);
-        set(wanted);
+        if (on == wanted) {
+            changed.accept(fullscreen);
+        } else {
+            set(wanted); // the game wants to go back already: nobody needs to hear about this stop
+        }
     }
 }
