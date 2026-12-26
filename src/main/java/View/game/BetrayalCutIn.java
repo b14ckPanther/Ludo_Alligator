@@ -55,10 +55,10 @@ final class BetrayalCutIn extends JComponent {
     /** What a traitor says. */
     static String line(PlayerColor color) {
         return switch (color) {
-            case RED -> "אתה קודם.";
-            case GREEN -> "מישהו חייב ליפול.";
-            case YELLOW -> "אל תיקח ללב.";
-            case BLUE -> "סליחה.";
+            case RED -> "You first.";
+            case GREEN -> "Someone has to fall.";
+            case YELLOW -> "Nothing personal.";
+            case BLUE -> "Sorry.";
         };
     }
 

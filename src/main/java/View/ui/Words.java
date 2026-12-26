@@ -88,6 +88,12 @@ public final class Words {
         return say(typed).substring(1);
     }
 
+    /** The same as {@link #say} with nothing in front of the text, for letters that are drawn as shapes. */
+    public static String plain(String english) {
+        String said = say(english);
+        return !said.isEmpty() && said.charAt(0) == MARK ? said.substring(1) : said;
+    }
+
     /** True when the first letter of the text belongs to a language from right to left. */
     static boolean startsRight(String text) {
         for (int i = 0; i < text.length(); i++) {

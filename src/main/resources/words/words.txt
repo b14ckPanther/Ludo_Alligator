@@ -667,7 +667,7 @@ Cancel | ביטול | إلغاء
 
 # --- options
 Language | שפה | اللغة
-The whole game changes when you close this panel. Scenes keep their voices and subtitles. | המשחק כולו מתחלף כשסוגרים את החלון. הסצנות נשארות עם הקולות והכתוביות שלהן. | تتغير اللعبة كلها عند إغلاق هذه النافذة. تبقى المشاهد بأصواتها وترجمتها.
+The whole game and the words in the scenes change when you close this panel. The voices stay Japanese. | המשחק והמילים בסצנות מתחלפים כשסוגרים את החלון. הקולות נשארים ביפנית. | تتغير اللعبة وكلمات المشاهد عند إغلاق هذه النافذة. تبقى الأصوات باليابانية.
 Options sections | חלקי ההגדרות | أقسام الإعدادات
 Sound | צלילים | الصوت
 Scenes | סצנות | المشاهد
@@ -739,3 +739,37 @@ Game {n}, won by {t} | משחק {n}, ניצח {t} | اللعبة {n}، الفا�
 3rd {t} | מקום שלישי {t} | المركز الثالث {t}
 4th {t} | מקום רביעי {t} | المركز الرابع {t}
 {n}   {t}, {w} | {n}   {t}, {w} | {n}   {t}، {w}
+
+# --- what is said in the anime scenes (the voices are Japanese)
+Weak... | חלש... | ضعيف...
+Loser! | לוזר! | خاسر!
+Kid... | ילד... | يا ولد...
+Go home. | לך הביתה. | اذهب إلى بيتك.
+Move... | זוז... | ابتعد...
+Loser. | לוזר. | خاسر.
+Pity... | חבל... | خسارة...
+You lose. | הפסדת. | خسرت.
+This can't be! | לא יכול להיות! | لا يمكن!
+Impossible! | בלתי אפשרי! | مستحيل!
+Not possible! | לא ייתכן! | غير معقول!
+No way! | אין מצב! | لا أصدق!
+The die has chosen. | הקובייה בחרה. | اختار النرد.
+I go first. | אני מתחיל. | أنا أبدأ.
+My turn. | תורי. | دوري.
+Get ready. | תתכוננו. | استعدوا.
+Six. | שש. | ستة.
+Fate has chosen. | הגורל בחר. | اختار القدر.
+It's over. | נגמר. | انتهى الأمر.
+It's here. | הוא הגיע. | لقد وصل.
+Let it come. | שיבוא. | فليأتِ.
+Now! | עכשיו! | الآن!
+Take this! | קבל! | خذ!
+Run! | תברחו! | اهربوا!
+It can't be... | לא יכול להיות... | لا يعقل...
+I'm not done yet. | עוד לא סיימתי. | لم أنتهِ بعد.
+Back to your swamp. | חזור לביצה. | عد إلى مستنقعك.
+Is that all? | זה הכול? | هذا كل شيء؟
+Sorry. | סליחה. | آسف.
+You first. | אתה קודם. | أنت أولا.
+Someone has to fall. | מישהו חייב ליפול. | لا بد أن يسقط أحد.
+Nothing personal. | אל תיקח ללב. | لا شيء شخصي.

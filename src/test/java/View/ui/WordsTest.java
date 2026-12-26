@@ -163,4 +163,14 @@ class WordsTest {
         SwingUtilities.invokeAndWait(() -> { });
         assertEquals(own, field.getFont());
     }
+
+    @Test
+    void theWordsOfTheScenesFollowTheLanguage() {
+        assertEquals("It's over.", Words.plain("It's over."));
+        Settings.setLanguage(Settings.Language.HEBREW);
+        assertEquals("\u05E0\u05D2\u05DE\u05E8.", Words.plain("It's over."));
+        Settings.setLanguage(Settings.Language.ARABIC);
+        String arabic = Words.plain("It's over.");
+        assertTrue(Theme.manga(40).canDisplayUpTo(arabic) < 0, arabic);
+    }
 }

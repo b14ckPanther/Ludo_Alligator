@@ -60,10 +60,10 @@ final class HuntCutIn extends JComponent {
     /** What a player says when they hit it. */
     private static String line(PlayerColor color) {
         return switch (color) {
-            case RED -> "קבל!";
-            case GREEN -> "עוד לא סיימתי.";
-            case YELLOW -> "חזור לביצה.";
-            case BLUE -> "זה הכול?";
+            case RED -> "Take this!";
+            case GREEN -> "I'm not done yet.";
+            case YELLOW -> "Back to your swamp.";
+            case BLUE -> "Is that all?";
         };
     }
 

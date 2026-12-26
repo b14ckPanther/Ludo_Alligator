@@ -24,9 +24,9 @@ import java.util.List;
  */
 final class FilmScene extends JComponent {
     enum Film {
-        PURSUIT("pursuit", new Line(0.5, 1.7, "הוא הגיע."), new Line(1.9, 3.3, "שיבוא.")),
-        FINAL("final", new Line(2.1, 3.1, "עכשיו!"), new Line(3.65, 4.9, "קבל!"), new Line(8.55, 9.7, "נגמר.")),
-        LOST("lost", new Line(1.9, 3.3, "תברחו!"), new Line(4.9, 6.1, "לא יכול להיות..."));
+        PURSUIT("pursuit", new Line(0.5, 1.7, "It's here."), new Line(1.9, 3.3, "Let it come.")),
+        FINAL("final", new Line(2.1, 3.1, "Now!"), new Line(3.65, 4.9, "Take this!"), new Line(8.55, 9.7, "It's over.")),
+        LOST("lost", new Line(1.9, 3.3, "Run!"), new Line(4.9, 6.1, "It can't be..."));
 
         private final String file;
         private final List<Line> lines;

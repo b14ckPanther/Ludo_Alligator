@@ -175,8 +175,11 @@ public final class Theme {
         return size >= BIG_TEXT ? size : Math.min(BIG_TEXT, size * Settings.textSize().scale());
     }
 
-    /** Hebrew manga letters for the anime scenes. */
+    /** Manga letters for the anime scenes. */
     public static Font manga(float size) {
+        if (Settings.language() == Settings.Language.ARABIC) {
+            return font("Rakkas-400", size, Font.SERIF, Font.BOLD);
+        }
         return font("Karantina-700", size, Font.SANS_SERIF, Font.BOLD);
     }
 

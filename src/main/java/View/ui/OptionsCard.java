@@ -295,7 +295,7 @@ public final class OptionsCard extends JComponent {
         language.onChange(Settings::setLanguage);
         add(page, name("Language"), 8);
         add(page, language, 6);
-        add(page, hint("The whole game changes when you close this panel. Scenes keep their voices and subtitles."), 16);
+        add(page, hint("The whole game and the words in the scenes change when you close this panel. The voices stay Japanese."), 16);
         window.getAccessibleContext().setAccessibleName(Words.say("Window mode"));
         window.onChange(Settings::setWindow);
         add(page, name("Window"), 8);
