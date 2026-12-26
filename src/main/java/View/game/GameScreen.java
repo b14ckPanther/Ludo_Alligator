@@ -21,6 +21,7 @@ import View.ui.Surface;
 import View.ui.Text;
 import View.ui.Segmented;
 import View.ui.Quality;
+import View.ui.Settings;
 import View.ui.Sfx;
 import View.ui.Theme;
 
@@ -73,6 +74,9 @@ public final class GameScreen extends Screen implements GameListener {
 
         /** Quit from the pause menu, after the second confirmation. */
         void quit();
+
+        /** The time for this roll or choice ran out: the computer does it for the player. */
+        default void timeUp() { }
     }
 
     private final Game game;
@@ -119,6 +123,7 @@ public final class GameScreen extends Screen implements GameListener {
     /** True while "Who starts first" is paused; the game itself has not started yet then. */
     private boolean startRollPaused;
     private final PauseMenu pauseMenu;
+    private final TurnTimer turnTimer;
     private boolean showingKey;
     /** The player shown on the turn card. It changes only after the animations before it are done. */
     private Player shown;
@@ -128,7 +133,10 @@ public final class GameScreen extends Screen implements GameListener {
         this.frame = frame;
         this.actions = actions;
         this.boardView = new BoardView(game);
+        this.turnTimer = new TurnTimer(Settings.turnTime().seconds(), () -> System.nanoTime() / 1_000_000,
+                this::repaintTurnCard, this::timeUp);
         this.turnCard = new TurnCard(() -> shown);
+        turnCard.setTimer(turnTimer);
         this.players = new PlayerList(game, () -> shown);
         this.shown = game.currentPlayer();
         game.addListener(this);
@@ -458,8 +466,29 @@ public final class GameScreen extends Screen implements GameListener {
             case CHOOSE_PUSH_TARGET -> "Pick a piece to push back (arrows, Enter)";
             case GAME_OVER -> "Game over";
         });
+        if (game.phase() != TurnPhase.ANSWER_QUESTION && game.phase() != TurnPhase.GAME_OVER) {
+            turnTimer.go();
+        }
         turnCard.repaint();
         players.repaint();
+    }
+
+    /** The game waits for something new, so the player gets the whole time again. */
+    @Override
+    public void phaseChanged(TurnPhase phase) {
+        turnTimer.renew();
+        turnCard.repaint();
+    }
+
+    private void repaintTurnCard() {
+        turnCard.repaint();
+    }
+
+    private void timeUp() {
+        setRollEnabled(false);
+        boardView.clearMovable();
+        feed.add("Time is up, the computer plays for " + game.currentPlayer().name());
+        actions.timeUp();
     }
 
     private void setRollEnabled(boolean enabled) {
@@ -574,6 +603,7 @@ public final class GameScreen extends Screen implements GameListener {
     @Override
     public void onHide() {
         clockTimer.stop();
+        turnTimer.renew();
         boardView.setAmbient(false);
         questionDialog.close();
         surpriseCard.setVisible(false);
@@ -783,6 +813,7 @@ public final class GameScreen extends Screen implements GameListener {
     public void pauseChanged(boolean paused) {
         boardView.setAmbient(!paused);
         if (paused) {
+            turnTimer.hold();
             questionDialog.pause();
             pauseMenu.open();
             setRollEnabled(false);

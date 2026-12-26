@@ -193,13 +193,29 @@ public final class GameController implements GameScreen.Actions, GameListener {
                 scheduleShow();
                 return;
             }
-            switch (phase) {
-                case ROLL -> game.roll();
-                case CHOOSE_MOVE -> game.play(computer.chooseMove(game, game.legalMoves()));
-                case ANSWER_QUESTION -> screen.computerAnswer(computer.answer(game.currentQuestion()));
-                case CHOOSE_PUSH_TARGET -> game.pushBack(computer.choosePushTarget(game.pushTargets()));
-                default -> { }
+            if (phase == TurnPhase.ANSWER_QUESTION) {
+                screen.computerAnswer(computer.answer(game.currentQuestion()));
+            } else {
+                rollOrChoose();
             }
         });
+    }
+
+    /** The computer's roll or choice, on its own turn or for a person whose time ran out. */
+    private void rollOrChoose() {
+        switch (game.phase()) {
+            case ROLL -> game.roll();
+            case CHOOSE_MOVE -> game.play(computer.chooseMove(game, game.legalMoves()));
+            case CHOOSE_PUSH_TARGET -> game.pushBack(computer.choosePushTarget(game.pushTargets()));
+            default -> { }
+        }
+    }
+
+    /** The turn timer ran out: the computer does this one roll or choice, then the player goes on. */
+    @Override
+    public void timeUp() {
+        if (!game.isPaused() && !game.currentPlayer().isComputer()) {
+            rollOrChoose();
+        }
     }
 }

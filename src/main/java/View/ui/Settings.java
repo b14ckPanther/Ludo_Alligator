@@ -44,12 +44,26 @@ public final class Settings {
         public String key() { return name().toLowerCase(java.util.Locale.ROOT); }
     }
 
+    /** How long a player may think about each roll and each choice. */
+    public enum TurnTime {
+        OFF(0), SEC_15(15), SEC_30(30), SEC_60(60);
+
+        private final int seconds;
+
+        TurnTime(int seconds) { this.seconds = seconds; }
+
+        public int seconds() { return seconds; }
+
+        public String title() { return seconds == 0 ? "Off" : seconds + " s"; }
+    }
+
     static final String NODE = "/View/ui";
     private static final List<Runnable> LISTENERS = new ArrayList<>();
     private static Graphics graphics;
     private static Motion motion;
     private static Window window;
     private static Board board;
+    private static TurnTime turnTime;
 
     private Settings() { }
 
@@ -90,6 +104,21 @@ public final class Settings {
             board = value;
         }
         write("board", value);
+        changed();
+    }
+
+    /** Off until the player chooses a time, so a normal game has no limit. */
+    public static synchronized TurnTime turnTime() {
+        if (turnTime == null) turnTime = read("turnTime", TurnTime.OFF);
+        return turnTime;
+    }
+
+    public static void setTurnTime(TurnTime value) {
+        synchronized (Settings.class) {
+            if (value == turnTime()) return;
+            turnTime = value;
+        }
+        write("turnTime", value);
         changed();
     }
 
@@ -138,6 +167,7 @@ public final class Settings {
         motion = null;
         window = null;
         board = null;
+        turnTime = null;
         AutoGraphics.reload();
     }
 

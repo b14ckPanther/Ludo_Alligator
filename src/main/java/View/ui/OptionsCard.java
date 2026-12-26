@@ -23,12 +23,13 @@ import java.awt.event.MouseAdapter;
 import java.util.List;
 
 /**
- * The Options panel, opened from the Home screen. Four parts, picked with
+ * The Options panel, opened from the Home screen. Five parts, picked with
  * the tabs at the top:
  * <ul>
  *   <li>Sound: the volume of the effects and the music.</li>
  *   <li>Graphics: Auto, High or Low quality, full or reduced animations.</li>
  *   <li>Board: the courtyard, Bab al-Hara at sunset or the coffeehouse.</li>
+ *   <li>Game: the turn timer.</li>
  *   <li>Display: fullscreen or a window.</li>
  * </ul>
  * Every option works at once and is kept for the next run. Esc, Done or a
@@ -39,7 +40,7 @@ public final class OptionsCard extends JComponent {
 
     /** The parts of the panel, in the order of the tabs. */
     public enum Section {
-        SOUND("Sound"), GRAPHICS("Graphics"), BOARD("Board"), DISPLAY("Display");
+        SOUND("Sound"), GRAPHICS("Graphics"), BOARD("Board"), GAME("Game"), DISPLAY("Display");
 
         private final String title;
 
@@ -65,6 +66,8 @@ public final class OptionsCard extends JComponent {
             w -> w == Settings.Window.FULLSCREEN ? "Fullscreen" : "Windowed", Settings.window());
     private final Segmented<Settings.Board> board = new Segmented<>(List.of(Settings.Board.values()),
             Settings.Board::title, Settings.board());
+    private final Segmented<Settings.TurnTime> turnTime = new Segmented<>(List.of(Settings.TurnTime.values()),
+            Settings.TurnTime::title, Settings.turnTime());
     private final CardLayout pages = new CardLayout();
     private final JPanel body = new JPanel(pages);
     private final Runnable follow = this::follow;
@@ -130,6 +133,7 @@ public final class OptionsCard extends JComponent {
         body.add(soundPage(), Section.SOUND.name());
         body.add(graphicsPage(), Section.GRAPHICS.name());
         body.add(boardPage(), Section.BOARD.name());
+        body.add(gamePage(), Section.GAME.name());
         body.add(displayPage(), Section.DISPLAY.name());
         add(card, body, 18);
 
@@ -182,6 +186,17 @@ public final class OptionsCard extends JComponent {
         add(page, board, 6);
         add(page, hint("The table the game is played on. The rules are the same on all three, "
                 + "and the choice is used from the next game on."), 0);
+        return page;
+    }
+
+    private JPanel gamePage() {
+        JPanel page = page();
+        turnTime.getAccessibleContext().setAccessibleName("Turn timer");
+        turnTime.onChange(Settings::setTurnTime);
+        add(page, name("Turn timer"), 8);
+        add(page, turnTime, 6);
+        add(page, hint("Time for each roll and each choice. When it runs out, the computer plays that one for you. "
+                + "Questions keep their own 45 seconds."), 0);
         return page;
     }
 
@@ -247,6 +262,7 @@ public final class OptionsCard extends JComponent {
         motion.setValue(Settings.motion());
         window.setValue(Settings.window());
         board.setValue(Settings.board());
+        turnTime.setValue(Settings.turnTime());
         repaint();
     }
 
