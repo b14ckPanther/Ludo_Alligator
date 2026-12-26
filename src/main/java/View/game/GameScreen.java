@@ -105,6 +105,7 @@ public final class GameScreen extends Screen implements GameListener {
     private final QuestionDialog questionDialog;
     private final SurpriseCard surpriseCard = new SurpriseCard();
     private final StartRollCard startRollCard = new StartRollCard();
+    private final RecapCard recapCard = new RecapCard();
     /** The anime scene of a capture, only on the Damascus board. */
     private final CaptureCutIn cutIn = new CaptureCutIn();
     private final FilmScene film = new FilmScene();
@@ -161,6 +162,7 @@ public final class GameScreen extends Screen implements GameListener {
         layers.add(questionDialog, JLayeredPane.MODAL_LAYER);
         layers.add(surpriseCard, JLayeredPane.MODAL_LAYER);
         layers.add(startRollCard, JLayeredPane.MODAL_LAYER);
+        layers.add(recapCard, JLayeredPane.MODAL_LAYER);
         layers.add(cutIn, JLayeredPane.MODAL_LAYER);
         layers.add(lineCutIn, JLayeredPane.MODAL_LAYER);
         layers.add(film, JLayeredPane.MODAL_LAYER);
@@ -171,7 +173,7 @@ public final class GameScreen extends Screen implements GameListener {
         cutIn.behind(base::paint);
         lineCutIn.behind(base::paint);
         // the pause menu lies over everything, the question card included
-        pauseMenu = new PauseMenu(actions::resume, actions::quit);
+        pauseMenu = new PauseMenu(game::isStarted, actions::resume, actions::quit);
         layers.add(pauseMenu, JLayeredPane.POPUP_LAYER);
         add(layers, BorderLayout.CENTER);
 
@@ -325,6 +327,8 @@ public final class GameScreen extends Screen implements GameListener {
             lineCutIn.skip();
         } else if (startRollCard.isOpen()) {
             startRollCard.roll();
+        } else if (recapCard.isOpen()) {
+            recapCard.close();
         } else if (questionDialog.isShowingResult()) {
             questionDialog.pressContinue();
         } else if (surpriseCard.isOpen()) {
@@ -394,6 +398,14 @@ public final class GameScreen extends Screen implements GameListener {
                 && sequencer.isIdle()) {
             setRollEnabled(false);
             actions.roll();
+        }
+    }
+
+    /** A saved game goes on: first what happened last. Nobody starts now, so the opening line stays out. */
+    public void showRecap() {
+        said.add(LineCutIn.Line.OPENING);
+        if (!game.recentLog().isEmpty()) {
+            sequencer.add(done -> recapCard.open(game, done));
         }
     }
 
@@ -532,7 +544,10 @@ public final class GameScreen extends Screen implements GameListener {
     /** A game that is still being played is not kept if the window closes (like Quit, P-CTL-2). */
     @Override
     public String leaveWarning() {
-        return game.phase() == Model.TurnPhase.GAME_OVER ? null : "This game is not finished and will not be saved.";
+        if (game.phase() == Model.TurnPhase.GAME_OVER) {
+            return null;
+        }
+        return game.isStarted() ? "This game is kept: Continue on Home goes on with it." : "This game didn't start yet.";
     }
 
     @Override
@@ -563,6 +578,7 @@ public final class GameScreen extends Screen implements GameListener {
         questionDialog.close();
         surpriseCard.setVisible(false);
         startRollCard.drop();
+        recapCard.drop();
         cutIn.close();
         lineCutIn.close();
         film.close();
@@ -609,6 +625,7 @@ public final class GameScreen extends Screen implements GameListener {
         sequencer.add(done -> {
             setRollEnabled(false);
             rollResult.setText(" ");
+            dice.setMultiplier(roll.kind());
             dice.play(roll, pace, () -> {
                 rollResult.setText(describe(roll));
                 rollResult.setForeground(roll.isSix() ? Theme.GOLD : Theme.CHALK);
