@@ -276,7 +276,7 @@ public final class GameScreen extends Screen implements GameListener, Playable {
             case HARD -> "<html>Hard: you move the step die times (UltraBoost die - 1).<br>"
                     + "An UltraBoost of 1 means no move. Home column: step die only.</html>";
         };
-        tray.add(Text.label(rule, Theme.ui(600, 12.5f), Theme.CHALK_FAINT), BorderLayout.NORTH);
+        tray.add(Hint.of(rule, Theme.ui(600, 12.5f), Theme.CHALK_FAINT), BorderLayout.NORTH);
         dice.setPreferredSize(new Dimension(300, 100));
         tray.add(dice, BorderLayout.CENTER);
         JPanel under = new JPanel();

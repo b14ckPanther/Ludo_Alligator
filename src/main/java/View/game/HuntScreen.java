@@ -299,7 +299,7 @@ public final class HuntScreen extends Screen implements HuntListener, Playable {
     private JComponent diceTray() {
         Surface tray = new Surface(new BorderLayout(), 24);
         tray.setBorder(BorderFactory.createEmptyBorder(14, 16, 16, 16));
-        tray.add(Text.label("<html><font color='#FF5A4A'>Red side</font>: hard question, 3 hits, it can bite<br>"
+        tray.add(Hint.of("<html><font color='#FF5A4A'>Red side</font>: hard question, 3 hits, it can bite<br>"
                 + "<font color='#F0B84C'>Yellow</font>: medium, 2 hits. "
                 + "<font color='#4FC47A'>Green</font>: easy, 1 hit</html>", Theme.ui(600, 13f), Theme.CHALK_DIM), BorderLayout.NORTH);
         dice.setPreferredSize(new Dimension(300, 100));
