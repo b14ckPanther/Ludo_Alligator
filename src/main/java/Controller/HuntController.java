@@ -67,6 +67,20 @@ public final class HuntController implements HuntScreen.Actions, HuntListener {
         }
     }
 
+    @Override
+    public void betray(Piece friend) {
+        if (canPlay(HuntPhase.BETRAY) && hunt.betrayable().contains(friend)) {
+            hunt.betray(friend);
+        }
+    }
+
+    @Override
+    public void takeBite() {
+        if (canPlay(HuntPhase.BETRAY)) {
+            hunt.takeBite();
+        }
+    }
+
     private boolean canPlay(HuntPhase phase) {
         return hunt.isStarted() && !paused && hunt.phase() == phase;
     }
@@ -123,7 +137,8 @@ public final class HuntController implements HuntScreen.Actions, HuntListener {
 
     private void playComputerTurn() {
         HuntPhase phase = hunt.phase();
-        if (computerBusy || paused || phase == HuntPhase.OVER || !hunt.currentPlayer().isComputer()) {
+        if (computerBusy || paused || phase == HuntPhase.OVER || phase == HuntPhase.BETRAY
+                || !hunt.currentPlayer().isComputer()) {
             return;
         }
         computerBusy = true;
@@ -137,7 +152,7 @@ public final class HuntController implements HuntScreen.Actions, HuntListener {
                 case ROLL -> hunt.roll();
                 case MOVE -> hunt.move(computer.choosePiece(hunt));
                 case ANSWER -> screen.computerAnswer(computer.answer(hunt.question()));
-                case OVER -> { }
+                case BETRAY, OVER -> { }
             }
         });
     }

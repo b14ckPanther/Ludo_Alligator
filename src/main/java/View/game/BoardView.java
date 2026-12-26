@@ -259,6 +259,11 @@ public final class BoardView extends JComponent {
         return chosen;
     }
 
+    /** Shows this piece as if the mouse was on it, or none. */
+    void pointAt(Piece piece) {
+        setHovered(piece);
+    }
+
     private void setHovered(Piece piece) {
         if (piece != hovered) {
             chosen = null;

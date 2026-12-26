@@ -13,24 +13,29 @@ import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.event.MouseAdapter;
+import java.util.ArrayList;
+import java.util.List;
 
 /** The rules of The Hunt on one card, before the first turn. */
 final class HuntRules extends JComponent {
     private static final int W = 760;
-    private static final int H = 500;
     private static final int LINE = 54;
+    private static final int H = 230 + 5 * LINE;
     private static final Color RED = new Color(0xFF3B2E);
 
     private record Rule(Color color, String name, String text) { }
 
-    private static final Rule[] RULES = {
+    private static final Rule BETRAYAL = new Rule(new Color(0xB9A3C9), "Betrayal",
+            "Once in a hunt, push a friend into the bite instead of you");
+    private static final List<Rule> RULES = List.of(
         new Rule(RED, "Red side", "The alligator lies here. Hard question, 3 hits"),
         new Rule(new Color(0xF0B84C), "Yellow sides", "Next to it. Medium question, 2 hits"),
         new Rule(new Color(0x4FC47A), "Green side", "Far from it. Easy question, 1 hit"),
         new Rule(Theme.GOLD, "Right answer", "You wound it, and it walks to the next side"),
-        new Rule(RED, "Wrong answer", "It bites one of you on the red side. On a star you are safe")};
+        new Rule(RED, "Wrong answer", "It bites one of you on the red side. On a star you are safe"));
 
     private final GameButton start = new GameButton("Start (Space)", Icon.PLAY, GameButton.Variant.PRIMARY).size(50, 16f);
+    private final List<Rule> rules = new ArrayList<>(RULES);
     private Runnable after;
     private double shown;
 
@@ -70,13 +75,22 @@ final class HuntRules extends JComponent {
         setVisible(false);
     }
 
+    /** One line more: in this hunt friends can be betrayed. */
+    void withBetrayal() {
+        rules.add(BETRAYAL);
+    }
+
+    private int high() {
+        return H + (rules.size() - RULES.size()) * LINE;
+    }
+
     private int top() {
-        return (getHeight() - H) / 2;
+        return (getHeight() - high()) / 2;
     }
 
     @Override
     public void doLayout() {
-        start.setBounds((getWidth() - 240) / 2, top() + H - 92, 240, 50);
+        start.setBounds((getWidth() - 240) / 2, top() + high() - 92, 240, 50);
     }
 
     @Override
@@ -87,10 +101,10 @@ final class HuntRules extends JComponent {
         g.fillRect(0, 0, getWidth(), getHeight());
         int x = (getWidth() - W) / 2;
         int y = top();
-        DamascusCard.paint(g, x, y, W, H, Theme.GOLD);
+        DamascusCard.paint(g, x, y, W, high(), Theme.GOLD);
         middle(g, "Empty its life before it eats all your pieces", 26f, y + 72);
-        for (int i = 0; i < RULES.length; i++) {
-            Rule rule = RULES[i];
+        for (int i = 0; i < rules.size(); i++) {
+            Rule rule = rules.get(i);
             double line = y + 104 + i * LINE;
             g.setColor(Theme.alpha(rule.color(), 0.13f));
             g.fill(DamascusCard.plate(x + 44, line, W - 88, LINE - 8, 9));

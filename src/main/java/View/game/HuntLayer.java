@@ -126,6 +126,12 @@ final class HuntLayer implements BoardLayer {
         });
     }
 
+    /** Marks the square of the next bite, or none. */
+    void aim(Integer square) {
+        target = square == null ? null : point(square);
+        view.refresh();
+    }
+
     /**
      * It sees the piece on this square, crouches, shoots onto the board, bites, shakes it and drags it off backwards.
      *
