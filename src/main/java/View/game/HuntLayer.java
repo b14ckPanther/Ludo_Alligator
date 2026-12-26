@@ -63,6 +63,7 @@ final class HuntLayer implements BoardLayer {
     private String bodyOf = "";
     /** The body was drawn new for this picture. */
     private boolean fresh;
+    private boolean outside;
     /** How far the mouth is open, in radians. */
     private double jaw;
     /** Goes from 0 to 1 while the cut of a right answer is seen. */
@@ -105,6 +106,11 @@ final class HuntLayer implements BoardLayer {
     }
 
     /** It comes with the scars of the last hunt. */
+    /** Its body, with the scars. */
+    AlligatorModel model() {
+        return model;
+    }
+
     void remember(List<Scar> scars) {
         model.cut(scars);
         Sfx.get().playClip(GROWL, 0.8f);
@@ -273,8 +279,14 @@ final class HuntLayer implements BoardLayer {
         g.dispose();
     }
 
+    /** While it is outside of the window it can't lie on the board too. */
+    void setOutside(boolean outside) {
+        this.outside = outside;
+        bodyOf = null;
+    }
+
     private boolean isSeen() {
-        return !gone && up > 0.01;
+        return !gone && !outside && up > 0.01;
     }
 
     @Override

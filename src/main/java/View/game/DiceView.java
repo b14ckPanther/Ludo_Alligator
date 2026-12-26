@@ -20,6 +20,7 @@ import java.awt.event.MouseEvent;
 import java.awt.RenderingHints;
 import java.awt.geom.AffineTransform;
 import java.awt.geom.Ellipse2D;
+import java.awt.geom.Point2D;
 import java.awt.geom.RoundRectangle2D;
 import java.awt.image.BufferedImage;
 import java.util.Random;
@@ -40,6 +41,8 @@ public final class DiceView extends JComponent {
     private double tumble;
     private double settle = 1;
     private boolean armed;
+    /** The die is not here: it flies through the window. */
+    private boolean gone;
     private Color armColor = Theme.CHALK;
     private boolean hover;
     private Runnable onRoll = () -> { };
@@ -97,11 +100,19 @@ public final class DiceView extends JComponent {
         play(roll, 1, done);
     }
 
+    /** Takes the die away, and says where it lay. The next roll brings it back. */
+    Point2D takeAway() {
+        gone = true;
+        repaint();
+        return new Point2D.Double(getWidth() / 2.0, getHeight() / 2.0);
+    }
+
     /** Same, with a pace: 1 is normal, smaller is faster (used on a computer's turn). */
     public void play(DiceRoll roll, double pace, Runnable done) {
         int[] lastSwap = {-1};
         Sfx.get().play(Sfx.Sound.DICE_RATTLE);
         blank = false;
+        gone = false;
         Anim.run((int) (620 * pace), Anim.Ease.OUT_CUBIC, t -> {
             tumble = 1 - t;
             int bucket = (int) (t * 9);
@@ -134,6 +145,9 @@ public final class DiceView extends JComponent {
 
     @Override
     protected void paintComponent(Graphics g0) {
+        if (gone) {
+            return;
+        }
         Graphics2D g = Theme.quality(g0);
         boolean two = multiplier != MultiplierDie.NONE;
         double size = Math.min(getHeight() * 0.72, two ? getWidth() * 0.34 : getWidth() * 0.42);
