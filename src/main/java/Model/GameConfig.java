@@ -47,10 +47,17 @@ public final class GameConfig {
     /** Builder pattern: collect the values, then build() checks them all at once. */
     public static final class Builder {
         private Difficulty difficulty;
+        private int fewest = MIN_PLAYERS;
         private final List<Seat> seats = new ArrayList<>();
 
         public Builder difficulty(Difficulty difficulty) {
             this.difficulty = difficulty;
+            return this;
+        }
+
+        /** The players are one team, as in The Hunt, so one player is enough. */
+        public Builder team() {
+            fewest = 1;
             return this;
         }
 
@@ -71,7 +78,7 @@ public final class GameConfig {
          * @throws SetupException with the first problem found
          */
         public GameConfig build() {
-            if (seats.size() < MIN_PLAYERS || seats.size() > MAX_PLAYERS) {
+            if (seats.size() < fewest || seats.size() > MAX_PLAYERS) {
                 throw new SetupException("A game needs 2 to 4 players", SetupException.Field.PLAYER_COUNT);
             }
             if (difficulty == null) {

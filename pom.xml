@@ -215,6 +215,8 @@
             <param>Model.AllComputersTest</param>
             <param>Model.TurnRulesTest</param>
             <param>Model.ComputerPlayerTest</param>
+            <param>Model.HuntTest</param>
+            <param>Model.HuntTeamTest</param>
           </targetTests>
           <threads>4</threads>
           <timeoutConstant>2000</timeoutConstant>
