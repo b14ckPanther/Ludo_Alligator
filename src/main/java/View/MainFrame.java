@@ -323,16 +323,9 @@ public final class MainFrame extends JFrame implements BoardLight, DesktopWindow
             return;
         }
         steppedBack = true;
-        Rectangle screen = getGraphicsConfiguration().getBounds();
         placeBefore = null;
         Runnable small = () -> {
-            placeBefore = getBounds();
-            Dimension least = getMinimumSize();
-            int w = Math.min(screen.width, Math.max(least.width, screen.width * 58 / 100));
-            int h = Math.min(screen.height, Math.max(least.height, screen.height * 66 / 100));
-            setBounds(screen.x + Math.max(0, screen.width - w - screen.width / 40), screen.y + (screen.height - h) / 2,
-                    w, h);
-            validate();
+            becomeSmaller();
             arrived.run();
         };
         if (mac == null) {
@@ -347,6 +340,29 @@ public final class MainFrame extends JFrame implements BoardLight, DesktopWindow
                 small.run();
             }
         });
+    }
+
+    @Override
+    public void makeRoom(Runnable arrived) {
+        if (fullscreen || steppedBack || !canStepBack()) {
+            stepBack(arrived);
+            return;
+        }
+        steppedBack = true;
+        becomeSmaller();
+        SwingUtilities.invokeLater(arrived);
+    }
+
+    /** At the right side of the screen, with room for the desktop at the left. */
+    private void becomeSmaller() {
+        Rectangle screen = getGraphicsConfiguration().getBounds();
+        placeBefore = getBounds();
+        Dimension least = getMinimumSize();
+        int w = Math.min(screen.width, Math.max(least.width, screen.width * 58 / 100));
+        int h = Math.min(screen.height, Math.max(least.height, screen.height * 66 / 100));
+        setBounds(screen.x + Math.max(0, screen.width - w - screen.width / 40), screen.y + (screen.height - h) / 2,
+                w, h);
+        validate();
     }
 
     @Override
