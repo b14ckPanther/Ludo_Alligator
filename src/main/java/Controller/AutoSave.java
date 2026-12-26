@@ -14,16 +14,17 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Saves the running game every time it waits for a player, so it can go on after the window was closed or the
  * computer went off. A roll is saved before the player sees it, so closing the game doesn't take a bad roll back.
  *
- * <p>The state is copied on the event thread and written on a thread of its own, one save after the other, so the
- * disk never holds up the animations.
+ * <p>The state is copied on the event thread and written on a thread of its own, so the disk never holds up the
+ * animations. Only the newest state is written: on a slow disk the older ones are skipped instead of piling up.
  */
 final class AutoSave implements GameListener {
-    private static final long PATIENCE_MS = 2000;
+    private static final long PATIENCE_MS = 5000;
 
     private final SavedGameStore store;
     private final ExecutorService writer = Executors.newSingleThreadExecutor(r -> {
@@ -31,6 +32,8 @@ final class AutoSave implements GameListener {
         t.setDaemon(true);
         return t;
     });
+    /** The newest state that isn't on the disk yet, or null. */
+    private final AtomicReference<SavedGame> waiting = new AtomicReference<>();
     private Game game;
     private Future<?> last;
 
@@ -66,18 +69,23 @@ final class AutoSave implements GameListener {
 
     @Override
     public void gameOver(List<Player> ranking) {
-        run(store::delete);
+        waiting.set(null);
+        last = writer.submit(store::delete);
         game.removeListener(this);
         game = null;
     }
 
     private void save() {
-        SavedGame now = game.snapshot();
-        run(() -> store.save(now));
+        if (waiting.getAndSet(game.snapshot()) == null) {
+            last = writer.submit(this::writeNewest);
+        }
     }
 
-    private void run(Runnable work) {
-        last = writer.submit(work);
+    private void writeNewest() {
+        SavedGame newest = waiting.getAndSet(null);
+        if (newest != null) {
+            store.save(newest);
+        }
     }
 
     /** Waits until the last save is on the disk, but never holds the game up for long. */

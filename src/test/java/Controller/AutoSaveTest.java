@@ -8,6 +8,7 @@ import Model.PlayerColor;
 import Model.SavedGame;
 import Model.SavedGameStore;
 import Model.TurnPhase;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -15,6 +16,7 @@ import org.junit.jupiter.api.io.TempDir;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Random;
+import java.util.concurrent.CountDownLatch;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -30,6 +32,12 @@ class AutoSaveTest {
     void open() {
         store = new SavedGameStore(folder.resolve("saved-game.db"));
         saver = new AutoSave(store);
+    }
+
+    /** Windows can't remove the folder while a save is still being written. */
+    @AfterEach
+    void waitForTheDisk() {
+        saver.leave();
     }
 
     private static Game game(long seed) {
@@ -93,6 +101,33 @@ class AutoSaveTest {
         }
         saver.leave();
         assertTrue(store.load().isEmpty());
+    }
+
+    /** A disk that is much slower than the game: old states are skipped, the last one is kept. */
+    @Test
+    void aSlowDiskGetsOnlyTheNewestState() throws Exception {
+        Game game = game(7);
+        saver.follow(game);
+        CountDownLatch disk = new CountDownLatch(1);
+        Thread slow = new Thread(() -> {
+            synchronized (store) { // the store saves under its own lock
+                disk.countDown();
+                try {
+                    Thread.sleep(700);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+            }
+        });
+        slow.start();
+        disk.await();
+        game.start();
+        for (int i = 0; i < 200; i++) {
+            act(game);
+        }
+        SavedGame now = game.snapshot();
+        assertEquals(now.seats(), saved().seats());
+        assertEquals(now.log(), store.load().orElseThrow().log());
     }
 
     /** Leaving during "Who starts first" doesn't touch the game that was saved before. */
