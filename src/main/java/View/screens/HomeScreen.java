@@ -1,6 +1,8 @@
 package View.screens;
 
+import View.game.TipCard;
 import View.ui.Quality;
+import View.ui.Settings;
 import Model.PlayerColor;
 import Model.SavedGame;
 import View.MainFrame;
@@ -78,6 +80,8 @@ public final class HomeScreen extends Screen {
     };
     private final GameButton play;
     private final JTextArea blurb;
+    private final Settings.TextSize builtWith = Settings.textSize();
+    private Runnable onNewLook = () -> { };
     /** Goes on with the game that was left in the middle; it can't be pressed when there is none. */
     private final GameButton goOn;
     private Runnable onContinue = () -> { };
@@ -450,9 +454,22 @@ public final class HomeScreen extends Screen {
     }
 
     /** Opens the Options panel; the first time, it is made and put on top of the screen. */
+    /** Set by the controller: opens Home once more, because fonts are chosen when a screen is built. */
+    public void whenLookChanges(Runnable action) {
+        onNewLook = action;
+    }
+
+    private void followLook() {
+        if (builtWith != Settings.textSize() && isShowing()) {
+            onNewLook.run();
+        }
+    }
+
     void openOptions() {
         if (optionsCard == null) {
             optionsCard = new OptionsCard();
+            optionsCard.onForgetTips(() -> Settings.forgetTips(TipCard.names()));
+            optionsCard.onClose(this::followLook);
             stack.add(optionsCard, 0);
             optionsCard.setBounds(0, 0, stack.getWidth(), stack.getHeight());
         }

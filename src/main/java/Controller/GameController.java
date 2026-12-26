@@ -70,7 +70,7 @@ public final class GameController implements GameScreen.Actions, GameListener {
     @Override
     public void roll() {
         // the model checks the phase too, this just avoids the exception
-        if (game.phase() == TurnPhase.ROLL && !isRollingForStart()) {
+        if (game.isStarted() && game.phase() == TurnPhase.ROLL && !isRollingForStart()) {
             game.roll();
         }
     }
@@ -82,6 +82,9 @@ public final class GameController implements GameScreen.Actions, GameListener {
      */
     @Override
     public void pick(Piece piece) {
+        if (!game.isStarted()) {
+            return; // the screen still slides in
+        }
         if (game.phase() == TurnPhase.CHOOSE_PUSH_TARGET && game.pushTargets().contains(piece)) {
             game.pushBack(piece);
             return;
@@ -214,6 +217,9 @@ public final class GameController implements GameScreen.Actions, GameListener {
     /** The turn timer ran out: the computer does this one roll or choice, then the player goes on. */
     @Override
     public void timeUp() {
+        if (!game.isStarted()) {
+            return;
+        }
         if (!game.isPaused() && !game.currentPlayer().isComputer()) {
             rollOrChoose();
         }

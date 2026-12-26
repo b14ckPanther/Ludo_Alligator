@@ -139,7 +139,7 @@ final class GuideSurprisesScene extends GuideScene {
         g.setColor(Theme.alpha(accent, 0.16f));
         g.fill(new Ellipse2D.Double(-36, -H / 2 + 22, 72, 72));
         Icons.draw(g, iconOf(drawn), -20, -H / 2 + 38, 40, accent);
-        g.setFont(Theme.ui(600, 11f));
+        g.setFont(Theme.drawn(600, 11f));
         g.setColor(Theme.CHALK_FAINT);
         GuideSigns.centered(g, drawn.percent() + "% chance", 0, 2);
         float size = 14.5f;
@@ -150,7 +150,7 @@ final class GuideSurprisesScene extends GuideScene {
         }
         g.setColor(Theme.CHALK);
         GuideSigns.centered(g, drawn.title(), 0, 28);
-        g.setFont(Theme.ui(500, 12.5f));
+        g.setFont(Theme.drawn(500, 12.5f));
         g.setColor(Theme.CHALK_DIM);
         FontMetrics fm = g.getFontMetrics();
         double y = 52;
@@ -172,7 +172,7 @@ final class GuideSurprisesScene extends GuideScene {
     private void paintList(Graphics2D g, Surprise drawn, double lit, Color accent) {
         double x = 24;
         double w = 300;
-        g.setFont(Theme.ui(700, 11.5f));
+        g.setFont(Theme.drawn(700, 11.5f));
         g.setColor(Theme.CHALK_DIM);
         g.drawString("SIX CARDS, ONE IS DRAWN", (float) (x + 4), -203f);
         Surprise[] all = Surprise.values();
@@ -195,10 +195,10 @@ final class GuideSurprisesScene extends GuideScene {
             gr.setColor(Theme.alpha(c, 0.18f));
             gr.fill(new Ellipse2D.Double(x + 11, y + 10, 32, 32));
             Icons.draw(gr, iconOf(s), x + 18, y + 17, 18, c);
-            gr.setFont(Theme.ui(700, 14f));
+            gr.setFont(Theme.drawn(700, 14f));
             gr.setColor(Theme.CHALK);
             gr.drawString(s.title(), (float) (x + 54), (float) (y + 31));
-            gr.setFont(Theme.mono(600, 12f));
+            gr.setFont(Theme.drawnMono(600, 12f));
             gr.setColor(Theme.CHALK_DIM);
             String odds = s.percent() + "%";
             gr.drawString(odds, (float) (x + w - 16 - gr.getFontMetrics().stringWidth(odds)), (float) (y + 31));

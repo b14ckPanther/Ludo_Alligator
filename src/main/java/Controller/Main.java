@@ -4,6 +4,7 @@ import Model.DataFiles;
 import Model.SqliteQuestionRepository;
 import View.ui.AutoGraphics;
 import View.ui.Memory;
+import View.ui.Settings;
 import View.AppIcon;
 import View.IntroVideo;
 import View.MainFrame;
@@ -102,6 +103,10 @@ public final class Main {
                 showLoading(frame, cover);
             }
         };
+        if (!Settings.on(Settings.Flag.TRAILER)) {
+            next.run();
+            return;
+        }
         try {
             IntroVideo.play(cover, next);
         } catch (Throwable e) {

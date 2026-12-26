@@ -144,7 +144,7 @@ final class GuideTurnScene extends GuideScene {
         g.setStroke(new BasicStroke(3.2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
         g.draw(new Line2D.Double(x + 132, y + 12, x + 168, y + 48));
         g.draw(new Line2D.Double(x + 168, y + 12, x + 132, y + 48));
-        g.setFont(Theme.ui(700, 11.5f));
+        g.setFont(Theme.drawn(700, 11.5f));
         g.setColor(Theme.CHALK);
         GuideSigns.centered(g, "THIRD SIX IN A ROW: CANCELLED", x + 106, y + 70);
         g.dispose();

@@ -29,14 +29,14 @@ public final class Theme {
     public static final Color INK = new Color(0x120A06);
     public static final Color INK_2 = new Color(0x1E120B);
     public static final Color INK_3 = new Color(0x342013);
-    public static final Color LINE = new Color(255, 205, 130, 40);
-    public static final Color LINE_STRONG = new Color(255, 205, 130, 84);
-    public static final Color CHALK = new Color(0xF7ECD8);
-    public static final Color CHALK_DIM = new Color(0xD0B994);
-    public static final Color CHALK_FAINT = new Color(0xA0885F);
-    public static final Color DANGER = new Color(0xFF6B6B);
+    public static final Color LINE = live(new Color(255, 205, 130, 40), new Color(255, 225, 170, 150));
+    public static final Color LINE_STRONG = live(new Color(255, 205, 130, 84), new Color(255, 232, 190, 235));
+    public static final Color CHALK = live(new Color(0xF7ECD8), Color.WHITE);
+    public static final Color CHALK_DIM = live(new Color(0xD0B994), new Color(0xFBEFD6));
+    public static final Color CHALK_FAINT = live(new Color(0xA0885F), new Color(0xEBD9B4));
+    public static final Color DANGER = live(new Color(0xFF6B6B), new Color(0xFF9A94));
     public static final Color SUCCESS = new Color(0x4ADE80);
-    public static final Color GOLD = new Color(0xF0B84C);
+    public static final Color GOLD = live(new Color(0xF0B84C), new Color(0xFFD678));
 
     // board
     public static final Color SLAB = new Color(0xEDE6D8);
@@ -49,6 +49,37 @@ public final class Theme {
     public static final Color LEVEL_EASY = new Color(0x22B573);
     public static final Color LEVEL_MEDIUM = new Color(0xF2B21B);
     public static final Color LEVEL_HARD = new Color(0xE5484D);
+
+    /** A color that turns into a brighter one while the high contrast option is on. */
+    private static Color live(Color normal, Color strong) {
+        return new Contrast(normal, strong);
+    }
+
+    /** Every part of the game keeps its colors as constants, so the color itself follows the option. */
+    private static final class Contrast extends Color {
+        private static final long serialVersionUID = 1L;
+        private final int strong;
+
+        Contrast(Color normal, Color strong) {
+            super(normal.getRGB(), true);
+            this.strong = strong.getRGB();
+        }
+
+        @Override
+        public int getRGB() {
+            return Settings.on(Settings.Flag.HIGH_CONTRAST) ? strong : super.getRGB();
+        }
+
+        @Override
+        public boolean equals(Object other) {
+            return super.equals(other);
+        }
+
+        @Override
+        public int hashCode() {
+            return super.hashCode();
+        }
+    }
 
     /** Color of a question level: green easy, yellow medium, red hard (P-QUE-1). */
     public static Color level(QuestionLevel level) {
@@ -106,6 +137,7 @@ public final class Theme {
 
     /** Rakkas is narrow and low for its size, so titles are set a little bigger. */
     private static final float DISPLAY_SCALE = 1.24f;
+    private static final float BIG_TEXT = 22f;
 
     /**
      * Rakkas, used for titles and buttons: heavy letters after old Arabic film
@@ -117,12 +149,27 @@ public final class Theme {
 
     /** Bricolage Grotesque, used for normal text and buttons. Weights 400 to 800. */
     public static Font ui(int weight, float size) {
-        return font("Bricolage-" + weight, size, Font.SANS_SERIF, weight >= 600 ? Font.BOLD : Font.PLAIN);
+        return font("Bricolage-" + weight, readable(size), Font.SANS_SERIF, weight >= 600 ? Font.BOLD : Font.PLAIN);
     }
 
     /** JetBrains Mono, used for numbers that should line up (times, dates). */
     public static Font mono(int weight, float size) {
+        return font("JetBrainsMono-" + weight, readable(size), Font.MONOSPACED, Font.PLAIN);
+    }
+
+    /** Text inside a drawing with fixed boxes: it doesn't follow the text size option. */
+    public static Font drawn(int weight, float size) {
+        return font("Bricolage-" + weight, size, Font.SANS_SERIF, weight >= 600 ? Font.BOLD : Font.PLAIN);
+    }
+
+    /** Like {@link #drawn}, with the letters of {@link #mono}. */
+    public static Font drawnMono(int weight, float size) {
         return font("JetBrainsMono-" + weight, size, Font.MONOSPACED, Font.PLAIN);
+    }
+
+    /** Normal text follows the text size option; what is big already stays. */
+    private static float readable(float size) {
+        return size >= BIG_TEXT ? size : Math.min(BIG_TEXT, size * Settings.textSize().scale());
     }
 
     /** Hebrew manga letters for the anime scenes. */

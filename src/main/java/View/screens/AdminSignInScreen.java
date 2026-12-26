@@ -8,6 +8,7 @@ import View.ui.IconField;
 import View.ui.Icons.Icon;
 import View.ui.LockEmblem;
 import View.ui.Sfx;
+import View.ui.Text;
 import View.ui.Theme;
 
 import javax.accessibility.AccessibleRole;
@@ -224,6 +225,8 @@ public final class AdminSignInScreen extends AuthScreen {
             g.setFont(Theme.ui(left >= 0 || left == -2 ? 700 : 500, 13f));
             FontMetrics fm = g.getFontMetrics();
             int dotsW = dots * DOT + (dots - 1) * GAP;
+            g.setFont(Text.shrink(g, g.getFont(), label, getWidth() - dotsW - 12));
+            fm = g.getFontMetrics();
             double x = (getWidth() - dotsW - 12 - fm.stringWidth(label)) / 2.0;
             double y = (getHeight() - DOT) / 2.0;
             Color text = left == -2 || left == 1 ? Theme.DANGER : left == 2 ? Theme.GOLD

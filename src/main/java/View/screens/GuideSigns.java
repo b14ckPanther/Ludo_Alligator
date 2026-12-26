@@ -43,7 +43,7 @@ final class GuideSigns {
         }
         Graphics2D g = (Graphics2D) g0.create();
         g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, (float) Anim.clamp01(shown)));
-        Font caps = Theme.ui(700, 12f);
+        Font caps = Theme.drawn(700, 12f);
         FontMetrics fm = g.getFontMetrics(caps);
         double w = fm.stringWidth(text) + 42;
         double h = 30;
