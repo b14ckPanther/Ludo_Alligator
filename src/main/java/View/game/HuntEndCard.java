@@ -63,6 +63,11 @@ final class HuntEndCard extends JComponent {
         });
     }
 
+    /** Other words on the first button. */
+    void sayAgain(String words) {
+        again.setText(words);
+    }
+
     boolean isOpen() {
         return isVisible();
     }

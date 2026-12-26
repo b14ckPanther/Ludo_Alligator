@@ -31,6 +31,7 @@ public final class GameController implements GameScreen.Actions, GameListener {
     private boolean showScheduled;
     /** True while a computer move is waiting to be played, so it is played once. */
     private boolean computerBusy;
+    private boolean stopped;
 
     public GameController(Game game, ComputerPlayer computer, Runnable showHome, Consumer<Game> showResults) {
         this.game = game;
@@ -48,6 +49,12 @@ public final class GameController implements GameScreen.Actions, GameListener {
     public void start(Random random) {
         startRoll = new StartRollController(game, screen, random);
         startRoll.begin();
+    }
+
+    /** Nothing more is played in this game; what is on the screen may still finish. */
+    void stop() {
+        stopped = true;
+        game.removeListener(this);
     }
 
     /** A saved game goes on where it was left; nobody rolls for the start again. */
@@ -70,7 +77,7 @@ public final class GameController implements GameScreen.Actions, GameListener {
     @Override
     public void roll() {
         // the model checks the phase too, this just avoids the exception
-        if (game.isStarted() && game.phase() == TurnPhase.ROLL && !isRollingForStart()) {
+        if (!stopped && game.isStarted() && game.phase() == TurnPhase.ROLL && !isRollingForStart()) {
             game.roll();
         }
     }
