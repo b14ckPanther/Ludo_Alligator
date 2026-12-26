@@ -76,6 +76,8 @@ public final class OptionsCard extends JComponent {
             Settings.TurnTime::title, Settings.turnTime());
     private final Segmented<Settings.TextSize> textSize = new Segmented<>(List.of(Settings.TextSize.values()),
             Settings.TextSize::title, Settings.textSize());
+    private final Segmented<Settings.Language> language = new Segmented<>(List.of(Settings.Language.values()),
+            Settings.Language::title, Settings.language());
     private final Map<Settings.Flag, Segmented<Boolean>> flags = new EnumMap<>(Settings.Flag.class);
     private final VolumeSlider voices = new VolumeSlider(Icon.USER, "Voices", Sfx.get().voicesVolume(),
             this::voicesMoved);
@@ -126,7 +128,7 @@ public final class OptionsCard extends JComponent {
             @Override
             public AccessibleContext getAccessibleContext() {
                 AccessibleContext context = super.getAccessibleContext();
-                context.setAccessibleName("Options");
+                context.setAccessibleName(Words.say("Options"));
                 return context;
             }
         };
@@ -140,7 +142,7 @@ public final class OptionsCard extends JComponent {
         heading.add(Text.label("Options", Theme.display(900, 24f), Theme.CHALK));
         add(card, heading, 14);
 
-        tabs.getAccessibleContext().setAccessibleName("Options sections");
+        tabs.getAccessibleContext().setAccessibleName(Words.say("Options sections"));
         tabs.onChange(this::show);
         add(card, tabs, 18);
 
@@ -156,6 +158,7 @@ public final class OptionsCard extends JComponent {
         GameButton done = new GameButton("Done", Icon.CHECK, GameButton.Variant.PRIMARY).size(42, 15f)
                 .onClick(this::close);
         add(card, done, 0);
+        Turned.round(card);
         add(card);
     }
 
@@ -170,16 +173,16 @@ public final class OptionsCard extends JComponent {
 
     private JPanel graphicsPage() {
         JPanel page = page();
-        quality.getAccessibleContext().setAccessibleName("Graphics quality");
-        quality.getAccessibleContext().setAccessibleDescription("Auto makes the game lighter on a slow computer. "
-                + "Low turns off the moving room, glass, sparks, scenes and long animations");
+        quality.getAccessibleContext().setAccessibleName(Words.say("Graphics quality"));
+        quality.getAccessibleContext().setAccessibleDescription(Words.say("Auto makes the game lighter on a slow computer. "
+                + "Low turns off the moving room, glass, sparks, scenes and long animations"));
         quality.onChange(Settings::setGraphics);
         add(page, name("Quality"), 8);
         add(page, quality, 6);
         add(page, hint("Auto shows everything, and lets the rooms stand still if this computer is too slow. "
                 + "Low also leaves out the glass, the scenes, sparks and confetti."), 6);
         add(page, auto, 16);
-        motion.getAccessibleContext().setAccessibleName("Animations");
+        motion.getAccessibleContext().setAccessibleName(Words.say("Animations"));
         motion.onChange(Settings::setMotion);
         add(page, name("Animations"), 8);
         add(page, motion, 6);
@@ -207,7 +210,7 @@ public final class OptionsCard extends JComponent {
     /** One option that is on or off, with its name, the switch and what it does. */
     private void flag(JPanel page, Settings.Flag flag, String title, String about) {
         Segmented<Boolean> choice = new Segmented<>(List.of(true, false), on -> on ? "On" : "Off", Settings.on(flag));
-        choice.getAccessibleContext().setAccessibleName(title);
+        choice.getAccessibleContext().setAccessibleName(Words.say(title));
         choice.onChange(on -> Settings.set(flag, on));
         flags.put(flag, choice);
         JPanel texts = page();
@@ -258,7 +261,7 @@ public final class OptionsCard extends JComponent {
 
     private JPanel boardPage() {
         JPanel page = page();
-        board.getAccessibleContext().setAccessibleName("Board");
+        board.getAccessibleContext().setAccessibleName(Words.say("Board"));
         board.onChange(Settings::setBoard);
         add(page, name("Board"), 8);
         add(page, board, 6);
@@ -269,7 +272,7 @@ public final class OptionsCard extends JComponent {
 
     private JPanel gamePage() {
         JPanel page = page();
-        turnTime.getAccessibleContext().setAccessibleName("Turn timer");
+        turnTime.getAccessibleContext().setAccessibleName(Words.say("Turn timer"));
         turnTime.onChange(Settings::setTurnTime);
         add(page, name("Turn timer"), 8);
         add(page, turnTime, 6);
@@ -288,13 +291,18 @@ public final class OptionsCard extends JComponent {
 
     private JPanel displayPage() {
         JPanel page = page();
-        window.getAccessibleContext().setAccessibleName("Window mode");
+        language.getAccessibleContext().setAccessibleName(Words.say("Language"));
+        language.onChange(Settings::setLanguage);
+        add(page, name("Language"), 8);
+        add(page, language, 6);
+        add(page, hint("The whole game changes when you close this panel. Scenes keep their voices and subtitles."), 16);
+        window.getAccessibleContext().setAccessibleName(Words.say("Window mode"));
         window.onChange(Settings::setWindow);
         add(page, name("Window"), 8);
         add(page, window, 6);
         boolean mac = System.getProperty("os.name", "").toLowerCase().contains("mac");
         add(page, hint("F11" + (mac ? " or Control-Command-F" : "") + " switches at any time."), 16);
-        textSize.getAccessibleContext().setAccessibleName("Text size");
+        textSize.getAccessibleContext().setAccessibleName(Words.say("Text size"));
         textSize.onChange(Settings::setTextSize);
         add(page, name("Text size"), 8);
         add(page, textSize, 6);
@@ -356,6 +364,7 @@ public final class OptionsCard extends JComponent {
         board.setValue(Settings.board());
         turnTime.setValue(Settings.turnTime());
         textSize.setValue(Settings.textSize());
+        language.setValue(Settings.language());
         flags.forEach((flag, choice) -> choice.setValue(Settings.on(flag)));
         repaint();
     }
@@ -388,7 +397,7 @@ public final class OptionsCard extends JComponent {
             accessibleContext = new AccessibleJComponent() {
                 @Override public AccessibleRole getAccessibleRole() { return AccessibleRole.DIALOG; }
             };
-            accessibleContext.setAccessibleName("Options");
+            accessibleContext.setAccessibleName(Words.say("Options"));
         }
         return accessibleContext;
     }

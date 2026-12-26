@@ -46,7 +46,8 @@ public final class IconArea extends JPanel {
         setCursor(Cursor.getPredefinedCursor(Cursor.TEXT_CURSOR));
 
         input.setOpaque(false);
-        input.setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 6));
+        input.setBorder(IconField.sides(0, 0, 6));
+        Words.follow(input);
         input.setFont(Theme.ui(500, 15.5f));
         input.setForeground(Theme.CHALK);
         input.setCaretColor(Theme.CHALK);
@@ -73,6 +74,7 @@ public final class IconArea extends JPanel {
             }
         });
         onChange(this::repaint);
+        Turned.round(this);
         // a click anywhere in the box puts the cursor in the field
         addMouseListener(new MouseAdapter() {
             @Override public void mousePressed(MouseEvent e) { input.requestFocusInWindow(); }
@@ -105,7 +107,7 @@ public final class IconArea extends JPanel {
 
     /** The name a screen reader says for the field. */
     public IconArea named(String name) {
-        input.getAccessibleContext().setAccessibleName(name);
+        input.getAccessibleContext().setAccessibleName(Words.say(name));
         return this;
     }
 
@@ -140,6 +142,7 @@ public final class IconArea extends JPanel {
     @Override
     protected void paintComponent(Graphics g0) {
         Graphics2D g = Theme.quality(g0);
+        Words.turn(g, getWidth());
         int w = getWidth();
         int h = getHeight();
         IconField.paintBox(g, w, h, focused, error, false);
@@ -152,7 +155,7 @@ public final class IconArea extends JPanel {
             g.setFont(input.getFont());
             FontMetrics fm = g.getFontMetrics();
             g.setColor(Theme.CHALK_FAINT);
-            g.drawString(placeholder, getInsets().left, getInsets().top + fm.getAscent());
+            Words.draw(g, placeholder, PAD + 46, getInsets().top + fm.getAscent());
         }
         g.dispose();
     }

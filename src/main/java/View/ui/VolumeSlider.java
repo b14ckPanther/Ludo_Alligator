@@ -44,8 +44,8 @@ public final class VolumeSlider extends A11yComponent {
         setOpaque(false);
         setFocusable(true);
         setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        setToolTipText(name + " volume");
-        getAccessibleContext().setAccessibleName(name + " volume");
+        setToolTipText(Words.say(name + " volume"));
+        getAccessibleContext().setAccessibleName(Words.say(name + " volume"));
         MouseAdapter mouse = new MouseAdapter() {
             @Override
             public void mousePressed(MouseEvent e) {
@@ -75,9 +75,9 @@ public final class VolumeSlider extends A11yComponent {
         addKeyListener(new KeyAdapter() {
             @Override
             public void keyPressed(KeyEvent e) {
-                if (e.getKeyCode() == KeyEvent.VK_LEFT) {
+                if (e.getKeyCode() == (Words.rightToLeft() ? KeyEvent.VK_RIGHT : KeyEvent.VK_LEFT)) {
                     setValue(value - 0.1f, true);
-                } else if (e.getKeyCode() == KeyEvent.VK_RIGHT) {
+                } else if (e.getKeyCode() == (Words.rightToLeft() ? KeyEvent.VK_LEFT : KeyEvent.VK_RIGHT)) {
                     setValue(value + 0.1f, true);
                 }
             }
@@ -120,7 +120,8 @@ public final class VolumeSlider extends A11yComponent {
         return Math.max(40, getWidth() - LABEL - PERCENT);
     }
 
-    private void setFromX(int x) {
+    private void setFromX(int clicked) {
+        int x = Words.turned(clicked, getWidth());
         setValue((float) ((x - trackX()) / trackWidth()), true);
     }
 
@@ -137,6 +138,7 @@ public final class VolumeSlider extends A11yComponent {
     @Override
     protected void paintComponent(Graphics g0) {
         Graphics2D g = Theme.quality(g0);
+        Words.turn(g, getWidth());
         int h = getHeight();
         double mid = h / 2.0;
 
@@ -144,7 +146,7 @@ public final class VolumeSlider extends A11yComponent {
         g.setFont(Theme.ui(600, 13.5f));
         g.setColor(Theme.CHALK);
         FontMetrics fm = g.getFontMetrics();
-        g.drawString(name, 26, (float) (mid + fm.getAscent() / 2.0 - 2));
+        Words.draw(g, name, 26, (float) (mid + fm.getAscent() / 2.0 - 2));
 
         double x = trackX();
         double w = trackWidth();
@@ -170,7 +172,7 @@ public final class VolumeSlider extends A11yComponent {
         g.setFont(Theme.mono(600, 13f));
         fm = g.getFontMetrics();
         g.setColor(Theme.CHALK_DIM);
-        g.drawString(pct, (float) (getWidth() - fm.stringWidth(pct)), (float) (mid + fm.getAscent() / 2.0 - 2));
+        Words.draw(g, pct, (float) (getWidth() - Words.width(fm, pct)), (float) (mid + fm.getAscent() / 2.0 - 2));
         g.dispose();
     }
 

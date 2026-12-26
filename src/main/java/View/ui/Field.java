@@ -55,6 +55,7 @@ public final class Field {
 
     private static void style(JTextComponent c, int padX) {
         c.setOpaque(false);
+        Words.follow(c);
         c.setFont(Theme.ui(500, 15f));
         c.setForeground(Theme.CHALK);
         c.setCaretColor(Theme.CHALK);
@@ -98,9 +99,10 @@ public final class Field {
         g.draw(shape);
         if (placeholder != null) {
             Insets in = c.getInsets();
+            Words.turn(g, w);
             g.setFont(c.getFont());
             g.setColor(Theme.CHALK_FAINT);
-            g.drawString(placeholder, in.left, in.top + g.getFontMetrics().getAscent());
+            Words.draw(g, placeholder, in.left, in.top + g.getFontMetrics().getAscent());
         }
     }
 }
