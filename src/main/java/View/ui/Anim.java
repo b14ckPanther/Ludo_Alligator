@@ -1,7 +1,7 @@
 package View.ui;
 
-import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.DoubleConsumer;
 
 /**
@@ -10,7 +10,8 @@ import java.util.function.DoubleConsumer;
  * it stops when nothing is animating.
  */
 public final class Anim {
-    private static final List<Tween> ACTIVE = new ArrayList<>();
+    /** Read and changed at the same time when an animation begins on another thread than the clock's. */
+    private static final List<Tween> ACTIVE = new CopyOnWriteArrayList<>();
     private static final FrameClock TIMER = new FrameClock(Anim::tick);
     private static boolean reducedMotion = Settings.motion() == Settings.Motion.REDUCED;
 
@@ -46,7 +47,7 @@ public final class Anim {
 
     private static void tick() {
         long now = System.nanoTime();
-        for (Tween t : new ArrayList<>(ACTIVE)) {
+        for (Tween t : ACTIVE) {
             if (t.cancelled) {
                 ACTIVE.remove(t);
                 continue;
