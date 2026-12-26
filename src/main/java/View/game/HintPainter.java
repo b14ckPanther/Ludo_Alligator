@@ -1,7 +1,5 @@
 package View.game;
 
-import Model.Game;
-import Model.Move;
 import Model.Piece;
 import Model.PlayerColor;
 import Model.Square;
@@ -21,11 +19,9 @@ import java.util.List;
  */
 final class HintPainter {
     private final BoardView view;
-    private final Game game;
 
     HintPainter(BoardView view) {
         this.view = view;
-        this.game = view.game;
     }
 
     /** A small dark label above the square under the mouse: what the square does. */
@@ -38,7 +34,7 @@ final class HintPainter {
         Point2D.Double below = view.at(tipSquare.col() + 0.5, tipSquare.row() + 1);
         String title = SquareGuide.title(tipSquare);
         String text = SquareGuide.text(tipSquare);
-        if (game.isBlockedFor(tipSquare, game.currentPlayer().color())) {
+        if (view.table.isBlocked(tipSquare)) {
             text = "Double Block: you can't land here or pass it";
         }
         java.awt.Font titleFont = Theme.ui(700, 13f);
@@ -70,6 +66,9 @@ final class HintPainter {
      * square, so players see where they can't land or pass.
      */
     void paintBlocks(Graphics2D g) {
+        if (!view.table.showsBlocks()) {
+            return;
+        }
         double cell = view.cell();
         for (Square square : view.board.track()) {
             List<Piece> here = view.piecesOn(square);
@@ -109,18 +108,17 @@ final class HintPainter {
         }
 
         Piece hovered = view.hovered;
-        Move move = hovered == null ? null : view.movable.get(hovered);
-        if (move == null) {
+        List<Integer> way = hovered == null ? null : view.movable.get(hovered);
+        if (way == null) {
             return;
         }
         PlayerColor color = hovered.color();
         g.setColor(Theme.alpha(Theme.playerDeep(color), 0.85f));
-        int first = move.isEnter() ? 0 : move.from() + 1;
-        for (int i = first; i < move.to(); i++) {
-            Point2D.Double p = view.routePoint(hovered, i);
+        for (int at : way.subList(0, way.size() - 1)) {
+            Point2D.Double p = view.routePoint(hovered, at);
             g.fill(view.disc(p.x, p.y, 0.09));
         }
-        Point2D.Double dest = view.routePoint(hovered, move.to());
+        Point2D.Double dest = view.routePoint(hovered, way.get(way.size() - 1));
         g.setStroke(new BasicStroke((float) (cell * 0.07), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 1f,
                 new float[]{(float) (cell * 0.12), (float) (cell * 0.12)}, (float) (t * cell)));
         g.setColor(Theme.player(color));

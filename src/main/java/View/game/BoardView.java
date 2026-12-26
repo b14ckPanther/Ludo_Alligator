@@ -7,7 +7,6 @@ import Model.Board;
 import Model.Game;
 import Model.Move;
 import Model.Piece;
-import Model.Player;
 import Model.PlayerColor;
 import Model.QuestionLevel;
 import Model.Square;
@@ -29,6 +28,7 @@ import java.util.Comparator;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.IntStream;
 import java.util.function.Consumer;
 
 /**
@@ -49,7 +49,9 @@ import java.util.function.Consumer;
 public final class BoardView extends JComponent {
     static final Color SURPRISE_FILL = new Color(0x8B5CF6);
 
-    final Game game;
+    final Table table;
+    /** What the mode draws besides the pieces, or null. */
+    private BoardLayer layer;
     final Board board;
     final int n;
     /** Rings drawn around the classic cross: 0 on Easy, 1 on Medium. */
@@ -74,8 +76,8 @@ public final class BoardView extends JComponent {
     /** The square under the mouse, which gets a tip. */
     Square tipSquare;
     private Consumer<Piece> onPick = p -> { };
-    /** Pieces the current player can move with this roll, and where each would go (P-DIC-8). */
-    Map<Piece, Move> movable = Map.of();
+    /** Pieces the current player can move with this roll, and the way each would go (P-DIC-8). */
+    Map<Piece, List<Integer>> movable = Map.of();
     Piece hovered;
     /** The piece chosen with the arrow keys, or null. The mouse only points, it does not choose. */
     private Piece chosen;
@@ -95,15 +97,17 @@ public final class BoardView extends JComponent {
     private final MoveAnimator moves;
 
     public BoardView(Game game) {
-        this.game = game;
-        this.board = game.board();
+        this(Table.of(game));
+    }
+
+    BoardView(Table table) {
+        this.table = table;
+        this.board = table.board();
         this.n = board.size();
         this.off = (n - 15) / 2;
         setOpaque(false);
-        for (Player p : game.players()) {
-            for (Piece piece : p.pieces()) {
-                shown.put(piece, piece.position());
-            }
+        for (Piece piece : table.pieces()) {
+            shown.put(piece, piece.position());
         }
         damascus = new DamascusBoard(this, Settings.board());
         hints = new HintPainter(this);
@@ -189,7 +193,8 @@ public final class BoardView extends JComponent {
         double t = time();
         effects.update(dt, t);
         damascus.update(dt);
-        boolean quick = moves.walking() != null || effects.busy(t) || pieces.squashing(t) || damascus.busy();
+        boolean quick = moves.walking() != null || effects.busy(t) || pieces.squashing(t) || damascus.busy()
+                || layer != null && layer.isBusy();
         pulse.setQuick(quick);
         if (!quick && !lively() && movable.isEmpty()) {
             pulse.stop();
@@ -204,10 +209,15 @@ public final class BoardView extends JComponent {
 
     /** Shows which pieces can move. Pass an empty list to clear. */
     public void setMovable(List<Move> moves) {
-        Map<Piece, Move> map = new IdentityHashMap<>();
+        Map<Piece, List<Integer>> ways = new IdentityHashMap<>();
         for (Move m : moves) {
-            map.put(m.piece(), m);
+            ways.put(m.piece(), IntStream.rangeClosed(m.isEnter() ? 0 : m.from() + 1, m.to()).boxed().toList());
         }
+        setWays(ways);
+    }
+
+    /** Shows which pieces can move, and for each one the places on its way; the last one is where it lands. */
+    void setWays(Map<Piece, List<Integer>> map) {
         movable = map;
         chosen = null;
         if (map.isEmpty()) {
@@ -324,6 +334,29 @@ public final class BoardView extends JComponent {
         moves.animateCapture(attacker, victim, done);
     }
 
+    void setLayer(BoardLayer layer) {
+        this.layer = layer;
+    }
+
+    /** Walks a piece along these places, one after the other; the first one is where it stands. */
+    void animatePath(Piece piece, List<Integer> path, Runnable done) {
+        moves.animatePath(piece, path, done);
+    }
+
+    /** One high jump from any point of the board to a place of the piece. */
+    void animateJump(Piece piece, Point2D.Double from, int to, Runnable done) {
+        moves.animateJump(piece, from, to, done);
+    }
+
+    /** The piece breaks into bits of its color, and the camera moves in. */
+    void burst(Point2D.Double at, Color color) {
+        damascus.hit(at, 1.32, 0.75);
+        if (Quality.particles()) {
+            effects.captureBurst(at, color, Color.WHITE);
+            wake();
+        }
+    }
+
     /** Short opening animation: the board grows in from the middle. */
     public void playIntro() {
         Anim.run(1500, Anim.Ease.OUT_CUBIC, t -> {
@@ -437,7 +470,7 @@ public final class BoardView extends JComponent {
         if (index == board.finishIndex()) {
             return finishSpot(piece);
         }
-        Square sq = board.route(piece.color()).get(index);
+        Square sq = table.square(piece, index);
         return new Point2D.Double(sq.col() + 0.5, sq.row() + 0.5);
     }
 
@@ -460,16 +493,14 @@ public final class BoardView extends JComponent {
         Piece walking = walking();
         int index = 0;
         int count = 1;
-        for (Player p : game.players()) {
-            for (Piece other : p.pieces()) {
-                if (other == piece || other.color() != piece.color() || shown.get(other) != board.finishIndex()
-                        || other == walking) {
-                    continue;
-                }
-                count++;
-                if (other.number() < piece.number()) {
-                    index++;
-                }
+        for (Piece other : table.pieces()) {
+            if (other == piece || other.color() != piece.color() || shown.get(other) != board.finishIndex()
+                    || other == walking) {
+                continue;
+            }
+            count++;
+            if (other.number() < piece.number()) {
+                index++;
             }
         }
         return new int[]{index, count};
@@ -490,7 +521,7 @@ public final class BoardView extends JComponent {
         if (at == board.finishIndex()) {
             return finishSpot(piece);
         }
-        Square square = board.route(piece.color()).get(at);
+        Square square = table.square(piece, at);
         List<Piece> here = piecesOn(square);
         double cx = square.col() + 0.5;
         double cy = square.row() + 0.5;
@@ -514,20 +545,17 @@ public final class BoardView extends JComponent {
         if (at == board.finishIndex()) {
             return FinishLayout.scale(finishPlace(piece)[1]);
         }
-        return piecesOn(board.route(piece.color()).get(at)).size() > 1 ? 0.72 : 1;
+        return piecesOn(table.square(piece, at)).size() > 1 ? 0.72 : 1;
     }
 
     /** Pieces drawn on a square right now (not the one that is moving). */
     List<Piece> piecesOn(Square square) {
         Piece walking = walking();
         List<Piece> result = new ArrayList<>();
-        for (Player p : game.players()) {
-            for (Piece piece : p.pieces()) {
-                int at = shown.get(piece);
-                if (piece != walking && at >= 0 && at < board.finishIndex()
-                        && board.route(piece.color()).get(at) == square) {
-                    result.add(piece);
-                }
+        for (Piece piece : table.pieces()) {
+            int at = shown.get(piece);
+            if (piece != walking && at >= 0 && at < board.finishIndex() && table.square(piece, at) == square) {
+                result.add(piece);
             }
         }
         return result;
@@ -555,7 +583,13 @@ public final class BoardView extends JComponent {
         hints.paintBlocks(g);
         hints.paintHighlights(g);
         effects.paintTrail(g);
+        if (layer != null) {
+            layer.paintUnder(g);
+        }
         damascus.paintPieces(g, pieces);
+        if (layer != null) {
+            layer.paintOver(g);
+        }
         effects.paintCapture(g);
         effects.paintSparks(g);
         damascus.paintOver(g);

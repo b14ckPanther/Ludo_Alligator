@@ -1,7 +1,6 @@
 package View.game;
 
 import Model.Piece;
-import Model.Player;
 import View.ui.Anim;
 
 import java.awt.Graphics2D;
@@ -27,10 +26,8 @@ final class PiecePainter {
 
     PiecePainter(BoardView view) {
         this.view = view;
-        for (Player p : view.game.players()) {
-            for (Piece piece : p.pieces()) {
-                dropOrder.put(piece, dropOrder.size());
-            }
+        for (Piece piece : view.table.pieces()) {
+            dropOrder.put(piece, dropOrder.size());
         }
     }
 
@@ -52,10 +49,8 @@ final class PiecePainter {
 
     void paint(Graphics2D g, Look look) {
         Piece walking = view.walking();
-        List<Piece> all = new ArrayList<>();
-        for (Player p : view.game.players()) {
-            all.addAll(p.pieces());
-        }
+        List<Piece> all = new ArrayList<>(view.table.pieces());
+        all.removeIf(view.table::isHidden);
         // draw from top to bottom so lower pieces overlap the ones above them
         // the moving piece passes behind the pieces in front of it
         all.sort(Comparator.comparingDouble(p -> view.pointOf(p).y));
