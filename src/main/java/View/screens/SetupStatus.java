@@ -59,7 +59,7 @@ final class SetupStatus extends A11yComponent {
                 : people == 0 ? players + " computers, you watch"
                 : people + (people == 1 ? " person" : " people") + " and " + computers
                     + (computers == 1 ? " computer" : " computers");
-        return who + "   \u00B7   " + screen.modeName();
+        return Words.say(who) + "   \u00B7   " + Words.say(screen.modeName());
     }
 
     @Override
