@@ -21,6 +21,7 @@ import java.awt.GraphicsDevice;
 import java.awt.Point;
 import java.awt.Rectangle;
 import java.awt.RenderingHints;
+import java.awt.Transparency;
 import java.awt.Window;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
@@ -28,6 +29,7 @@ import java.awt.geom.Area;
 import java.awt.geom.Path2D;
 import java.awt.geom.Rectangle2D;
 import java.awt.image.BufferedImage;
+import java.awt.image.VolatileImage;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.List;
@@ -181,12 +183,11 @@ final class BreakOut extends JComponent {
             if (part != Part.STEP_BACK || after != mine) {
                 return; // skipped meanwhile
             }
-            over = new JWindow(window);
+            over = new Desktop(window);
             over.setFocusableWindowState(false); // the keys stay with the game
             over.setAlwaysOnTop(true);
             over.setBackground(new Color(0, true));
             over.setBounds(window.getGraphicsConfiguration().getBounds());
-            over.setContentPane(new Desktop());
             over.setVisible(true);
             begin(Part.CRAWL);
         });
@@ -198,9 +199,17 @@ final class BreakOut extends JComponent {
                 .isWindowTranslucencySupported(GraphicsDevice.WindowTranslucency.PERPIXEL_TRANSLUCENT);
     }
 
-    /** What is over the desktop: only the alligator and the players, everything else is see-through. */
-    private final class Desktop extends JComponent {
-        Desktop() {
+    /**
+     * What is over the desktop: only the alligator and the players, everything else is see-through.
+     * It paints itself, because Swing wipes a see-through window before every picture, and then the
+     * alligator would flash.
+     */
+    private final class Desktop extends JWindow {
+        /** The next picture is finished here first, so the desktop is never seen through it. */
+        private transient VolatileImage next;
+
+        Desktop(Window game) {
+            super(game);
             addMouseListener(new MouseAdapter() {
                 @Override
                 public void mousePressed(MouseEvent e) {
@@ -210,14 +219,41 @@ final class BreakOut extends JComponent {
         }
 
         @Override
-        protected void paintComponent(Graphics g0) {
+        public void paint(Graphics g0) {
             Graphics2D g = (Graphics2D) g0.create();
+            g.setComposite(AlphaComposite.Src); // the old picture goes and the new one comes in one step
+            int tries = 0;
+            do {
+                if (next == null || next.getWidth() != getWidth() || next.getHeight() != getHeight()
+                        || next.validate(getGraphicsConfiguration()) == VolatileImage.IMAGE_INCOMPATIBLE) {
+                    next = getGraphicsConfiguration().createCompatibleVolatileImage(getWidth(), getHeight(),
+                            Transparency.TRANSLUCENT);
+                    next.validate(getGraphicsConfiguration());
+                }
+                paintNext();
+                g.drawImage(next, 0, 0, null);
+            } while (next.contentsLost() && ++tries < 3);
+            g.dispose();
+        }
+
+        private void paintNext() {
+            Graphics2D g = next.createGraphics();
             g.setComposite(AlphaComposite.Clear);
             g.fillRect(0, 0, getWidth(), getHeight());
-            g.dispose();
+            g.setComposite(AlphaComposite.SrcOver);
             if (BreakOut.this.isShowing()) {
                 Point game = SwingUtilities.convertPoint(BreakOut.this, 0, 0, this);
-                paintActors(Theme.quality(g0), new Rectangle(game, BreakOut.this.getSize()));
+                paintActors(Theme.quality(g), new Rectangle(game, BreakOut.this.getSize()));
+            }
+            g.dispose();
+        }
+
+        @Override
+        public void dispose() {
+            super.dispose();
+            if (next != null) {
+                next.flush();
+                next = null;
             }
         }
     }
