@@ -147,27 +147,37 @@ public final class Theme {
         if (Settings.language() == Settings.Language.HEBREW) {
             return font("SuezOne-400", size, Font.SERIF, Font.BOLD); // Rakkas has no Hebrew letters
         }
+        return rakkas(size);
+    }
+
+    private static Font rakkas(float size) {
         return font("Rakkas-400", size * DISPLAY_SCALE, Font.SERIF, Font.BOLD);
+    }
+
+    /** In Arabic the whole game is written in the letters of its titles. */
+    private static boolean oneFont() {
+        return Settings.language() == Settings.Language.ARABIC;
     }
 
     /** Bricolage Grotesque, used for normal text and buttons. Weights 400 to 800. */
     public static Font ui(int weight, float size) {
-        return font(uiFile(weight), readable(size), Font.SANS_SERIF, weight >= 600 ? Font.BOLD : Font.PLAIN);
+        return drawn(weight, readable(size));
     }
 
     /** JetBrains Mono, used for numbers that should line up (times, dates). */
     public static Font mono(int weight, float size) {
-        return font(monoFile(weight), readable(size), Font.MONOSPACED, Font.PLAIN);
+        return drawnMono(weight, readable(size));
     }
 
     /** Text inside a drawing with fixed boxes: it doesn't follow the text size option. */
     public static Font drawn(int weight, float size) {
-        return font(uiFile(weight), size, Font.SANS_SERIF, weight >= 600 ? Font.BOLD : Font.PLAIN);
+        return oneFont() ? rakkas(size)
+                : font(uiFile(weight), size, Font.SANS_SERIF, weight >= 600 ? Font.BOLD : Font.PLAIN);
     }
 
     /** Like {@link #drawn}, with the letters of {@link #mono}. */
     public static Font drawnMono(int weight, float size) {
-        return font(monoFile(weight), size, Font.MONOSPACED, Font.PLAIN);
+        return oneFont() ? rakkas(size) : font(monoFile(weight), size, Font.MONOSPACED, Font.PLAIN);
     }
 
     /** Normal text follows the text size option; what is big already stays. */
@@ -177,7 +187,7 @@ public final class Theme {
 
     /** Manga letters for the anime scenes. */
     public static Font manga(float size) {
-        if (Settings.language() == Settings.Language.ARABIC) {
+        if (oneFont()) {
             return font("Rakkas-400", size, Font.SERIF, Font.BOLD);
         }
         return font("Karantina-700", size, Font.SANS_SERIF, Font.BOLD);

@@ -16,6 +16,7 @@ import View.ui.Icons.Icon;
 import View.ui.Reveal;
 import View.ui.Segmented;
 import View.ui.Sfx;
+import View.ui.Settings;
 import View.ui.Text;
 import View.ui.Theme;
 import View.ui.Words;
@@ -292,8 +293,10 @@ public final class SetupScreen extends Screen {
         titleBox.setLayout(new BoxLayout(titleBox, BoxLayout.Y_AXIS));
         titleBox.add(Box.createVerticalGlue());
         titleBox.add(Text.label(hunt ? "The Hunt" : "New game", Theme.display(900, 31f), Theme.CHALK));
-        titleBox.add(Text.label(hunt ? "One team, one to four players, against the alligator."
-                : "Take your seats, then pick a level and a table.", Theme.ui(500, 15f), Theme.CHALK_DIM));
+        if (Settings.language() != Settings.Language.ARABIC) { // its tall letters leave no room for a second line
+            titleBox.add(Text.label(hunt ? "One team, one to four players, against the alligator."
+                    : "Take your seats, then pick a level and a table.", Theme.ui(500, 15f), Theme.CHALK_DIM));
+        }
         titleBox.add(Box.createVerticalGlue());
         header.add(titleBox, BorderLayout.CENTER);
 
