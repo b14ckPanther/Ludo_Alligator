@@ -35,6 +35,7 @@ public final class Sfx {
 
     private static final int RATE = 44_100;
     private static final int MAX_VOICES = 24;
+    private static final float FADE_SECONDS = 0.5f;
     private static final float MUSIC_VOLUME = 0.32f;
     static final float DEFAULT_VOLUME = 0.5f;
     private static final Sfx INSTANCE = new Sfx();
@@ -218,21 +219,38 @@ public final class Sfx {
 
     /** Plays the file /sounds/name.wav, for example a voice of an anime scene. */
     public void playClip(String name, float gain) {
+        playClip(name, gain, 0);
+    }
+
+    /** The same, but without the first {@code from} seconds, for a film that is already on. False if it can't play yet. */
+    public boolean playClip(String name, float gain, double from) {
         if (!ready || !effectsOn) {
-            return;
+            return false;
         }
         float[] data = clip(name);
         synchronized (voices) {
             if (data.length > 1 && voices.size() < MAX_VOICES) {
-                voices.add(new Voice(data, gain * (isVoice(name) ? voicesVolume() : effectsVolume), 1));
+                Voice voice = new Voice(data, gain * (isVoice(name) ? voicesVolume() : effectsVolume), 1);
+                voice.pos = from * RATE;
+                voices.add(voice);
             }
         }
+        return true;
     }
 
     /** Stops all clips that are playing. Other sounds go on. */
     public void stopClips() {
         synchronized (voices) {
             voices.removeIf(v -> clips.containsValue(v.data));
+        }
+    }
+
+    /** Lets all clips that are playing die away in about half a second. */
+    public void fadeClips() {
+        synchronized (voices) {
+            for (Voice voice : voices) {
+                voice.fading |= clips.containsValue(voice.data);
+            }
         }
     }
 
@@ -321,6 +339,9 @@ public final class Sfx {
         private final float gain;
         private final float rate;
         private double pos;
+        /** Gets quieter with every sample until it is gone. */
+        private boolean fading;
+        private float left = 1;
 
         Voice(float[] data, float gain, float rate) {
             this.data = data;
@@ -332,12 +353,15 @@ public final class Sfx {
         boolean mixInto(float[] mix) {
             for (int i = 0; i < mix.length; i++) {
                 int p = (int) pos;
-                if (p >= data.length - 1) {
+                if (p >= data.length - 1 || left <= 0) {
                     return true;
                 }
                 double f = pos - p;
-                mix[i] += (float) ((data[p] * (1 - f) + data[p + 1] * f) * gain);
+                mix[i] += (float) ((data[p] * (1 - f) + data[p + 1] * f) * gain * left);
                 pos += rate;
+                if (fading) {
+                    left -= 1f / (RATE * FADE_SECONDS);
+                }
             }
             return false;
         }

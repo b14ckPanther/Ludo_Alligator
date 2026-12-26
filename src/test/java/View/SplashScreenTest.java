@@ -2,8 +2,11 @@ package View;
 
 import org.junit.jupiter.api.Test;
 
+import javax.sound.sampled.AudioInputStream;
+import javax.sound.sampled.AudioSystem;
 import javax.swing.JPanel;
 import java.awt.event.KeyEvent;
+import java.io.DataInputStream;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -40,5 +43,21 @@ class SplashScreenTest {
         assertFalse(send(KeyEvent.KEY_PRESSED, KeyEvent.VK_F11, 0));
         assertFalse(send(KeyEvent.KEY_PRESSED, KeyEvent.VK_Q, KeyEvent.META_DOWN_MASK));
         assertFalse(splash.isSkipped());
+    }
+
+    @Test
+    void theSoundIsALittleLongerThanTheFilm() throws Exception {
+        int fps;
+        int pictures;
+        try (DataInputStream film = new DataInputStream(getClass().getResourceAsStream("/damascus/movies/attack.reel"))) {
+            fps = film.readInt();
+            pictures = film.readInt();
+        }
+        try (AudioInputStream sound = AudioSystem.getAudioInputStream(
+                getClass().getResource("/sounds/" + SplashScreen.SOUND + ".wav"))) {
+            double heard = sound.getFrameLength() / sound.getFormat().getFrameRate();
+            double seen = pictures / (double) fps;
+            assertTrue(heard > seen && heard < seen + 1, heard + " s of sound for " + seen + " s of film");
+        }
     }
 }

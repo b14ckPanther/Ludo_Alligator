@@ -46,6 +46,8 @@ public final class SplashScreen extends JComponent {
     private static final long HELD_MILLIS = 300;
     /** Sounds are made on their own thread; we wait for them at most this long, then they finish on their own. */
     private static final long SOUND_WAIT_MILLIS = 2500;
+    /** The water and the roar of the film; it goes on a little while the camera is in the jaws. */
+    static final String SOUND = "splash";
     private static final Color BRASS = new Color(0xE9B75C);
     private static final Color NIGHT = new Color(0x0D0805);
 
@@ -61,6 +63,7 @@ public final class SplashScreen extends JComponent {
     private float shown;
     /** The player has seen enough of the film. */
     private boolean skipped;
+    private boolean heard;
     /** Space is still down from the intro, which is skipped by holding it. */
     private boolean held;
 
@@ -106,6 +109,13 @@ public final class SplashScreen extends JComponent {
     /** The menu is ready under the film, so the player may go to it. */
     private boolean canGoOn() {
         return builtAt >= 0 && System.currentTimeMillis() - builtAt >= SETTLE_MILLIS;
+    }
+
+    /** Starts the sound with the film; if the sounds were not ready yet, it joins in at the right place. */
+    private void sound() {
+        if (!heard && film.position() > 0 && !film.isOver()) {
+            heard = Sfx.get().playClip(SOUND, 1f, film.seconds());
+        }
     }
 
     /** Remembered when it comes too early: then the menu opens the moment it is ready. */
@@ -156,6 +166,9 @@ public final class SplashScreen extends JComponent {
         steps.addActionListener(e -> {
             long now = System.currentTimeMillis();
             long seen = now - splash.openedAt;
+            if (splash.fadeFrom < 0) {
+                splash.sound();
+            }
             if (splash.builtAt < 0 && loaded && seen >= BUILD_AFTER_MILLIS) {
                 label = "Opening the game";
                 try {
@@ -171,6 +184,9 @@ public final class SplashScreen extends JComponent {
                     && (splash.skipped || splash.film.isOver() || seen >= MAX_MILLIS)) {
                 label = "Ready";
                 splash.fadeFrom = now;
+                if (!splash.film.isOver()) {
+                    Sfx.get().fadeClips();
+                }
                 host.setOpaque(false);
                 splash.frames.setDelay(16);
             } else if (splash.fadeFrom >= 0 && now - splash.fadeFrom >= FADE_MILLIS) {
@@ -214,6 +230,7 @@ public final class SplashScreen extends JComponent {
                     return;
                 }
             }
+            sounds.loadClips(List.of(SOUND));
         }));
         return steps;
     }
