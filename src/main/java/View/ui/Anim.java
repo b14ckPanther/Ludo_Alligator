@@ -6,8 +6,8 @@ import java.util.function.DoubleConsumer;
 
 /**
  * Small helper for animations. All animations run on the {@link FrameClock}
- * (60 fps), in the same frame as everything else that moves; it stops when
- * nothing is animating.
+ * at the rate of the screen, in the same frame as everything else that moves;
+ * it stops when nothing is animating.
  */
 public final class Anim {
     private static final List<Tween> ACTIVE = new ArrayList<>();
@@ -22,14 +22,14 @@ public final class Anim {
 
     /** Calls update with t going from 0 to 1 during the given time, then calls done. */
     public static Tween run(int millis, Ease ease, DoubleConsumer update, Runnable done) {
-        return start(Quality.duration(millis), ease, update, done);
+        return start(Quality.duration(millis), ease, update, done, true);
     }
 
-    private static Tween start(int millis, Ease ease, DoubleConsumer update, Runnable done) {
-        Tween t = new Tween(millis, ease, update, done);
+    private static Tween start(int millis, Ease ease, DoubleConsumer update, Runnable done, boolean moves) {
+        Tween t = new Tween(millis, ease, update, done, moves);
         ACTIVE.add(t);
         update.accept(0);
-        if (!TIMER.isRunning()) TIMER.start();
+        keepRate();
         return t;
     }
 
@@ -40,7 +40,8 @@ public final class Anim {
     /** Runs done after a delay. */
     public static Tween delay(int millis, Runnable done) {
         // Low graphics shortens animations, not waits (the computer still takes its time)
-        return start(reducedMotion ? Math.min(millis, Quality.REDUCED_LONGEST) : millis, Ease.LINEAR, t -> { }, done);
+        return start(reducedMotion ? Math.min(millis, Quality.REDUCED_LONGEST) : millis, Ease.LINEAR, t -> { }, done,
+                false);
     }
 
     private static void tick() {
@@ -57,7 +58,17 @@ public final class Anim {
                 if (t.done != null) t.done.run();
             }
         }
-        if (ACTIVE.isEmpty()) TIMER.stop();
+        keepRate();
+    }
+
+    /** Only waiting needs no quick clock. */
+    private static void keepRate() {
+        if (ACTIVE.isEmpty()) {
+            TIMER.stop();
+            return;
+        }
+        TIMER.setQuick(ACTIVE.stream().anyMatch(t -> t.moves));
+        if (!TIMER.isRunning()) TIMER.start();
     }
 
     public static final class Tween {
@@ -66,13 +77,16 @@ public final class Anim {
         private final Ease ease;
         private final DoubleConsumer update;
         private final Runnable done;
+        /** False for a wait: nothing on the screen changes until it is over. */
+        private final boolean moves;
         private boolean cancelled;
 
-        Tween(int millis, Ease ease, DoubleConsumer update, Runnable done) {
+        Tween(int millis, Ease ease, DoubleConsumer update, Runnable done, boolean moves) {
             this.millis = millis;
             this.ease = ease;
             this.update = update;
             this.done = done;
+            this.moves = moves;
         }
 
         public void cancel() { cancelled = true; }
