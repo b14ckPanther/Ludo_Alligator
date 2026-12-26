@@ -44,6 +44,14 @@ public final class BoardFactory {
         return board;
     }
 
+    /** The random squares of this board, for {@link #restore}. */
+    static List<SavedGame.Special> specials(Board board) {
+        return board.track().stream()
+                .filter(s -> s.type() == SquareType.SAFE || s.type() == SquareType.QUESTION
+                        || s.type() == SquareType.SURPRISE)
+                .map(s -> new SavedGame.Special(s.row(), s.col(), s.type(), s.questionLevel())).toList();
+    }
+
     /**
      * The board of a saved game, with its special squares where they were.
      *

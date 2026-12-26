@@ -612,11 +612,7 @@ public final class Game {
         }
         List<SavedGame.Seat> seats = players.stream().map(p -> new SavedGame.Seat(p.name(), p.color(), p.isComputer(),
                 p.rank(), p.skipsTurn(), p.pieces().stream().map(Piece::position).toList())).toList();
-        List<SavedGame.Special> specials = board.track().stream()
-                .filter(s -> s.type() == SquareType.SAFE || s.type() == SquareType.QUESTION
-                        || s.type() == SquareType.SURPRISE)
-                .map(s -> new SavedGame.Special(s.row(), s.col(), s.type(), s.questionLevel())).toList();
-        return new SavedGame(difficulty, clock.elapsedMillis(), seats, specials, current, phase, sixesInRow,
+        return new SavedGame(difficulty, clock.elapsedMillis(), seats, BoardFactory.specials(board), current, phase, sixesInRow,
                 bonusRolls, extraRoll, lastRoll, lastRollWasBonus, question == null ? 0 : question.id(),
                 questionPiece == null ? -1 : questionPiece.number(), questions == null ? Map.of() : questions.asked(),
                 List.copyOf(recentLog));
