@@ -6,31 +6,35 @@ import java.awt.Rectangle;
 import java.awt.geom.Point2D;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** The die that leaves the window always stays where everybody can see it. */
 class EscapePlaceTest {
     private static final Rectangle SCREEN = new Rectangle(0, 25, 1512, 900);
 
+    private static Rectangle inTheMiddle(int w, int h) {
+        return new Rectangle(SCREEN.x + (SCREEN.width - w) / 2, 141, w, h);
+    }
+
     @Test
-    void theSideWithMoreDesktopIsTaken() {
-        assertEquals(-1, EscapePlace.freeSide(new Rectangle(600, 100, 880, 700), SCREEN));
-        assertEquals(1, EscapePlace.freeSide(new Rectangle(20, 100, 880, 700), SCREEN));
-        assertEquals(0, EscapePlace.freeSide(new Rectangle(100, 100, 1300, 700), SCREEN));
-        assertEquals(0, EscapePlace.freeSide(SCREEN, SCREEN));
+    void theDieNeedsRoomAtTheLeft() {
+        assertTrue(EscapePlace.hasRoom(inTheMiddle(1120, 700), SCREEN));
+        assertFalse(EscapePlace.hasRoom(inTheMiddle(1400, 700), SCREEN));
+        assertFalse(EscapePlace.hasRoom(new Rectangle(20, 100, 880, 700), SCREEN));
     }
 
     @Test
     void theDieFallsNextToTheWindowAndStaysOnTheScreen() {
-        for (int side : new int[] {-1, 1}) {
-            Rectangle game = new Rectangle(side < 0 ? 598 : 34, 150, 880, 650);
-            EscapePlace place = EscapePlace.beside(game, SCREEN, side);
+        for (int w : new int[] {880, 1000, 1120}) {
+            Rectangle game = inTheMiddle(w, 700);
+            EscapePlace place = EscapePlace.beside(game, SCREEN);
             for (double t = 0; t <= 1; t += 0.01) {
                 Point2D.Double at = place.falling(t);
                 assertTrue(SCREEN.contains(at.x - place.size() / 2, at.y - place.size() / 2, place.size(), place.size()),
-                        "side " + side + " at " + t + ": " + at);
+                        w + " wide, at " + t + ": " + at);
             }
-            assertTrue(side * (place.falling(1).x - (side < 0 ? game.getMinX() : game.getMaxX())) > place.size() / 2);
+            assertTrue(game.getMinX() - place.falling(1).x > place.size() / 2);
             assertEquals(place.floor(), place.falling(1).y, 1e-6);
         }
     }
@@ -64,10 +68,9 @@ class EscapePlaceTest {
     @Test
     void theAlligatorReachesTheDie() {
         for (EscapePlace place : new EscapePlace[] {EscapePlace.inside(new Rectangle(1440, 900)),
-            EscapePlace.beside(new Rectangle(598, 150, 880, 650), SCREEN, -1),
-            EscapePlace.beside(new Rectangle(34, 150, 880, 650), SCREEN, 1)}) {
+            EscapePlace.beside(inTheMiddle(880, 650), SCREEN), EscapePlace.beside(inTheMiddle(1120, 700), SCREEN)}) {
             Point2D.Double mouth = place.mouth(place.reach());
-            assertTrue(mouth.distance(place.falling(1)) < place.size(), "side " + place.side());
+            assertTrue(mouth.distance(place.falling(1)) < place.size());
         }
     }
 }

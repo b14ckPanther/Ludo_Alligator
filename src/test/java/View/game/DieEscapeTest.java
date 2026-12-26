@@ -52,7 +52,7 @@ class DieEscapeTest {
         Settings.set(Settings.Flag.DESKTOP, false);
         SwingUtilities.invokeAndWait(() -> {
             DieEscape scene = scene();
-            scene.play(new Point(1000, 400), done::incrementAndGet);
+            scene.play(() -> new Point(1000, 400), done::incrementAndGet);
             assertEquals(1, done.get());
             assertFalse(scene.isOpen());
         });
@@ -62,7 +62,7 @@ class DieEscapeTest {
     void skippingGoesOnWithTheRollOnce() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
             DieEscape scene = scene();
-            scene.play(new Point(1000, 400), done::incrementAndGet);
+            scene.play(() -> new Point(1000, 400), done::incrementAndGet);
             assertTrue(scene.isOpen());
             scene.skip();
             scene.skip();
@@ -76,7 +76,7 @@ class DieEscapeTest {
     void leavingTheScreenForgetsTheRoll() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
             DieEscape scene = scene();
-            scene.play(new Point(1000, 400), done::incrementAndGet);
+            scene.play(() -> new Point(1000, 400), done::incrementAndGet);
             scene.close();
             assertFalse(scene.isOpen());
             assertEquals(0, done.get());

@@ -9,45 +9,41 @@ import java.awt.geom.Rectangle2D;
  * place where it stops.
  *
  * @param game   the game window
- * @param side   -1 if everything comes out to the left, 1 to the right
  * @param hole   the hole in the glass; next to the window only half of it is inside the game
  * @param floor  how low the middle of the die can go
  * @param rest   where the die stops
  * @param size   how wide the die is
  */
-record EscapePlace(Rectangle game, int side, Rectangle2D hole, double floor, double rest, double size) {
+record EscapePlace(Rectangle game, Rectangle2D hole, double floor, double rest, double size) {
     /** How high the die still jumps after each time it hits the floor. */
     private static final double[] JUMPS = {1, 0.34, 0.12, 0.03};
-    /** So much of the screen must be free next to the game. */
-    private static final double ROOM = 0.17;
+    /** So many dice must fit on the screen at the left of the game. */
+    private static final double ROOM = 1.6;
     /** The camera looks down on the alligator from this angle. */
     private static final double TILT = Math.toRadians(40);
     private static final double NEARER = 0.03;
 
-    /** Out of the window, onto the free part of the screen. */
-    static EscapePlace beside(Rectangle game, Rectangle screen, int side) {
+    /** Out of the window, onto the screen at its left. */
+    static EscapePlace beside(Rectangle game, Rectangle screen) {
         double h = game.height;
         double size = size(h);
-        double edge = side < 0 ? game.getMinX() : game.getMaxX();
-        double room = side < 0 ? edge - screen.getMinX() : screen.getMaxX() - edge;
+        double edge = game.getMinX();
+        double room = edge - screen.getMinX();
         double floor = Math.min(game.getMaxY(), screen.getMaxY()) - size * 1.1;
-        return new EscapePlace(game, side, hole(edge, game.y + h * 0.54, h), floor,
-                edge + side * Math.min(room * 0.7, h * 0.62), size);
+        return new EscapePlace(game, hole(edge, game.y + h * 0.54, h), floor,
+                edge - Math.min(room * 0.66, h * 0.62), size);
     }
 
     /** Where there is no room outside: the die comes through the glass and lies on top of the game. */
     static EscapePlace inside(Rectangle game) {
         double h = game.height;
         double edge = game.x + game.width * 0.62;
-        return new EscapePlace(game, -1, hole(edge, game.y + h * 0.45, h), game.getMaxY() - h * 0.16,
+        return new EscapePlace(game, hole(edge, game.y + h * 0.45, h), game.getMaxY() - h * 0.16,
                 edge - Math.min(game.width * 0.42, h * 0.62), size(h));
     }
 
-    /** The side with enough free screen: -1 left, 1 right, 0 none. */
-    static int freeSide(Rectangle game, Rectangle screen) {
-        double left = game.getMinX() - screen.getMinX();
-        double right = screen.getMaxX() - game.getMaxX();
-        return Math.max(left, right) < screen.width * ROOM ? 0 : left >= right ? -1 : 1;
+    static boolean hasRoom(Rectangle game, Rectangle screen) {
+        return game.getMinX() - screen.getMinX() >= size(game.height) * ROOM;
     }
 
     private static double size(double h) {

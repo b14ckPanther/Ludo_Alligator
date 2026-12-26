@@ -42,7 +42,6 @@ import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
-import java.awt.Point;
 import java.awt.event.ActionEvent;
 import java.awt.geom.Point2D;
 import java.util.ArrayList;
@@ -181,6 +180,7 @@ public final class HuntScreen extends Screen implements HuntListener, Playable {
         layers.add(breakOut, JLayeredPane.MODAL_LAYER);
         layers.add(escape, JLayeredPane.MODAL_LAYER);
         escape.behind(base::paint);
+        breakOut.behind(base::paint);
         layers.add(film, JLayeredPane.MODAL_LAYER);
         cutIn.behind(base::paint);
         push.behind(base::paint);
@@ -895,16 +895,17 @@ public final class HuntScreen extends Screen implements HuntListener, Playable {
 
     private void letDieEscape(Runnable done) {
         boardView.hideTip();
-        layer.setOutside(true);
         boardView.rest(); // the window may get another size while the board stands still
         boardView.hold(true);
-        Point2D lay = dice.takeAway();
-        Point from = SwingUtilities.convertPoint(dice, (int) lay.getX(), (int) lay.getY(), escape);
-        escape.play(from, () -> {
-            layer.setOutside(false);
+        escape.play(() -> {
+            layer.setOutside(true);
+            Point2D lay = dice.takeAway();
+            return SwingUtilities.convertPoint(dice, (int) lay.getX(), (int) lay.getY(), escape);
+        }, () -> {
             boardView.hold(false);
-            Anim.delay(350, done); // the window is on its way back
+            done.run();
         });
+        layer.setOutside(false); // only the picture under the scene is without it
     }
 
     /** Furious, it breaks out of the game itself. The board stands still under it. */

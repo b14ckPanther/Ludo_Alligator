@@ -10,6 +10,7 @@ import View.ui.Theme;
 import javax.swing.JComponent;
 import javax.swing.SwingUtilities;
 import java.awt.Color;
+import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.GraphicsConfiguration;
@@ -29,16 +30,17 @@ import java.awt.geom.Rectangle2D;
 import java.awt.image.BufferedImage;
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 /**
- * The die is thrown too hard: it breaks through the edge of the window, falls onto the desktop and bounces there,
+ * The game becomes a smaller window, and then the die is thrown too hard: it breaks through the edge of the window, falls onto the desktop and bounces there,
  * until the alligator puts its head out, takes it and throws it back. The number was rolled before and does not change.
  * Without room on the screen, or without see-through windows, the same happens on top of the game.
  */
 final class DieEscape extends JComponent {
     /** The parts of the scene, one after the other, with their seconds. */
     enum Part {
-        FLY(0.8), STUCK(0.45), STEP_BACK(0), FALL(1.9), LIE(0.35), GRAB(1.35), THROW(1.3), SEAL(0.25);
+        STEP_BACK(0), FLY(0.8), STUCK(0.45), FALL(1.9), LIE(0.35), GRAB(1.35), THROW(1.3), SEAL(0.25);
 
         private final double seconds;
 
@@ -61,16 +63,19 @@ final class DieEscape extends JComponent {
     private double time;
     private int bounced;
     private boolean snapped;
-    private boolean opened;
     private Point2D from = new Point2D.Double();
     /** Where all of it happens: on the screen, or in this component when nothing leaves the window. */
     private EscapePlace place;
-    private int side;
+    /** The scene leaves the window; else all of it happens on top of the game. */
+    private boolean outside;
     private OverDesktop over;
     private Anim.Tween running;
     private Runnable after;
     private Consumer<Graphics2D> under;
     private BufferedImage behind;
+    /** The same picture of the game without the die. */
+    private BufferedImage without;
+    private Dimension before = new Dimension(1, 1);
 
     DieEscape(AlligatorModel model) {
         alligator = new AlligatorPainter(model);
@@ -97,34 +102,31 @@ final class DieEscape extends JComponent {
         return part != null;
     }
 
-    /** @param start where the die lies now, in this component. {@code done} always runs, also without the scene */
-    void play(Point2D start, Runnable done) {
+    /**
+     * @param take takes the die away and says where it lay, in this component
+     * @param done always runs, also without the scene
+     */
+    void play(Supplier<Point2D> take, Runnable done) {
         close();
         if (!isAllowed()) {
             done.run();
             return;
         }
         after = done;
-        from = start;
-        opened = false;
+        before = getSize();
+        behind = CaptureCutIn.pictureOf(this, under);
+        from = take.get();
+        without = CaptureCutIn.pictureOf(this, under);
         snapped = false;
         bounced = 0;
-        behind = CaptureCutIn.pictureOf(this, under);
         setOpaque(behind != null);
         setVisible(true);
-        side = sideNow(); // only what is visible knows its place on the screen
-        begin(Part.FLY);
+        begin(Part.STEP_BACK);
     }
 
-    /** The side with more desktop. Without room the window goes to the right, so the left gets free. 0 is inside. */
-    private int sideNow() {
+    private boolean canLeave() {
         Window window = SwingUtilities.getWindowAncestor(this);
-        if (!(window instanceof DesktopWindow game) || !isShowing() || !game.canStepBack()
-                || !OverDesktop.isPossible(window)) {
-            return 0;
-        }
-        int free = EscapePlace.freeSide(onScreen(), screen());
-        return free == 0 ? -1 : free;
+        return window instanceof DesktopWindow game && isShowing() && game.canStepBack() && OverDesktop.isPossible(window);
     }
 
     private Rectangle onScreen() {
@@ -150,6 +152,7 @@ final class DieEscape extends JComponent {
                 stepBack();
                 return;
             }
+            case FALL -> breakThrough();
             case GRAB -> Sfx.get().playClip("hunt/growl", 1f);
             case SEAL -> {
                 closeOver();
@@ -193,50 +196,46 @@ final class DieEscape extends JComponent {
         }
     }
 
+    /** The window gets smaller before the die is thrown, so the die leaves a window that stands still. */
     private void stepBack() {
-        if (side == 0) {
-            stay();
+        outside = false;
+        if (!canLeave()) {
+            throwIt();
             return;
         }
         Runnable mine = after;
-        Window window = SwingUtilities.getWindowAncestor(this);
-        behind = null; // the window gets another size
-        setOpaque(false);
-        Consumer<Runnable> room = EscapePlace.freeSide(onScreen(), screen()) == 0 ? ((DesktopWindow) window)::makeRoom
-                : SwingUtilities::invokeLater;
-        room.accept(() -> {
+        ((DesktopWindow) SwingUtilities.getWindowAncestor(this)).stepBack(() -> {
             if (part != Part.STEP_BACK || after != mine) {
                 return; // skipped meanwhile
             }
-            Rectangle game = onScreen();
-            Rectangle screen = screen();
-            side = EscapePlace.freeSide(game, screen);
-            if (side == 0) {
-                stay();
-                return;
-            }
-            opened = true;
-            place = EscapePlace.beside(game, screen, side);
-            over = new OverDesktop(window, strip(), this::paintOver, this::skip);
-            over.setVisible(true);
-            repaint();
-            begin(Part.FALL);
+            outside = EscapePlace.hasRoom(onScreen(), screen());
+            throwIt();
         });
     }
 
-    private void stay() {
-        opened = true;
-        place = EscapePlace.inside(new Rectangle(getSize()));
-        begin(Part.FALL);
+    private void throwIt() {
+        behind = without;
+        without = null;
+        from.setLocation(from.getX() * getWidth() / before.width, from.getY() * getHeight() / before.height);
+        begin(Part.FLY);
+    }
+
+    private void breakThrough() {
+        if (outside) {
+            place = EscapePlace.beside(onScreen(), screen());
+            over = new OverDesktop(SwingUtilities.getWindowAncestor(this), strip(), this::paintOver, this::skip);
+            over.setVisible(true);
+        } else {
+            place = EscapePlace.inside(new Rectangle(getSize()));
+        }
+        repaint();
     }
 
     /** Only the free part of the screen and the hole get the see-through window: less to paint. */
     private Rectangle strip() {
         Rectangle all = getGraphicsConfiguration().getBounds();
         Rectangle2D hole = place.hole();
-        double left = side < 0 ? all.getMinX() : hole.getMinX() - hole.getWidth() * 0.2;
-        double right = side < 0 ? hole.getMaxX() + hole.getWidth() * 0.2 : all.getMaxX();
-        return new Rectangle((int) left, all.y, (int) Math.ceil(right - left), all.height);
+        return new Rectangle(all.x, all.y, (int) Math.ceil(hole.getMaxX() + hole.getWidth() * 0.2 - all.x), all.height);
     }
 
     private void closeOver() {
@@ -246,30 +245,39 @@ final class DieEscape extends JComponent {
         }
     }
 
-    /** Ends the scene now and goes on with the game. */
+    /** Ends the scene now; the game goes on when the window is back. */
     void skip() {
-        Runnable next = after;
-        close();
-        if (next != null) {
-            next.run();
+        if (after != null) {
+            end(after);
         }
     }
 
     /** Ends the scene, puts the window back and forgets what comes after it. */
     void close() {
+        end(() -> { });
+    }
+
+    private void end(Runnable next) {
         after = null;
         if (running != null) {
             running.cancel();
             running = null;
         }
         closeOver();
-        behind = null;
-        if (part != null) {
-            part = null;
-            setVisible(false);
-            if (SwingUtilities.getWindowAncestor(this) instanceof DesktopWindow game) {
-                game.comeBack();
+        boolean was = part != null;
+        part = null;
+        repaint(); // only the picture of the game is left
+        Runnable back = () -> {
+            if (part == null) {
+                behind = null;
+                setVisible(false);
             }
+        };
+        if (was && SwingUtilities.getWindowAncestor(this) instanceof DesktopWindow game) {
+            game.comeBack(back, next);
+        } else {
+            back.run();
+            next.run();
         }
     }
 
@@ -278,20 +286,23 @@ final class DieEscape extends JComponent {
     /** The place as this component sees it. */
     private EscapePlace here() {
         Rectangle game = new Rectangle(getSize());
-        return side == 0 ? EscapePlace.inside(game) : EscapePlace.beside(game, game, side);
+        return outside ? EscapePlace.beside(game, game) : EscapePlace.inside(game);
     }
 
     @Override
     protected void paintComponent(Graphics g0) {
-        if (part == null) {
-            return;
-        }
         Graphics2D g = Theme.quality(g0);
         int h = getHeight();
         if (behind != null) {
+            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
             g.drawImage(behind, 0, 0, getWidth(), h, null);
         }
+        if (part == null || part == Part.STEP_BACK) {
+            g.dispose();
+            return;
+        }
         EscapePlace here = here();
+        boolean opened = part.ordinal() >= Part.FALL.ordinal();
         Point2D.Double hit = new Point2D.Double(here.hole().getCenterX(), here.hole().getCenterY());
         if (part == Part.FLY) {
             double t = time;
@@ -310,7 +321,7 @@ final class DieEscape extends JComponent {
                 paintDie(g, hit.x, hit.y, here.size() * 1.5, 0.6);
             }
         }
-        if (over == null && place != null && opened && part != Part.SEAL) {
+        if (over == null && opened && part != Part.SEAL) {
             paintActors(g, new Rectangle(getSize()));
         }
         g.dispose();
@@ -395,8 +406,7 @@ final class DieEscape extends JComponent {
                 place.camera(), pixels);
         Graphics2D at = (Graphics2D) g.create();
         double edge = place.hole().getCenterX();
-        Area seen = new Area(place.side() < 0 ? new Rectangle2D.Double(all.x, all.y, edge - all.x, all.height)
-                : new Rectangle2D.Double(edge, all.y, all.getMaxX() - edge, all.height));
+        Area seen = new Area(new Rectangle2D.Double(all.x, all.y, edge - all.x, all.height));
         seen.add(new Area(broken.edge(place.hole(), 1)));
         at.clip(seen);
         at.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
