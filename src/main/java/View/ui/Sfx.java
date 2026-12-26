@@ -44,6 +44,11 @@ public final class Sfx {
     /** Recorded voices and hits of the anime scenes, by file name. They are read when they are first needed. */
     private final Map<String, float[]> clips = new ConcurrentHashMap<>();
     private volatile float[] music;
+    /** The music of a mode, which takes the place of the normal one, or null. */
+    private volatile float[] score;
+    private volatile String scoreName;
+    /** What the mixer plays now; it changes only while it is silent. */
+    private float[] playing;
     private int musicPos;
     private float musicGain;
     private volatile boolean effectsOn = !"off".equalsIgnoreCase(System.getProperty("sound"));
@@ -77,6 +82,23 @@ public final class Sfx {
     /** Holds the music back (true) or lets it fade in (false). */
     public void holdMusic(boolean held) {
         musicHeld = held;
+    }
+
+    /** Fades over to the music in /sounds/name.wav, or back to the normal music with null. */
+    public void score(String name) {
+        scoreName = name;
+        if (name == null || !ready) {
+            score = null;
+            return;
+        }
+        Thread read = new Thread(() -> {
+            float[] track = sample(name, 0.85f);
+            if (name.equals(scoreName)) {
+                score = track;
+            }
+        }, "ludo-score");
+        read.setDaemon(true);
+        read.start();
     }
 
     /** True once the sounds are ready to play (or there will be none); the loading screen waits for this. */
@@ -264,9 +286,14 @@ public final class Sfx {
                     }
                 }
             }
-            float[] m = music;
+            float[] wanted = this.score != null ? this.score : music;
+            if (playing != wanted && (playing == null || musicGain < 0.004f)) {
+                playing = wanted;
+                musicPos = 0;
+            }
+            float[] m = playing;
             if (m != null) {
-                float target = musicOn && !musicHeld ? MUSIC_VOLUME * musicVolume : 0f;
+                float target = musicOn && !musicHeld && m == wanted ? MUSIC_VOLUME * musicVolume : 0f;
                 for (int i = 0; i < frames; i++) {
                     musicGain += (target - musicGain) * 0.00008f; // slow fade in and out
                     if (musicGain > 0.0005f) {

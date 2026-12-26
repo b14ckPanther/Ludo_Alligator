@@ -14,7 +14,9 @@ import java.io.UncheckedIOException;
 final class AlligatorModel {
     static final float LENGTH = 6.2f;
     /** The body is this much wider and higher than it was modelled, so it looks heavy next to the pieces. */
-    static final float GIRTH = 1.28f;
+    static final float GIRTH = 1.5f;
+    /** One unit of its length is this many squares on the board. */
+    static final float SIZE = 1.18f;
     static final int LEVELS = 4;
     static final int BODY = 0;
     /** Front left, front right, back left, back right. */

@@ -104,7 +104,7 @@ public final class ComputerPlayer {
         return wrong >= question.correctIndex() ? wrong + 1 : wrong;
     }
 
-    /** The piece it moves in The Hunt: to a safe square if it can, and else as near to the alligator as it dares. */
+    /** The piece it moves in The Hunt: to a safe square if it can, and else to the side with the biggest wound. */
     public Piece choosePiece(Hunt hunt) {
         return hunt.movable().stream().max(Comparator.comparingInt(piece -> {
             List<Integer> path = hunt.path(piece);

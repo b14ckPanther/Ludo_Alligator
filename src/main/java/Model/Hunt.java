@@ -2,7 +2,6 @@ package Model;
 
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
@@ -14,11 +13,12 @@ import java.util.function.Consumer;
 /**
  * The Hunt: one to four players together against the alligator, on the ring of the Easy board.
  *
- * <p>In a turn a player rolls, moves one of two pieces and answers a question. The nearer the piece is
- * to the alligator, the harder the question and the deeper the wound. A right answer hurts it and it runs
- * away; after a wrong one it runs to the nearest piece that is not on a safe square and eats it if it gets
- * there, or dives and comes up somewhere else if everybody is safe. The team wins when its life is over and
- * loses when all pieces are eaten.
+ * <p>The alligator walks round the board and always lies at one of its four sides. In a turn a player rolls,
+ * moves one of two pieces and answers a question. On the side of the alligator the question is hard and a right
+ * answer is worth three hits; on the sides next to it medium and two; on the far side easy and one. After a right
+ * answer it is hurt and walks on to the next side. After a wrong one it bites a piece on its own side that is not
+ * on a safe square, and if there is none it walks on; when it is furious it walks until it finds somebody, and bites
+ * two. The team wins when its life is over and loses when all pieces are eaten.
  *
  * <p>This is a mode of its own. The rules in {@link Game} know nothing about it. Squares are numbers on the
  * ring, clockwise, and a piece that was eaten is at {@link Piece#IN_CASTLE}.
@@ -26,11 +26,9 @@ import java.util.function.Consumer;
 public final class Hunt {
     public static final int MAX_PLAYERS = 4;
     public static final int PIECES_EACH = 2;
-    /** Up to here the question is hard, and up to {@link #MIDDLE} medium. */
-    public static final int NEAR = 4;
-    public static final int MIDDLE = 9;
+    /** The sides of the board: top, right, bottom, left. */
+    public static final int SIDES = 4;
     private static final int SECOND_PIECE = 4;
-    private static final int FLEES = 5;
     private static final int BROKEN = 6;
 
     private final Board board;
@@ -44,10 +42,9 @@ public final class Hunt {
     private final Set<Integer> broken = new TreeSet<>();
     private final int fullLife;
     private int life;
-    private int alligator;
+    private int side;
     private int turn;
     private int die;
-    private Piece fighter;
     private Question question;
     private HuntPhase phase = HuntPhase.ROLL;
     private boolean started;
@@ -68,11 +65,9 @@ public final class Hunt {
             pieces(player).get(0).moveTo(start);
             pieces(player).get(1).moveTo(wrap(start + SECOND_PIECE));
         }
-        fullLife = 4 + 2 * players.size();
+        fullLife = 3 + 3 * players.size();
         life = fullLife;
-        // in the gap behind the second piece of one of the players
-        Player first = players.get(random.nextInt(players.size()));
-        alligator = wrap(startOf(first.color()) + SECOND_PIECE + NEAR + 1);
+        side = random.nextInt(SIDES);
     }
 
     public void addListener(HuntListener listener) {
@@ -123,9 +118,22 @@ public final class Hunt {
         return fullLife;
     }
 
-    /** The square where the alligator is. */
-    public int alligator() {
-        return alligator;
+    /** The side of the board where the alligator lies: 0 is the top, then clockwise. */
+    public int side() {
+        return side;
+    }
+
+    /** The side of the board this square of the ring belongs to. */
+    public int sideOf(int square) {
+        Square s = ring.get(square);
+        int arm = board.size() / 2 - 1;
+        if (s.row() < arm) {
+            return 0;
+        }
+        if (s.col() > board.size() - 1 - arm) {
+            return 1;
+        }
+        return s.row() > board.size() - 1 - arm ? 2 : 3;
     }
 
     public int die() {
@@ -153,37 +161,23 @@ public final class Hunt {
         return !piece.inCastle();
     }
 
-    /** Squares between this one and the alligator, the shorter way round. */
-    public int distance(int square) {
-        int ahead = wrap(alligator - square);
-        return Math.min(ahead, ring.size() - ahead);
-    }
-
-    /** The level of the question for a fight from this square. */
+    /** The level of the question for a piece on this square. */
     public QuestionLevel levelAt(int square) {
-        int far = distance(square);
-        if (far <= NEAR) {
-            return QuestionLevel.HARD;
-        }
-        return far <= MIDDLE ? QuestionLevel.MEDIUM : QuestionLevel.EASY;
+        return switch (Math.floorMod(sideOf(square) - side, SIDES)) {
+            case 0 -> QuestionLevel.HARD;
+            case 2 -> QuestionLevel.EASY;
+            default -> QuestionLevel.MEDIUM;
+        };
     }
 
-    /**
-     * Where the piece goes with the rolled number, square by square. It can't pass the alligator: it stops
-     * in front of it, and may even stay where it is. Broken squares are jumped over and not counted.
-     */
+    /** Where the piece goes with the rolled number, square by square. Broken squares are jumped over and not counted. */
     public List<Integer> path(Piece piece) {
         List<Integer> path = new ArrayList<>(List.of(piece.position()));
         int at = piece.position();
         for (int left = die; left > 0; left--) {
-            int next = wrap(at + 1);
-            while (broken.contains(next)) {
-                next = wrap(next + 1);
-            }
-            if (next == alligator) {
-                break;
-            }
-            at = next;
+            do {
+                at = wrap(at + 1);
+            } while (broken.contains(at));
             path.add(at);
         }
         return path;
@@ -208,7 +202,6 @@ public final class Hunt {
         require(HuntPhase.ROLL);
         Player player = currentPlayer();
         if (alive(player).isEmpty()) {
-            fighter = null;
             ask(QuestionLevel.EASY);
             return;
         }
@@ -224,7 +217,6 @@ public final class Hunt {
             throw new IllegalArgumentException("Not a piece of this player: " + piece);
         }
         List<Integer> path = path(piece);
-        fighter = piece;
         piece.moveTo(path.get(path.size() - 1));
         fire(l -> l.pieceMoved(piece, path));
         ask(levelAt(piece.position()));
@@ -275,26 +267,13 @@ public final class Hunt {
         if (life == 0) {
             return;
         }
-        flee(hits);
         if (hits == QuestionLevel.HARD.steps() && !eaten.isEmpty()) {
             rescue(player);
         }
         if (stage() != before) {
             changeBoard(before);
         }
-    }
-
-    /** It runs away from the piece that hurt it, to a square where nobody stands. */
-    private void flee(int hits) {
-        int step = fighter != null && wrap(alligator - fighter.position()) > ring.size() / 2 ? -1 : 1;
-        List<Integer> path = new ArrayList<>(List.of(alligator));
-        int at = alligator;
-        for (int left = FLEES + hits; left > 0 || isTaken(at) || broken.contains(at); left--) {
-            at = wrap(at + step);
-            path.add(at);
-        }
-        alligator = at;
-        fire(l -> l.alligatorMoved(path, true));
+        walk(1);
     }
 
     private void rescue(Player player) {
@@ -305,48 +284,43 @@ public final class Hunt {
         fire(l -> l.rescued(piece, start));
     }
 
-    /** It runs to the nearest piece that is not safe. If everybody is safe it dives and comes up somewhere else. */
+    /** It bites on its own side, or walks on if nobody is there to bite. Furious, it goes on until it finds somebody. */
     private void attack() {
-        List<Piece> prey = new ArrayList<>(players.stream().flatMap(p -> alive(p).stream())
-                .filter(p -> !isSafe(p.position())).toList());
+        List<Piece> prey = prey(side);
         if (prey.isEmpty()) {
-            dive();
-            return;
-        }
-        Collections.shuffle(prey, random); // two pieces that are as near as each other
-        int target = prey.stream().map(Piece::position).min(Comparator.comparing(this::distance)).orElseThrow();
-        int step = wrap(target - alligator) <= ring.size() / 2 ? 1 : -1;
-        List<Integer> path = new ArrayList<>(List.of(alligator));
-        for (int left = stage().reach(players.size()); left > 0 && alligator != target; left--) {
-            alligator = wrap(alligator + step);
-            path.add(alligator);
-        }
-        // it never rests on a safe square where somebody stands
-        while (alligator != target && isTaken(alligator)) {
-            path.remove(path.size() - 1);
-            alligator = path.get(path.size() - 1);
-        }
-        fire(l -> l.alligatorMoved(path, false));
-        for (Piece piece : prey) {
-            if (piece.position() == alligator) {
-                piece.moveTo(Piece.IN_CASTLE);
-                eaten.add(piece);
-                lostOne = true;
-                fire(l -> l.eaten(piece, alligator));
+            int sides = 1;
+            while (stage() == HuntStage.FURIOUS && sides < SIDES && prey(wrapSide(side + sides)).isEmpty()) {
+                sides++;
             }
+            walk(sides % SIDES == 0 ? 1 : sides);
+            if (stage() != HuntStage.FURIOUS) {
+                return;
+            }
+            prey = prey(side);
         }
+        List<Piece> bitten = new ArrayList<>(prey);
+        Collections.shuffle(bitten, random);
+        bitten.stream().limit(stage() == HuntStage.FURIOUS ? 2 : 1).forEach(this::bite);
     }
 
-    private void dive() {
-        int from = alligator;
-        List<Integer> free = new ArrayList<>();
-        for (int i = 0; i < ring.size(); i++) {
-            if (i != from && !isTaken(i) && !broken.contains(i)) {
-                free.add(i);
-            }
-        }
-        alligator = free.get(random.nextInt(free.size()));
-        fire(l -> l.dived(from, alligator));
+    /** The pieces on this side that are not safe. */
+    private List<Piece> prey(int where) {
+        return players.stream().flatMap(p -> alive(p).stream())
+                .filter(p -> sideOf(p.position()) == where && !isSafe(p.position())).toList();
+    }
+
+    private void walk(int sides) {
+        int from = side;
+        side = wrapSide(side + sides);
+        fire(l -> l.walked(from, sides));
+    }
+
+    private void bite(Piece piece) {
+        int square = piece.position();
+        piece.moveTo(Piece.IN_CASTLE);
+        eaten.add(piece);
+        lostOne = true;
+        fire(l -> l.eaten(piece, square));
     }
 
     private void changeBoard(HuntStage before) {
@@ -386,8 +360,7 @@ public final class Hunt {
         }
         Collections.shuffle(all, random);
         for (int square : all) {
-            if (broken.size() < BROKEN && ring.get(square).type() == SquareType.NORMAL && square != alligator
-                    && !isTaken(square) && !flooded.contains(square)
+            if (broken.size() < BROKEN && ring.get(square).type() == SquareType.NORMAL && !isTaken(square) && !flooded.contains(square)
                     && !broken.contains(wrap(square - 1)) && !broken.contains(wrap(square + 1))) {
                 broken.add(square);
             }
@@ -396,7 +369,6 @@ public final class Hunt {
 
     private void nextTurn() {
         turn = (turn + 1) % players.size();
-        fighter = null;
         fire(l -> l.turnStarted(currentPlayer()));
         setPhase(HuntPhase.ROLL);
     }
@@ -421,6 +393,10 @@ public final class Hunt {
 
     private int startOf(PlayerColor color) {
         return ring.indexOf(board.route(color).get(0));
+    }
+
+    private static int wrapSide(int number) {
+        return Math.floorMod(number, SIDES);
     }
 
     private int wrap(int square) {

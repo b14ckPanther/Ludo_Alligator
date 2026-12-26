@@ -93,11 +93,13 @@ public final class HuntScreen extends Screen implements HuntListener {
     private final TipCard tips = new TipCard();
     private final PauseMenu pauseMenu;
     private final HuntEndCard endCard;
+    private final HuntRules rules = new HuntRules();
     private Player shown;
     private double pace = 1;
     private boolean paused;
     private int asked;
     private int right;
+    private boolean answeredRight;
 
     public HuntScreen(Hunt hunt, BoardLight frame, Actions actions) {
         this.hunt = hunt;
@@ -139,6 +141,7 @@ public final class HuntScreen extends Screen implements HuntListener {
         layers.add(questionDialog, JLayeredPane.MODAL_LAYER);
         layers.add(film, JLayeredPane.MODAL_LAYER);
         layers.add(endCard, JLayeredPane.MODAL_LAYER);
+        layers.add(rules, JLayeredPane.MODAL_LAYER);
         layers.add(tips, Integer.valueOf(JLayeredPane.MODAL_LAYER + 1));
         layers.add(pauseMenu, JLayeredPane.POPUP_LAYER);
         add(layers, BorderLayout.CENTER);
@@ -203,7 +206,7 @@ public final class HuntScreen extends Screen implements HuntListener {
 
         @Override
         public String whenWrong(Question q) {
-            return "Now it comes for you.";
+            return "It bites somebody on the red side.";
         }
     }
 
@@ -245,8 +248,9 @@ public final class HuntScreen extends Screen implements HuntListener {
     private JComponent diceTray() {
         Surface tray = new Surface(new BorderLayout(), 24);
         tray.setBorder(BorderFactory.createEmptyBorder(14, 16, 16, 16));
-        tray.add(Text.label("<html>Red squares: hard question, 3 hits<br>"
-                + "Yellow: medium, 2 hits. Others: easy, 1 hit</html>", Theme.ui(600, 12.5f), Theme.CHALK_FAINT), BorderLayout.NORTH);
+        tray.add(Text.label("<html><font color='#FF5A4A'>Red side</font>: hard question, 3 hits, it can bite<br>"
+                + "<font color='#F0B84C'>Yellow</font>: medium, 2 hits. "
+                + "<font color='#4FC47A'>Green</font>: easy, 1 hit</html>", Theme.ui(600, 13f), Theme.CHALK_DIM), BorderLayout.NORTH);
         dice.setPreferredSize(new Dimension(300, 100));
         tray.add(dice, BorderLayout.CENTER);
         JPanel under = new JPanel();
@@ -310,6 +314,8 @@ public final class HuntScreen extends Screen implements HuntListener {
         }
         if (film.isOpen()) {
             film.skip();
+        } else if (rules.isOpen()) {
+            rules.go();
         } else if (questionDialog.isShowingResult()) {
             questionDialog.pressContinue();
         } else if (boardView.chosen() != null) {
@@ -339,6 +345,8 @@ public final class HuntScreen extends Screen implements HuntListener {
     private void pauseOrGoBack() {
         if (film.isOpen()) {
             film.skip();
+        } else if (rules.isOpen()) {
+            rules.go();
         } else if (endCard.isOpen()) {
             actions.quit();
         } else if (!paused) {
@@ -383,10 +391,11 @@ public final class HuntScreen extends Screen implements HuntListener {
 
     // ------------------------------------------------------------------ called by the controller
 
-    /** The alligator comes over the city; the hunt begins after it. */
+    /** The alligator comes over the city, then the rules; the hunt begins after them. */
     public void playOpening(Runnable done) {
         setRollEnabled(false);
-        playFilm(FilmScene.Film.PURSUIT, done);
+        boolean somebodyReads = hunt.players().stream().anyMatch(p -> !p.isComputer());
+        playFilm(FilmScene.Film.PURSUIT, somebodyReads ? () -> rules.open(done) : done);
     }
 
     private void playFilm(FilmScene.Film which, Runnable done) {
@@ -418,8 +427,7 @@ public final class HuntScreen extends Screen implements HuntListener {
             Map<Piece, List<Integer>> ways = new IdentityHashMap<>();
             for (Piece piece : hunt.movable()) {
                 List<Integer> path = hunt.path(piece);
-                // right behind the alligator a piece can only stay where it is
-                ways.put(piece, path.size() == 1 ? path : path.subList(1, path.size()));
+                ways.put(piece, path.subList(1, path.size()));
             }
             boardView.setWays(ways);
         } else {
@@ -432,7 +440,7 @@ public final class HuntScreen extends Screen implements HuntListener {
             case ANSWER -> "Answer the question (1-4 or A-D)";
             case OVER -> "";
         });
-        if (person && phase == HuntPhase.ROLL) {
+        if (person && phase == HuntPhase.MOVE) {
             tips.first(TipCard.Tip.HUNT);
         }
         team.repaint();
@@ -484,6 +492,8 @@ public final class HuntScreen extends Screen implements HuntListener {
     @Override
     public void onShow() {
         boardView.playIntro();
+        Sfx.get().loadClips(HuntLayer.SOUNDS);
+        Sfx.get().score("hunt/calm");
         boardView.setTurn(shown.color());
         boardView.setAmbient(true);
         frame.focusBackdrop(shown.color());
@@ -496,6 +506,8 @@ public final class HuntScreen extends Screen implements HuntListener {
         tips.close();
         film.close();
         endCard.close();
+        rules.close();
+        Sfx.get().score(null);
         boardView.hold(false);
         pauseMenu.close();
         dice.arm(false, Theme.CHALK);
@@ -559,6 +571,7 @@ public final class HuntScreen extends Screen implements HuntListener {
     public void answered(Player player, Question question, int chosen, boolean correct) {
         asked++;
         right += correct ? 1 : 0;
+        answeredRight = correct;
         sequencer.add(done -> {
             questionDialog.showResult(question, chosen, correct, done);
             if (player.isComputer()) {
@@ -571,7 +584,6 @@ public final class HuntScreen extends Screen implements HuntListener {
     public void wounded(Player player, int hits, int life) {
         sequencer.add(done -> {
             say(player.name() + " wounds it: " + hits + (hits == 1 ? " hit" : " hits"), Theme.player(player.color()));
-            Sfx.get().play(Sfx.Sound.CAPTURE);
             boardView.strike(layer.headPoint());
             layer.hit();
             bar.show(life);
@@ -580,29 +592,25 @@ public final class HuntScreen extends Screen implements HuntListener {
     }
 
     @Override
-    public void alligatorMoved(List<Integer> path, boolean fleeing) {
-        sequencer.add(done -> layer.run(path, fleeing, done));
-    }
-
-    @Override
-    public void dived(int from, int to) {
+    public void walked(int from, int sides) {
+        boolean hungry = !answeredRight;
         sequencer.add(done -> {
-            say("Everybody is safe. It dives...", WATER);
-            layer.dive(to, done);
+            if (hungry) {
+                say(sides == 1 ? "Nobody to bite on its side. It walks on." : "It is furious and looks for somebody", WATER);
+            }
+            layer.walk(sides, pace, done);
         });
     }
 
     @Override
     public void eaten(Piece piece, int square) {
-        sequencer.add(done -> {
+        sequencer.add(done -> layer.attack(square, () -> {
             eaten.add(piece);
             boardView.show(piece, Piece.IN_CASTLE);
             say("It ate a piece of " + nameOf(piece), Theme.DANGER);
-            Sfx.get().play(Sfx.Sound.CAPTURE);
             boardView.burst(layer.point(square), Theme.player(piece.color()));
             team.repaint();
-            Anim.delay(900, done);
-        });
+        }, done));
     }
 
     @Override
@@ -623,7 +631,8 @@ public final class HuntScreen extends Screen implements HuntListener {
                 say("The water rises: nobody is safe in it", WATER);
                 layer.flood(squares, then);
             } else {
-                say("It is furious: the lanterns go out", Theme.DANGER);
+                say("It is furious: it bites two now", Theme.DANGER);
+                Sfx.get().score("hunt/fury");
                 boardView.strike(layer.headPoint());
                 layer.breakSquares(squares, then);
             }
@@ -633,6 +642,7 @@ public final class HuntScreen extends Screen implements HuntListener {
     @Override
     public void ended(boolean won, boolean perfect) {
         sequencer.add(done -> {
+            Sfx.get().score(null);
             Runnable card = () -> {
                 endCard.open(won, perfect, asked, right);
                 done.run();

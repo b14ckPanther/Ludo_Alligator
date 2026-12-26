@@ -67,6 +67,7 @@ class HuntScreenTest {
         BufferedImage image = new BufferedImage(1280, 800, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = image.createGraphics();
         layer.paintUnder(g);
+        layer.paintStanding(g);
         layer.paintOver(g);
         g.dispose();
         return Arrays.hashCode(image.getRGB(0, 0, 1280, 800, null, 0, 1280));

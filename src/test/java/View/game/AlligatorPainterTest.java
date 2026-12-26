@@ -14,7 +14,7 @@ class AlligatorPainterTest {
 
     private static AlligatorPainter draw(double under, double jaw) {
         AlligatorPainter painter = new AlligatorPainter(AlligatorModel.load());
-        painter.draw(new AlligatorPainter.Pose(u -> new Point2D.Double(u, 0), 7, 1, under, 0, 0, 0, jaw, 0, 0),
+        painter.draw(new AlligatorPainter.Pose(u -> new Point2D.Double(u, 0), 7, under, 0, 0, 0, jaw, 0, 0, 0),
                 FROM_ABOVE, 1);
         return painter;
     }
@@ -34,7 +34,7 @@ class AlligatorPainterTest {
         AlligatorPainter painter = draw(0, 0);
         assertTrue(painted(painter.picture()) > 5000, "the body is big enough to see");
         assertTrue(painted(painter.shadow()) > 300, "it throws a shadow");
-        assertEquals(0.8 * 40, painter.left(), 12, "the tail is 6.2 squares behind the nose");
+        assertEquals((7 - AlligatorModel.LENGTH * AlligatorModel.SIZE) * 40, painter.left(), 12, "the tail is behind the nose");
     }
 
     @Test

@@ -421,6 +421,8 @@ final class QuestionDialog extends JComponent {
             MouseAdapter mouse = new MouseAdapter() {
                 @Override public void mouseEntered(MouseEvent e) { setHover(true); }
                 @Override public void mouseExited(MouseEvent e) { setHover(false); }
+                // the moment the button goes down: a click that slides a little is no mouseClicked for Swing
+                @Override public void mousePressed(MouseEvent e) { choose(index); }
                 @Override public void mouseClicked(MouseEvent e) { choose(index); }
             };
             addMouseListener(mouse);

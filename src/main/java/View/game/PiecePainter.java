@@ -56,8 +56,13 @@ final class PiecePainter {
         all.sort(Comparator.comparingDouble(p -> view.pointOf(p).y));
         double t = view.time();
         boolean eager = !view.movable.isEmpty() && walking == null && !Anim.reducedMotion();
+        BoardLayer standing = view.layer();
         for (Piece piece : all) {
             Point2D.Double p = view.pointOf(piece);
+            if (standing != null && p.y > standing.row()) {
+                standing.paintStanding(g);
+                standing = null;
+            }
             Point2D.Double at = view.at(p.x, p.y);
             double cell = view.cellAt(p.x, p.y);
             double lift = piece == walking ? view.hop() * cell : 0;
@@ -89,6 +94,9 @@ final class PiecePainter {
             if (gp != g) {
                 gp.dispose();
             }
+        }
+        if (standing != null) {
+            standing.paintStanding(g);
         }
     }
 

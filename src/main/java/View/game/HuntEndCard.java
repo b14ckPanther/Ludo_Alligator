@@ -46,7 +46,7 @@ final class HuntEndCard extends JComponent {
         title = perfect ? "Nobody was left behind" : won ? "The alligator is beaten" : "It ate the whole team";
         text = perfect ? "You found the secret ending. From tonight it guards the gate."
                 : won ? "Win without losing a piece, and see what it does then."
-                : "The lanterns are out. It is still down there.";
+                : "It still walks round the board. Try again.";
         numbers = right + " of " + asked + " questions right";
         setVisible(true);
         revalidate();

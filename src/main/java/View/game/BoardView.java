@@ -334,6 +334,11 @@ public final class BoardView extends JComponent {
         moves.animateCapture(attacker, victim, done);
     }
 
+    /** What the mode adds to the board, or null in a normal game. */
+    BoardLayer layer() {
+        return layer;
+    }
+
     void setLayer(BoardLayer layer) {
         this.layer = layer;
     }

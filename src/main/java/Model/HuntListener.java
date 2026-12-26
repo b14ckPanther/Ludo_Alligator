@@ -18,12 +18,10 @@ public interface HuntListener {
     /** A right answer hurt the alligator. */
     default void wounded(Player player, int hits, int lifeLeft) { }
 
-    /** It ran to a piece, or away from the player who hurt it. */
-    default void alligatorMoved(List<Integer> path, boolean fleeing) { }
+    /** It walked round the board, clockwise, from this side on. */
+    default void walked(int from, int sides) { }
 
-    /** Everybody was safe: it went under and came up somewhere else. */
-    default void dived(int from, int to) { }
-
+    /** It bit this piece, which stood on this square. */
     default void eaten(Piece piece, int square) { }
 
     /** It spat this piece out, back onto its start square. */

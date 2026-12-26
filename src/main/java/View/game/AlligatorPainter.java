@@ -12,9 +12,9 @@ import java.util.stream.IntStream;
  * every pixel with the warm light of the windows behind the board. A second small picture is its shadow.
  */
 final class AlligatorPainter {
-    /** How the body stands at one moment. */
-    record Pose(DoubleFunction<Point2D.Double> way, double nose, int facing, double under, double step,
-                double stride, double sway, double jaw, double hurt, double breath) { }
+    /** How the body stands at one moment. {@code look} is how far the head turns to its left, in radians. */
+    record Pose(DoubleFunction<Point2D.Double> way, double nose, double under, double step, double stride,
+                double sway, double jaw, double look, double hurt, double breath) { }
 
     private static final int BANDS = 4;
     private static final int JOINTS = 72;
@@ -22,6 +22,8 @@ final class AlligatorPainter {
     private static final int EDGE = 6;
     /** The picture is a little bigger than needed, so it is not made new for every step. */
     private static final int SPARE = 60;
+    /** Here the neck begins to turn. */
+    private static final float NECK = 4.3f;
     private static final float HINGE = 0.20f * AlligatorModel.GIRTH;
     /** The window light comes from behind the board, a little from the left. */
     private static final float[] SUN = unit(-0.42f, -0.62f, 0.66f);
@@ -80,11 +82,6 @@ final class AlligatorPainter {
 
     BufferedImage picture() {
         return picture;
-    }
-
-    /** The picture without its spare border; only right after the first drawing. */
-    BufferedImage cutOut() {
-        return picture.getSubimage(0, 0, picture.getWidth() - SPARE, picture.getHeight() - SPARE);
     }
 
     BufferedImage shadow() {
@@ -159,7 +156,7 @@ final class AlligatorPainter {
     private void bend(Pose pose) {
         for (int i = 0; i <= JOINTS; i++) {
             double s = i / (double) JOINTS;
-            double u = pose.nose() - pose.facing() * AlligatorModel.LENGTH * (1 - s);
+            double u = pose.nose() - AlligatorModel.LENGTH * AlligatorModel.SIZE * (1 - s);
             Point2D.Double p = pose.way().apply(u);
             joints[i][0] = (float) p.x;
             joints[i][1] = (float) p.y;
@@ -202,7 +199,7 @@ final class AlligatorPainter {
         float jawCos = (float) Math.cos(pose.jaw());
         float jawSin = (float) Math.sin(pose.jaw());
         double nod = pose.jaw() * 0.55;
-        float deep = (float) (pose.under() * 0.95);
+        float deep = (float) (pose.under() * 1.15);
         for (int i = 0; i < model.points; i++) {
             float x = model.x[i];
             float y = model.y[i];
@@ -225,6 +222,14 @@ final class AlligatorPainter {
                 z += leg[2] * weight;
                 turnCos = 1 + (leg[0] - 1) * weight;
                 turnSin = leg[1] * weight;
+            }
+            if (x > NECK && (bone == AlligatorModel.BODY || bone == AlligatorModel.JAW)) {
+                double turn = pose.look() * smooth((x - NECK) / 1.0);
+                turnCos = (float) Math.cos(turn);
+                turnSin = (float) Math.sin(turn);
+                float dx = x - NECK;
+                x = NECK + dx * turnCos - y * turnSin;
+                y = dx * turnSin + y * turnCos;
             }
             if (x > 4.75f && nod > 0.001) {
                 // the head goes up when the jaw opens
@@ -260,8 +265,12 @@ final class AlligatorPainter {
             sy[i] = (float) ((m[1][0] * shX + m[1][1] * shY + m[1][3]) / sw);
         }
         for (int side = 0; side < 2; side++) {
-            int j = (int) (5.41 / AlligatorModel.LENGTH * JOINTS);
-            float y = (side == 0 ? 0.19f : -0.19f) * AlligatorModel.GIRTH;
+            float wide = (side == 0 ? 0.19f : -0.19f) * AlligatorModel.GIRTH;
+            float cosLook = (float) Math.cos(pose.look());
+            float sinLook = (float) Math.sin(pose.look());
+            float x = NECK + 1.11f * cosLook - wide * sinLook;
+            float y = 1.11f * sinLook + wide * cosLook;
+            int j = (int) (x / AlligatorModel.LENGTH * JOINTS);
             float gx = joints[j][0] + joints[j][3] * y;
             float gy = joints[j][1] - joints[j][2] * y;
             float z = 0.51f * AlligatorModel.GIRTH - deep + (float) (0.6 * Math.sin(nod));
@@ -269,6 +278,11 @@ final class AlligatorPainter {
             eyes[side * 2] = (float) ((m[0][0] * gx + m[0][1] * gy + m[0][2] * z + m[0][3]) / w);
             eyes[side * 2 + 1] = (float) ((m[1][0] * gx + m[1][1] * gy + m[1][2] * z + m[1][3]) / w);
         }
+    }
+
+    private static double smooth(double t) {
+        double k = Math.max(0, Math.min(1, t));
+        return k * k * (3 - 2 * k);
     }
 
     private static float[] box(float[] xs, float[] ys) {
@@ -376,7 +390,7 @@ final class AlligatorPainter {
     }
 
     private static int tone(float light) {
-        float l = light * 1.25f;
+        float l = light * 1.6f;
         l = l * (1 + l * 0.12f) / (1 + l * 0.55f);
         return SCREEN[Math.max(0, Math.min(SCREEN.length - 1, (int) (l * (SCREEN.length - 1))))] & 255;
     }

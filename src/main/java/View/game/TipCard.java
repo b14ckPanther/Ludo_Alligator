@@ -34,7 +34,7 @@ public final class TipCard extends A11yComponent {
         QUESTION("You have 45 seconds. A right answer moves the piece forward, a wrong one moves it back."),
         PUSH("Click a glowing piece of another player to push it back."),
         SURPRISE("A gift square opens a surprise. It can help you or hurt you. Space goes on."),
-        HUNT("Answer right and you wound it. Answer wrong and it comes for you. The nearer it is, the harder the question.");
+        HUNT("On red you hit hardest, but it can bite you there. A star protects you.");
 
         private final String text;
 

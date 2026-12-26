@@ -4,7 +4,6 @@ import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Random;
 import java.util.Set;
@@ -51,9 +50,9 @@ class HuntTest {
         for (int team = 1; team <= 4; team++) {
             Hunt hunt = hunt(team, team);
             assertEquals(team * 2, living(hunt).size());
-            assertEquals(4 + 2 * team, hunt.life());
+            assertEquals(3 + 3 * team, hunt.life());
             assertEquals(HuntStage.CALM, hunt.stage());
-            assertTrue(living(hunt).stream().noneMatch(p -> p.position() == hunt.alligator()));
+            assertTrue(hunt.side() >= 0 && hunt.side() < Hunt.SIDES);
         }
     }
 
@@ -67,60 +66,114 @@ class HuntTest {
     }
 
     @Test
-    void theNearerTheAlligatorTheHarderTheQuestion() {
+    void everySideHasAsManySquares() {
         Hunt hunt = hunt(4, 3);
-        int size = hunt.ring().size();
-        assertEquals(QuestionLevel.HARD, hunt.levelAt((hunt.alligator() + 4) % size));
-        assertEquals(QuestionLevel.HARD, hunt.levelAt((hunt.alligator() + size - 4) % size));
-        assertEquals(QuestionLevel.MEDIUM, hunt.levelAt((hunt.alligator() + 5) % size));
-        assertEquals(QuestionLevel.MEDIUM, hunt.levelAt((hunt.alligator() + 9) % size));
-        assertEquals(QuestionLevel.EASY, hunt.levelAt((hunt.alligator() + 10) % size));
-        assertEquals(QuestionLevel.EASY, hunt.levelAt((hunt.alligator() + 26) % size));
+        int[] squares = new int[Hunt.SIDES];
+        for (int i = 0; i < hunt.ring().size(); i++) {
+            squares[hunt.sideOf(i)]++;
+        }
+        for (int count : squares) {
+            assertEquals(hunt.ring().size() / 4, count);
+        }
     }
 
     @Test
-    void aRightAnswerWoundsItByTheLevelAndItRunsAway() {
+    void theSideOfTheAlligatorIsHardAndTheFarSideEasy() {
+        for (int seed = 0; seed < 20; seed++) {
+            Hunt hunt = hunt(4, seed);
+            for (int i = 0; i < hunt.ring().size(); i++) {
+                int far = Math.abs(hunt.sideOf(i) - hunt.side());
+                assertEquals(far == 0 ? QuestionLevel.HARD : far == 2 ? QuestionLevel.EASY : QuestionLevel.MEDIUM,
+                        hunt.levelAt(i));
+            }
+        }
+    }
+
+    @Test
+    void aRightAnswerWoundsItByTheLevelAndItWalksOn() {
         for (int seed = 0; seed < 40; seed++) {
             Hunt hunt = hunt(4, seed);
             hunt.start();
             toQuestion(hunt);
             int hits = hunt.question().level().steps();
-            int before = hunt.alligator();
+            int before = hunt.side();
             hunt.answer(0);
-            assertEquals(12 - hits, hunt.life());
-            assertTrue(hunt.alligator() != before);
+            assertEquals(15 - hits, hunt.life());
+            assertEquals((before + 1) % Hunt.SIDES, hunt.side());
             assertEquals(8, living(hunt).size(), "nobody is eaten after a right answer");
-            assertTrue(living(hunt).stream().noneMatch(p -> p.position() == hunt.alligator()));
         }
     }
 
     @Test
-    void afterAWrongAnswerItEatsOnlyWhoIsNotSafe() {
+    void afterAWrongAnswerItBitesOnItsSideOrWalksOn() {
         int eatenInAll = 0;
         for (int seed = 0; seed < 300; seed++) {
             Hunt hunt = hunt(2, seed);
-            Set<Integer> bitten = new HashSet<>();
-            int[] count = {0};
+            List<Integer> bitten = new ArrayList<>();
             hunt.addListener(new HuntListener() {
                 @Override
                 public void eaten(Piece piece, int square) {
                     bitten.add(square);
-                    count[0]++;
+                    assertFalse(hunt.isAlive(piece));
                 }
             });
             hunt.start();
             toQuestion(hunt);
+            int before = hunt.side();
+            boolean prey = living(hunt).stream()
+                    .anyMatch(p -> hunt.sideOf(p.position()) == before && !hunt.isSafe(p.position()));
             hunt.answer(seed % 2 == 0 ? WRONG : -1);
-            assertEquals(8, hunt.life(), "a wrong answer doesn't hurt it");
+            assertEquals(9, hunt.life(), "a wrong answer doesn't hurt it");
+            assertEquals(prey ? 1 : 0, bitten.size());
             assertTrue(bitten.stream().noneMatch(hunt::isSafe));
-            assertEquals(4 - count[0], living(hunt).size());
-            eatenInAll += count[0];
+            assertTrue(bitten.stream().allMatch(s -> hunt.sideOf(s) == before));
+            assertEquals(prey ? before : (before + 1) % Hunt.SIDES, hunt.side());
+            assertEquals(4 - bitten.size(), living(hunt).size());
+            eatenInAll += bitten.size();
         }
         assertTrue(eatenInAll > 50, "it bites often enough: " + eatenInAll);
     }
 
     @Test
-    void aPieceNeverPassesTheAlligatorOrLandsOnABrokenSquare() {
+    void furiousItWalksUntilItFindsSomebody() {
+        int walkedAndBit = 0;
+        for (int seed = 0; seed < 200; seed++) {
+            Hunt hunt = hunt(3, seed);
+            int[] walked = {0};
+            int[] bitten = {0};
+            hunt.addListener(new HuntListener() {
+                @Override
+                public void walked(int from, int sides) {
+                    assertTrue(sides > 0 && sides < Hunt.SIDES);
+                    walked[0] = sides;
+                }
+
+                @Override
+                public void eaten(Piece piece, int square) {
+                    bitten[0]++;
+                    assertEquals(hunt.side(), hunt.sideOf(square));
+                }
+            });
+            hunt.start();
+            while (hunt.stage() != HuntStage.FURIOUS) {
+                toQuestion(hunt);
+                hunt.answer(0);
+            }
+            toQuestion(hunt);
+            boolean prey = living(hunt).stream().anyMatch(p -> !hunt.isSafe(p.position()));
+            walked[0] = 0;
+            bitten[0] = 0;
+            hunt.answer(WRONG);
+            assertEquals(prey, bitten[0] > 0);
+            assertTrue(bitten[0] <= 2, "furious it bites two");
+            assertTrue(prey || walked[0] == 1);
+            walkedAndBit += prey && walked[0] > 0 ? 1 : 0;
+        }
+        assertTrue(walkedAndBit > 20);
+    }
+
+    @Test
+    void aPieceGoesTheWholeNumberAndJumpsOverBrokenSquares() {
         for (int seed = 0; seed < 200; seed++) {
             Hunt hunt = hunt(3, seed);
             Random random = new Random(seed);
@@ -131,8 +184,7 @@ class HuntTest {
                     case MOVE -> {
                         for (Piece piece : hunt.movable()) {
                             List<Integer> path = hunt.path(piece);
-                            assertFalse(path.contains(hunt.alligator()));
-                            assertTrue(path.size() <= hunt.die() + 1);
+                            assertEquals(hunt.die() + 1, path.size());
                             assertTrue(path.stream().skip(1).noneMatch(hunt.broken()::contains));
                         }
                         hunt.move(hunt.movable().get(random.nextInt(hunt.movable().size())));
@@ -163,7 +215,6 @@ class HuntTest {
         assertTrue(hunt.flooded().stream().noneMatch(hunt::isSafe), "nobody is safe in the water");
         assertTrue(hunt.flooded().stream().anyMatch(i -> hunt.ring().get(i).type() == SquareType.SAFE));
         assertTrue(hunt.broken().stream().allMatch(i -> hunt.ring().get(i).type() == SquareType.NORMAL));
-        assertEquals(2 * HuntStage.CALM.reach(4), HuntStage.FURIOUS.reach(4));
     }
 
     @Test

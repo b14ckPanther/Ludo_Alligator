@@ -21,9 +21,9 @@ final class HuntBanner extends A11yComponent {
     static final String LINE = "Answer right and you wound it. Answer wrong and it comes for you.";
     private static final String[] RULES = {
         "Roll, move one of your two pieces, answer a question",
-        "The nearer the alligator, the harder the question and the deeper the wound",
-        "Safe squares protect you, until the water rises",
-        "A hard question answered right brings an eaten piece back"};
+        "Its side of the board is red: hard questions, three hits",
+        "Answer wrong and it bites somebody on red. Stars protect you",
+        "Three hits also bring an eaten piece back"};
     private static final Icon[] ICONS = {Icon.DICE, Icon.QUESTION, Icon.STAR, Icon.CHECK};
 
     private final StillFrame still = new StillFrame();
