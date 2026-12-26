@@ -43,6 +43,10 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.awt.event.ComponentAdapter;
+import java.awt.event.ComponentEvent;
+import javax.swing.JLayeredPane;
+import java.util.function.Consumer;
 import java.util.List;
 
 /**
@@ -55,6 +59,7 @@ public final class MainFrame extends JFrame implements BoardLight, DesktopWindow
     private static final BufferedImage GATE_LIGHT = Stage.light();
     private final Stage stage = new Stage();
     private final LeaveDialog leaveDialog = new LeaveDialog();
+    private ShowMenu showMenu;
     private Screen current;
     /** What Leave does; the game sets it to close everything. */
     private Runnable exitAction = this::dispose;
@@ -130,6 +135,8 @@ public final class MainFrame extends JFrame implements BoardLight, DesktopWindow
                 MAC ? InputEvent.META_DOWN_MASK : InputEvent.CTRL_DOWN_MASK))) {
             keys.registerKeyboardAction(e -> current.reset(), key, JComponent.WHEN_IN_FOCUSED_WINDOW);
         }
+        keys.registerKeyboardAction(e -> toggleShowMenu(), KeyStroke.getKeyStroke(KeyEvent.VK_J,
+                MAC ? InputEvent.META_DOWN_MASK : InputEvent.CTRL_DOWN_MASK), JComponent.WHEN_IN_FOCUSED_WINDOW);
         ArrowKeys.on(this);
         // Cmd+Q on macOS asks too
         try {
@@ -154,6 +161,36 @@ public final class MainFrame extends JFrame implements BoardLight, DesktopWindow
         }
     }
 
+    /** The key of the shortcuts, as it is written on this system. */
+    static String commandKey() {
+        return MAC ? "Cmd" : "Ctrl";
+    }
+
+    /** Cmd/Ctrl+J opens the list of moments for the talk; {@code onPick} goes to the picked one. */
+    public void offerMoments(Consumer<ShowMenu.Moment> onPick) {
+        showMenu = new ShowMenu(onPick);
+        JLayeredPane layers = getLayeredPane();
+        layers.add(showMenu, JLayeredPane.MODAL_LAYER);
+        layers.addComponentListener(new ComponentAdapter() {
+            @Override
+            public void componentResized(ComponentEvent e) {
+                showMenu.setSize(layers.getSize());
+            }
+        });
+    }
+
+    private void toggleShowMenu() {
+        if (showMenu == null || leaveDialog.isOpen() || !getContentPane().isVisible()) {
+            return;
+        }
+        if (showMenu.isVisible()) {
+            showMenu.close();
+        } else {
+            showMenu.setSize(getLayeredPane().getSize());
+            showMenu.open();
+        }
+    }
+
     /** What happens when the player picks Leave (or closes without being asked). */
     public void setExitAction(Runnable action) {
         exitAction = action;
@@ -169,6 +206,9 @@ public final class MainFrame extends JFrame implements BoardLight, DesktopWindow
             return;
         }
         if (!leaveDialog.isOpen()) {
+            if (showMenu != null) {
+                showMenu.close();
+            }
             leaveDialog.open(current == null ? null : current.leaveWarning(), exitAction);
         }
     }

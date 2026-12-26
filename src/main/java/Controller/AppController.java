@@ -17,6 +17,7 @@ import Model.QuestionDeck;
 import Model.SavedGame;
 import Model.SavedGameStore;
 import View.MainFrame;
+import View.ShowMenu;
 import View.game.GameScreen;
 import View.game.HuntScreen;
 import View.screens.HistoryScreen;
@@ -49,6 +50,9 @@ public final class AppController {
     private final AutoSave autoSave = new AutoSave(savedGames);
     private final AdminController admin;
     private final TourController tour;
+    private final ShowController show;
+    /** Leaves the game that is played now, when the talk jumps to another moment. */
+    private Runnable leaveGame = () -> { };
     private GameConfig lastConfig;
     private GameConfig lastTeam;
 
@@ -57,6 +61,8 @@ public final class AppController {
         this.admin = new AdminController(frame::showScreen, questions,
                 new AdminAccountStore(DataFiles.adminFile()), this::showHome);
         this.tour = new TourController(frame, frame::showScreen, this::deck, this::showHome);
+        this.show = new ShowController(frame, frame::showScreen, this::deck, this::showHome);
+        frame.offerMoments(this::showMoment);
         // Leave in "Leave Ludo?" (Exit, the close button, Cmd+Q) closes the game
         frame.setExitAction(this::exit);
         Timer later = new Timer(DATA_DELAY_MS, e -> makeDataFiles());
@@ -85,6 +91,7 @@ public final class AppController {
     /** Home; with a game that was left in the middle it offers to go on with it. */
     public void showHome() {
         autoSave.leave();
+        show.stop();
         HomeScreen home = new HomeScreen(this::showSetup, this::showGuide, this::showHistory, admin::showSignIn,
                 frame::requestExit);
         home.whenLookChanges(this::showHome);
@@ -93,6 +100,15 @@ public final class AppController {
         home.whenReset(tour::open);
         savedGames.load().ifPresent(saved -> home.offerSaved(saved, () -> continueGame(saved)));
         frame.showScreen(home);
+    }
+
+    /** The talk: from whatever is on the screen to this moment. A running game is kept for Continue. */
+    private void showMoment(ShowMenu.Moment moment) {
+        autoSave.leave();
+        leaveGame.run();
+        leaveGame = () -> { };
+        tour.stop();
+        show.open(moment);
     }
 
     /** Goes on with the saved game. If its values don't fit together it is removed, and Home is shown without it. */
@@ -138,6 +154,7 @@ public final class AppController {
                 () -> startHunt(team));
         HuntScreen screen = new HuntScreen(hunt, frame, controller);
         controller.attach(screen);
+        leaveGame = controller::leave;
         frame.showScreen(screen, controller::begin);
     }
 
@@ -158,6 +175,7 @@ public final class AppController {
                 this::showHome, this::showResults);
         GameScreen screen = new GameScreen(game, frame, controller);
         controller.attach(screen);
+        leaveGame = controller::stop;
         frame.showScreen(screen, () -> begin.accept(controller));
     }
 

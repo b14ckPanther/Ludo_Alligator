@@ -588,7 +588,14 @@ public final class GameScreen extends Screen implements GameListener, Playable {
     public void asTour() {
         tour = true;
         tips.silence();
-        pauseMenu.whenQuit("The tour is not kept. Y quits, Esc keeps playing.");
+        pauseMenu.whenQuit("This game is not kept. Y quits, Esc keeps playing.");
+    }
+
+    /** One moment of the talk: like the tour, and the lines at the start of a game stay out. */
+    public void asMoment() {
+        asTour();
+        said.add(LineCutIn.Line.OPENING);
+        said.add(LineCutIn.Line.TURN);
     }
 
     @Override

@@ -111,7 +111,7 @@ final class TourController {
         HuntController controller = new HuntController(next, computer, this::goHome, this::open);
         HuntScreen huntScreen = new HuntScreen(next, window, controller);
         controller.attach(huntScreen);
-        huntScreen.asTour();
+        huntScreen.asTour("Tour again");
         hunt = next;
         leave = controller::leave;
         put(huntScreen, () -> {
@@ -132,7 +132,7 @@ final class TourController {
         home.run();
     }
 
-    private void stop() {
+    void stop() {
         look.stop();
         leave.run();
         leave = () -> { };
