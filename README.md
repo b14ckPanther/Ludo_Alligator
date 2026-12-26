@@ -77,14 +77,15 @@ computer players, sound, the intro trailer, game history and the admin area for 
 
 ## Run it
 
-You need **Java 17 or newer** (`java -version` to check). The ready-made jar is in `dist/`:
-**double-click `Ludo_Alligator.jar`**, or from a terminal:
+You need **Java 17 or newer** (`java -version` to check). Download `Ludo_Alligator.jar` from the
+[Releases page](https://github.com/b14ckPanther/Ludo_Alligator/releases/latest) and **double-click it**, or from a terminal:
 
 ```
-java -jar dist/Ludo_Alligator.jar
+java -jar Ludo_Alligator.jar
 ```
 
-The launch scripts build the jar first if it is missing: `./run.sh` on macOS and Linux, `run.bat` on Windows.
+From the source code: `./run.sh` on macOS and Linux, `run.bat` on Windows. They build the jar in `dist/` if it is
+missing; after pulling new code, build it again with `./build.sh` or `build.bat`.
 
 | | Minimum | Recommended |
 |---|---|---|
@@ -103,7 +104,7 @@ Good to know:
 - **Slower computer?** The game notices by itself in the first seconds of the main menu and lets the big
   backgrounds stand still. For even less, choose **Options → Graphics → Low**.
 - **The trailer** plays on Windows, Apple Silicon Macs and Linux with video codecs installed. Anywhere it can't
-  play, or with `java -Dludo.intro=false -jar dist/Ludo_Alligator.jar`, the game goes straight to the loading screen.
+  play, or with `java -Dludo.intro=false -jar Ludo_Alligator.jar`, the game goes straight to the loading screen.
 - **macOS** may say a downloaded jar is from an unidentified developer: right-click it, choose **Open** and
   confirm once.
 - The game keeps its files in a **`data` folder next to the jar**; if it can't write there, it uses
@@ -200,7 +201,7 @@ The dice, captures, questions, right and wrong answers, a piece reaching home an
 sounds inside the jar, with music for oud and drums; the climbing steps, the question ticks and the clicks are made in
 code. The **Effects** and **Music** bars (under **Options → Sound** on Home and in the pause menu) start at 50%
 and keep their level for the next start. Sound and music can also be turned off in the pause menu, or for a
-whole run with `java -Dsound=off -jar dist/Ludo_Alligator.jar`.
+whole run with `java -Dsound=off -jar Ludo_Alligator.jar`.
 
 When the game ends the Results screen shows every place and the game time. The game is saved to
 `data/history.csv` next to the jar, in the course CSV format; after the course columns come the color of each
@@ -310,7 +311,7 @@ art/damascus/   the Blender scenes and scripts that make the Damascus pictures
 assets/icons/   the app icon as .ico and .icns
 ci/             jar test used by the GitHub workflow
 docs/           the documents of each iteration, and the pictures in this README
-dist/Ludo_Alligator.jar   the runnable jar
+dist/           the runnable jar, made by the build scripts (not in git)
 ```
 
 ### Building
