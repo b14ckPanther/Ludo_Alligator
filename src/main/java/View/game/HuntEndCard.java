@@ -5,6 +5,7 @@ import View.ui.DamascusCard;
 import View.ui.GameButton;
 import View.ui.Icons.Icon;
 import View.ui.Theme;
+import View.ui.Words;
 
 import javax.swing.JComponent;
 import java.awt.AlphaComposite;
@@ -89,8 +90,8 @@ final class HuntEndCard extends JComponent {
     @Override
     public void doLayout() {
         int y = top() + 218;
-        again.setBounds(getWidth() / 2 - 230, y, 220, 50);
-        home.setBounds(getWidth() / 2 + 10, y, 220, 50);
+        again.setBounds(getWidth() / 2 + (Words.rightToLeft() ? 10 : -230), y, 220, 50);
+        home.setBounds(getWidth() / 2 + (Words.rightToLeft() ? -230 : 10), y, 220, 50);
     }
 
     @Override
@@ -120,10 +121,10 @@ final class HuntEndCard extends JComponent {
     }
 
     private void centered(Graphics2D g, String line, java.awt.Font font, Color color, int y) {
-        int wide = g.getFontMetrics(font).stringWidth(line);
+        int wide = Words.width(g.getFontMetrics(font), line);
         g.setFont(wide > W - 60 ? font.deriveFont(font.getSize2D() * (W - 60) / wide) : font); // four long names
         FontMetrics fm = g.getFontMetrics();
         g.setColor(color);
-        g.drawString(line, (getWidth() - fm.stringWidth(line)) / 2f, top() + y);
+        Words.draw(g, line, (getWidth() - Words.width(fm, line)) / 2f, top() + y);
     }
 }

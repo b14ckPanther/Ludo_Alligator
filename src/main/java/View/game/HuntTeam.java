@@ -7,6 +7,7 @@ import View.ui.DamascusCard;
 import View.ui.Icons;
 import View.ui.Icons.Icon;
 import View.ui.Theme;
+import View.ui.Words;
 
 import javax.swing.JComponent;
 import java.awt.BasicStroke;
@@ -34,14 +35,15 @@ final class HuntTeam extends JComponent {
     @Override
     protected void paintComponent(Graphics g0) {
         Graphics2D g = Theme.quality(g0);
+        Words.turn(g, getWidth());
         int w = getWidth();
         DamascusCard.quiet(g, w, getHeight());
         g.setFont(Theme.ui(700, 13f));
         g.setColor(Theme.CHALK_DIM);
-        g.drawString("Your team", 18, 26);
+        Words.draw(g, "Your team", 18, 26);
         g.setFont(Theme.ui(500, 12f));
         String right = "Pieces left";
-        g.drawString(right, w - 18 - g.getFontMetrics().stringWidth(right), 26);
+        Words.draw(g, right, w - 18 - Words.width(g.getFontMetrics(), right), 26);
         int y = 40;
         for (Player p : hunt.players()) {
             boolean current = p == shown.get();
@@ -54,9 +56,9 @@ final class HuntTeam extends JComponent {
             boolean out = Hunt.pieces(p).stream().allMatch(isEaten);
             g.setFont(Theme.ui(current ? 700 : 600, 15f));
             g.setColor(out ? Theme.CHALK_FAINT : Theme.CHALK);
-            g.drawString(p.name(), 52, y + 25);
+            Words.drawAsIs(g, p.name(), 52, y + 25);
             if (p.isComputer()) {
-                Icons.draw(g, Icon.BOT, 60 + g.getFontMetrics().stringWidth(p.name()), y + 13, 15, Theme.CHALK_FAINT);
+                Icons.draw(g, Icon.BOT, 60 + Words.width(g.getFontMetrics(), p.name()), y + 13, 15, Theme.CHALK_FAINT);
             }
             double x = w - 43;
             for (Piece piece : Hunt.pieces(p)) {

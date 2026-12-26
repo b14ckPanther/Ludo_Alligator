@@ -6,6 +6,7 @@ import Model.MultiplierDie;
 import View.ui.Anim;
 import View.ui.Sfx;
 import View.ui.Theme;
+import View.ui.Words;
 
 import javax.swing.JComponent;
 import javax.swing.Timer;
@@ -169,9 +170,9 @@ public final class DiceView extends JComponent {
             g.setFont(Theme.ui(700, 11f));
             FontMetrics fm = g.getFontMetrics();
             g.setColor(Theme.CHALK_DIM);
-            g.drawString("Step", (float) (x + (size - fm.stringWidth("Step")) / 2), (float) (y + size + 16));
+            Words.draw(g, "Step", (float) (x + (size - Words.width(fm, "Step")) / 2), (float) (y + size + 16));
             String label = multiplier.label();
-            g.drawString(label, (float) (x + size + gap + (size - fm.stringWidth(label)) / 2), (float) (y + size + 16));
+            Words.draw(g, label, (float) (x + size + gap + (size - Words.width(fm, label)) / 2), (float) (y + size + 16));
         }
         g.dispose();
     }

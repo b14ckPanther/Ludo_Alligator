@@ -2,6 +2,7 @@ package View.game;
 
 import View.ui.DamascusCard;
 import View.ui.Theme;
+import View.ui.Words;
 
 import javax.swing.JComponent;
 import java.awt.Dimension;
@@ -31,12 +32,13 @@ final class GameLog extends JComponent {
     @Override
     protected void paintComponent(Graphics g0) {
         Graphics2D g = Theme.quality(g0);
+        Words.turn(g, getWidth());
         int w = getWidth();
         int h = getHeight();
         DamascusCard.quiet(g, w, h);
         g.setFont(Theme.ui(700, 13f));
         g.setColor(Theme.CHALK_DIM);
-        g.drawString("Game log", 18, 26);
+        Words.draw(g, "Game log", 18, 26);
         g.setFont(Theme.ui(500, 13.5f));
         FontMetrics fm = g.getFontMetrics();
         int y = 50;
@@ -49,15 +51,16 @@ final class GameLog extends JComponent {
             float fade = Math.max(0.25f, 1f - i * 0.16f);
             g.setColor(Theme.alpha(Theme.CHALK_DIM, fade));
             g.fill(DamascusCard.star(21, y - 5, 4));
-            String text = line;
-            while (fm.stringWidth(text) > w - 52 && text.length() > 4) {
+            String whole = Words.say(line);
+            String text = whole;
+            while (Words.width(fm, text) > w - 52 && text.length() > 4) {
                 text = text.substring(0, text.length() - 2);
             }
-            if (!text.equals(line)) {
+            if (!text.equals(whole)) {
                 text = text + "...";
             }
             g.setColor(Theme.alpha(Theme.CHALK, fade));
-            g.drawString(text, 32, y);
+            Words.draw(g, text, 32, y);
             y += fm.getHeight() + 4;
             i++;
         }

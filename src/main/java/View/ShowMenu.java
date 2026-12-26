@@ -3,6 +3,7 @@ package View;
 import View.ui.A11yComponent;
 import View.ui.DamascusCard;
 import View.ui.Theme;
+import View.ui.Words;
 
 import javax.accessibility.AccessibleRole;
 import java.awt.Color;
@@ -50,7 +51,7 @@ public final class ShowMenu extends A11yComponent implements KeyEventDispatcher 
         super(AccessibleRole.POPUP_MENU);
         this.onPick = onPick;
         setVisible(false);
-        getAccessibleContext().setAccessibleName("Show a moment");
+        getAccessibleContext().setAccessibleName(Words.say("Show a moment"));
         MouseAdapter mouse = new MouseAdapter() {
             @Override
             public void mouseMoved(MouseEvent e) {
@@ -128,13 +129,14 @@ public final class ShowMenu extends A11yComponent implements KeyEventDispatcher 
     @Override
     protected void paintComponent(Graphics g0) {
         Graphics2D g = Theme.quality(g0);
+        Words.turn(g, getWidth());
         g.setColor(new Color(8, 4, 2, 150));
         g.fillRect(0, 0, getWidth(), getHeight());
         DamascusCard.paint(g, left(), top(), W, H, Theme.GOLD);
         g.setFont(Theme.display(900, 26f));
         g.setColor(Theme.GOLD);
         FontMetrics fm = g.getFontMetrics();
-        g.drawString("Show a moment", (getWidth() - fm.stringWidth("Show a moment")) / 2, top() + 68);
+        Words.draw(g, "Show a moment", (getWidth() - Words.width(fm, "Show a moment")) / 2, top() + 68);
         for (Moment moment : Moment.values()) {
             int y = top() + HEAD + ROW * moment.ordinal();
             if (over == moment.ordinal()) {
@@ -143,15 +145,15 @@ public final class ShowMenu extends A11yComponent implements KeyEventDispatcher 
             }
             g.setFont(Theme.display(900, 19f));
             g.setColor(Theme.GOLD);
-            g.drawString(String.valueOf(moment.ordinal() + 1), left() + 56, y + 30);
+            Words.draw(g, String.valueOf(moment.ordinal() + 1), left() + 56, y + 30);
             g.setFont(Theme.ui(600, 17f));
             g.setColor(Theme.CHALK);
-            g.drawString(moment.title, left() + 92, y + 30);
+            Words.draw(g, moment.title, left() + 92, y + 30);
         }
         String hint = "It goes back to the main menu by itself. Esc closes";
         g.setFont(Theme.ui(600, 13f));
         g.setColor(Theme.CHALK_DIM);
-        g.drawString(hint, (getWidth() - g.getFontMetrics().stringWidth(hint)) / 2, top() + H - 42);
+        Words.draw(g, hint, (getWidth() - Words.width(g.getFontMetrics(), hint)) / 2, top() + H - 42);
         g.dispose();
     }
 }

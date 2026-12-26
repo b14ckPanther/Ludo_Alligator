@@ -8,6 +8,7 @@ import View.ui.DamascusCard;
 import View.ui.GameButton;
 import View.ui.Sfx;
 import View.ui.Theme;
+import View.ui.Words;
 
 import javax.swing.JComponent;
 import java.awt.AlphaComposite;
@@ -170,6 +171,6 @@ final class BetrayalCard extends JComponent {
         g.setFont(font);
         FontMetrics fm = g.getFontMetrics();
         g.setColor(color);
-        g.drawString(text, left() + (W - fm.stringWidth(text)) / 2f, y);
+        Words.draw(g, text, left() + (W - Words.width(fm, text)) / 2f, y);
     }
 }

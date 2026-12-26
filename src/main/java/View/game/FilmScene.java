@@ -6,6 +6,7 @@ import View.ui.Movie;
 import View.ui.Quality;
 import View.ui.Sfx;
 import View.ui.Theme;
+import View.ui.Words;
 
 import javax.swing.JComponent;
 import java.awt.Color;
@@ -159,9 +160,9 @@ final class FilmScene extends JComponent {
             g.setFont(Theme.ui(600, 13f));
             FontMetrics fm = g.getFontMetrics();
             g.setColor(new Color(0, 0, 0, 150));
-            g.drawString(hint, w - fm.stringWidth(hint) - 27, h - 25);
+            Words.draw(g, hint, w - Words.width(fm, hint) - 27, h - 25);
             g.setColor(Theme.alpha(Theme.CHALK, 0.75f));
-            g.drawString(hint, w - fm.stringWidth(hint) - 28, h - 26);
+            Words.draw(g, hint, w - Words.width(fm, hint) - 28, h - 26);
         }
         g.dispose();
     }

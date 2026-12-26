@@ -4,6 +4,7 @@ import View.screens.HomeScreen;
 import View.ui.Movie;
 import View.ui.Sfx;
 import View.ui.Theme;
+import View.ui.Words;
 
 import javax.swing.JComponent;
 import javax.swing.Timer;
@@ -270,7 +271,7 @@ public final class SplashScreen extends JComponent {
         shown += (real - shown) * 0.18f;
         g.setFont(Theme.display(900, 34f));
         g.setColor(BRASS);
-        g.drawString("GROUP ALLIGATOR", x, y - 18);
+        Words.draw(g, "GROUP ALLIGATOR", x, y - 18);
         g.setColor(Theme.alpha(BRASS, 0.25f));
         g.fillRect(x, y, w - 2 * x, 2);
         g.setColor(BRASS);
@@ -279,6 +280,6 @@ public final class SplashScreen extends JComponent {
         FontMetrics fm = g.getFontMetrics();
         String text = canGoOn() ? "Press Space to continue" : label + "  " + Math.round(real * 100) + "%";
         g.setColor(Theme.CHALK);
-        g.drawString(text, w - x - fm.stringWidth(text), y - 18);
+        Words.draw(g, text, w - x - Words.width(fm, text), y - 18);
     }
 }

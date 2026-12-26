@@ -4,6 +4,7 @@ import Model.Piece;
 import Model.PlayerColor;
 import Model.Square;
 import View.ui.Theme;
+import View.ui.Words;
 
 import java.awt.BasicStroke;
 import java.awt.Color;
@@ -39,7 +40,7 @@ final class HintPainter {
         }
         java.awt.Font titleFont = Theme.ui(700, 13f);
         java.awt.Font textFont = Theme.ui(500, 12.5f);
-        int w = Math.max(g.getFontMetrics(titleFont).stringWidth(title), g.getFontMetrics(textFont).stringWidth(text)) + 24;
+        int w = Math.max(Words.width(g.getFontMetrics(titleFont), title), Words.width(g.getFontMetrics(textFont), text)) + 24;
         int h = 46;
         double sx = top.x;
         double sy = top.y;
@@ -53,12 +54,16 @@ final class HintPainter {
         g.setColor(Theme.LINE_STRONG);
         g.setStroke(new BasicStroke(1f));
         g.draw(new RoundRectangle2D.Double(x + 0.5, y + 0.5, w - 1, h - 1, 12, 12));
+        g = (Graphics2D) g.create();
+        g.translate(x, 0);
+        Words.turn(g, w);
         g.setFont(titleFont);
         g.setColor(Theme.CHALK);
-        g.drawString(title, x + 12, y + 19);
+        Words.draw(g, title, 12, y + 19);
         g.setFont(textFont);
         g.setColor(Theme.CHALK_DIM);
-        g.drawString(text, x + 12, y + 36);
+        Words.draw(g, text, 12, y + 36);
+        g.dispose();
     }
 
     /**

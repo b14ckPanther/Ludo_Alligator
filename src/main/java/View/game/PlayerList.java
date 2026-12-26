@@ -6,6 +6,7 @@ import View.ui.DamascusCard;
 import View.ui.Icons;
 import View.ui.Icons.Icon;
 import View.ui.Theme;
+import View.ui.Words;
 
 import javax.swing.JComponent;
 import java.awt.BasicStroke;
@@ -35,14 +36,15 @@ final class PlayerList extends JComponent {
     @Override
     protected void paintComponent(Graphics g0) {
         Graphics2D g = Theme.quality(g0);
+        Words.turn(g, getWidth());
         int w = getWidth();
         DamascusCard.quiet(g, w, getHeight());
         g.setFont(Theme.ui(700, 13f));
         g.setColor(Theme.CHALK_DIM);
-        g.drawString("Players", 18, 26);
+        Words.draw(g, "Players", 18, 26);
         g.setFont(Theme.ui(500, 12f));
         String right = "Pieces home";
-        g.drawString(right, w - 18 - g.getFontMetrics().stringWidth(right), 26);
+        Words.draw(g, right, w - 18 - Words.width(g.getFontMetrics(), right), 26);
 
         int y = 40;
         for (Player p : game.players()) {
@@ -69,16 +71,16 @@ final class PlayerList extends JComponent {
             }
             g.setFont(Theme.ui(current ? 700 : 600, 15f));
             g.setColor(p.hasFinished() ? Theme.CHALK_DIM : Theme.CHALK);
-            g.drawString(p.name(), 52, y + 23);
+            Words.drawAsIs(g, p.name(), 52, y + 23);
             if (p.isComputer()) {
                 // computer players get a small robot after the name (US-19)
-                double bx = 52 + g.getFontMetrics().stringWidth(p.name()) + 8;
+                double bx = 52 + Words.width(g.getFontMetrics(), p.name()) + 8;
                 Icons.draw(g, Icon.BOT, bx, y + 11, 15, Theme.CHALK_FAINT);
             }
             if (p.hasFinished()) {
                 g.setFont(Theme.display(900, 13f));
                 g.setColor(Theme.GOLD);
-                g.drawString("#" + p.rank(), w - 120, y + 24);
+                Words.draw(g, "#" + p.rank(), w - 120, y + 24);
             }
             long home = game.finishedCount(p);
             for (int i = 0; i < 4; i++) {

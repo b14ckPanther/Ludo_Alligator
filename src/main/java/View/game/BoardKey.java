@@ -6,6 +6,7 @@ import View.ui.DamascusCard;
 import View.ui.Icons;
 import View.ui.Icons.Icon;
 import View.ui.Theme;
+import View.ui.Words;
 
 import javax.swing.JComponent;
 import java.awt.BasicStroke;
@@ -54,11 +55,12 @@ final class BoardKey extends JComponent {
     @Override
     protected void paintComponent(Graphics g0) {
         Graphics2D g = Theme.quality(g0);
+        Words.turn(g, getWidth());
         int w = getWidth();
         DamascusCard.quiet(g, w, getHeight());
         g.setFont(Theme.ui(700, 13f));
         g.setColor(Theme.CHALK_DIM);
-        g.drawString("Board key", 18, 26);
+        Words.draw(g, "Board key", 18, 26);
 
         int y = 40;
         for (Row r : rows) {
@@ -89,10 +91,10 @@ final class BoardKey extends JComponent {
             }
             g.setFont(Theme.ui(700, 13.5f));
             g.setColor(Theme.CHALK);
-            g.drawString(r.title(), 62, y + 13);
+            Words.draw(g, r.title(), 62, y + 13);
             g.setFont(Theme.ui(500, 12.5f));
             g.setColor(Theme.CHALK_DIM);
-            g.drawString(r.text(), 62, y + 29);
+            Words.draw(g, r.text(), 62, y + 29);
             y += 40;
         }
         g.dispose();

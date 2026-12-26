@@ -11,6 +11,7 @@ import View.ui.Quality;
 import View.ui.Sfx;
 import View.ui.StillFrame;
 import View.ui.Theme;
+import View.ui.Words;
 
 import javax.imageio.ImageIO;
 import javax.swing.JComponent;
@@ -252,7 +253,7 @@ final class SurpriseCard extends JComponent {
         centered(g, Theme.ui(600, 13f), player.name() + "  \u00B7  " + surprise.percent() + "% chance", -18, Theme.CHALK_DIM);
         float size = 25f;
         g.setFont(Theme.display(900, size));
-        while (g.getFontMetrics().stringWidth(surprise.title()) > W - 56 && size > 14f) {
+        while (Words.width(g.getFontMetrics(), surprise.title()) > W - 56 && size > 14f) {
             size -= 1f;
             g.setFont(Theme.display(900, size));
         }
@@ -270,17 +271,17 @@ final class SurpriseCard extends JComponent {
     private static void centered(Graphics2D g, String text, int y, Color color) {
         FontMetrics fm = g.getFontMetrics();
         g.setColor(color);
-        g.drawString(text, -fm.stringWidth(text) / 2f, y);
+        Words.draw(g, text, -Words.width(fm, text) / 2f, y);
     }
 
     private static void wrapped(Graphics2D g, String text, int y, double width, Color color) {
         FontMetrics fm = g.getFontMetrics();
         g.setColor(color);
         String line = "";
-        for (String word : text.split(" ")) {
+        for (String word : Words.say(text).split(" ")) {
             String test = line.isEmpty() ? word : line + " " + word;
-            if (fm.stringWidth(test) > width && !line.isEmpty()) {
-                g.drawString(line, -fm.stringWidth(line) / 2f, y);
+            if (Words.width(fm, test) > width && !line.isEmpty()) {
+                Words.draw(g, line, -Words.width(fm, line) / 2f, y);
                 y += fm.getHeight() + 2;
                 line = word;
             } else {
@@ -288,7 +289,7 @@ final class SurpriseCard extends JComponent {
             }
         }
         if (!line.isEmpty()) {
-            g.drawString(line, -fm.stringWidth(line) / 2f, y);
+            Words.draw(g, line, -Words.width(fm, line) / 2f, y);
         }
     }
 }

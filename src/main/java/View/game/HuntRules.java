@@ -5,6 +5,7 @@ import View.ui.DamascusCard;
 import View.ui.GameButton;
 import View.ui.Icons.Icon;
 import View.ui.Theme;
+import View.ui.Words;
 
 import javax.swing.JComponent;
 import java.awt.AlphaComposite;
@@ -96,6 +97,7 @@ final class HuntRules extends JComponent {
     @Override
     protected void paintComponent(Graphics g0) {
         Graphics2D g = Theme.quality(g0);
+        Words.turn(g, getWidth());
         g.setComposite(AlphaComposite.SrcOver.derive((float) Anim.clamp01(shown)));
         g.setColor(new Color(8, 4, 2, 170));
         g.fillRect(0, 0, getWidth(), getHeight());
@@ -111,10 +113,10 @@ final class HuntRules extends JComponent {
             g.setColor(rule.color());
             g.fill(DamascusCard.star(x + 72, line + (LINE - 8) / 2.0, 9));
             g.setFont(Theme.display(800, 18f));
-            g.drawString(rule.name(), x + 96, (int) line + 29);
+            Words.draw(g, rule.name(), x + 96, (int) line + 29);
             g.setFont(Theme.ui(600, 15.5f));
             g.setColor(Theme.CHALK);
-            g.drawString(rule.text(), x + 262, (int) line + 29);
+            Words.draw(g, rule.text(), x + 262, (int) line + 29);
         }
         g.dispose();
     }
@@ -123,6 +125,6 @@ final class HuntRules extends JComponent {
         g.setFont(Theme.display(900, size));
         FontMetrics fm = g.getFontMetrics();
         g.setColor(Theme.GOLD);
-        g.drawString(text, (getWidth() - fm.stringWidth(text)) / 2, y);
+        Words.draw(g, text, (getWidth() - Words.width(fm, text)) / 2, y);
     }
 }

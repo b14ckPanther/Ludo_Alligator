@@ -2,6 +2,7 @@ package View.game;
 
 import View.ui.Anim;
 import View.ui.Theme;
+import View.ui.Words;
 
 import java.awt.AlphaComposite;
 import java.awt.BasicStroke;
@@ -256,7 +257,7 @@ final class BoardEffects {
         Graphics2D g = (Graphics2D) g0.create();
         java.awt.Font font = Theme.ui(700, 16f);
         java.awt.FontMetrics fm = g.getFontMetrics(font);
-        double w = fm.stringWidth(toastText) + 58;
+        double w = Words.width(fm, toastText) + 58;
         double h = 42;
         double x = (view.getWidth() - w) / 2;
         double y = view.at(view.n / 2.0, 0).y + cell * 0.3 - (1 - in) * 30;
@@ -268,12 +269,13 @@ final class BoardEffects {
         g.setColor(Theme.alpha(toastColor, 0.9f));
         g.setStroke(new BasicStroke(2f));
         g.draw(new RoundRectangle2D.Double(x + 1, y + 1, w - 2, h - 2, h - 2, h - 2));
+        Words.turn(g, view.getWidth()); // the pill is in the middle, so only its inside changes sides
         g.setPaint(new RadialGradientPaint(new Point2D.Double(x + 24, y + h / 2), 14f, new float[]{0f, 1f},
                 new Color[]{Theme.mix(toastColor, Color.WHITE, 0.5f), toastColor}));
         g.fill(new Ellipse2D.Double(x + 15, y + h / 2 - 8, 16, 16));
         g.setFont(font);
         g.setColor(Theme.CHALK);
-        g.drawString(toastText, (float) (x + 42), (float) (y + (h - fm.getHeight()) / 2 + fm.getAscent()));
+        Words.draw(g, toastText, (float) (x + 42), (float) (y + (h - fm.getHeight()) / 2 + fm.getAscent()));
         g.dispose();
     }
 

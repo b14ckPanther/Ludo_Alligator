@@ -5,6 +5,7 @@ import View.ui.Anim;
 import View.ui.DamascusCard;
 import View.ui.Text;
 import View.ui.Theme;
+import View.ui.Words;
 
 import javax.swing.JComponent;
 import java.awt.Color;
@@ -114,8 +115,8 @@ final class RecapCard extends JComponent {
 
     private static void centered(Graphics2D g, String text, int y, Color color) {
         FontMetrics fm = g.getFontMetrics();
-        String fits = Text.fit(text, (int) W - 84, fm::stringWidth);
+        String fits = Text.fit(Words.say(text), (int) W - 84, fm::stringWidth);
         g.setColor(color);
-        g.drawString(fits, -fm.stringWidth(fits) / 2f, y);
+        Words.draw(g, fits, -Words.width(fm, fits) / 2f, y);
     }
 }

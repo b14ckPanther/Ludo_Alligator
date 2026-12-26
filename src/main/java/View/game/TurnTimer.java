@@ -2,6 +2,7 @@ package View.game;
 
 import View.ui.Sfx;
 import View.ui.Theme;
+import View.ui.Words;
 
 import javax.swing.Timer;
 import java.awt.BasicStroke;
@@ -112,6 +113,6 @@ final class TurnTimer {
         g.setFont(Theme.mono(700, 15f));
         FontMetrics fm = g.getFontMetrics();
         String s = String.valueOf(secondsLeft());
-        g.drawString(s, (float) (cx - fm.stringWidth(s) / 2.0), (float) (cy + (fm.getAscent() - fm.getDescent()) / 2.0));
+        Words.draw(g, s, (float) (cx - Words.width(fm, s) / 2.0), (float) (cy + (fm.getAscent() - fm.getDescent()) / 2.0));
     }
 }
