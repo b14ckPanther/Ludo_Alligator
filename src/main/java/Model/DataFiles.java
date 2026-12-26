@@ -76,6 +76,11 @@ public final class DataFiles {
         return folder().resolve("saved-game.db");
     }
 
+    /** What the alligator remembers of the last hunt. */
+    public static Path scarsFile() {
+        return folder().resolve("hunt-scars.properties");
+    }
+
     /** The encrypted question bank of earlier versions, moved into the database on the first start. */
     public static Path questionsFile() {
         return folder().resolve("questions.dat");
