@@ -343,6 +343,15 @@ public final class BoardView extends JComponent {
         moves.animatePath(piece, path, done);
     }
 
+    double[][] camera3D() {
+        return damascus.camera3D();
+    }
+
+    /** The camera moves in and anime lines shoot out, without the sparks of a capture. */
+    void strike(Point2D.Double at) {
+        damascus.hit(at, 1.32, 0.75);
+    }
+
     /** One high jump from any point of the board to a place of the piece. */
     void animateJump(Piece piece, Point2D.Double from, int to, Runnable done) {
         moves.animateJump(piece, from, to, done);

@@ -68,6 +68,23 @@ final class Projection {
         return new Point2D.Double((a * gx + b * gy + c) / w, (d * gx + e * gy + f) / w);
     }
 
+    /**
+     * The same camera with heights: three rows of four numbers that turn (x, y, height, 1) into (x w, y w, w).
+     * Heights are in squares too. The board fixes everything but the row of the horizon line in the middle of the picture.
+     *
+     * @param middle y of the middle of the picture, in pixels
+     */
+    double[][] withHeight(double middle) {
+        if (Math.abs(h) < 1e-9) {
+            return new double[][]{{a, b, 0, c}, {d, e, -a * 0.6, f}, {0, 0, 0, 1}};
+        }
+        double side = b / h;
+        double slope = e - middle * h;
+        double zoom = Math.sqrt(Math.max(1e-9, a * a - slope * slope)) / Math.abs(h);
+        double nearer = -slope / zoom;
+        return new double[][]{{a, b, side * nearer, c}, {d, e, zoom * h + middle * nearer, f}, {g, h, nearer, 1}};
+    }
+
     /** How wide a square is on the screen at this place. */
     double cell(double gx, double gy) {
         return at(gx + 0.5, gy).x - at(gx - 0.5, gy).x;

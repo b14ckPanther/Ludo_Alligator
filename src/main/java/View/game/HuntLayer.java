@@ -13,20 +13,17 @@ import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Composite;
 import java.awt.Graphics2D;
-import java.awt.GraphicsConfiguration;
-import java.awt.GraphicsDevice;
-import java.awt.Image;
 import java.awt.RadialGradientPaint;
 import java.awt.RenderingHints;
 import java.awt.Shape;
-import java.awt.Transparency;
 import java.awt.geom.AffineTransform;
+import java.awt.geom.Ellipse2D;
 import java.awt.geom.Path2D;
 import java.awt.geom.Point2D;
 import java.awt.geom.Rectangle2D;
 import java.awt.image.BufferedImage;
-import java.awt.image.VolatileImage;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Random;
 import java.util.Set;
@@ -36,15 +33,14 @@ import java.util.TreeSet;
  * What The Hunt adds to the board: the alligator, water, broken squares, the dark, and the colors that say
  * how hard the question is on every square.
  *
- * <p>The alligator is one picture from above. It is cut into strips that are laid along the ring one by one,
- * so its body bends round the corners and its tail swings. Like the pieces, it is shown behind the model
- * while an animation runs.
+ * <p>The alligator is a 3D body that {@link AlligatorPainter} bends along the ring and lights. Like the pieces, it is
+ * shown behind the model while an animation runs.
  */
 final class HuntLayer implements BoardLayer {
-    /** Length of the animal in squares, and how far its nose is in front of its square. */
-    private static final double LENGTH = 6.2;
-    private static final double NOSE = 0.8;
-    private static final int STRIPS = 60;
+    /** How far its nose is in front of its square. */
+    private static final double NOSE = 0.75;
+    private static final double JAW_OPEN = 0.62;
+    private static final int STRIKE_MS = 420;
     private static final Color RED = new Color(0xFF2A1F);
     private static final Color EYES = new Color(0xFFB030);
     /** The dark is painted small and stretched: it has no sharp edges anyway. */
@@ -53,8 +49,14 @@ final class HuntLayer implements BoardLayer {
     private final BoardView view;
     private final Hunt hunt;
     private final List<Square> ring;
-    private final BufferedImage[] strips = new BufferedImage[STRIPS];
-    private double stripRatio;
+    private final AlligatorPainter alligator;
+    private final CardPicture bodyOnCard = new CardPicture();
+    private final CardPicture shadowOnCard = new CardPicture();
+    private String bodyOf = "";
+    /** How far the mouth is open, in radians. */
+    private double jaw;
+    /** Goes from 0 to 1 while the cut of a right answer is seen. */
+    private double strike = 1;
     private final Set<Integer> water = new TreeSet<>();
     private final Set<Integer> holes = new TreeSet<>();
     private double waterRise = 1;
@@ -72,28 +74,14 @@ final class HuntLayer implements BoardLayer {
     private boolean levels;
     private BufferedImage night;
     private String nightOf = "";
-    private VolatileImage nightOnCard;
+    private final CardPicture nightOnCard = new CardPicture();
 
     HuntLayer(BoardView view, Hunt hunt) {
         this.view = view;
         this.hunt = hunt;
         ring = hunt.ring();
         head = hunt.alligator();
-        cut(HuntArt.alligator());
-    }
-
-    private void cut(BufferedImage whole) {
-        int w = whole.getWidth();
-        int h = whole.getHeight();
-        stripRatio = h / (double) w;
-        for (int i = 0; i < STRIPS; i++) {
-            int from = i * w / STRIPS;
-            int to = Math.min(w, (i + 1) * w / STRIPS + 3); // the strips overlap a little, so no gap is seen
-            strips[i] = new BufferedImage(to - from, h, BufferedImage.TYPE_INT_ARGB_PRE);
-            Graphics2D g = strips[i].createGraphics();
-            g.drawImage(whole, -from, 0, null);
-            g.dispose();
-        }
+        alligator = new AlligatorPainter(AlligatorModel.load());
     }
 
     // ------------------------------------------------------------------ what happens
@@ -108,13 +96,19 @@ final class HuntLayer implements BoardLayer {
         int way = Math.floorMod(path.get(1) - path.get(0), ring.size()) == 1 ? 1 : -1;
         Runnable go = () -> {
             double from = head;
-            animate(Math.min(1700, 260 + steps * (fleeing ? 90 : 120)), Anim.Ease.IN_OUT_CUBIC, t -> {
+            animate(Math.min(1900, 320 + steps * (fleeing ? 100 : 130)), Anim.Ease.IN_OUT_CUBIC, t -> {
                 head = from + way * steps * t;
                 speed = Math.sin(Math.PI * t);
+                jaw = fleeing ? 0 : JAW_OPEN * Anim.clamp01((t - 0.35) / 0.4);
             }, () -> {
                 head = path.get(steps);
                 speed = 0;
-                done.run();
+                if (fleeing) {
+                    done.run();
+                } else {
+                    // the bite
+                    animate(120, Anim.Ease.LINEAR, t -> jaw = JAW_OPEN * (1 - t), done);
+                }
             });
         };
         if (way == facing) {
@@ -144,6 +138,7 @@ final class HuntLayer implements BoardLayer {
 
     void hit() {
         Anim.run(700, Anim.Ease.LINEAR, t -> hurt = 1 - t);
+        Anim.run(STRIKE_MS, Anim.Ease.LINEAR, t -> strike = t);
     }
 
     void flood(Set<Integer> squares, Runnable done) {
@@ -305,13 +300,13 @@ final class HuntLayer implements BoardLayer {
     private Point2D.Double along(double at) {
         double x = 0;
         double y = 0;
-        for (int i = -2; i <= 2; i++) {
-            double u = at + i * 0.32;
+        for (int i = -3; i <= 3; i++) {
+            double u = at + i * 0.3;
             int square = (int) Math.floor(u);
             Point2D.Double a = point(square);
             Point2D.Double b = point(square + 1);
-            x += Anim.lerp(a.x, b.x, u - square) / 5;
-            y += Anim.lerp(a.y, b.y, u - square) / 5;
+            x += Anim.lerp(a.x, b.x, u - square) / 7;
+            y += Anim.lerp(a.y, b.y, u - square) / 7;
         }
         return new Point2D.Double(x, y);
     }
@@ -320,71 +315,92 @@ final class HuntLayer implements BoardLayer {
         if (up <= 0.01) {
             return;
         }
-        boolean moves = Quality.particles();
-        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
-        Composite old = g.getComposite();
-        double half = LENGTH * stripRatio / 2 * (0.6 + 0.4 * up);
-        double swing = moves ? 0.05 + 0.13 * speed : 0;
-        double beat = t * (2.2 + 9 * speed);
-        // a soft shadow first, then the animal, from the tail to the nose
-        for (int pass = 0; pass < 2; pass++) {
-            for (int i = 0; i < STRIPS; i++) {
-                double s0 = i / (double) STRIPS;
-                double s1 = (i + 1) / (double) STRIPS;
-                Point2D.Double a = body(s0, swing, beat);
-                Point2D.Double b = body(s1, swing, beat);
-                double dx = b.x - a.x;
-                double dy = b.y - a.y;
-                double d = Math.max(1e-6, Math.hypot(dx, dy));
-                // the side of the picture that is up when the nose points to the right
-                double nx = dy / d * half;
-                double ny = -dx / d * half;
-                if (pass == 0) {
-                    Path2D.Double shade = new Path2D.Double();
-                    double k = 0.62 * Math.min(1, 0.25 + s0 * 1.6);
-                    shade.moveTo(a.x + nx * k + 0.10, a.y + ny * k + 0.12);
-                    shade.lineTo(b.x + nx * k + 0.10, b.y + ny * k + 0.12);
-                    shade.lineTo(b.x - nx * k + 0.10, b.y - ny * k + 0.12);
-                    shade.lineTo(a.x - nx * k + 0.10, a.y - ny * k + 0.12);
-                    shade.closePath();
-                    g.setColor(new Color(0, 0, 0, (int) (120 * up)));
-                    g.fill(view.lay(shade));
-                } else {
-                    BufferedImage strip = strips[i];
-                    Point2D.Double p0 = view.at(a.x + nx, a.y + ny);
-                    Point2D.Double p1 = view.at(b.x + nx, b.y + ny);
-                    Point2D.Double p2 = view.at(a.x - nx, a.y - ny);
-                    double w = strip.getWidth() - (i < STRIPS - 1 ? 3 : 0);
-                    double h = strip.getHeight();
-                    g.setComposite(AlphaComposite.SrcOver.derive((float) up));
-                    g.drawImage(strip, new AffineTransform((p1.x - p0.x) / w, (p1.y - p0.y) / w,
-                            (p2.x - p0.x) / h, (p2.y - p0.y) / h, p0.x, p0.y), null);
-                }
-            }
-            g.setComposite(old);
+        boolean lively = Quality.particles();
+        // while it only lies there, thirty pictures a second are enough
+        double now = !lively ? 0 : busy || hurt > 0 ? t : Math.floor(t * 30) / 30;
+        double pixels = Math.min(2, Math.max(1, g.getTransform().getScaleX()));
+        double[][] camera = view.camera3D();
+        String key = head + "/" + facing + "/" + up + "/" + jaw + "/" + hurt + "/" + now + "/" + pixels + "/"
+                + Arrays.deepToString(camera);
+        boolean changed = !key.equals(bodyOf);
+        if (changed) {
+            bodyOf = key;
+            double roar = Math.max(jaw, hurt * 0.45);
+            alligator.draw(new AlligatorPainter.Pose(this::along, head + facing * NOSE, facing, 1 - up,
+                    head * facing * 5.4 + now * 1.5, speed, lively ? 0.035 + 0.075 * speed : 0, roar,
+                    hurt * hurt * 0.8, lively ? Math.sin(now * 1.9) : 0), camera, pixels);
         }
-        if (hurt > 0) {
-            Point2D.Double c = along(head - facing * 0.8);
-            g.setColor(Theme.alpha(new Color(0xFF3B30), (float) (0.55 * hurt)));
-            g.fill(view.disc(c.x, c.y, 1.1 + (1 - hurt) * 0.8));
+        Object old = g.getRenderingHint(RenderingHints.KEY_INTERPOLATION);
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+        put(g, shadowOnCard, alligator.shadow(), alligator.shadowLeft(), alligator.shadowTop(),
+                alligator.shadowScale(), changed);
+        if (up < 1) {
+            paintRipples(g);
+        }
+        put(g, bodyOnCard, alligator.picture(), alligator.left(), alligator.top(), alligator.scale(), changed);
+        if (dark <= 0.01) {
+            paintEyes(g, 0.55);
+        }
+        if (old != null) {
+            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, old);
         }
     }
 
-    /** A point of the backbone: s is 0 at the tip of the tail and 1 at the nose. */
-    private Point2D.Double body(double s, double swing, double beat) {
-        double u = head + facing * (NOSE - LENGTH * (1 - s));
-        Point2D.Double p = along(u);
-        Point2D.Double q = along(u + facing * 0.08);
-        double dx = q.x - p.x;
-        double dy = q.y - p.y;
-        double d = Math.max(1e-6, Math.hypot(dx, dy));
-        double out = Math.sin(beat - s * 5) * swing * (1.25 - s) * 2;
-        return new Point2D.Double(p.x - dy / d * out, p.y + dx / d * out);
+    private static void put(Graphics2D g, CardPicture card, BufferedImage picture, double x, double y, double scale,
+                            boolean changed) {
+        AffineTransform at = AffineTransform.getTranslateInstance(x, y);
+        at.scale(1 / scale, 1 / scale);
+        g.drawImage(card.of(picture, g.getDeviceConfiguration(), changed), at, null);
+    }
+
+    /** Rings round the body while it goes under or comes up. */
+    private void paintRipples(Graphics2D g) {
+        double strong = Math.sin(Math.PI * up);
+        g.setStroke(new BasicStroke((float) (view.cell() * 0.035)));
+        for (int i = 0; i < 6; i++) {
+            Point2D.Double p = along(head + facing * (NOSE - 0.5 - i * 0.9));
+            for (int ring = 0; ring < 2; ring++) {
+                g.setColor(Theme.alpha(ring == 0 ? new Color(0xF3C566) : Color.WHITE, (float) (strong * 0.4)));
+                g.draw(view.disc(p.x, p.y, 0.35 + (1 - up) * 0.5 + ring * 0.22));
+            }
+        }
+    }
+
+    /** Two fast cuts across the head, thin at both ends. */
+    private void paintStrike(Graphics2D g) {
+        Point2D.Double at = view.at(headPoint().x, headPoint().y);
+        double size = view.cell() * 2.3;
+        for (int cut = 0; cut < 2; cut++) {
+            double t = Anim.clamp01(strike * 1.5 - cut * 0.35);
+            if (t <= 0 || t >= 1) {
+                continue;
+            }
+            double grow = Math.min(1, t * 4);
+            double thick = size * 0.075 * (1 - t);
+            double angle = cut == 0 ? -0.62 : 0.55;
+            for (int layer = 0; layer < 2; layer++) {
+                double fat = layer == 0 ? thick * 2.1 : thick;
+                Path2D.Double blade = new Path2D.Double();
+                blade.moveTo(-size, 0);
+                blade.quadTo(0, -size * 0.22 - fat, -size + 2 * size * grow, 0);
+                blade.quadTo(0, -size * 0.22 + fat, -size, 0);
+                AffineTransform place = AffineTransform.getTranslateInstance(at.x, at.y - view.cell() * 0.2);
+                place.rotate(angle);
+                g.setColor(Theme.alpha(layer == 0 ? new Color(0xFF9A2E) : Color.WHITE,
+                        (float) ((1 - t * t) * (layer == 0 ? 0.55 : 0.95))));
+                g.fill(place.createTransformedShape(blade));
+            }
+        }
     }
 
     /** The lanterns are out: only the squares round the pieces and the eyes of the alligator are seen. */
     @Override
     public void paintOver(Graphics2D g0) {
+        if (strike < 1) {
+            Graphics2D g = (Graphics2D) g0.create();
+            paintStrike(g);
+            g.dispose();
+        }
         if (dark <= 0.01) {
             return;
         }
@@ -392,14 +408,14 @@ final class HuntLayer implements BoardLayer {
         if (Quality.particles()) {
             boolean isNew = paintNight();
             over.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
-            over.drawImage(onCard(over.getDeviceConfiguration(), isNew), 0, 0, view.getWidth(), view.getHeight(), null);
+            over.drawImage(nightOnCard.of(night, over.getDeviceConfiguration(), isNew), 0, 0, view.getWidth(), view.getHeight(), null);
         } else {
             // low graphics: the same dark everywhere costs almost nothing
             over.setColor(new Color(3, 2, 6, (int) (110 * dark)));
             over.fillRect(0, 0, view.getWidth(), view.getHeight());
         }
         if (!gone) {
-            paintEyes(over);
+            paintEyes(over, dark);
         }
         over.dispose();
     }
@@ -436,27 +452,6 @@ final class HuntLayer implements BoardLayer {
         return true;
     }
 
-    /** The same picture in the memory of the graphics card: stretching it over the board is fast from there. */
-    private Image onCard(GraphicsConfiguration screen, boolean isNew) {
-        if (screen.getDevice().getType() != GraphicsDevice.TYPE_RASTER_SCREEN) {
-            return night; // it is drawn into a picture, not on a screen
-        }
-        boolean fresh = nightOnCard == null || nightOnCard.getWidth() != night.getWidth()
-                || nightOnCard.getHeight() != night.getHeight()
-                || nightOnCard.validate(screen) == VolatileImage.IMAGE_INCOMPATIBLE;
-        if (fresh) {
-            nightOnCard = screen.createCompatibleVolatileImage(night.getWidth(), night.getHeight(),
-                    Transparency.TRANSLUCENT);
-        }
-        if (fresh || isNew || nightOnCard.validate(screen) != VolatileImage.IMAGE_OK) {
-            Graphics2D g = nightOnCard.createGraphics();
-            g.setComposite(AlphaComposite.Src);
-            g.drawImage(night, 0, 0, null);
-            g.dispose();
-        }
-        return nightOnCard.contentsLost() ? night : nightOnCard;
-    }
-
     private void light(Graphics2D g, Point2D.Double at, double squares, float strength) {
         Point2D.Double p = view.at(at.x, at.y);
         float r = (float) Math.max(2, view.cellAt(at.x, at.y) * squares / DARK_SCALE);
@@ -468,16 +463,16 @@ final class HuntLayer implements BoardLayer {
         g.fill(new Rectangle2D.Double(x - r, y - r, r * 2, r * 2));
     }
 
-    private void paintEyes(Graphics2D g) {
-        Point2D.Double c = body(0.88, 0, 0);
-        Point2D.Double n = body(0.93, 0, 0);
-        double d = Math.max(1e-6, c.distance(n));
-        double nx = -(n.y - c.y) / d * 0.16;
-        double ny = (n.x - c.x) / d * 0.16;
-        for (int side = -1; side <= 1; side += 2) {
-            for (int glow = 3; glow >= 0; glow--) {
-                g.setColor(Theme.alpha(glow == 0 ? Color.WHITE : EYES, (float) (dark * up * (glow == 0 ? 0.9 : 0.22))));
-                g.fill(view.disc(c.x + nx * side, c.y + ny * side, 0.035 + glow * 0.05));
+    private void paintEyes(Graphics2D g, double bright) {
+        if (up < 0.5) {
+            return;
+        }
+        float[] eyes = alligator.eyes();
+        for (int side = 0; side < 2; side++) {
+            for (int glow = 4; glow >= 1; glow--) {
+                double r = view.cell() * glow * 0.045;
+                g.setColor(Theme.alpha(EYES, (float) (bright * 0.2)));
+                g.fill(new Ellipse2D.Double(eyes[side * 2] - r, eyes[side * 2 + 1] - r, r * 2, r * 2));
             }
         }
     }

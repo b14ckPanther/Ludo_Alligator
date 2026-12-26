@@ -572,7 +572,7 @@ public final class HuntScreen extends Screen implements HuntListener {
         sequencer.add(done -> {
             say(player.name() + " wounds it: " + hits + (hits == 1 ? " hit" : " hits"), Theme.player(player.color()));
             Sfx.get().play(Sfx.Sound.CAPTURE);
-            boardView.burst(layer.headPoint(), Theme.DANGER);
+            boardView.strike(layer.headPoint());
             layer.hit();
             bar.show(life);
             Anim.delay(700, done);
@@ -624,7 +624,7 @@ public final class HuntScreen extends Screen implements HuntListener {
                 layer.flood(squares, then);
             } else {
                 say("It is furious: the lanterns go out", Theme.DANGER);
-                boardView.burst(layer.headPoint(), Theme.DANGER);
+                boardView.strike(layer.headPoint());
                 layer.breakSquares(squares, then);
             }
         });
