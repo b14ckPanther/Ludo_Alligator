@@ -1,11 +1,14 @@
 package View.ui;
 
 import javax.imageio.ImageIO;
+import java.awt.AlphaComposite;
 import java.awt.Graphics2D;
 import java.awt.GraphicsConfiguration;
 import java.awt.GraphicsDevice;
 import java.awt.RenderingHints;
+import java.awt.Transparency;
 import java.awt.image.BufferedImage;
+import java.awt.image.DataBufferInt;
 import java.awt.image.VolatileImage;
 import java.io.BufferedInputStream;
 import java.io.ByteArrayInputStream;
@@ -29,6 +32,7 @@ public final class Movie {
     private record Frame(int number, BufferedImage picture) { }
 
     private final String path;
+    private final boolean cutOut;
     private final BlockingQueue<Frame> ready = new ArrayBlockingQueue<>(AHEAD);
     private volatile boolean closed;
     private volatile boolean broken;
@@ -44,7 +48,20 @@ public final class Movie {
 
     /** Opens the film and starts to read it. */
     public Movie(String path) {
+        this(path, false);
+    }
+
+    /**
+     * A film without a background: the lower half of every picture says how much of the upper half
+     * is seen (art/damascus/pack_cutout.py).
+     */
+    public static Movie cutOut(String path) {
+        return new Movie(path, true);
+    }
+
+    private Movie(String path, boolean cutOut) {
         this.path = path;
+        this.cutOut = cutOut;
         Thread reader = new Thread(this::read, "ludo-movie");
         reader.setDaemon(true);
         reader.start();
@@ -67,7 +84,7 @@ public final class Movie {
                 if (i < wanted && i < sizes.length - 1) {
                     continue; // too late for this one
                 }
-                Frame frame = new Frame(i, direct(ImageIO.read(new ByteArrayInputStream(bytes))));
+                Frame frame = new Frame(i, picture(bytes));
                 while (!closed && !ready.offer(frame, 100, TimeUnit.MILLISECONDS)) {
                     // wait for room
                 }
@@ -78,6 +95,31 @@ public final class Movie {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }
+    }
+
+    private BufferedImage picture(byte[] bytes) throws IOException {
+        BufferedImage jpeg = ImageIO.read(new ByteArrayInputStream(bytes));
+        return cutOut ? cut(direct(jpeg)) : direct(jpeg);
+    }
+
+    /** The upper half of the picture, seen as much as the lower half is white. */
+    private static BufferedImage cut(BufferedImage both) {
+        int w = both.getWidth();
+        int h = both.getHeight() / 2;
+        int[] from = ((DataBufferInt) both.getRaster().getDataBuffer()).getData();
+        BufferedImage picture = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB_PRE);
+        int[] to = ((DataBufferInt) picture.getRaster().getDataBuffer()).getData();
+        for (int i = 0; i < to.length; i++) {
+            int seen = from[i + to.length] & 0xFF;
+            if (seen < 12) {
+                continue;
+            }
+            seen = seen > 243 ? 255 : seen;
+            int c = from[i];
+            to[i] = seen << 24 | (c >> 16 & 0xFF) * seen / 255 << 16 | (c >> 8 & 0xFF) * seen / 255 << 8
+                    | (c & 0xFF) * seen / 255;
+        }
+        return picture;
     }
 
     /** The same picture in the format of the graphics card, so copying it there is quick. */
@@ -150,14 +192,20 @@ public final class Movie {
         // to one picture on the graphics card, and the card scales that one
         int tries = 0;
         do {
-            if (onCard == null || onCard.getWidth() != picture.getWidth() || onCard.getHeight() != picture.getHeight()
-                    || onCard.validate(device) == VolatileImage.IMAGE_INCOMPATIBLE) {
-                onCard = device.createCompatibleVolatileImage(picture.getWidth(), picture.getHeight());
+            int state = onCard == null ? VolatileImage.IMAGE_INCOMPATIBLE : onCard.validate(device);
+            if (state != VolatileImage.IMAGE_OK) {
+                copied = null; // the card lost the picture
+            }
+            if (state == VolatileImage.IMAGE_INCOMPATIBLE || onCard.getWidth() != picture.getWidth()
+                    || onCard.getHeight() != picture.getHeight()) {
+                onCard = device.createCompatibleVolatileImage(picture.getWidth(), picture.getHeight(),
+                        cutOut ? Transparency.TRANSLUCENT : Transparency.OPAQUE);
                 onCard.validate(device);
                 copied = null;
             }
             if (copied != now || onCard.contentsLost()) {
                 Graphics2D gc = onCard.createGraphics();
+                gc.setComposite(AlphaComposite.Src);
                 gc.drawImage(picture, 0, 0, null);
                 gc.dispose();
                 copied = now;

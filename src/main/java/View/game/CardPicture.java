@@ -18,14 +18,16 @@ final class CardPicture {
         if (screen.getDevice().getType() != GraphicsDevice.TYPE_RASTER_SCREEN) {
             return picture; // it is drawn into a picture, not on a screen
         }
-        boolean fresh = card == null || card.getWidth() != picture.getWidth()
-                || card.getHeight() != picture.getHeight()
-                || card.validate(screen) == VolatileImage.IMAGE_INCOMPATIBLE;
+        // asked only once: the card says one time that it lost the picture, and then it is empty
+        int state = card == null ? VolatileImage.IMAGE_INCOMPATIBLE : card.validate(screen);
+        boolean fresh = state == VolatileImage.IMAGE_INCOMPATIBLE || card.getWidth() != picture.getWidth()
+                || card.getHeight() != picture.getHeight();
         if (fresh) {
             card = screen.createCompatibleVolatileImage(picture.getWidth(), picture.getHeight(),
                     Transparency.TRANSLUCENT);
+            card.validate(screen);
         }
-        if (fresh || changed || card.validate(screen) != VolatileImage.IMAGE_OK) {
+        if (fresh || changed || state != VolatileImage.IMAGE_OK) {
             Graphics2D g = card.createGraphics();
             g.setComposite(AlphaComposite.Src);
             g.drawImage(picture, 0, 0, null);
