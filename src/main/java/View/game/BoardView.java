@@ -1,5 +1,6 @@
 package View.game;
 
+import View.ui.FrameClock;
 import View.ui.Quality;
 import View.ui.Settings;
 import Model.Board;
@@ -14,7 +15,6 @@ import View.ui.Anim;
 import View.ui.Theme;
 
 import javax.swing.JComponent;
-import javax.swing.Timer;
 import java.awt.Color;
 import java.awt.Cursor;
 import java.awt.Graphics;
@@ -80,8 +80,8 @@ public final class BoardView extends JComponent {
     /** The piece chosen with the arrow keys, or null. The mouse only points, it does not choose. */
     private Piece chosen;
     private final long born = System.nanoTime();
-    /** The only timer of the board: highlights, idle effects and particles. Stops when there is nothing to show. */
-    private final Timer pulse = new Timer(1000 / 40, e -> tick());
+    /** The only clock of the board: highlights, idle effects and particles. Stops when there is nothing to show. */
+    private final FrameClock pulse = new FrameClock(this::tick);
     private long lastTick;
     /** Idle effects (twinkling stars, breathing castle...) are on while the game screen is shown and not paused. */
     private boolean ambient;
@@ -169,7 +169,6 @@ public final class BoardView extends JComponent {
     void wake() {
         if (!pulse.isRunning()) {
             lastTick = System.nanoTime();
-            pulse.setDelay(1000 / 62);
             pulse.start();
         }
     }
@@ -190,9 +189,9 @@ public final class BoardView extends JComponent {
         double t = time();
         effects.update(dt, t);
         damascus.update(dt);
-        boolean busy = lively() || !movable.isEmpty() || effects.busy(t) || pieces.squashing(t)
-                || damascus.busy();
-        if (!busy) {
+        boolean quick = moves.walking() != null || effects.busy(t) || pieces.squashing(t) || damascus.busy();
+        pulse.setQuick(quick);
+        if (!quick && !lively() && movable.isEmpty()) {
             pulse.stop();
         }
         repaint();
@@ -379,7 +378,7 @@ public final class BoardView extends JComponent {
         damascus.paintRoom(g, w, h);
     }
 
-    /** Shows a new position of the pieces. The board is painted 60 times a second anyway, so it needs no extra frame. */
+    /** Shows a new position of the pieces. The clock of the board paints it anyway, so it needs no extra frame. */
     void refresh() {
         if (!pulse.isRunning()) {
             repaint();
