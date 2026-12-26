@@ -10,18 +10,12 @@ import View.ui.Theme;
 
 import javax.imageio.ImageIO;
 import javax.swing.JComponent;
-import javax.swing.JWindow;
 import javax.swing.SwingUtilities;
-import java.awt.AlphaComposite;
-import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
-import java.awt.GraphicsDevice;
-import java.awt.Point;
 import java.awt.Rectangle;
 import java.awt.RenderingHints;
-import java.awt.Transparency;
 import java.awt.Window;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
@@ -29,12 +23,9 @@ import java.awt.geom.Area;
 import java.awt.geom.Path2D;
 import java.awt.geom.Rectangle2D;
 import java.awt.image.BufferedImage;
-import java.awt.image.VolatileImage;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.List;
-import java.util.Locale;
-import java.util.Random;
 
 /**
  * The furious alligator breaks the glass of the game and crawls out onto the desktop, until the
@@ -57,18 +48,15 @@ final class BreakOut extends JComponent {
     static final String DRAG = "/damascus/hunt/drag.reel";
     static final String GLASS = "/damascus/hunt/glass.jpg";
     static final List<String> CLIPS = List.of("hunt/glass", "hunt/crawl", "hunt/drag");
-    private static final Color ICE = new Color(0xDCEBF2);
     /** When the glass gets its next cracks, in seconds. */
     private static final double[] BLOWS = {0, 0.38, 0.7};
-    private static final int RAYS = 22;
     /** Where the body of the crawling alligator is cut off, as parts of the picture's height. */
     private static final double BODY_MIDDLE = 0.49;
     private static final double BODY_HALF = 0.23;
     /** The last heave of the four, in seconds of their film. */
     private static final double LAST_HEAVE = 3.45;
 
-    private final double[] far = new double[RAYS];
-    private final double[] bend = new double[RAYS];
+    private final BrokenGlass broken = new BrokenGlass();
     private Part part;
     private double time;
     private boolean opened;
@@ -78,16 +66,11 @@ final class BreakOut extends JComponent {
     private BufferedImage glass;
     private Anim.Tween running;
     private Runnable after;
-    private JWindow over;
+    private OverDesktop over;
 
     BreakOut() {
         setOpaque(false);
         setVisible(false);
-        Random r = new Random(7);
-        for (int i = 0; i < RAYS; i++) {
-            far[i] = 0.78 + r.nextDouble() * 0.44;
-            bend[i] = (r.nextDouble() - 0.5) * 0.16;
-        }
         addMouseListener(new MouseAdapter() {
             @Override
             public void mousePressed(MouseEvent e) {
@@ -174,7 +157,7 @@ final class BreakOut extends JComponent {
 
     private void stepBack() {
         Window window = SwingUtilities.getWindowAncestor(this);
-        if (!(window instanceof DesktopWindow game) || !game.canStepBack() || !seeThrough(window)) {
+        if (!(window instanceof DesktopWindow game) || !game.canStepBack() || !OverDesktop.isPossible(window)) {
             begin(Part.CRAWL);
             return;
         }
@@ -183,78 +166,15 @@ final class BreakOut extends JComponent {
             if (part != Part.STEP_BACK || after != mine) {
                 return; // skipped meanwhile
             }
-            over = new Desktop(window);
-            over.setFocusableWindowState(false); // the keys stay with the game
-            over.setAlwaysOnTop(true);
-            over.setBackground(new Color(0, true));
-            over.setBounds(window.getGraphicsConfiguration().getBounds());
+            over = new OverDesktop(window, window.getGraphicsConfiguration().getBounds(), this::paintOver, this::skip);
             over.setVisible(true);
             begin(Part.CRAWL);
         });
     }
 
-    /** Not on Linux: it says yes there, but without a compositor the window is black. */
-    private static boolean seeThrough(Window window) {
-        return !System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("linux") && window.getGraphicsConfiguration().getDevice()
-                .isWindowTranslucencySupported(GraphicsDevice.WindowTranslucency.PERPIXEL_TRANSLUCENT);
-    }
-
-    /**
-     * What is over the desktop: only the alligator and the players, everything else is see-through.
-     * It paints itself, because Swing wipes a see-through window before every picture, and then the
-     * alligator would flash.
-     */
-    private final class Desktop extends JWindow {
-        /** The next picture is finished here first, so the desktop is never seen through it. */
-        private transient VolatileImage next;
-
-        Desktop(Window game) {
-            super(game);
-            addMouseListener(new MouseAdapter() {
-                @Override
-                public void mousePressed(MouseEvent e) {
-                    skip();
-                }
-            });
-        }
-
-        @Override
-        public void paint(Graphics g0) {
-            Graphics2D g = (Graphics2D) g0.create();
-            g.setComposite(AlphaComposite.Src); // the old picture goes and the new one comes in one step
-            int tries = 0;
-            do {
-                if (next == null || next.getWidth() != getWidth() || next.getHeight() != getHeight()
-                        || next.validate(getGraphicsConfiguration()) == VolatileImage.IMAGE_INCOMPATIBLE) {
-                    next = getGraphicsConfiguration().createCompatibleVolatileImage(getWidth(), getHeight(),
-                            Transparency.TRANSLUCENT);
-                    next.validate(getGraphicsConfiguration());
-                }
-                paintNext();
-                g.drawImage(next, 0, 0, null);
-            } while (next.contentsLost() && ++tries < 3);
-            g.dispose();
-        }
-
-        private void paintNext() {
-            Graphics2D g = next.createGraphics();
-            g.setComposite(AlphaComposite.Clear);
-            g.fillRect(0, 0, getWidth(), getHeight());
-            g.setComposite(AlphaComposite.SrcOver);
-            if (BreakOut.this.isShowing()) {
-                Point game = SwingUtilities.convertPoint(BreakOut.this, 0, 0, this);
-                paintActors(Theme.quality(g), new Rectangle(game, BreakOut.this.getSize()));
-            }
-            g.dispose();
-        }
-
-        @Override
-        public void dispose() {
-            super.dispose();
-            if (next != null) {
-                next.flush();
-                next = null;
-            }
+    private void paintOver(Graphics2D g) {
+        if (isShowing()) {
+            paintActors(g, new Rectangle(SwingUtilities.convertPoint(this, 0, 0, over), getSize()));
         }
     }
 
@@ -311,22 +231,6 @@ final class BreakOut extends JComponent {
         return new Rectangle2D.Double(w * 0.5 - wide, h * 0.54 - high, 2 * wide, 2 * high);
     }
 
-    private Path2D jagged(Rectangle2D hole, double size) {
-        Path2D path = new Path2D.Double();
-        for (int i = 0; i < RAYS; i++) {
-            double angle = 2 * Math.PI * i / RAYS + bend[i];
-            double x = hole.getCenterX() + Math.cos(angle) * hole.getWidth() / 2 * far[i] * size;
-            double y = hole.getCenterY() + Math.sin(angle) * hole.getHeight() / 2 * far[i] * size;
-            if (i == 0) {
-                path.moveTo(x, y);
-            } else {
-                path.lineTo(x, y);
-            }
-        }
-        path.closePath();
-        return path;
-    }
-
     @Override
     protected void paintComponent(Graphics g0) {
         if (part == null) {
@@ -341,12 +245,7 @@ final class BreakOut extends JComponent {
         } else {
             double shut = part == Part.SEAL ? 1 - time / Part.SEAL.seconds : 1;
             if (opened) {
-                Path2D edge = jagged(hole, shut);
-                g.setColor(Color.BLACK);
-                g.fill(edge);
-                g.setColor(ICE);
-                g.setStroke(new BasicStroke(h / 260f));
-                g.draw(edge);
+                broken.paintHole(g, hole, shut, h);
             }
             paintCracks(g, hole, Math.hypot(w, h) / 2, shut);
         }
@@ -370,26 +269,7 @@ final class BreakOut extends JComponent {
                 g.fillRect(0, 0, getWidth(), getHeight());
             }
         }
-        double length = reach * blows / BLOWS.length;
-        for (int i = 0; i < RAYS; i++) {
-            double angle = 2 * Math.PI * i / RAYS + bend[i];
-            double from = opened ? hole.getHeight() / 2 * far[i] : 0;
-            Path2D line = new Path2D.Double();
-            line.moveTo(hole.getCenterX() + Math.cos(angle) * from, hole.getCenterY() + Math.sin(angle) * from);
-            for (int k = 1; k <= 5; k++) {
-                double d = from + (length * far[i] - from) * k / 5;
-                double a = angle + bend[(i + k * 5) % RAYS] * (k % 2 == 0 ? 1 : -1);
-                line.lineTo(hole.getCenterX() + Math.cos(a) * d, hole.getCenterY() + Math.sin(a) * d);
-            }
-            g.setStroke(new BasicStroke(getHeight() / 300f));
-            g.setColor(Theme.alpha(Color.BLACK, (float) (0.55 * strength)));
-            g.translate(1.5, 1.5);
-            g.draw(line);
-            g.translate(-1.5, -1.5);
-            g.setStroke(new BasicStroke(getHeight() / 520f));
-            g.setColor(Theme.alpha(ICE, (float) (0.9 * strength)));
-            g.draw(line);
-        }
+        broken.paintCracks(g, hole, opened, reach * blows / BLOWS.length, strength, getHeight());
     }
 
     /** The drawn moment when it comes through: closer and closer, and it shakes. */
@@ -425,7 +305,7 @@ final class BreakOut extends JComponent {
         }
         if (part == Part.CRAWL) {
             // it comes from the dark: what is still behind the glass is not seen
-            Path2D edge = jagged(new Rectangle2D.Double(game.x + hole.getX(), game.y + hole.getY(), hole.getWidth(),
+            Path2D edge = broken.edge(new Rectangle2D.Double(game.x + hole.getX(), game.y + hole.getY(), hole.getWidth(),
                     hole.getHeight()), 1);
             Area seen = new Area(edge);
             seen.add(new Area(new Rectangle2D.Double(middleX - 4 * wide, middleY - 4 * high, 4 * wide, 8 * high)));
