@@ -82,6 +82,7 @@ public final class AppController {
         autoSave.leave();
         HomeScreen home = new HomeScreen(this::showSetup, this::showGuide, this::showHistory, admin::showSignIn,
                 frame::requestExit);
+        home.whenLookChanges(this::showHome);
         savedGames.load().ifPresent(saved -> home.offerSaved(saved, () -> continueGame(saved)));
         frame.showScreen(home);
     }

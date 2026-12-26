@@ -3,6 +3,7 @@ package View.game;
 import Model.Player;
 import View.ui.Anim;
 import View.ui.DamascusCard;
+import View.ui.Text;
 import View.ui.Theme;
 
 import javax.swing.JComponent;
@@ -86,7 +87,7 @@ final class TurnCard extends JComponent {
             name = name.substring(0, name.length() - 1);
         }
         g.drawString(name, tx, (float) (y + 40));
-        g.setFont(Theme.ui(500, 13.5f));
+        g.setFont(Text.shrink(g, Theme.ui(500, 13.5f), hint, w - tx - 8));
         g.setColor(Theme.CHALK_DIM);
         g.drawString(hint, tx, (float) (y + 60));
         if (timed) {

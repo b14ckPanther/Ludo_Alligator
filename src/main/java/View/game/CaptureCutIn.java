@@ -3,6 +3,7 @@ package View.game;
 import Model.PlayerColor;
 import View.ui.Anim;
 import View.ui.Memory;
+import View.ui.Settings;
 import View.ui.Sfx;
 import View.ui.Theme;
 
@@ -518,7 +519,7 @@ final class CaptureCutIn extends JComponent {
      * get smaller when they are wider than most (0: any width is fine).
      */
     static void say(Graphics2D g, String text, double x, double y, double size, double most, double t) {
-        if (t <= 0) {
+        if (t <= 0 || !Settings.on(Settings.Flag.SUBTITLES)) {
             return;
         }
         BufferedImage picture = word(text);

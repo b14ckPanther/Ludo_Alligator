@@ -71,7 +71,7 @@ final class FilmScene extends JComponent {
     /** Plays the film, then calls done. Without effects there is no film and done is called right away. */
     void play(Film film, Runnable done) {
         close();
-        if (!Quality.particles()) {
+        if (!Quality.scenes()) {
             done.run();
             return;
         }

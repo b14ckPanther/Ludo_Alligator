@@ -121,7 +121,7 @@ final class LineCutIn extends JComponent {
     /** Shows the scene, then calls done. Without effects done is called right away. */
     void play(PlayerColor who, Line line, Runnable done) {
         close();
-        if (!Quality.particles()) {
+        if (!Quality.scenes()) {
             done.run();
             return;
         }

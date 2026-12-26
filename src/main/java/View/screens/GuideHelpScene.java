@@ -107,8 +107,8 @@ final class GuideHelpScene extends GuideScene {
         if (tip > 0) {
             Point2D.Double star = plane.at(2.5, 1.1);
             Graphics2D gt = GuideText.faded(g, tip);
-            Font titleFont = Theme.ui(700, 13f);
-            Font textFont = Theme.ui(500, 12.5f);
+            Font titleFont = Theme.drawn(700, 13f);
+            Font textFont = Theme.drawn(500, 12.5f);
             String text = "Pieces on a star can't be captured";
             double w = gt.getFontMetrics(textFont).stringWidth(text) + 24;
             double x = star.x - w / 2;
@@ -149,7 +149,7 @@ final class GuideHelpScene extends GuideScene {
         // clock
         long seconds = 161 + (long) Math.floor(Math.min(t, PAUSE));
         Icons.draw(g, Icon.CLOCK, PX + 20, PY + 21, 20, paused ? Theme.GOLD : Theme.CHALK_DIM);
-        g.setFont(Theme.mono(600, 21f));
+        g.setFont(Theme.drawnMono(600, 21f));
         g.setColor(paused ? Theme.GOLD : Theme.CHALK);
         g.drawString(Theme.formatDuration(seconds), (float) (PX + 50), (float) (PY + 39));
         // pause button
@@ -170,7 +170,7 @@ final class GuideHelpScene extends GuideScene {
         g.fill(button);
         g.setColor(Theme.alpha(Color.WHITE, open ? 0.45f : 0.2f));
         g.draw(button);
-        g.setFont(Theme.ui(700, 13.5f));
+        g.setFont(Theme.drawn(700, 13.5f));
         FontMetrics fm = g.getFontMetrics();
         double tw = fm.stringWidth("Board key") + 24;
         Icons.draw(g, Icon.QUESTION, PX + PW / 2 - tw / 2, PY + 76, 16, Theme.CHALK);
@@ -181,10 +181,10 @@ final class GuideHelpScene extends GuideScene {
         double log = 1 - GuideArt.span(t, KEY, KEY + 0.25);
         if (log > 0) {
             Graphics2D gl = GuideText.faded(g, log);
-            gl.setFont(Theme.ui(700, 11.5f));
+            gl.setFont(Theme.drawn(700, 11.5f));
             gl.setColor(Theme.CHALK_FAINT);
             gl.drawString("GAME LOG", (float) (PX + 26), (float) (PY + 140));
-            gl.setFont(Theme.ui(500, 13f));
+            gl.setFont(Theme.drawn(500, 13f));
             for (int i = 0; i < LOG.length; i++) {
                 double y = PY + 170 + i * 32;
                 gl.setColor(i % 2 == 0 ? RED : BLUE);
@@ -222,7 +222,7 @@ final class GuideHelpScene extends GuideScene {
                 }
             }
             gt.dispose();
-            gr.setFont(Theme.ui(700, 14f));
+            gr.setFont(Theme.drawn(700, 14f));
             gr.setColor(Theme.CHALK);
             gr.drawString(KEY_NAMES[i], (float) (x + 54), (float) (y + 25));
             gr.dispose();
@@ -243,10 +243,10 @@ final class GuideHelpScene extends GuideScene {
         g.setColor(paused ? Theme.GOLD : Theme.alpha(Color.WHITE, 0.3f));
         g.setStroke(new BasicStroke(1.4f));
         g.draw(new RoundRectangle2D.Double(x + 0.7, y + down + 0.7, 64.6, 40.6, 12, 12));
-        g.setFont(Theme.ui(700, 15f));
+        g.setFont(Theme.drawn(700, 15f));
         g.setColor(Theme.CHALK);
         GuideSigns.centered(g, "Esc", x + 33, y + down + 26.5);
-        g.setFont(Theme.ui(600, 13f));
+        g.setFont(Theme.drawn(600, 13f));
         g.setColor(Theme.CHALK_DIM);
         g.drawString(paused ? "paused, Esc again to go on" : "pauses the game", (float) (x + 80), (float) (y + 29));
     }

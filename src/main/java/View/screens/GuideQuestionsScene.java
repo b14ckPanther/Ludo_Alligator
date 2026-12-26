@@ -152,7 +152,7 @@ final class GuideQuestionsScene extends GuideScene {
         g.draw(card);
         g.setColor(level);
         g.fill(new RoundRectangle2D.Double(CARD_X + 18, CARD_Y + 18, 122, 22, 22, 22));
-        g.setFont(Theme.ui(700, 11f));
+        g.setFont(Theme.drawn(700, 11f));
         g.setColor(Theme.INK);
         GuideSigns.centered(g, "MEDIUM QUESTION", CARD_X + 79, CARD_Y + 33);
 
@@ -166,10 +166,10 @@ final class GuideQuestionsScene extends GuideScene {
         g.draw(new Ellipse2D.Double(cx - 19, cy - 19, 38, 38));
         g.setColor(answered ? Theme.CHALK_FAINT : Theme.CHALK);
         g.draw(new Arc2D.Double(cx - 19, cy - 19, 38, 38, 90, 360 * left / 45, Arc2D.OPEN));
-        g.setFont(Theme.mono(600, 13f));
+        g.setFont(Theme.drawnMono(600, 13f));
         GuideSigns.centered(g, String.valueOf((int) Math.ceil(left)), cx, cy + 4.5);
 
-        g.setFont(Theme.ui(700, 15.5f));
+        g.setFont(Theme.drawn(700, 15.5f));
         g.setColor(Theme.CHALK);
         g.drawString("How many pieces does each player have?", (float) (CARD_X + 18), (float) (CARD_Y + 72));
 
@@ -187,10 +187,10 @@ final class GuideQuestionsScene extends GuideScene {
             g.draw(shape);
             g.setColor(Theme.alpha(Color.WHITE, 0.1f));
             g.fill(new Ellipse2D.Double(box[0] + 8, box[1] + 8, 22, 22));
-            g.setFont(Theme.ui(700, 12f));
+            g.setFont(Theme.drawn(700, 12f));
             g.setColor(Theme.CHALK_DIM);
             GuideSigns.centered(g, String.valueOf((char) ('A' + i)), box[0] + 19, box[1] + 23.5);
-            g.setFont(Theme.ui(600, 14f));
+            g.setFont(Theme.drawn(600, 14f));
             g.setColor(Theme.CHALK);
             g.drawString(ANSWERS[i], (float) (box[0] + 40), (float) (box[1] + 24));
             if (mark != null) {

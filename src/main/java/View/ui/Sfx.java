@@ -53,6 +53,8 @@ public final class Sfx {
     /** Volume of the sound effects and of the music, 0 to 1. Half by default, kept between runs. */
     private volatile float effectsVolume = saved("effectsVolume");
     private volatile float musicVolume = saved("musicVolume");
+    /** Volume of the voices, or less than 0 while nobody chose one: then they follow the effects as before. */
+    private volatile float voicesVolume = savedVoices();
     private volatile boolean ready;
     /** True once the sounds are made, or once it is clear there is no audio device to make them for. */
     private volatile boolean loaded;
@@ -112,6 +114,31 @@ public final class Sfx {
     public void setMusicVolume(float volume) {
         musicVolume = clamp(volume);
         save("musicVolume", musicVolume);
+    }
+
+    /** Volume of what the men say in the scenes. */
+    public float voicesVolume() {
+        return voicesVolume < 0 ? effectsVolume : voicesVolume;
+    }
+
+    /** Sets the volume of the voices (0 to 1) and keeps it for the next run. */
+    public void setVoicesVolume(float volume) {
+        voicesVolume = clamp(volume);
+        save("voicesVolume", voicesVolume);
+    }
+
+    private static float savedVoices() {
+        try {
+            float stored = Settings.node().getFloat("voicesVolume", -1);
+            return stored < 0 ? -1 : clamp(stored);
+        } catch (Exception | Error e) {
+            return -1;
+        }
+    }
+
+    /** The lines, the shouts in the capture scenes and the films; not the slams and slashes round them. */
+    static boolean isVoice(String clip) {
+        return clip.startsWith("lines/") || clip.startsWith("films/") || clip.endsWith("-taunt") || clip.endsWith("-no");
     }
 
     static float clamp(float v) {
@@ -175,7 +202,7 @@ public final class Sfx {
         float[] data = clip(name);
         synchronized (voices) {
             if (data.length > 1 && voices.size() < MAX_VOICES) {
-                voices.add(new Voice(data, gain * effectsVolume, 1));
+                voices.add(new Voice(data, gain * (isVoice(name) ? voicesVolume() : effectsVolume), 1));
             }
         }
     }
