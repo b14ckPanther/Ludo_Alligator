@@ -26,16 +26,16 @@ import java.util.List;
  *
  * <p>The loading itself starts the moment the game is launched ({@link #startLoading}), on a
  * background thread, so it goes on while the intro plays. The bar shows how far it really is.
- * Meanwhile the alligator breaks into the old quarter, a film of about 5 s. When the loading is done
- * the main menu is built under this screen; the film can be skipped once the menu is ready. At the end
- * the camera goes into the open jaws and comes out in the menu.
+ * Meanwhile the four players stand at the water where the alligator waits, a film of about 4 s.
+ * When the loading is done the main menu is built under this screen; the film can be skipped once
+ * the menu is ready. At the end the camera goes into the open jaws and comes out in the menu.
  */
 public final class SplashScreen extends JComponent {
     /** One piece of loading work, with what the player reads under the bar meanwhile. */
     public record Step(String label, Runnable work) { }
 
     private static final long MIN_MILLIS = 1500;
-    /** The film is about 5 s; the menu never waits longer than this for it. */
+    /** The film is about 4 s; the menu never waits longer than this for it. */
     private static final long MAX_MILLIS = 7000;
     /** The menu is built once the screen has been seen for this long, so its first frame is not held up. */
     private static final long BUILD_AFTER_MILLIS = 250;
@@ -229,9 +229,9 @@ public final class SplashScreen extends JComponent {
             double t = Math.min(1, (now - fadeFrom) / (double) FADE_MILLIS);
             double k = 1 + 1.6 * t * t;
             g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, (float) (1 - t * t)));
-            g.translate(w * 0.55, h * 0.78);
+            g.translate(w * 0.5, h * 0.4);
             g.scale(k, k);
-            g.translate(-w * 0.55, -h * 0.78);
+            g.translate(-w * 0.5, -h * 0.4);
         }
         g.setColor(NIGHT);
         g.fillRect(0, 0, w, h);
