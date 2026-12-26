@@ -154,12 +154,7 @@ public final class Theme {
         return font("Rakkas-400", size * DISPLAY_SCALE, Font.SERIF, Font.BOLD);
     }
 
-    /** In Arabic the whole game is written in the letters of its titles. */
-    private static boolean oneFont() {
-        return Settings.language() == Settings.Language.ARABIC;
-    }
-
-    /** Bricolage Grotesque, used for normal text and buttons. Weights 400 to 800. */
+    /** Bricolage Grotesque, used for normal text and buttons. Weights 400 to 800. Hebrew and Arabic have one font for everything. */
     public static Font ui(int weight, float size) {
         return drawn(weight, readable(size));
     }
@@ -171,13 +166,13 @@ public final class Theme {
 
     /** Text inside a drawing with fixed boxes: it doesn't follow the text size option. */
     public static Font drawn(int weight, float size) {
-        return oneFont() ? rakkas(size)
+        return Words.rightToLeft() ? display(weight, size)
                 : font(uiFile(weight), size, Font.SANS_SERIF, weight >= 600 ? Font.BOLD : Font.PLAIN);
     }
 
     /** Like {@link #drawn}, with the letters of {@link #mono}. */
     public static Font drawnMono(int weight, float size) {
-        return oneFont() ? rakkas(size) : font(monoFile(weight), size, Font.MONOSPACED, Font.PLAIN);
+        return Words.rightToLeft() ? display(weight, size) : font(monoFile(weight), size, Font.MONOSPACED, Font.PLAIN);
     }
 
     /** Normal text follows the text size option; what is big already stays. */
@@ -187,18 +182,18 @@ public final class Theme {
 
     /** Manga letters for the anime scenes. */
     public static Font manga(float size) {
-        if (oneFont()) {
+        if (Settings.language() == Settings.Language.ARABIC) {
             return font("Rakkas-400", size, Font.SERIF, Font.BOLD);
         }
         return font("Karantina-700", size, Font.SANS_SERIF, Font.BOLD);
     }
 
     private static String uiFile(int weight) {
-        return (Words.rightToLeft() ? "Rubik-" : "Bricolage-") + weight;
+        return "Bricolage-" + weight;
     }
 
     private static String monoFile(int weight) {
-        return Words.rightToLeft() ? "Rubik-" + Math.min(800, weight) : "JetBrainsMono-" + weight;
+        return "JetBrainsMono-" + weight;
     }
 
     /** Rubik in the size of this font: it has English, Hebrew and Arabic letters. */

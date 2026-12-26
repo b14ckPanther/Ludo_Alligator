@@ -10,6 +10,7 @@ import javax.swing.SwingUtilities;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.image.BufferedImage;
+import java.util.List;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.prefs.Preferences;
@@ -175,16 +176,18 @@ class WordsTest {
     }
 
     @Test
-    void arabicHasOneFont() {
-        Settings.setLanguage(Settings.Language.ARABIC);
-        String title = Theme.display(900, 20).getFontName();
-        assertEquals(title, Theme.ui(400, 14).getFontName());
-        assertEquals(title, Theme.mono(600, 14).getFontName());
-        assertEquals(title, Theme.drawn(600, 14).getFontName());
-        assertEquals(title, Theme.drawnMono(600, 14).getFontName());
-        for (Words.Entry entry : Words.entries()) {
-            String said = entry.in(Settings.Language.ARABIC).replaceAll("<[^>]*>", "").replaceAll("[\\u2190\\u2192]", "");
-            assertTrue(Theme.ui(400, 14).canDisplayUpTo(said) < 0, said);
+    void hebrewAndArabicHaveOneFontEach() {
+        for (Settings.Language language : List.of(Settings.Language.HEBREW, Settings.Language.ARABIC)) {
+            Settings.setLanguage(language);
+            String title = Theme.display(900, 20).getFontName();
+            assertEquals(title, Theme.ui(400, 14).getFontName());
+            assertEquals(title, Theme.mono(600, 14).getFontName());
+            assertEquals(title, Theme.drawn(600, 14).getFontName());
+            assertEquals(title, Theme.drawnMono(600, 14).getFontName());
+            for (Words.Entry entry : Words.entries()) {
+                String said = entry.in(language).replaceAll("<[^>]*>", "").replaceAll("[\\u2190\\u2192]", "");
+                assertTrue(Theme.ui(400, 14).canDisplayUpTo(said) < 0, said);
+            }
         }
     }
 
