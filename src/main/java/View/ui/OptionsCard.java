@@ -46,7 +46,7 @@ public final class OptionsCard extends JComponent {
 
     /** The parts of the panel, in the order of the tabs. */
     public enum Section {
-        SOUND("Sound"), GRAPHICS("Graphics"), SCENES("Scenes"), BOARD("Board"), GAME("Game"), DISPLAY("Display");
+        SOUND("Sound"), SCENES("Scenes"), GRAPHICS("Graphics"), BOARD("Board"), GAME("Game"), DISPLAY("Display");
 
         private final String title;
 
