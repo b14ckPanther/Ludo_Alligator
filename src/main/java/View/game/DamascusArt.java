@@ -191,7 +191,7 @@ public final class DamascusArt {
         }
     }
 
-    private static BufferedImage read(String file) {
+    static BufferedImage read(String file) {
         try (InputStream in = DamascusArt.class.getResourceAsStream("/damascus/" + file)) {
             if (in == null) {
                 throw new IOException("Missing picture " + file);
