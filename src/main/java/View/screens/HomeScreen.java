@@ -101,7 +101,8 @@ public final class HomeScreen extends Screen {
                 + "Roll a six to leave your castle, break the pieces in your way and be the first "
                 + "to bring all four home.", Theme.ui(400, 17f), Theme.CHALK, 430);
         blurb.setAlignmentX(Component.LEFT_ALIGNMENT);
-        blurb.setMinimumSize(blurb.getPreferredSize()); // in a small window the buttons shrink, not the text
+        // three lines: in a small window the buttons shrink, not the text
+        blurb.setMinimumSize(new Dimension(430, 3 * blurb.getFontMetrics(blurb.getFont()).getHeight()));
         left.add(blurb);
         left.add(Box.createVerticalStrut(34));
 
@@ -328,6 +329,7 @@ public final class HomeScreen extends Screen {
 
         Wordmark() {
             setPreferredSize(new Dimension(560, 178));
+            setMinimumSize(new Dimension(430, 178));
             setMaximumSize(new Dimension(620, 178));
         }
 
