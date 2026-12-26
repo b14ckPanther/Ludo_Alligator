@@ -144,27 +144,30 @@ public final class Theme {
      * posters. It has one weight, so every weight looks the same.
      */
     public static Font display(int weight, float size) {
+        if (Settings.language() == Settings.Language.HEBREW) {
+            return font("SuezOne-400", size, Font.SERIF, Font.BOLD); // Rakkas has no Hebrew letters
+        }
         return font("Rakkas-400", size * DISPLAY_SCALE, Font.SERIF, Font.BOLD);
     }
 
     /** Bricolage Grotesque, used for normal text and buttons. Weights 400 to 800. */
     public static Font ui(int weight, float size) {
-        return font("Bricolage-" + weight, readable(size), Font.SANS_SERIF, weight >= 600 ? Font.BOLD : Font.PLAIN);
+        return font(uiFile(weight), readable(size), Font.SANS_SERIF, weight >= 600 ? Font.BOLD : Font.PLAIN);
     }
 
     /** JetBrains Mono, used for numbers that should line up (times, dates). */
     public static Font mono(int weight, float size) {
-        return font("JetBrainsMono-" + weight, readable(size), Font.MONOSPACED, Font.PLAIN);
+        return font(monoFile(weight), readable(size), Font.MONOSPACED, Font.PLAIN);
     }
 
     /** Text inside a drawing with fixed boxes: it doesn't follow the text size option. */
     public static Font drawn(int weight, float size) {
-        return font("Bricolage-" + weight, size, Font.SANS_SERIF, weight >= 600 ? Font.BOLD : Font.PLAIN);
+        return font(uiFile(weight), size, Font.SANS_SERIF, weight >= 600 ? Font.BOLD : Font.PLAIN);
     }
 
     /** Like {@link #drawn}, with the letters of {@link #mono}. */
     public static Font drawnMono(int weight, float size) {
-        return font("JetBrainsMono-" + weight, size, Font.MONOSPACED, Font.PLAIN);
+        return font(monoFile(weight), size, Font.MONOSPACED, Font.PLAIN);
     }
 
     /** Normal text follows the text size option; what is big already stays. */
@@ -175,6 +178,19 @@ public final class Theme {
     /** Hebrew manga letters for the anime scenes. */
     public static Font manga(float size) {
         return font("Karantina-700", size, Font.SANS_SERIF, Font.BOLD);
+    }
+
+    private static String uiFile(int weight) {
+        return (Words.rightToLeft() ? "Rubik-" : "Bricolage-") + weight;
+    }
+
+    private static String monoFile(int weight) {
+        return Words.rightToLeft() ? "Rubik-" + Math.min(800, weight) : "JetBrainsMono-" + weight;
+    }
+
+    /** Rubik in the size of this font: it has English, Hebrew and Arabic letters. */
+    static Font everyLetter(Font font) {
+        return font("Rubik-600", font.getSize2D(), Font.SANS_SERIF, Font.BOLD);
     }
 
     private static synchronized Font font(String file, float size, String fallback, int style) {
@@ -222,5 +238,11 @@ public final class Theme {
         long m = (seconds % 3600) / 60;
         long s = seconds % 60;
         return h > 0 ? String.format("%d:%02d:%02d", h, m, s) : String.format("%02d:%02d", m, s);
+    }
+
+    /** The font with a little room between its letters. Arabic letters have to touch, so there it stays as it is. */
+    public static Font spaced(Font font, float tracking) {
+        return Words.rightToLeft() ? font
+                : font.deriveFont(java.util.Map.of(java.awt.font.TextAttribute.TRACKING, tracking));
     }
 }

@@ -1,0 +1,741 @@
+# The texts of the game: English | Hebrew | Arabic, one text in a line.
+# {n} is a number, {k} a number from 3 to 10 (Arabic counts these differently),
+# {w} words that are translated too, {t} a text that stays as it is, such as a name.
+
+# --- words that are used in other texts
+Easy | קל | سهل
+Medium | בינוני | متوسط
+Hard | קשה | صعب
+easy | קלה | سهل
+medium | בינונית | متوسط
+hard | קשה | صعب
+Red | אדום | أحمر
+Green | ירוק | أخضر
+Yellow | צהוב | أصفر
+Blue | כחול | أزرق
+Red {n} | אדום {n} | أحمر {n}
+Green {n} | ירוק {n} | أخضر {n}
+Yellow {n} | צהוב {n} | أصفر {n}
+Blue {n} | כחול {n} | أزرق {n}
+Player {n} | שחקן {n} | لاعب {n}
+Boost | בוסט | بوست
+UltraBoost | אולטרה-בוסט | ألترا بوست
+Computer | מחשב | كمبيوتر
+Person | אדם | إنسان
+1 square | צעד אחד | خطوة واحدة
+2 squares | שני צעדים | خطوتان
+{k} squares | {k} צעדים | {k} خطوات
+{n} squares | {n} צעדים | {n} خطوة
+1 hit | פגיעה אחת | إصابة واحدة
+2 hits | שתי פגיעות | إصابتان
+{k} hits | {k} פגיעות | {k} إصابات
+{n} hits | {n} פגיעות | {n} إصابة
+{t} (computer) | {t} (מחשב) | {t} (كمبيوتر)
+
+# --- main menu
+Play | משחק | العب
+Continue | המשך | متابعة
+The Hunt | המצוד | الصيد
+How to play | איך משחקים | كيف نلعب
+Game history | היסטוריית משחקים | سجل الألعاب
+Admin | ניהול | الإدارة
+Options | הגדרות | الإعدادات
+Exit | יציאה | خروج
+Three-minute tour | סיור בשלוש דקות | جولة في ثلاث دقائق
+There is no game to go on with | אין משחק להמשיך | لا توجد لعبة لمتابعتها
+Four men, one board, one night in the old city. Roll a six to leave your castle, break the pieces in your way and be the first to bring all four home. | ארבעה גברים, לוח אחד, לילה אחד בעיר העתיקה. מוציאים שש כדי לצאת מהטירה, שוברים את מי שעומד בדרך, והראשון שמביא את כל הארבעה הביתה מנצח. | أربعة رجال، لوح واحد، وليلة واحدة في المدينة القديمة. ارمِ ستة لتخرج من قلعتك، واكسر من يقف في طريقك، وكن أول من يوصل قطعه الأربع إلى البيت.
+Your {w} game is waiting. It's {t}'s turn, after {t} of play. A new game takes the place of this one. | משחק ברמה {w} מחכה לך. התור של {t}, אחרי {t} של משחק. משחק חדש יבוא במקומו. | لعبتك بمستوى {w} بانتظارك. الدور على {t} بعد {t} من اللعب. لعبة جديدة تحل محلها.
+Leave Ludo? | לצאת מלודו? | الخروج من لودو؟
+Leave | יציאה | خروج
+Stay | להישאר | البقاء
+The game will close. | המשחק ייסגר. | ستُغلق اللعبة.
+
+# --- opening
+Loading | טוען | تحميل
+Opening the game | פותח את המשחק | فتح اللعبة
+Ready | מוכן | جاهز
+Loading fonts | טוען גופנים | تحميل الخطوط
+Loading pictures | טוען תמונות | تحميل الصور
+Loading sounds | טוען צלילים | تحميل الأصوات
+Press Space to continue | רווח כדי להמשיך | اضغط المسافة للمتابعة
+{w} {n}% | {w} {n}% | {w} {n}%
+HOLD SPACE TO SKIP | להחזיק רווח כדי לדלג | اضغط مطولا على المسافة للتخطي
+
+# --- tour and show
+Ludo in three minutes | לודו בשלוש דקות | لودو في ثلاث دقائق
+First the end of a Hard game, then The Hunt. | קודם סוף של משחק קשה, ואז המצוד. | أولا نهاية لعبة صعبة، ثم الصيد.
+Play it for all four players, or lean back and watch. | לשחק בשביל כל הארבעה, או לשבת ולצפות. | العب عن اللاعبين الأربعة، أو اجلس وشاهد.
+{t} or F5 starts over at any time. | {t} או F5 מתחילים מחדש בכל רגע. | {t} أو F5 للبدء من جديد في أي وقت.
+Play it | לשחק | العبها
+Watch it | לצפות | شاهدها
+Home | בית | الرئيسية
+Show again | להציג שוב | اعرض مجددا
+Tour again | סיור נוסף | جولة أخرى
+Show a moment | להציג רגע | اعرض لحظة
+It goes back to the main menu by itself. Esc closes | חוזר לתפריט הראשי לבד. Esc סוגר | يعود إلى القائمة الرئيسية وحده. Esc للإغلاق
+A capture | אכילה | أسر قطعة
+A hard question | שאלה קשה | سؤال صعب
+A surprise | הפתעה | مفاجأة
+The Hunt, before the fury | המצוד, לפני הזעם | الصيد، قبل الغضب
+The alligator breaks out | התנין פורץ החוצה | التمساح يخرج من اللعبة
+The last film | הסרט האחרון | الفيلم الأخير
+Betray a friend | לבגוד בחבר | خيانة صديق
+The die escapes | הקובייה בורחת | النرد يهرب
+
+# --- new game
+New game | משחק חדש | لعبة جديدة
+Take your seats, then pick a level and a table. | תופסים מקום, ואז בוחרים רמה ושולחן. | خذوا أماكنكم، ثم اختاروا المستوى والطاولة.
+One team, one to four players, against the alligator. | קבוצה אחת, אחד עד ארבעה שחקנים, נגד התנין. | فريق واحد، من لاعب إلى أربعة، ضد التمساح.
+Back | חזרה | رجوع
+Start game | להתחיל משחק | ابدأ اللعبة
+Start the hunt | להתחיל במצוד | ابدأ الصيد
+All computers | כולם מחשב | الكل كمبيوتر
+Every player is the computer: watch a whole hunt | כל השחקנים מחשב: צופים במצוד שלם | كل اللاعبين كمبيوتر: شاهد صيدا كاملا
+Every player is the computer: watch a whole game | כל השחקנים מחשב: צופים במשחק שלם | كل اللاعبين كمبيوتر: شاهد لعبة كاملة
+{w} board | לוח {w} | لوح {w}
+Number of players | מספר השחקנים | عدد اللاعبين
+2 players | 2 שחקנים | لاعبان
+{n} players | {n} שחקנים | {n} لاعبين
+{n} computers, you watch | {n} מחשבים, אתם צופים | {n} كمبيوتر، وأنتم تشاهدون
+1 person and 1 computer | אדם אחד ומחשב אחד | إنسان واحد وكمبيوتر واحد
+1 person and {n} computers | אדם אחד ו-{n} מחשבים | إنسان واحد و{n} كمبيوتر
+2 people and 1 computer | 2 אנשים ומחשב אחד | شخصان وكمبيوتر واحد
+2 people and {n} computers | 2 אנשים ו-{n} מחשבים | شخصان و{n} كمبيوتر
+{n} people and 1 computer | {n} אנשים ומחשב אחד | {n} أشخاص وكمبيوتر واحد
+{n} people and {n} computers | {n} אנשים ו-{n} מחשבים | {n} أشخاص و{n} كمبيوتر
+Player name | שם השחקן | اسم اللاعب
+PLAYER {n} | שחקן {n} | لاعب {n}
+· COMPUTER | · מחשב | · كمبيوتر
+Name of player {n} | השם של שחקן {n} | اسم اللاعب {n}
+Player {n} is played by | מי משחק את שחקן {n} | من يلعب اللاعب {n}
+Remove player {n} | להסיר את שחקן {n} | إزالة اللاعب {n}
+Remove this player | להסיר את השחקן | إزالة هذا اللاعب
+Color of player {n} | הצבע של שחקן {n} | لون اللاعب {n}
+{w} is taken | {w} תפוס | {w} محجوز
+Add player | להוסיף שחקן | إضافة لاعب
+Add player {n} | להוסיף את שחקן {n} | إضافة اللاعب {n}
+SEAT {n} IS FREE | מקום {n} פנוי | المقعد {n} فارغ
+Step die | קוביית צעדים | نرد الخطوات
+Step die + Boost die | קוביית צעדים + קוביית בוסט | نرد الخطوات + نرد البوست
+Step die + UltraBoost die | קוביית צעדים + אולטרה-בוסט | نرد الخطوات + ألترا بوست
+{n} squares · 1 ring | {n} משבצות · טבעת אחת | {n} مربعا · حلقة واحدة
+{n} squares · 2 rings | {n} משבצות · 2 טבעות | {n} مربعا · حلقتان
+{n} squares · {n} rings | {n} משבצות · {n} טבעות | {n} مربعا · {n} حلقات
+{k} safe squares | {k} משבצות בטוחות | {k} مربعات آمنة
+{n} safe squares | {n} משבצות בטוחות | {n} مربعا آمنا
+No questions, no surprises | בלי שאלות, בלי הפתעות | بلا أسئلة وبلا مفاجآت
+{k} questions · {n} surprises | {k} שאלות · {n} הפתעות | {k} أسئلة · {n} مفاجآت
+{n} questions · {n} surprises | {n} שאלות · {n} הפתעות | {n} سؤالا · {n} مفاجآت
+{w} difficulty | רמה: {w} | المستوى: {w}
+{w} difficulty, not available yet | רמה: {w}, עוד לא זמינה | المستوى: {w}، غير متاح بعد
+Courtyard | חצר | فناء الدار
+A night in an old courtyard, with lanterns of colored glass. | לילה בחצר עתיקה, עם פנסי זכוכית צבעונית. | ليلة في فناء دار قديمة، بفوانيس من الزجاج الملون.
+Bab al-Hara | באב אל-חארה | باب الحارة
+The gate at sunset. The alligator watches every move. | השער בשקיעה. התנין עוקב אחרי כל מהלך. | البوابة عند الغروب. التمساح يراقب كل حركة.
+Coffeehouse | בית קפה | المقهى
+The storyteller's coffeehouse, with coffee and brass lamps. | בית הקפה של מספר הסיפורים, עם קפה ומנורות פליז. | مقهى الحكواتي، مع القهوة ومصابيح النحاس.
+Answer right and you wound it. Answer wrong and it comes for you. | תשובה נכונה פוצעת אותו. תשובה שגויה מביאה אותו אליכם. | إجابة صحيحة تجرحه، وإجابة خاطئة تأتي به إليكم.
+Roll, move one of your two pieces, answer a question | זורקים, מזיזים אחד משני החיילים, עונים על שאלה | ارموا، حركوا إحدى القطعتين، وأجيبوا عن سؤال
+Its side of the board is red: hard questions, three hits | הצד שלו בלוח אדום: שאלות קשות, שלוש פגיעות | جهته من اللوح حمراء: أسئلة صعبة، ثلاث إصابات
+Answer wrong and it bites somebody on red. Stars protect you | טעיתם? הוא נושך מישהו על האדום. כוכב מגן | الخطأ يعني عضة لمن على الأحمر. النجوم تحميكم
+Three hits also bring an eaten piece back | שלוש פגיעות גם מחזירות חייל שנאכל | ثلاث إصابات تعيد أيضا قطعة مأكولة
+
+# --- game screen
+Players | שחקנים | اللاعبون
+Pieces home | חיילים בבית | قطع في البيت
+Game log | יומן המשחק | سجل اللعب
+Board key | מקרא הלוח | دليل اللوح
+Board key or game log (K) | מקרא הלוח או יומן המשחק (K) | دليل اللوح أو سجل اللعب (K)
+Step | צעדים | خطوات
+Roll the dice | לזרוק קוביות | ارمِ النرد
+Pause | הפסקה | إيقاف مؤقت
+Pause (Esc) | הפסקה (Esc) | إيقاف مؤقت (Esc)
+Normal | רגיל | عادي
+Fast | מהיר | سريع
+Turbo | טורבו | توربو
+Computer speed | מהירות המחשב | سرعة الكمبيوتر
+Computer speed (S) | מהירות המחשב (S) | سرعة الكمبيوتر (S)
+Easy: move the number on the die | קל: זזים כמו המספר בקובייה | سهل: تحرك بعدد النرد
+<html>Medium: you move the step die times (Boost die - 1).<br>A Boost of 1 means no move. Home column: step die only.</html> | <html><div align=right>בינוני: צעדים כפול (בוסט פחות 1).<br>בוסט 1: לא זזים. בטור הבית: רק צעדים.</div></html> | <html><div align=right>متوسط: الخطوات × (بوست ناقص 1).<br>بوست 1: لا حركة. في عمود البيت: الخطوات فقط.</div></html>
+<html>Hard: you move the step die times (UltraBoost die - 1).<br>An UltraBoost of 1 means no move. Home column: step die only.</html> | <html><div align=right>קשה: צעדים כפול (אולטרה-בוסט פחות 1).<br>אולטרה-בוסט 1: לא זזים. בטור הבית: רק צעדים.</div></html> | <html><div align=right>صعب: الخطوات × (ألترا بوست ناقص 1).<br>ألترا بوست 1: لا حركة. في عمود البيت: الخطوات فقط.</div></html>
+{w}'s turn | התור של {w} | دور {w}
+{t} (computer) is playing... | {t} (מחשב) בתור... | {t} (كمبيوتر) يلعب...
+You rolled a six: roll again | יצא שש: זורקים שוב | رميت ستة: ارمِ مجددا
+Surprise: roll the UltraBoost dice (Space) | הפתעה: זורקים אולטרה-בוסט (רווח) | مفاجأة: ارمِ ألترا بوست (المسافة)
+Roll the dice (Space) | לזרוק קוביות (רווח) | ارمِ النرد (المسافة)
+Pick a glowing piece (1-4 or arrows) | לבחור חייל זוהר (1-4 או חצים) | اختر قطعة مضيئة (1-4 أو الأسهم)
+Answer the question (1-4 or A-D) | לענות על השאלה (1-4 או A-D) | أجب عن السؤال (1-4 أو A-D)
+Pick a piece to push back (arrows, Enter) | לבחור חייל לדחוף אחורה (חצים, Enter) | اختر قطعة لإرجاعها (الأسهم، Enter)
+Game over | המשחק נגמר | انتهت اللعبة
+Time is up, the computer plays for {t} | נגמר הזמן, המחשב משחק במקום {t} | انتهى الوقت، الكمبيوتر يلعب عن {t}
+Third six: the roll is cancelled | שש שלישי: הזריקה בוטלה | ستة ثالثة: أُلغيت الرمية
+No move: the turn passes | אין מהלך: התור עובר | لا حركة: ينتقل الدور
+{t} can't move | אין מהלך ל{t} | لا حركة لدى {t}
+No move this time | אין מהלך הפעם | لا حركة هذه المرة
+{w} brought a piece home | {w} הביא חייל הביתה | {w} أوصل قطعة إلى البيت
+{t} finished in place {n} | {t} במקום {n} | {t} في المركز {n}
+{w} captured {w}! | {w} אכל את {w}! | {w} أكل {w}!
+Push back: rolled {n}, {w} goes back {n} | דחיפה: יצא {n}, {w} חוזר {n} | إرجاع: الرمية {n}، {w} يرجع {n}
+Paused (Esc to resume) | בהפסקה (Esc ממשיך) | متوقفة (Esc للمتابعة)
+{n} x ({w} {n} - 1) = {w} | {n} × ({w} {n} - 1) = {w} | {n} × ({w} {n} - 1) = {w}
+Move {w} | לזוז {w} | تحرك {w}
+Six! {w}, or bring a piece out | שש! {w}, או להוציא חייל | ستة! {w}، أو أخرج قطعة
+Double Block: you can't land here or pass it | מחסום כפול: אי אפשר לנחות כאן או לעבור | حاجز مزدوج: لا يمكن الوقوف هنا أو المرور
+This game is not kept. Y quits, Esc keeps playing. | המשחק הזה לא נשמר. Y יוצא, Esc ממשיך. | هذه اللعبة لا تُحفظ. Y للخروج، Esc للمتابعة.
+This game is kept: Continue on Home goes on with it. | המשחק נשמר: "המשך" במסך הבית ממשיך אותו. | اللعبة محفوظة: "متابعة" في الرئيسية تكملها.
+This game didn't start yet. | המשחק עוד לא התחיל. | هذه اللعبة لم تبدأ بعد.
+
+# --- pause
+Game paused | המשחק בהפסקה | اللعبة متوقفة
+Resume | להמשיך | متابعة
+Quit game | לצאת מהמשחק | الخروج من اللعبة
+Quit this game? | לצאת מהמשחק? | الخروج من اللعبة؟
+Yes, quit | כן, לצאת | نعم، خروج
+Keep playing | להמשיך לשחק | متابعة اللعب
+Sound on | צלילים פועלים | الصوت مفتوح
+Sound off | צלילים כבויים | الصوت مغلق
+Music on | מוזיקה פועלת | الموسيقى مفتوحة
+Music off | מוזיקה כבויה | الموسيقى مغلقة
+The game is kept, and Continue on Home goes on from here. Y quits, Esc keeps playing. | המשחק נשמר, ו"המשך" במסך הבית ימשיך מכאן. Y יוצא, Esc ממשיך. | اللعبة محفوظة، و"متابعة" في الرئيسية تكمل من هنا. Y للخروج، Esc للمتابعة.
+The game didn't start yet, so there is nothing to keep. Y quits, Esc keeps playing. | המשחק עוד לא התחיל, אז אין מה לשמור. Y יוצא, Esc ממשיך. | اللعبة لم تبدأ بعد، فلا شيء للحفظ. Y للخروج، Esc للمتابعة.
+The clock is stopped. Esc goes on, Q quits. | השעון עצר. Esc ממשיך, Q יוצא. | الساعة متوقفة. Esc للمتابعة، Q للخروج.
+
+# --- board key and the notes on squares
+Start | התחלה | البداية
+Safe | בטוח | آمن
+Arrow | חץ | سهم
+Home column | טור הבית | عمود البيت
+Double Block | מחסום כפול | حاجز مزدوج
+Question | שאלה | سؤال
+Surprise | הפתעה | مفاجأة
+Roll a six to bring a piece out here | יצא שש? חייל יוצא לכאן | ستة تُخرج قطعة إلى هنا
+Pieces on a star can't be captured | חיילים על כוכב לא נאכלים | القطع على نجمة لا تؤكل
+Your arrow turns you into your home column | החץ שלך מפנה לטור הבית שלך | سهمك يدخلك إلى عمود بيتك
+Safe. You need the exact roll to finish | בטוח. צריך מספר מדויק כדי לסיים | آمن. تحتاج العدد الدقيق للنهاية
+Two pieces of one color: no one passes | שני חיילים בצבע אחד: אף אחד לא עובר | قطعتان بلون واحد: لا أحد يمر
+Right answer: forward. Wrong answer: back | תשובה נכונה: קדימה. שגויה: אחורה | إجابة صحيحة: للأمام. خاطئة: للخلف
+Safe. Opens a surprise, good or bad | בטוח. פותח הפתעה, טובה או רעה | آمن. يفتح مفاجأة، جيدة أو سيئة
+Track | מסלול | المسار
+Safe square | משבצת בטוחה | مربع آمن
+{w} start | התחלה: {w} | بداية {w}
+{w} arrow | חץ: {w} | سهم {w}
+{w} home column | טור הבית: {w} | عمود بيت {w}
+{w} finish | סיום: {w} | نهاية {w}
+Land on one opponent piece here to send it home | נחיתה על חייל יריב בודד מחזירה אותו לטירה | قف على قطعة خصم وحيدة هنا لتعيدها
+A six brings a piece out here. Pieces here are safe | שש מוציא חייל לכאן. כאן בטוח | الستة تخرج قطعة إلى هنا. القطع هنا آمنة
+Here this color turns in to the next ring or home | כאן הצבע הזה נכנס לטבעת הבאה או הביתה | هنا يدخل هذا اللون إلى الحلقة التالية أو البيت
+Only this color. Move with the step die only | רק הצבע הזה. זזים רק עם קוביית הצעדים | لهذا اللون فقط. تحرك بنرد الخطوات فقط
+The exact roll brings a piece home | מספר מדויק מביא חייל הביתה | العدد الدقيق يوصل القطعة إلى البيت
+Right answer: {n} forward. Wrong: {n} back | נכון: {n} קדימה. שגוי: {n} אחורה | صحيح: {n} للأمام. خطأ: {n} للخلف
+Opens a surprise: good or bad luck | פותח הפתעה: מזל טוב או רע | يفتح مفاجأة: حظ جيد أو سيئ
+
+# --- questions
+{w} question | שאלה {w} | سؤال {w}
+Easy question: {w} | שאלה קלה: {w} | سؤال سهل: {w}
+Medium question: {w} | שאלה בינונית: {w} | سؤال متوسط: {w}
+Hard question: {w} | שאלה קשה: {w} | سؤال صعب: {w}
+{w} forward or back | {w} קדימה או אחורה | {w} للأمام أو للخلف
+{t}, topic: {t} | {t}, נושא: {t} | {t}، الموضوع: {t}
+{t} (computer) is thinking... | {t} (מחשב) חושב... | {t} (كمبيوتر) يفكر...
+Click an answer or press 1-4 or A-D. No answer in time counts as wrong. | לוחצים על תשובה, או 1-4 או A-D. בלי תשובה בזמן זו טעות. | اضغط على إجابة أو 1-4 أو A-D. عدم الإجابة في الوقت يُعد خطأ.
+Right answer! | תשובה נכונה! | إجابة صحيحة!
+Wrong answer. | תשובה שגויה. | إجابة خاطئة.
+Time is up. | נגמר הזמן. | انتهى الوقت.
+The piece moves forward up to {w}. | החייל מתקדם עד {w}. | تتقدم القطعة حتى {w}.
+The piece moves back up to {w}. | החייל חוזר עד {w}. | ترجع القطعة حتى {w}.
+The right answer is {t}: {t}. {w} | התשובה הנכונה היא {t}: {t}. {w} | الإجابة الصحيحة هي {t}: {t}. {w}
+You wound it: {w}. | אתם פוצעים אותו: {w}. | جرحتموه: {w}.
+It bites somebody on the red side. | הוא נושך מישהו בצד האדום. | يعض أحدا في الجهة الحمراء.
+{w}, and an eaten piece comes back | {w}, וחייל שנאכל חוזר | {w}، وتعود قطعة مأكولة
+
+# --- surprises
+Surprise! | הפתעה! | مفاجأة!
+{t}  ·  {n}% chance | {t} · סיכוי של {n}% | {t} · احتمال {n}%
+{n}% chance | סיכוי של {n}% | احتمال {n}%
+Click or press Space to continue | לחיצה או רווח כדי להמשיך | اضغط أو المسافة للمتابعة
+Click or press Space to skip | לחיצה או רווח כדי לדלג | اضغط أو المسافة للتخطي
+Straight to the finish | ישר לסיום | مباشرة إلى النهاية
+Your piece jumps to the finish. | החייל שלך קופץ לסיום. | تقفز قطعتك إلى النهاية.
+Push an opponent back | לדחוף יריב אחורה | أرجع خصما
+Pick an opponent's piece. The step die is rolled and it goes back half the roll. | בוחרים חייל של יריב. קוביית הצעדים נזרקת והוא חוזר חצי מהמספר. | اختر قطعة خصم. يُرمى نرد الخطوات وترجع نصف العدد.
+Back to the castle | חזרה לטירה | العودة إلى القلعة
+Your piece goes back to its castle. | החייל שלך חוזר לטירה. | تعود قطعتك إلى قلعتها.
+Three squares back | שלושה צעדים אחורה | ثلاث خطوات للخلف
+Your piece moves back 3 squares. | החייל שלך חוזר 3 צעדים. | ترجع قطعتك 3 خطوات.
+Lose a turn | לאבד תור | خسارة دور
+You miss your next turn. | התור הבא שלך מתבטל. | تخسر دورك القادم.
+UltraBoost roll | זריקת אולטרה-בוסט | رمية ألترا بوست
+Roll the step die and the UltraBoost die again right now. | זורקים עכשיו שוב את קוביית הצעדים ואת האולטרה-בוסט. | ارمِ الآن نرد الخطوات ونرد الألترا بوست مجددا.
+
+# --- who starts, recap
+Who starts first? | מי מתחיל? | من يبدأ أولا؟
+The highest number goes first | המספר הגבוה מתחיל | صاحب العدد الأعلى يبدأ
+{t}, click or press Space to roll | {t}, לחיצה או רווח כדי לזרוק | {t}، اضغط أو المسافة للرمي
+{t} (computer) is rolling... | {t} (מחשב) בזריקה... | {t} (كمبيوتر) يرمي...
+Tie! {t} roll again | תיקו! {t} - זורקים שוב | تعادل! {t} - رمية أخرى
+{t} starts! | {t} ראשון! | {t} يبدأ!
+Rolled {n} | יצא {n} | الرمية {n}
+Previously... | בפרק הקודם... | في الحلقة السابقة...
+Now it's {t}'s turn | עכשיו התור של {t} | الآن دور {t}
+Pieces home: {t} | חיילים בבית: {t} | قطع في البيت: {t}
+
+# --- tips
+Click the dice or press Space to roll. A six brings a piece out of the castle. | לוחצים על הקוביות או על רווח כדי לזרוק. שש מוציא חייל מהטירה. | اضغط على النرد أو المسافة للرمي. الستة تخرج قطعة من القلعة.
+Click a glowing piece, or press its number (1-4). Point at it to see where it lands. | לוחצים על חייל זוהר, או על המספר שלו (1-4). עוברים מעליו כדי לראות לאן יגיע. | اضغط على قطعة مضيئة أو على رقمها (1-4). أشر إليها لترى أين ستصل.
+You have 45 seconds. A right answer moves the piece forward, a wrong one moves it back. | יש 45 שניות. תשובה נכונה מקדמת את החייל, שגויה מחזירה אותו. | لديك 45 ثانية. الإجابة الصحيحة تقدم القطعة، والخاطئة ترجعها.
+Click a glowing piece of another player to push it back. | לוחצים על חייל זוהר של שחקן אחר כדי לדחוף אותו אחורה. | اضغط على قطعة مضيئة للاعب آخر لإرجاعها.
+A gift square opens a surprise. It can help you or hurt you. Space goes on. | משבצת מתנה פותחת הפתעה. היא יכולה לעזור או להזיק. רווח ממשיך. | مربع الهدية يفتح مفاجأة قد تنفعك أو تضرك. المسافة للمتابعة.
+On red you hit hardest, but it can bite you there. A star protects you. | על האדום פוגעים הכי חזק, אבל שם הוא נושך. כוכב מגן. | على الأحمر ضربتكم أقوى، لكنه قد يعض هناك. النجمة تحمي.
+Tip: {w} | טיפ: {w} | نصيحة: {w}
+
+# --- The Hunt
+Calm | רגוע | هادئ
+Wounded | פצוע | جريح
+Furious | זועם | غاضب
+{w} {n}/{n} | {w} {n}/{n} | {w} {n}/{n}
+Beaten | מובס | مهزوم
+The alligator | התנין | التمساح
+Your team | הקבוצה שלכם | فريقكم
+Pieces left | חיילים שנשארו | القطع الباقية
+Empty its life before it eats all your pieces | לרוקן לו את החיים לפני שיאכל את כל החיילים | أفرغوا حياته قبل أن يأكل كل قطعكم
+Red side | צד אדום | الجهة الحمراء
+Yellow sides | צדדים צהובים | الجهتان الصفراوان
+Green side | צד ירוק | الجهة الخضراء
+Right answer | תשובה נכונה | إجابة صحيحة
+Wrong answer | תשובה שגויה | إجابة خاطئة
+Betrayal | בגידה | خيانة
+The alligator lies here. Hard question, 3 hits | כאן שוכב התנין. שאלה קשה, 3 פגיעות | هنا يرقد التمساح. سؤال صعب، 3 إصابات
+Next to it. Medium question, 2 hits | לידו. שאלה בינונית, 2 פגיעות | بجانبه. سؤال متوسط، إصابتان
+Far from it. Easy question, 1 hit | רחוק ממנו. שאלה קלה, פגיעה אחת | بعيدا عنه. سؤال سهل، إصابة واحدة
+You wound it, and it walks to the next side | פוצעים אותו, והוא הולך לצד הבא | تجرحونه فيمشي إلى الجهة التالية
+It bites one of you on the red side. On a star you are safe | הוא נושך אחד מכם בצד האדום. על כוכב בטוח | يعض أحدكم في الجهة الحمراء. على النجمة أنتم بأمان
+Once in a hunt, push a friend into the bite instead of you | פעם אחת במצוד, דוחפים חבר לנשיכה במקומכם | مرة في كل صيد، ادفع صديقا إلى العضة بدلا منك
+Start (Space) | להתחיל (רווח) | ابدأ (المسافة)
+A hunt is not kept. Y quits, Esc keeps playing. | מצוד לא נשמר. Y יוצא, Esc ממשיך. | الصيد لا يُحفظ. Y للخروج، Esc للمتابعة.
+This hunt is not kept. Y quits, Esc keeps playing. | המצוד הזה לא נשמר. Y יוצא, Esc ממשיך. | هذا الصيد لا يُحفظ. Y للخروج، Esc للمتابعة.
+A hunt is not kept. | מצוד לא נשמר. | الصيد لا يُحفظ.
+<html><font color='#FF5A4A'>Red side</font>: hard question, 3 hits, it can bite<br><font color='#F0B84C'>Yellow</font>: medium, 2 hits. <font color='#4FC47A'>Green</font>: easy, 1 hit</html> | <html><div align=right><font color='#FF5A4A'>אדום</font>: שאלה קשה, 3 פגיעות, הוא נושך<br><font color='#F0B84C'>צהוב</font>: בינונית, 2. <font color='#4FC47A'>ירוק</font>: קלה, פגיעה אחת</div></html> | <html><div align=right><font color='#FF5A4A'>الأحمر</font>: سؤال صعب، 3 إصابات، وقد يعض<br><font color='#F0B84C'>الأصفر</font>: متوسط، 2. <font color='#4FC47A'>الأخضر</font>: سهل، إصابة واحدة</div></html>
+It remembers {t}: {w} last time | הוא זוכר את {t}: {w} בפעם הקודמת | يتذكر {t}: {w} في المرة السابقة
+I remember you, {t} | אני זוכר אותך, {t} | أتذكرك يا {t}
+Both eaten: Space for a question | שניהם נאכלו: רווח לשאלה | كلاهما أُكل: المسافة لسؤال
+Pick a glowing piece (1-2 or arrows) | לבחור חייל זוהר (1-2 או חצים) | اختر قطعة مضيئة (1-2 أو الأسهم)
+{t}: betray a friend? | {t}: לבגוד בחבר? | {t}: تخون صديقا؟
+{t} wounds it: {w} | {t} פוצע אותו: {w} | {t} يجرحه: {w}
+Nobody to bite on its side. It walks on. | אין את מי לנשוך בצד שלו. הוא ממשיך. | لا أحد ليعضه في جهته. يتابع المشي.
+It is furious and looks for somebody | הוא זועם ומחפש מישהו | إنه غاضب ويبحث عن أحد
+{w} betrayed {w} | {w} בגד ב{w} | {w} خان {w}
+It ate a piece of {w} | הוא אכל חייל של {w} | أكل قطعة من {w}
+A piece of {w} is back | חייל של {w} חזר | عادت قطعة من {w}
+The water rises: nobody is safe in it | המים עולים: אף אחד לא בטוח בהם | الماء يرتفع: لا أحد آمن فيه
+It is furious: it bites two now | הוא זועם: עכשיו הוא נושך שניים | إنه غاضب: يعض اثنين الآن
+The alligator is beaten | התנין הובס | هُزم التمساح
+Betray a friend? | לבגוד בחבר? | تخون صديقا؟
+{t}, it is going to bite you. | {t}, הוא עומד לנשוך אותך. | {t}، إنه على وشك أن يعضك.
+Push one of them, only once in a hunt: | דוחפים אחד מהם, רק פעם אחת במצוד: | ادفع أحدهم، مرة واحدة فقط في الصيد:
+Take the bite (0) | לקבל את הנשיכה (0) | تحمّل العضة (0)
+red side | צד אדום | الجهة الحمراء
+yellow side | צד צהוב | الجهة الصفراء
+green side | צד ירוק | الجهة الخضراء
+Hunt again | מצוד נוסף | صيد آخر
+Traitor: {t} | בוגד: {t} | الخائن: {t}
+Traitors: {t} | בוגדים: {t} | الخونة: {t}
+Nobody was left behind | אף אחד לא נשאר מאחור | لم يُترك أحد
+It ate the whole team | הוא אכל את כל הקבוצה | أكل الفريق كله
+You found the secret ending. From tonight it guards the gate. | מצאתם את הסוף הסודי. מהלילה הוא שומר על השער. | وجدتم النهاية السرية. من الليلة هو حارس البوابة.
+Win without losing a piece, and see what it does then. | נצחו בלי לאבד חייל, ותראו מה הוא עושה אז. | انتصروا دون خسارة قطعة، وانظروا ماذا سيفعل.
+It still walks round the board. Try again. | הוא עדיין מסתובב סביב הלוח. נסו שוב. | ما زال يدور حول اللوح. حاولوا مجددا.
+{n} of {n} questions right | {n} מתוך {n} תשובות נכונות | {n} من {n} إجابات صحيحة
+
+# --- results
+Winner | המנצח | الفائز
+Play again | לשחק שוב | العب مجددا
+Main menu | תפריט ראשי | القائمة الرئيسية
+Game time {t}. Saved to the history as game #{n}. | זמן משחק {t}. נשמר בהיסטוריה כמשחק מספר {n}. | مدة اللعبة {t}. حُفظت في السجل برقم {n}.
+Game time {t} | זמן משחק {t} | مدة اللعبة {t}
+The game couldn't be saved to the history. {t} | לא הצלחנו לשמור את המשחק בהיסטוריה. {t} | تعذر حفظ اللعبة في السجل. {t}
+
+# --- the game log
+{t} rolled a third six in a row, so the roll is cancelled | {t}: שש שלישי ברצף, הזריקה בוטלה | {t}: ستة ثالثة على التوالي، أُلغيت الرمية
+{t} brings {w} out of the castle | {t}: {w} יוצא מהטירה | {t}: {w} يخرج من القلعة
+{w} reached the finish ({n}/{n}) | {w} הגיע לסיום ({n}/{n}) | {w} وصل إلى النهاية ({n}/{n})
+The question bank can't be read, so no question this time | מאגר השאלות לא נקרא, אין שאלה הפעם | تعذرت قراءة بنك الأسئلة، لا سؤال هذه المرة
+There are no {w} questions in the bank | אין במאגר שאלות ברמה {w} | لا توجد في البنك أسئلة بمستوى {w}
+{t} landed on a {w} question square | {t} על משבצת שאלה {w} | {t} على مربع سؤال {w}
+{t} opened a surprise: {w} | הפתעה ל{t}: {w} | مفاجأة لـ{t}: {w}
+No opponent piece is on the board, so nothing happens | אין חייל יריב על הלוח, אז לא קורה כלום | لا توجد قطعة خصم على اللوح، فلا يحدث شيء
+{t} rolled {n}, so {w} goes back {n} | {t}: יצא {n}, {w} חוזר {n} | {t}: الرمية {n}، {w} يرجع {n}
+{w} can't move there, so it stays | {w} לא יכול לזוז לשם, אז הוא נשאר | {w} لا يستطيع الانتقال إلى هناك، فيبقى
+{t} ran out of time, but {w} can't move {n} back | {t}: נגמר הזמן, אבל {w} לא יכול לחזור {n} | {t}: انتهى الوقت، لكن {w} لا يستطيع الرجوع {n}
+{t} answered right, but {w} can't move {n} forward | {t}: תשובה נכונה, אבל {w} לא יכול להתקדם {n} | {t}: إجابة صحيحة، لكن {w} لا يستطيع التقدم {n}
+{t} answered wrong, but {w} can't move {n} back | {t}: תשובה שגויה, אבל {w} לא יכול לחזור {n} | {t}: إجابة خاطئة، لكن {w} لا يستطيع الرجوع {n}
+{t} ran out of time: {w} moves back {n} | {t}: נגמר הזמן, {w} חוזר {n} | {t}: انتهى الوقت، {w} يرجع {n}
+{t} answered right: {w} moves forward {n} | {t}: תשובה נכונה, {w} מתקדם {n} | {t}: إجابة صحيحة، {w} يتقدم {n}
+{t} answered wrong: {w} moves back {n} | {t}: תשובה שגויה, {w} חוזר {n} | {t}: إجابة خاطئة، {w} يرجع {n}
+{t} captured {w}, it goes back to the castle | {t}: {w} נאכל וחוזר לטירה | {t}: {w} أُكل ويعود إلى القلعة
+{t} brought all four pieces home and is #{n} | {t}: כל הארבעה בבית, מקום {n} | {t}: القطع الأربع في البيت، المركز {n}
+{t} gets an UltraBoost roll | זריקת אולטרה-בוסט ל{t} | رمية ألترا بوست لـ{t}
+{t} rolled a six and rolls again | {t}: יצא שש, זורקים שוב | {t}: ستة، رمية أخرى
+{t} misses this turn (surprise) | {t}: התור מתבטל (הפתעה) | {t}: يخسر هذا الدور (مفاجأة)
+{t} needs a six to leave the castle | {t}: צריך שש כדי לצאת מהטירה | {t}: يحتاج ستة للخروج من القلعة
+{t} rolled a 1 on the {w} die, so nothing moves (x0) | {t}: יצא 1 בקוביית {w}, אז לא זזים (x0) | {t}: الرمية 1 في نرد {w}، فلا حركة (x0)
+{t} can't come out, a Double Block stands on the start square | {t}: אי אפשר לצאת, מחסום כפול על ההתחלה | {t}: لا يمكن الخروج، حاجز مزدوج على البداية
+{t} can't move, a Double Block is right in front | {t}: אי אפשר לזוז, מחסום כפול ממש לפניו | {t}: لا حركة، حاجز مزدوج أمامه مباشرة
+{t} can't move with {w}, it would go past the finish | {t}: אין מהלך עם {w}, זה עובר את הסיום | {t}: لا حركة مع {w}، يتجاوز النهاية
+
+# --- how to play
+CHAPTER {n} | פרק {n} | الفصل {n}
+Chapters | פרקים | الفصول
+Chapter {n} of {n}: {w}. The left and right arrow keys change the chapter. | פרק {n} מתוך {n}: {w}. חצים ימינה ושמאלה מחליפים פרק. | الفصل {n} من {n}: {w}. السهمان الأيمن والأيسر يغيران الفصل.
+Chapter {n} of {n}: {w} | פרק {n} מתוך {n}: {w} | الفصل {n} من {n}: {w}
+Previous | הקודם | السابق
+Next | הבא | التالي
+Play now | לשחק עכשיו | العب الآن
+Done | סיום | تم
+Arrow keys turn the page | החצים מעבירים עמוד | الأسهم تقلب الصفحة
+The goal | המטרה | الهدف
+Goal | מטרה | الهدف
+All four home | כל הארבעה הביתה | الأربعة إلى البيت
+Take your four pieces round the board and into the middle before anyone else. | מעבירים את ארבעת החיילים סביב הלוח אל האמצע לפני כולם. | أدِر قطعك الأربع حول اللوح إلى الوسط قبل الجميع.
+Start in your castle | מתחילים בטירה | البداية من قلعتك
+Each player has four pieces waiting in a castle of their color. | לכל שחקן ארבעה חיילים שמחכים בטירה בצבע שלו. | لكل لاعب أربع قطع تنتظر في قلعة بلونه.
+Go round the board | מקיפים את הלוח | الدوران حول اللوح
+Follow the track, then turn into the home column of your color. | הולכים לפי המסלול, ואז נכנסים לטור הבית בצבע שלכם. | اتبع المسار، ثم ادخل عمود البيت بلونك.
+Reach the middle | מגיעים לאמצע | الوصول إلى الوسط
+The first player with all four pieces in the middle wins. The others play on for the next places. | הראשון עם כל הארבעה באמצע מנצח. האחרים ממשיכים על המקומות הבאים. | أول لاعب يجمع قطعه الأربع في الوسط يفوز. ويتابع الآخرون على المراكز التالية.
+Your turn | התור שלך | دورك
+Roll, pick, move | זורקים, בוחרים, זזים | ارمِ، اختر، تحرك
+A turn is one roll and one move. A six gives you more. | תור הוא זריקה אחת ומהלך אחד. שש נותן עוד. | الدور رمية واحدة وحركة واحدة. الستة تعطيك المزيد.
+Press Roll the dice, or Space. | לוחצים על "לזרוק קוביות", או על רווח. | اضغط "ارمِ النرد" أو المسافة.
+Pick a piece | בוחרים חייל | اختر قطعة
+Pieces that can move glow. Hover one to see where it lands, then click it. | חיילים שיכולים לזוז זוהרים. עוברים מעל אחד כדי לראות לאן יגיע, ולוחצים. | القطع القادرة على الحركة تضيء. مرر فوق واحدة لترى أين تصل، ثم اضغط.
+A six is special | שש הוא מיוחד | الستة مميزة
+It brings a piece out of the castle and gives another roll. A third six in a row is cancelled. | הוא מוציא חייל מהטירה ונותן עוד זריקה. שש שלישי ברצף מתבטל. | تخرج قطعة من القلعة وتعطي رمية أخرى. الستة الثالثة على التوالي تُلغى.
+Capture and safe squares | אכילה ומשבצות בטוחות | الأسر والمربعات الآمنة
+Capture | אכילה | الأسر
+Send them back | להחזיר אותם | أعدهم إلى الوراء
+Landing on an opponent is how you slow the others down. | נחיתה על יריב מעכבת את האחרים. | الوقوف على خصم يؤخر الآخرين.
+End your move on a single opponent piece and it goes back to its castle. | מסיימים מהלך על חייל יריב בודד, והוא חוזר לטירה. | أنهِ حركتك على قطعة خصم وحيدة فتعود إلى قلعتها.
+Safe squares | משבצות בטוחות | المربعات الآمنة
+Nothing is captured on a start (#) square, on a star or in a home column. | לא אוכלים על משבצת התחלה (#), על כוכב או בטור הבית. | لا أسر على مربع البداية (#) ولا على نجمة ولا في عمود البيت.
+Stand together | עומדים יחד | الوقوف معا
+On a safe square, pieces of different colors simply share it. | על משבצת בטוחה, חיילים מצבעים שונים פשוט עומדים יחד. | على المربع الآمن، تقف قطع من ألوان مختلفة معا.
+Double Blocks | מחסומים כפולים | الحواجز المزدوجة
+Blocks | מחסומים | الحواجز
+Two make a wall | שניים הם קיר | اثنتان تصنعان جدارا
+Keep two of your pieces together and the others have to wait. | שני חיילים שלכם יחד, והאחרים מחכים. | أبقِ قطعتين معا فينتظر الآخرون.
+Build it | בונים | البناء
+Two of your pieces on one square make a Double Block. | שני חיילים שלכם על משבצת אחת הם מחסום כפול. | قطعتان لك على مربع واحد تصنعان حاجزا مزدوجا.
+No way through | אין מעבר | لا مرور
+Other players can't land on it and can't pass it. | שחקנים אחרים לא נוחתים עליו ולא עוברים אותו. | لا يستطيع الآخرون الوقوف عليه ولا تجاوزه.
+Stop right before | עוצרים ממש לפני | التوقف قبله مباشرة
+If that was their only move, their piece stops on the square before the block. | אם זה המהלך היחיד שלהם, החייל עוצר במשבצת שלפני המחסום. | إن كانت حركتهم الوحيدة، تتوقف قطعتهم على المربع الذي قبل الحاجز.
+The levels | הרמות | المستويات
+Levels | רמות | المستويات
+Three levels | שלוש רמות | ثلاثة مستويات
+With a second die you move step x (second die - 1), so a 1 on it means no move. In the home column only the step die counts. | עם קובייה שנייה זזים: צעדים × (הקובייה השנייה פחות 1), אז 1 בה אומר שלא זזים. בטור הבית נחשבת רק קוביית הצעדים. | مع نرد ثانٍ تتحرك: الخطوات × (النرد الثاني ناقص 1)، فالواحد فيه يعني لا حركة. في عمود البيت يُحسب نرد الخطوات فقط.
+The classic board and one die. | הלוח הקלאסי וקובייה אחת. | اللوح الكلاسيكي ونرد واحد.
+An outer ring and a Boost die (1-3). | טבעת חיצונית וקוביית בוסט (1-3). | حلقة خارجية ونرد بوست (1-3).
+Two outer rings and an UltraBoost die (1-6). | שתי טבעות חיצוניות וקוביית אולטרה-בוסט (1-6). | حلقتان خارجيتان ونرد ألترا بوست (1-6).
+Question squares | משבצות שאלה | مربعات الأسئلة
+Questions | שאלות | الأسئلة
+Answer to move | עונים כדי לזוז | أجب لتتحرك
+On Medium and Hard, a question opens when you land on a ? square. | בבינוני ובקשה, נפתחת שאלה כשנוחתים על משבצת ?. | في المتوسط والصعب، يُفتح سؤال عند الوقوف على مربع "?".
+Three colors | שלושה צבעים | ثلاثة ألوان
+Green is an easy question, yellow a medium one and red a hard one. | ירוק היא שאלה קלה, צהוב בינונית ואדום קשה. | الأخضر سؤال سهل، والأصفر متوسط، والأحمر صعب.
+45 seconds | 45 שניות | 45 ثانية
+Pick one of the four answers before the time runs out. | בוחרים אחת מארבע התשובות לפני שנגמר הזמן. | اختر واحدة من أربع إجابات قبل انتهاء الوقت.
+Right or wrong | נכון או לא | صح أو خطأ
+A right answer moves you 1, 2 or 3 squares forward, by level. A wrong one moves you the same back. | תשובה נכונה מקדמת 1, 2 או 3 צעדים, לפי הרמה. שגויה מחזירה אותו מספר. | الإجابة الصحيحة تقدمك 1 أو 2 أو 3 خطوات حسب المستوى، والخاطئة ترجعك العدد نفسه.
+Surprise squares | משבצות הפתעה | مربعات المفاجآت
+Surprises | הפתעות | المفاجآت
+Turn the card | הופכים את הקלף | اقلب البطاقة
+On Medium and Hard, a card turns over when you land on a gift square. | בבינוני ובקשה, קלף מתהפך כשנוחתים על משבצת מתנה. | في المتوسط والصعب، تنقلب بطاقة عند الوقوف على مربع هدية.
+Land on a gift | נוחתים על מתנה | الوقوف على هدية
+One of six cards is drawn. Some are more likely than others. | נשלף אחד משישה קלפים. לחלקם סיכוי גבוה יותר. | تُسحب واحدة من ست بطاقات. بعضها أكثر احتمالا.
+Good luck | מזל טוב | حظ جيد
+Straight to the finish, push an opponent back, or an extra UltraBoost roll. | ישר לסיום, לדחוף יריב אחורה, או עוד זריקת אולטרה-בוסט. | مباشرة إلى النهاية، أو إرجاع خصم، أو رمية ألترا بوست إضافية.
+Bad luck | מזל רע | حظ سيئ
+Back to the castle, 3 squares back, or lose your next turn. | חזרה לטירה, 3 צעדים אחורה, או לאבד את התור הבא. | العودة إلى القلعة، أو 3 خطوات للخلف، أو خسارة الدور القادم.
+Help while playing | עזרה בזמן המשחק | مساعدة أثناء اللعب
+Help | עזרה | مساعدة
+Help is close | העזרה קרובה | المساعدة قريبة
+You don't have to remember all of this. The game explains itself while you play. | לא צריך לזכור הכול. המשחק מסביר את עצמו תוך כדי. | لا حاجة لتذكر كل هذا. اللعبة تشرح نفسها أثناء اللعب.
+Hover a square | עוברים מעל משבצת | مرر فوق مربع
+A small tip says what the square does. | הסבר קטן אומר מה המשבצת עושה. | شرح صغير يقول ماذا يفعل المربع.
+The Board key button lists every kind of square. | הכפתור "מקרא הלוח" מראה את כל סוגי המשבצות. | زر "دليل اللوح" يعرض كل أنواع المربعات.
+Esc or the pause button stops the game and the clock. | Esc או כפתור ההפסקה עוצרים את המשחק ואת השעון. | Esc أو زر الإيقاف يوقف اللعبة والساعة.
+RED: 3 OF 4 PIECES HOME | אדום: 3 מתוך 4 בבית | الأحمر: 3 من 4 في البيت
+ALL FOUR HOME, RED WINS | כל הארבעה בבית, אדום ניצח | الأربعة في البيت، فاز الأحمر
+RED ROLLS | אדום זורק | الأحمر يرمي
+A SIX: OUT OF THE CASTLE | שש: יוצאים מהטירה | ستة: خروج من القلعة
+AND ROLL AGAIN | וזורקים שוב | ورمية أخرى
+PICK A PIECE THAT GLOWS | בוחרים חייל זוהר | اختر قطعة مضيئة
+FOUR SQUARES FORWARD | ארבעה צעדים קדימה | أربع خطوات للأمام
+THIRD SIX IN A ROW: CANCELLED | שש שלישי ברצף: מתבטל | ستة ثالثة: تُلغى
+BLUE ROLLS 3 | כחול: יצא 3 | الأزرق: الرمية 3
+CAPTURED: BACK TO THE CASTLE | נאכל: חזרה לטירה | أُكلت: عودة إلى القلعة
+BLUE ROLLS 3 AGAIN | כחול: שוב 3 | الأزرق: 3 مجددا
+SAFE ON A STAR: BOTH STAY | בטוח על כוכב: שניהם נשארים | أمان على النجمة: كلاهما يبقى
+SAFE: | בטוח: | آمن:
+START | התחלה | البداية
+STAR | כוכב | نجمة
+HOME COLUMN | טור הבית | عمود البيت
+GREEN ROLLS 2 | ירוק: יצא 2 | الأخضر: الرمية 2
+TWO ON ONE SQUARE: A DOUBLE BLOCK | שניים על משבצת: מחסום כפול | اثنتان على مربع: حاجز مزدوج
+RED ROLLS 5, BUT THE BLOCK IS THERE | אדום: יצא 5, אבל יש מחסום | الأحمر: الرمية 5، لكن الحاجز هناك
+RED STOPS RIGHT BEFORE THE BLOCK | אדום עוצר ממש לפני המחסום | الأحمر يتوقف قبل الحاجز
+CLASSIC BOARD | לוח קלאסי | اللوح الكلاسيكي
+ONE OUTER RING | טבעת חיצונית אחת | حلقة خارجية واحدة
+TWO OUTER RINGS | שתי טבעות חיצוניות | حلقتان خارجيتان
+0, no move | 0, לא זזים | 0، لا حركة
+BLUE ROLLS 2 | כחול: יצא 2 | الأزرق: الرمية 2
+A YELLOW ? SQUARE | משבצת ? צהובה | مربع ? أصفر
+RIGHT: 2 SQUARES FORWARD | נכון: 2 צעדים קדימה | صحيح: خطوتان للأمام
+WRONG: 2 SQUARES BACK | שגוי: 2 צעדים אחורה | خطأ: خطوتان للخلف
+MEDIUM QUESTION | שאלה בינונית | سؤال متوسط
+How many pieces does each player have? | כמה חיילים יש לכל שחקן? | كم قطعة لكل لاعب؟
+Two | שניים | اثنتان
+Four | ארבעה | أربع
+Six | שישה | ست
+Eight | שמונה | ثمانٍ
+GREEN LANDS ON A GIFT | ירוק נוחת על מתנה | الأخضر على هدية
+GOOD LUCK | מזל טוב | حظ جيد
+BAD LUCK | מזל רע | حظ سيئ
+SIX CARDS, ONE IS DRAWN | שישה קלפים, אחד נשלף | ست بطاقات، تُسحب واحدة
+PAUSED | בהפסקה | متوقفة
+HOVER A SQUARE | עוברים מעל משבצת | مرر فوق مربع
+OPEN THE BOARD KEY | פותחים את מקרא הלוח | افتح دليل اللوح
+ESC: GAME AND CLOCK STOP | ESC: המשחק והשעון עוצרים | ESC: تتوقف اللعبة والساعة
+GAME LOG | יומן המשחק | سجل اللعب
+Red rolled a six and rolls again | אדום: יצא שש, זורקים שוב | الأحمر: ستة، رمية أخرى
+Blue landed on a star | כחול על כוכב | الأزرق على نجمة
+Red left the castle | אדום יצא מהטירה | الأحمر خرج من القلعة
+Blue rolled 3 | כחול: יצא 3 | الأزرق: الرمية 3
+Red rolled 4 | אדום: יצא 4 | الأحمر: الرمية 4
+paused, Esc again to go on | בהפסקה, Esc שוב כדי להמשיך | متوقفة، Esc مجددا للمتابعة
+pauses the game | עוצר את המשחק | يوقف اللعبة
+
+# --- history
+Every finished game, newest first. | כל המשחקים שהסתיימו, מהחדש לישן. | كل الألعاب المنتهية، الأحدث أولا.
+GAMES PLAYED | משחקים | ألعاب
+AVERAGE LENGTH | אורך ממוצע | المدة المتوسطة
+MOST WINS | הכי הרבה ניצחונות | الأكثر فوزا
+FASTEST GAME | המשחק המהיר ביותר | أسرع لعبة
+Games played | משחקים | ألعاب
+Average length | אורך ממוצע | المدة المتوسطة
+Most wins | הכי הרבה ניצחונות | الأكثر فوزا
+Fastest game | המשחק המהיר ביותר | أسرع لعبة
+1 win | ניצחון אחד | فوز واحد
+2 wins | 2 ניצחונות | فوزان
+{t} wins | {t} ניצחונות | {t} مرات فوز
+All | הכול | الكل
+Filter by difficulty | סינון לפי רמה | تصفية حسب المستوى
+No games saved yet | עוד אין משחקים שמורים | لا ألعاب محفوظة بعد
+Showing the only game | מוצג המשחק היחיד | تُعرض اللعبة الوحيدة
+Showing all {t} games | מוצגים כל {t} המשחקים | تُعرض كل الألعاب: {t}
+No {w} games out of {t} | אין משחקים ברמה {w} מתוך {t} | لا ألعاب بمستوى {w} من أصل {t}
+Showing 1 {w} game of {t} | מוצג משחק אחד ברמה {w} מתוך {t} | لعبة واحدة بمستوى {w} من أصل {t}
+Showing {t} {w} games of {t} | מוצגים {t} משחקים ברמה {w} מתוך {t} | {t} ألعاب بمستوى {w} من أصل {t}
+Newest first | מהחדש לישן | الأحدث أولا
+Games | משחקים | الألعاب
+No games yet, play one! | עוד אין משחקים. הגיע הזמן לשחק! | لا ألعاب بعد، العب واحدة!
+No {w} games yet | עוד אין משחקים ברמה {w} | لا ألعاب بمستوى {w} بعد
+Finish a game and it shows up here, with its podium. | מסיימים משחק והוא מופיע כאן, עם הפודיום. | أنهِ لعبة فتظهر هنا مع منصة الفائزين.
+Pick another level, or play one on {w}. | לבחור רמה אחרת, או לשחק ברמה {w}. | اختر مستوى آخر، أو العب بمستوى {w}.
+
+# --- admin
+Admin sign-in | כניסת מנהל | دخول المدير
+Sign in to manage the question bank. | נכנסים כדי לנהל את מאגר השאלות. | سجل الدخول لإدارة بنك الأسئلة.
+Username | שם משתמש | اسم المستخدم
+Password | סיסמה | كلمة المرور
+First time? Sign in with  | פעם ראשונה? נכנסים עם  | أول مرة؟ ادخل بواسطة 
+, then choose your own password. | , ואז בוחרים סיסמה משלכם. | ، ثم اختر كلمة مرور خاصة بك.
+Sign in | כניסה | دخول
+Signed in | מחובר | تم الدخول
+You can try again now. | אפשר לנסות שוב עכשיו. | يمكنك المحاولة الآن.
+Too many wrong tries. Try again in 1 second. | יותר מדי ניסיונות שגויים. נסו שוב בעוד שנייה. | محاولات خاطئة كثيرة. حاول بعد ثانية واحدة.
+Too many wrong tries. Try again in {n} seconds. | יותר מדי ניסיונות שגויים. נסו שוב בעוד {n} שניות. | محاولات خاطئة كثيرة. حاول بعد {n} ثانية.
+Sign-in is locked | הכניסה נעולה | الدخول مقفل
+{n} wrong tries lock sign-in for {n} seconds | {n} ניסיונות שגויים נועלים את הכניסה ל-{n} שניות | {n} محاولات خاطئة تقفل الدخول {n} ثانية
+1 try left | נשאר ניסיון אחד | بقيت محاولة واحدة
+{n} tries left | נשארו {n} ניסיונות | المحاولات الباقية: {n}
+Wrong username or password. 1 try left. | שם משתמש או סיסמה שגויים. נשאר ניסיון אחד. | اسم المستخدم أو كلمة المرور خطأ. بقيت محاولة واحدة.
+Wrong username or password. {n} tries left. | שם משתמש או סיסמה שגויים. נשארו {n} ניסיונות. | اسم المستخدم أو كلمة المرور خطأ. المحاولات الباقية: {n}.
+The admin account file can't be read, so nobody can sign in. | קובץ חשבון המנהל לא נקרא, ולכן אי אפשר להיכנס. | تعذرت قراءة ملف حساب المدير، فلا يمكن الدخول.
+You were signed out after 10 minutes without activity. | החיבור נותק אחרי 10 דקות בלי פעילות. | تم الخروج بعد 10 دقائق بلا نشاط.
+Your admin session has ended. Please sign in again. | החיבור של המנהל הסתיים. צריך להיכנס שוב. | انتهت جلسة المدير. سجل الدخول مجددا.
+Locked | נעול | مقفل
+Unlocked | פתוח | مفتوح
+Locked for {n} seconds | נעול ל-{n} שניות | مقفل لمدة {n} ثانية
+SECONDS | שניות | ثانية
+Password rules | כללי הסיסמה | قواعد كلمة المرور
+Show password | להציג סיסמה | إظهار كلمة المرور
+Hide password | להסתיר סיסמה | إخفاء كلمة المرور
+CAPS | CAPS | CAPS
+Sign out | התנתקות | تسجيل الخروج
+Set a new password | בחירת סיסמה חדשה | تعيين كلمة مرور جديدة
+Change password | החלפת סיסמה | تغيير كلمة المرور
+You signed in with the default password. Choose your own before you go on. | נכנסתם עם סיסמת ברירת המחדל. בחרו עכשיו סיסמה משלכם. | هذه كلمة المرور الافتراضية. اختر الآن كلمة خاصة بك.
+Choose a new password for the admin account. | בוחרים סיסמה חדשה לחשבון המנהל. | اختر كلمة مرور جديدة لحساب المدير.
+Only a salted hash of the password is kept, never the password itself. | נשמר רק גיבוב מומלח של הסיסמה, אף פעם לא הסיסמה עצמה. | يُحفظ فقط تجزئة مملحة لكلمة المرور، وليس الكلمة نفسها.
+New password | סיסמה חדשה | كلمة مرور جديدة
+New password again | סיסמה חדשה שוב | كلمة المرور الجديدة مجددا
+Type it again | להקליד שוב | اكتبها مجددا
+Save password | לשמור סיסמה | حفظ كلمة المرور
+Password saved | הסיסמה נשמרה | حُفظت كلمة المرور
+Password strength | חוזק הסיסמה | قوة كلمة المرور
+Password strength: {w} | חוזק הסיסמה: {w} | قوة كلمة المرور: {w}
+nothing typed | לא הוקלד כלום | لم يُكتب شيء
+Strength | חוזק | القوة
+Too short | קצרה מדי | قصيرة جدا
+Weak | חלשה | ضعيفة
+Fair | סבירה | مقبولة
+Good | טובה | جيدة
+Strong | חזקה | قوية
+{n} characters or more | {n} תווים או יותר | {n} أحرف أو أكثر
+A letter | אות | حرف
+A digit | ספרה | رقم
+Typed the same twice | הוקלדה זהה פעמיים | مكتوبة مرتين بالتطابق
+The new password must be different from the current one | הסיסמה החדשה חייבת להיות שונה מהנוכחית | يجب أن تختلف كلمة المرور الجديدة عن الحالية
+The password needs at least {n} characters | הסיסמה צריכה לפחות {n} תווים | تحتاج كلمة المرور إلى {n} أحرف على الأقل
+The password needs at least one letter and one digit | הסיסמה צריכה לפחות אות אחת וספרה אחת | تحتاج كلمة المرور إلى حرف ورقم على الأقل
+The two passwords are not the same | שתי הסיסמאות לא זהות | كلمتا المرور غير متطابقتين
+Admin area | אזור הניהול | منطقة الإدارة
+You are signed out after  | ההתנתקות תוך  | يتم الخروج بعد 
+ without a click or a key press. |  בלי לחיצה או מקש. |  بلا نقرة أو ضغطة مفتاح.
+Good morning. You are signed in as {t}. | בוקר טוב. מחוברים בתור {t}. | صباح الخير. دخلت باسم {t}.
+Good afternoon. You are signed in as {t}. | צהריים טובים. מחוברים בתור {t}. | طاب نهارك. دخلت باسم {t}.
+Good evening. You are signed in as {t}. | ערב טוב. מחוברים בתור {t}. | مساء الخير. دخلت باسم {t}.
+Add, edit or delete | להוסיף, לערוך או למחוק | إضافة أو تعديل أو حذف
+Choose a new one | לבחור חדשה | اختر واحدة جديدة
+Open the question bank (Q) | לפתוח את מאגר השאלות (Q) | فتح بنك الأسئلة (Q)
+Question bank | מאגר השאלות | بنك الأسئلة
+question | שאלה | سؤال
+questions | שאלות | أسئلة
+1 question | שאלה אחת | سؤال واحد
+2 questions | 2 שאלות | سؤالان
+{k} questions | {k} שאלות | {k} أسئلة
+{n} questions | {n} שאלות | {n} سؤالا
+Empty. Add a question. | ריק. צריך להוסיף שאלה. | فارغ. أضف سؤالا.
+Only one left | נשארה רק אחת | بقي واحد فقط
+{n}% of the bank | {n}% מהמאגר | {n}% من البنك
+{n} above the minimum of {n} | {n} מעל המינימום של {n} | {n} فوق الحد الأدنى {n}
+At the minimum of {n}. Add one before you delete. | במינימום של {n}. להוסיף אחת לפני שמוחקים. | عند الحد الأدنى {n}. أضف واحدا قبل الحذف.
+{n} short of the minimum of {n} | חסרות {n} עד המינימום של {n} | ينقص {n} عن الحد الأدنى {n}
+Every question the game can ask, by level. | כל השאלות שהמשחק יכול לשאול, לפי רמה. | كل الأسئلة التي قد تطرحها اللعبة، حسب المستوى.
+Search the text or topic | חיפוש בטקסט או בנושא | ابحث في النص أو الموضوع
+Search questions | חיפוש שאלות | بحث في الأسئلة
+New question | שאלה חדשה | سؤال جديد
+All questions | כל השאלות | كل الأسئلة
+Filter by level | סינון לפי רמה | تصفية حسب المستوى
+Showing all {n} questions | מוצגות כל {n} השאלות | تُعرض كل الأسئلة: {n}
+Showing {n} of {n} questions | מוצגות {n} מתוך {n} שאלות | يُعرض {n} من {n} سؤالا
+ · Question #{n} deleted |  · שאלה מספר {n} נמחקה |  · حُذف السؤال رقم {n}
+ · Question #{n} added |  · שאלה מספר {n} נוספה |  · أُضيف السؤال رقم {n}
+ · Question #{n} saved |  · שאלה מספר {n} נשמרה |  · حُفظ السؤال رقم {n}
+Question #{n} added | שאלה מספר {n} נוספה | أُضيف السؤال رقم {n}
+Question #{n} saved | שאלה מספר {n} נשמרה | حُفظ السؤال رقم {n}
+Edit | עריכה | تعديل
+Delete | מחיקה | حذف
+Yes, delete | כן, למחוק | نعم، احذف
+Keep it | להשאיר | إبقاء
+Delete #{n} for good? | למחוק את מספר {n} לתמיד? | حذف رقم {n} نهائيا؟
+No question matches | אין שאלה מתאימה | لا يوجد سؤال مطابق
+Try other words or another level. | לנסות מילים אחרות או רמה אחרת. | جرب كلمات أخرى أو مستوى آخر.
+No question matches. Try other words or another level. | אין שאלה מתאימה. לנסות מילים אחרות או רמה אחרת. | لا يوجد سؤال مطابق. جرب كلمات أخرى أو مستوى آخر.
+Clear the search | לנקות את החיפוש | مسح البحث
+Edit question #{n} | עריכת שאלה מספר {n} | تعديل السؤال رقم {n}
+It joins the bank as soon as you add it. | היא נכנסת למאגר ברגע שמוסיפים אותה. | ينضم إلى البنك فور إضافته.
+The game uses the new version from the next question it draws. | המשחק ישתמש בגרסה החדשה מהשאלה הבאה. | تستخدم اللعبة النسخة الجديدة من السؤال التالي.
+Write the question and its four answers, then mark the right one. | כותבים את השאלה וארבע תשובות, ואז מסמנים את הנכונה. | اكتب السؤال وإجاباته الأربع، ثم علّم الصحيحة.
+Change any field. Nothing is saved until you press Save changes. | אפשר לשנות כל שדה. שום דבר לא נשמר עד שלוחצים "לשמור שינויים". | غيّر أي حقل. لا يُحفظ شيء حتى تضغط "حفظ التغييرات".
+Level | רמה | المستوى
+Topic | נושא | الموضوع
+Answers | תשובות | الإجابات
+Answer {t} | תשובה {t} | إجابة {t}
+For example: Design patterns | לדוגמה: תבניות עיצוב | مثلا: أنماط التصميم
+Type the question | להקליד את השאלה | اكتب السؤال
+Question text | נוסח השאלה | نص السؤال
+Press the letter in front of the answer that is right. | לוחצים על האות שליד התשובה הנכונה. | اضغط على الحرف بجانب الإجابة الصحيحة.
+RIGHT ANSWER | התשובה הנכונה | الإجابة الصحيحة
+Mark answer {t} as the right one | לסמן את תשובה {t} כנכונה | علّم الإجابة {t} كصحيحة
+Right answer: {t}, selected | תשובה נכונה: {t}, נבחרה | الإجابة الصحيحة: {t}، مختارة
+Right answer: {t}, not selected | תשובה נכונה: {t}, לא נבחרה | الإجابة الصحيحة: {t}، غير مختارة
+Add question | להוסיף שאלה | إضافة سؤال
+Save changes | לשמור שינויים | حفظ التغييرات
+Cancel | ביטול | إلغاء
+
+# --- options
+Language | שפה | اللغة
+The whole game changes when you close this panel. Scenes keep their voices and subtitles. | המשחק כולו מתחלף כשסוגרים את החלון. הסצנות נשארות עם הקולות והכתוביות שלהן. | تتغير اللعبة كلها عند إغلاق هذه النافذة. تبقى المشاهد بأصواتها وترجمتها.
+Options sections | חלקי ההגדרות | أقسام الإعدادات
+Sound | צלילים | الصوت
+Scenes | סצנות | المشاهد
+Graphics | גרפיקה | الرسوم
+Board | לוח | اللوح
+Game | משחק | اللعب
+Display | תצוגה | العرض
+Effects | אפקטים | المؤثرات
+Music | מוזיקה | الموسيقى
+Voices | קולות | الأصوات
+{w} volume | עוצמת {w} | مستوى {w}
+Drag a bar or use the arrow keys. | גוררים פס או משתמשים בחצים. | اسحب الشريط أو استخدم الأسهم.
+Graphics quality | איכות הגרפיקה | جودة الرسوم
+Quality | איכות | الجودة
+Auto | אוטומטי | تلقائي
+High | גבוהה | عالية
+Low | נמוכה | منخفضة
+Auto shows everything, and lets the rooms stand still if this computer is too slow. Low also leaves out the glass, the scenes, sparks and confetti. | אוטומטי מציג הכול, ועוצר את תנועת החדרים אם המחשב איטי מדי. נמוכה גם מוותרת על הזכוכית, הסצנות, הניצוצות והקונפטי. | التلقائي يعرض كل شيء، ويوقف حركة الغرف إن كان الكمبيوتر بطيئا. والمنخفضة تلغي أيضا الزجاج والمشاهد والشرر والقصاصات.
+Auto makes the game lighter on a slow computer. Low turns off the moving room, glass, sparks, scenes and long animations | אוטומטי מקל על מחשב איטי. נמוכה מכבה את תנועת החדר, הזכוכית, הניצוצות, הסצנות והאנימציות הארוכות | التلقائي يخفف اللعبة على كمبيوتر بطيء. والمنخفضة تطفئ حركة الغرفة والزجاج والشرر والمشاهد والحركات الطويلة
+Auto now: lighter, the rooms stand still | אוטומטי כרגע: קל יותר, החדרים עומדים | التلقائي الآن: أخف، الغرف ثابتة
+Auto now: everything is shown | אוטומטי כרגע: הכול מוצג | التلقائي الآن: كل شيء معروض
+Animations | אנימציות | الحركات
+Full | מלאות | كاملة
+Reduced | מצומצמות | مخففة
+Reduced makes every movement very short. | מצומצמות הופכות כל תנועה לקצרה מאוד. | المخففة تجعل كل حركة قصيرة جدا.
+Anime scenes | סצנות אנימה | مشاهد الأنمي
+Off: the game goes on without scenes and films. | כבוי: המשחק ממשיך בלי סצנות וסרטים. | إيقاف: تستمر اللعبة بلا مشاهد وأفلام.
+Out of the window | מחוץ לחלון | خارج النافذة
+The alligator and the die may leave the game. | התנין והקובייה יכולים לצאת מהמשחק. | قد يخرج التمساح والنرد من اللعبة.
+Subtitles | כתוביות | الترجمة
+The words in the scenes. | המילים בסצנות. | الكلمات في المشاهد.
+Trailer | טריילר | الفيلم الافتتاحي
+The film when the game opens. | הסרט שבפתיחת המשחק. | الفيلم عند فتح اللعبة.
+On | פועל | تشغيل
+Off | כבוי | إيقاف
+{n} s | {n} שנ' | {n} ث
+The table the game is played on. The rules are the same on all three, and the choice is used from the next game on. | השולחן שעליו משחקים. הכללים זהים בשלושתם, והבחירה תקפה מהמשחק הבא. | الطاولة التي نلعب عليها. القواعد نفسها في الثلاثة، ويسري الاختيار من اللعبة القادمة.
+Turn timer | טיימר לתור | مؤقت الدور
+Time for each roll and each choice. When it runs out, the computer plays that one for you. Questions keep their own 45 seconds. | זמן לכל זריקה ולכל בחירה. כשהוא נגמר, המחשב משחק את המהלך במקומכם. לשאלות יש 45 שניות משלהן. | وقت لكل رمية وكل اختيار. عند انتهائه يلعب الكمبيوتر الحركة بدلا منك. وللأسئلة 45 ثانية خاصة بها.
+Tips | טיפים | النصائح
+Each one is shown once, the first time you need it. | כל אחד מופיע פעם אחת, כשצריך אותו לראשונה. | تظهر كل نصيحة مرة واحدة، عند أول حاجة إليها.
+Show the tips again | להציג את הטיפים שוב | إظهار النصائح مجددا
+They will be shown again | הם יופיעו שוב | ستظهر مجددا
+Window mode | מצב חלון | وضع النافذة
+Window | חלון | النافذة
+Fullscreen | מסך מלא | ملء الشاشة
+Windowed | בחלון | نافذة
+F11 or Control-Command-F switches at any time. | F11 או Control-Command-F מחליפים בכל רגע. | F11 أو Control-Command-F للتبديل في أي وقت.
+F11 switches at any time. | F11 מחליף בכל רגע. | F11 للتبديل في أي وقت.
+Text size | גודל הטקסט | حجم النص
+Large | גדול | كبير
+Extra large | גדול מאוד | كبير جدا
+You see the new size when you close this panel. | הגודל החדש מופיע כשסוגרים את החלון. | يظهر الحجم الجديد عند إغلاق هذه النافذة.
+High contrast | ניגודיות גבוהה | تباين عالٍ
+Brighter text and stronger lines. | טקסט בהיר יותר וקווים חזקים יותר. | نص أوضح وخطوط أقوى.
+
+# --- badges and what a screen reader says
+EASY | קל | سهل
+MEDIUM | בינוני | متوسط
+HARD | קשה | صعب
+{w}: met | {w}: מתקיים | {w}: متحقق
+{w}: not met yet | {w}: עוד לא | {w}: ليس بعد
+{w}: {n} question | {w}: שאלה אחת | {w}: سؤال واحد
+{w}: {n} questions | {w}: {n} שאלות | {w}: {n} أسئلة
+·  COMPUTER | ·  מחשב | ·  كمبيوتر
+Game {n}, won by {t} (computer) | משחק {n}, ניצח {t} (מחשב) | اللعبة {n}، الفائز {t} (كمبيوتر)
+Game {n}, won by {t} | משחק {n}, ניצח {t} | اللعبة {n}، الفائز {t}
+2nd {t} | מקום שני {t} | المركز الثاني {t}
+3rd {t} | מקום שלישי {t} | المركز الثالث {t}
+4th {t} | מקום רביעי {t} | المركز الرابع {t}
+{n}   {t}, {w} | {n}   {t}, {w} | {n}   {t}، {w}
