@@ -420,6 +420,11 @@ public final class BoardView extends JComponent {
         projection = damascus.projection();
     }
 
+    /** The camera goes back to its place at once. */
+    void rest() {
+        damascus.rest();
+    }
+
     /** Paints the courtyard over the whole screen, behind the board and the side panel. */
     void paintRoom(Graphics2D g, int w, int h) {
         damascus.paintRoom(g, w, h);

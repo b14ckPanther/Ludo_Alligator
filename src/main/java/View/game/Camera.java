@@ -45,6 +45,14 @@ final class Camera {
         }
     }
 
+    /** Back at its place at once. */
+    void rest() {
+        zoom = 1;
+        target = 1;
+        speed = 0;
+        hold = 0;
+    }
+
     boolean atRest() {
         return zoom == 1 && target == 1;
     }
