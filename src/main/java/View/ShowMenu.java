@@ -27,7 +27,8 @@ public final class ShowMenu extends A11yComponent implements KeyEventDispatcher 
     public enum Moment {
         CAPTURE("A capture"), QUESTION("A hard question"), SURPRISE("A surprise"),
         HUNT("The Hunt, before the fury"), BREAK_OUT("The alligator breaks out"), WIN_FILM("The last film"),
-        BETRAYAL("Betray a friend");
+        BETRAYAL("Betray a friend"),
+        DIE("The die escapes");
 
         private final String title;
 
