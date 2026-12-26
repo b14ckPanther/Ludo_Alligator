@@ -197,7 +197,7 @@ final class StartRollCard extends JComponent {
         List<String> names = tied.stream().map(Player::name).toList();
         int last = names.size() - 1;
         return last < 1 ? String.join("", names)
-                : String.join(", ", names.subList(0, last)) + " and " + names.get(last);
+                : String.join(", ", names.subList(0, last)) + (Words.rightToLeft() ? ", " : " and ") + names.get(last);
     }
 
     // ------------------------------------------------------------------ drawing

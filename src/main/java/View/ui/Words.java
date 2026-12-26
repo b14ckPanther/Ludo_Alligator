@@ -34,6 +34,7 @@ public final class Words {
     /** Stands in front of a translated text: it makes the whole line run from right to left. */
     static final char MARK = '\u200F';
     private static final String FILE = "/words/words.txt";
+    private static final Pattern IN_A_LIST = Pattern.compile("(?<=^|, )Player \\d(?=$|, | \\d)");
     private static final Pattern HOLE = Pattern.compile("\\{([nkwt])}");
     private static final Pattern GIVEN_NAME = Pattern.compile("Player \\d");
     private static final int KEPT = 4000;
@@ -173,11 +174,22 @@ public final class Words {
                 part = say(part);
                 part = part.isEmpty() || part.charAt(0) != MARK ? part : part.substring(1);
             }
-            hole.appendReplacement(out, Matcher.quoteReplacement(shape.kinds().charAt(i) == 't' ? name(part) : part));
+            hole.appendReplacement(out, Matcher.quoteReplacement(shape.kinds().charAt(i) == 't' ? names(part) : part));
             i++;
         }
         hole.appendTail(out);
         return out.toString();
+    }
+
+    /** One name or a list of them, such as "Aya, Player 3" or "Aya 2, Player 3 0". */
+    private static String names(String part) {
+        String whole = name(part);
+        if (!whole.equals(part) || !rightToLeft() || !part.contains(", ")) {
+            return whole;
+        }
+        // the marks keep every name next to its own number when English and Arabic names meet
+        return IN_A_LIST.matcher(part).replaceAll(m -> Matcher.quoteReplacement(name(m.group())))
+                .replace(", ", MARK + ", " + MARK);
     }
 
     // ---------------------------------------------------------------- the file

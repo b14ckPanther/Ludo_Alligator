@@ -173,4 +173,25 @@ class WordsTest {
         String arabic = Words.plain("It's over.");
         assertTrue(Theme.manga(40).canDisplayUpTo(arabic) < 0, arabic);
     }
+
+    @Test
+    void arabicHasOneFont() {
+        Settings.setLanguage(Settings.Language.ARABIC);
+        String title = Theme.display(900, 20).getFontName();
+        assertEquals(title, Theme.ui(400, 14).getFontName());
+        assertEquals(title, Theme.mono(600, 14).getFontName());
+        assertEquals(title, Theme.drawn(600, 14).getFontName());
+        assertEquals(title, Theme.drawnMono(600, 14).getFontName());
+        for (Words.Entry entry : Words.entries()) {
+            String said = entry.in(Settings.Language.ARABIC).replaceAll("<[^>]*>", "").replaceAll("[\\u2190\\u2192]", "");
+            assertTrue(Theme.ui(400, 14).canDisplayUpTo(said) < 0, said);
+        }
+    }
+
+    @Test
+    void namesTheGameGaveAreTranslatedInLists() {
+        Settings.setLanguage(Settings.Language.ARABIC);
+        String said = Words.say("Pieces home: Aya 2, Player 3 0");
+        assertTrue(said.contains("Aya 2") && !said.contains("Player"), said);
+    }
 }
