@@ -60,6 +60,7 @@ final class PauseMenu extends JComponent {
     private final JPanel buttons = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
     private boolean confirming;
     private final BooleanSupplier kept;
+    private String quitWords;
 
     /** @param kept true if the game can be continued later (not while the players still roll for the start) */
     PauseMenu(BooleanSupplier kept, Runnable onResume, Runnable onQuit) {
@@ -159,14 +160,26 @@ final class PauseMenu extends JComponent {
         return confirming;
     }
 
+    /** What the menu says about quitting, in a mode that is never saved. */
+    void whenQuit(String words) {
+        quitWords = words;
+    }
+
+    private String aboutQuit() {
+        if (quitWords != null) {
+            return quitWords;
+        }
+        return kept.getAsBoolean()
+                ? "The game is kept, and Continue on Home goes on from here. Y quits, Esc keeps playing."
+                : "The game didn't start yet, so there is nothing to keep. Y quits, Esc keeps playing.";
+    }
+
     /** Switches between the menu and the "are you sure" step for Quit. */
     void confirm(boolean on) {
         confirming = on;
         title.setText(on ? "Quit this game?" : "Game paused");
         text.setText(on
-                ? kept.getAsBoolean()
-                        ? "The game is kept, and Continue on Home goes on from here. Y quits, Esc keeps playing."
-                        : "The game didn't start yet, so there is nothing to keep. Y quits, Esc keeps playing."
+                ? aboutQuit()
                 : "The clock is stopped. Esc goes on, Q quits.");
         sounds.setVisible(!on);
         effectsVolume.setVisible(!on);
