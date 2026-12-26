@@ -1,9 +1,12 @@
 package Model;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.Deque;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
@@ -45,6 +48,9 @@ public final class Game {
     private boolean lastRollWasBonus;
     private List<Piece> pushTargets = List.of();
     private boolean started;
+    /** The last lines of the log: a saved game shows them again. */
+    private final Deque<String> recentLog = new ArrayDeque<>();
+    static final int RECENT_LINES = 5;
     private QuestionDeck questions;
     private Piece questionPiece;
     private Question question;
@@ -212,6 +218,10 @@ public final class Game {
         fire(l -> l.pauseChanged(false));
     }
 
+    public boolean isStarted() {
+        return started;
+    }
+
     public boolean isPaused() {
         return paused;
     }
@@ -344,18 +354,11 @@ public final class Game {
                 checkPlayerDone(player);
             }
             case PUSH_BACK -> {
-                List<Piece> targets = new ArrayList<>();
-                for (Player other : players) {
-                    if (other != player) {
-                        other.pieces().stream()
-                                .filter(p -> p.position() > 0 && !isFinished(p))
-                                .forEach(targets::add);
-                    }
-                }
+                List<Piece> targets = pushTargetsOf(player);
                 if (targets.isEmpty()) {
                     log("No opponent piece is on the board, so nothing happens");
                 } else {
-                    pushTargets = List.copyOf(targets);
+                    pushTargets = targets;
                     setPhase(TurnPhase.CHOOSE_PUSH_TARGET);
                     return true;
                 }
@@ -590,7 +593,152 @@ public final class Game {
         }
     }
 
+    /** Every opponent piece on the board that has room to go back. */
+    private List<Piece> pushTargetsOf(Player player) {
+        return players.stream().filter(other -> other != player).flatMap(other -> other.pieces().stream())
+                .filter(p -> p.position() > 0 && !isFinished(p)).toList();
+    }
+
+    // ------------------------------------------------------------------ saving
+
+    /**
+     * Everything needed to go on from this moment.
+     *
+     * @throws IllegalStateException if there is nothing to go on with: the game didn't start yet or is over
+     */
+    public SavedGame snapshot() {
+        if (!started || phase == TurnPhase.GAME_OVER) {
+            throw new IllegalStateException("Only a running game can be saved");
+        }
+        List<SavedGame.Seat> seats = players.stream().map(p -> new SavedGame.Seat(p.name(), p.color(), p.isComputer(),
+                p.rank(), p.skipsTurn(), p.pieces().stream().map(Piece::position).toList())).toList();
+        List<SavedGame.Special> specials = board.track().stream()
+                .filter(s -> s.type() == SquareType.SAFE || s.type() == SquareType.QUESTION
+                        || s.type() == SquareType.SURPRISE)
+                .map(s -> new SavedGame.Special(s.row(), s.col(), s.type(), s.questionLevel())).toList();
+        return new SavedGame(difficulty, clock.elapsedMillis(), seats, specials, current, phase, sixesInRow,
+                bonusRolls, extraRoll, lastRoll, lastRollWasBonus, question == null ? 0 : question.id(),
+                questionPiece == null ? -1 : questionPiece.number(), questions == null ? Map.of() : questions.asked(),
+                List.copyOf(recentLog));
+    }
+
+    /**
+     * Builds a saved game again. It waits until {@link #goOn()}, so a screen can be made for it first.
+     *
+     * @param deck draws the questions, or null for a game without them
+     * @throws IllegalArgumentException if the saved values don't fit together
+     */
+    public static Game restore(SavedGame saved, QuestionDeck deck, Random random) {
+        GameConfig.Builder config = GameConfig.builder().difficulty(saved.difficulty());
+        saved.seats().forEach(s -> config.seat(s.name(), s.color(), s.computer()));
+        Game game = new Game(config.build(), BoardFactory.restore(saved.difficulty(), saved.specials()), random);
+        game.fill(saved, deck);
+        return game;
+    }
+
+    private void fill(SavedGame saved, QuestionDeck deck) {
+        questions = deck;
+        if (deck != null) {
+            deck.setAsked(saved.asked());
+        }
+        for (int i = 0; i < players.size(); i++) {
+            fillPlayer(players.get(i), saved.seats().get(i));
+        }
+        players.stream().filter(Player::hasFinished).sorted(Comparator.comparingInt(Player::rank)).forEach(ranking::add);
+        for (int i = 0; i < ranking.size(); i++) {
+            check(ranking.get(i).rank() == i + 1, "The places don't follow each other");
+        }
+        check(saved.current() >= 0 && saved.current() < players.size(), "There is no player " + saved.current());
+        current = saved.current();
+        check(!currentPlayer().hasFinished() && ranking.size() < players.size() - 1, "This game is already over");
+        check(saved.sixesInRow() >= 0 && saved.sixesInRow() < MAX_SIXES && saved.bonusRolls() >= 0
+                && saved.playedMillis() >= 0, "A number is out of range");
+        sixesInRow = saved.sixesInRow();
+        bonusRolls = saved.bonusRolls();
+        extraRoll = saved.extraRoll();
+        lastRoll = saved.lastRoll();
+        lastRollWasBonus = saved.lastRollWasBonus();
+        phase = saved.phase();
+        fillPhase(saved);
+        clock.setPlayed(saved.playedMillis());
+        recentLog.addAll(saved.log());
+    }
+
+    private void fillPlayer(Player player, SavedGame.Seat seat) {
+        check(player.color() == seat.color() && seat.pieces().size() == Player.PIECES, "The players are mixed up");
+        for (int i = 0; i < Player.PIECES; i++) {
+            int position = seat.pieces().get(i);
+            check(position >= Piece.IN_CASTLE && position <= board.finishIndex(), "A piece is off the board");
+            player.pieces().get(i).moveTo(position);
+        }
+        check(seat.rank() >= 0 && (seat.rank() > 0) == (finishedCount(player) == Player.PIECES),
+                "A place doesn't fit the pieces");
+        player.setRank(seat.rank());
+        if (seat.skipsTurn()) {
+            player.loseNextTurn();
+        }
+    }
+
+    /** What the current player can choose from is worked out again by the rules, not read from the file. */
+    private void fillPhase(SavedGame saved) {
+        switch (phase) {
+            case ROLL -> { }
+            case CHOOSE_MOVE -> {
+                check(lastRoll != null, "The roll is missing");
+                legalMoves = rules.findLegalMoves(currentPlayer(), lastRoll);
+                check(!legalMoves.isEmpty(), "There is no move to choose");
+            }
+            case CHOOSE_PUSH_TARGET -> {
+                pushTargets = pushTargetsOf(currentPlayer());
+                check(!pushTargets.isEmpty(), "There is no piece to push back");
+            }
+            case ANSWER_QUESTION -> {
+                check(questions != null && saved.questionBy() >= 0 && saved.questionBy() < Player.PIECES,
+                        "The question is missing");
+                questionPiece = currentPlayer().pieces().get(saved.questionBy());
+                Square square = squareOf(questionPiece);
+                check(square != null && square.type() == SquareType.QUESTION, "The piece is not on a question square");
+                question = questions.find(saved.question(), square.questionLevel())
+                        .orElseThrow(() -> new IllegalArgumentException("The bank has no question of this level"));
+            }
+            case GAME_OVER -> throw new IllegalArgumentException("This game is already over");
+        }
+    }
+
+    /** The last lines of the log, the newest at the end. */
+    public List<String> recentLog() {
+        return List.copyOf(recentLog);
+    }
+
+    private static void check(boolean fine, String problem) {
+        if (!fine) {
+            throw new IllegalArgumentException(problem);
+        }
+    }
+
+    /** Goes on with a game made by {@link #restore}: the clock runs and the screens hear what the game waits for. */
+    public void goOn() {
+        if (started) {
+            return;
+        }
+        started = true;
+        clock.start();
+        Player player = currentPlayer();
+        List.copyOf(recentLog).forEach(line -> fire(l -> l.log(line)));
+        fire(l -> l.turnStarted(player));
+        if (phase == TurnPhase.CHOOSE_MOVE) {
+            fire(l -> l.rolled(player, lastRoll));
+        } else if (phase == TurnPhase.ANSWER_QUESTION) {
+            fire(l -> l.questionAsked(player, questionPiece, question));
+        }
+        fire(l -> l.phaseChanged(phase));
+    }
+
     void log(String message) {
+        recentLog.addLast(message);
+        if (recentLog.size() > RECENT_LINES) {
+            recentLog.removeFirst();
+        }
         fire(l -> l.log(message));
     }
 

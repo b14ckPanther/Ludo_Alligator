@@ -39,6 +39,42 @@ public final class BoardFactory {
     private BoardFactory() { }
 
     public static Board create(Difficulty difficulty, Random random) {
+        Board board = withoutSpecials(difficulty);
+        placeSpecials(board, difficulty, random);
+        return board;
+    }
+
+    /**
+     * The board of a saved game, with its special squares where they were.
+     *
+     * @throws IllegalArgumentException if they can't be from a board of this level
+     */
+    static Board restore(Difficulty difficulty, List<SavedGame.Special> specials) {
+        Board board = withoutSpecials(difficulty);
+        for (SavedGame.Special s : specials) {
+            Square square = board.at(s.row(), s.col());
+            if (square == null || !square.isTrack() || square.type() != SquareType.NORMAL) {
+                throw new IllegalArgumentException("No special square can be at " + s.row() + "," + s.col());
+            }
+            if (s.type() == SquareType.QUESTION && s.level() != null) {
+                square.markQuestion(s.level());
+            } else if (s.type() == SquareType.SAFE || s.type() == SquareType.SURPRISE) {
+                square.mark(s.type(), null);
+            } else {
+                throw new IllegalArgumentException("Not a special square: " + s.type());
+            }
+        }
+        if (board.count(SquareType.SAFE) != difficulty.safeSquares()
+                || board.count(SquareType.SURPRISE) != difficulty.surpriseSquares()
+                || board.count(SquareType.QUESTION)
+                        != (long) difficulty.questionsPerLevel() * QuestionLevel.values().length) {
+            throw new IllegalArgumentException("Wrong number of special squares");
+        }
+        return board;
+    }
+
+    /** The track, the home columns and the routes; no random squares yet. */
+    private static Board withoutSpecials(Difficulty difficulty) {
         int n = difficulty.gridSize();
         int offset = (n - CLASSIC) / 2;      // where the classic cross starts inside the bigger grid
         int center = offset + 7;             // middle row/column of the board
@@ -92,9 +128,6 @@ public final class BoardFactory {
             }
             board.setRoute(color, route);
         }
-
-        // 3. random special squares for this game
-        placeSpecials(board, difficulty, random);
         return board;
     }
 

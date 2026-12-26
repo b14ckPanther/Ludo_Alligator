@@ -71,6 +71,11 @@ public final class DataFiles {
         return folder().resolve("questions.db");
     }
 
+    /** The game that was left in the middle, if there is one. */
+    public static Path savedGameFile() {
+        return folder().resolve("saved-game.db");
+    }
+
     /** The encrypted question bank of earlier versions, moved into the database on the first start. */
     public static Path questionsFile() {
         return folder().resolve("questions.dat");

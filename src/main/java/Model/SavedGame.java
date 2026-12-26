@@ -1,0 +1,32 @@
+package Model;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * A game as it is kept on the disk: everything needed to go on from the same moment. It is plain data;
+ * {@link Game#snapshot()} makes it and {@link Game#restore} builds the game again and checks every value.
+ *
+ * <p>The open question is kept only by its number, so no question or right answer is written outside the bank.
+ *
+ * @param specials   the random squares of this board (P-BRD-5)
+ * @param current    index of the player whose turn it is
+ * @param lastRoll   the roll the player still has to use, or null
+ * @param question   number of the open question, or 0
+ * @param questionBy number (0-3) of the piece that stands on the question square, or -1
+ * @param asked      the questions this game already asked, by level
+ * @param log        the last lines of the game log
+ */
+public record SavedGame(Difficulty difficulty, long playedMillis, List<Seat> seats, List<Special> specials,
+                        int current, TurnPhase phase, int sixesInRow, int bonusRolls, boolean extraRoll,
+                        DiceRoll lastRoll, boolean lastRollWasBonus, int question, int questionBy,
+                        Map<QuestionLevel, Set<Integer>> asked, List<String> log) {
+
+    /** One player: {@code pieces} are the four positions on the route, {@code rank} is 0 while still playing. */
+    public record Seat(String name, PlayerColor color, boolean computer, int rank, boolean skipsTurn,
+                       List<Integer> pieces) { }
+
+    /** A safe, question or surprise square; {@code level} only for a question. */
+    public record Special(int row, int col, SquareType type, QuestionLevel level) { }
+}
