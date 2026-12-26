@@ -7,6 +7,7 @@ import Model.HuntPhase;
 import Model.HuntStage;
 import Model.Piece;
 import Model.Player;
+import Model.PlayerColor;
 import Model.Question;
 import Model.QuestionLevel;
 import Model.Square;
@@ -40,6 +41,8 @@ import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.event.ActionEvent;
 import java.util.Collections;
+import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
@@ -90,6 +93,10 @@ public final class HuntScreen extends Screen implements HuntListener {
     private final GameLog feed = new GameLog();
     private final QuestionDialog questionDialog;
     private final FilmScene film = new FilmScene();
+    private final HuntCutIn cutIn = new HuntCutIn();
+    /** Whose bite and whose hit already had its scene: each player has one of both in a hunt. */
+    private final Map<HuntCutIn.Scene, Set<PlayerColor>> scenesShown = new EnumMap<>(HuntCutIn.Scene.class);
+    private final int pictures;
     private final TipCard tips = new TipCard();
     private final PauseMenu pauseMenu;
     private final HuntEndCard endCard;
@@ -139,7 +146,13 @@ public final class HuntScreen extends Screen implements HuntListener {
         };
         layers.add(base, JLayeredPane.DEFAULT_LAYER);
         layers.add(questionDialog, JLayeredPane.MODAL_LAYER);
+        layers.add(cutIn, JLayeredPane.MODAL_LAYER);
         layers.add(film, JLayeredPane.MODAL_LAYER);
+        cutIn.behind(base::paint);
+        pictures = CaptureCutIn.prepare(hunt.players().stream().map(Player::color).toList());
+        Thread maker = new Thread(HuntCutIn::prepare, "hunt-cut-in-words");
+        maker.setDaemon(true);
+        maker.start();
         layers.add(endCard, JLayeredPane.MODAL_LAYER);
         layers.add(rules, JLayeredPane.MODAL_LAYER);
         layers.add(tips, Integer.valueOf(JLayeredPane.MODAL_LAYER + 1));
@@ -314,6 +327,8 @@ public final class HuntScreen extends Screen implements HuntListener {
         }
         if (film.isOpen()) {
             film.skip();
+        } else if (cutIn.isOpen()) {
+            cutIn.skip();
         } else if (rules.isOpen()) {
             rules.go();
         } else if (questionDialog.isShowingResult()) {
@@ -345,6 +360,8 @@ public final class HuntScreen extends Screen implements HuntListener {
     private void pauseOrGoBack() {
         if (film.isOpen()) {
             film.skip();
+        } else if (cutIn.isOpen()) {
+            cutIn.skip();
         } else if (rules.isOpen()) {
             rules.go();
         } else if (endCard.isOpen()) {
@@ -505,6 +522,8 @@ public final class HuntScreen extends Screen implements HuntListener {
         questionDialog.close();
         tips.close();
         film.close();
+        cutIn.close();
+        CaptureCutIn.letGo(pictures);
         endCard.close();
         rules.close();
         Sfx.get().score(null);
@@ -582,6 +601,7 @@ public final class HuntScreen extends Screen implements HuntListener {
 
     @Override
     public void wounded(Player player, int hits, int life) {
+        scene(HuntCutIn.Scene.WOUND, player.color());
         sequencer.add(done -> {
             say(player.name() + " wounds it: " + hits + (hits == 1 ? " hit" : " hits"), Theme.player(player.color()));
             boardView.strike(layer.headPoint());
@@ -604,6 +624,7 @@ public final class HuntScreen extends Screen implements HuntListener {
 
     @Override
     public void eaten(Piece piece, int square) {
+        scene(HuntCutIn.Scene.BITE, piece.color());
         sequencer.add(done -> layer.attack(square, () -> {
             eaten.add(piece);
             boardView.show(piece, Piece.IN_CASTLE);
@@ -652,8 +673,24 @@ public final class HuntScreen extends Screen implements HuntListener {
                 Sfx.get().play(Sfx.Sound.WIN);
                 layer.sink(() -> playFilm(FilmScene.Film.FINAL, card));
             } else {
-                Anim.delay(600, card);
+                Anim.delay(400, () -> playFilm(FilmScene.Film.LOST, card));
             }
+        });
+    }
+
+    /** The anime scene of a bite or a hit, the first time it happens to this player. The board stands still under it. */
+    private void scene(HuntCutIn.Scene which, PlayerColor color) {
+        sequencer.add(done -> {
+            if (!Quality.scenes() || !scenesShown.computeIfAbsent(which, s -> EnumSet.noneOf(PlayerColor.class)).add(color)) {
+                done.run();
+                return;
+            }
+            boardView.hideTip();
+            boardView.hold(true);
+            cutIn.play(which, color, () -> {
+                boardView.hold(false);
+                done.run();
+            });
         });
     }
 

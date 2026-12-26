@@ -17,18 +17,26 @@ import java.awt.event.MouseEvent;
 import java.util.List;
 
 /**
- * A short film over the whole game screen: the alligator hunts the quarter after
- * a bad surprise, and the four heroes beat it when the game is over. A click or
- * a key skips it. The game goes on by itself when the film is over or can't be played.
+ * A short film over the whole game screen: the alligator rises behind the four players
+ * after a bad surprise, they beat it when the game is over, and it takes all of them
+ * when The Hunt is lost. A click or a key skips it. The game goes on by itself when the film is over or can't be played.
  */
 final class FilmScene extends JComponent {
     enum Film {
-        PURSUIT("pursuit"), FINAL("final");
+        PURSUIT("pursuit", new Line(0.5, 1.7, "הוא הגיע."), new Line(1.9, 3.3, "שיבוא.")),
+        FINAL("final", new Line(2.1, 3.1, "עכשיו!"), new Line(3.65, 4.9, "קבל!"), new Line(8.55, 9.7, "נגמר.")),
+        LOST("lost", new Line(1.9, 3.3, "תברחו!"), new Line(4.9, 6.1, "לא יכול להיות..."));
 
         private final String file;
+        private final List<Line> lines;
 
-        Film(String file) {
+        Film(String file, Line... lines) {
             this.file = file;
+            this.lines = List.of(lines);
+        }
+
+        List<Line> lines() {
+            return lines;
         }
 
         String picturesPath() {
@@ -39,6 +47,9 @@ final class FilmScene extends JComponent {
             return "films/" + file;
         }
     }
+
+    /** A subtitle, and between which seconds of the film it is seen. */
+    record Line(double from, double to, String text) { }
 
     /** The film must show its first picture within this time, or the game goes on without it. */
     private static final double PATIENCE = 2.0;
@@ -80,7 +91,10 @@ final class FilmScene extends JComponent {
         openedAt = System.nanoTime();
         firstPicture = -1;
         movie = new Movie(film.picturesPath());
-        Thread sound = new Thread(() -> Sfx.get().loadClips(List.of(film.clip())), "film-sound");
+        Thread sound = new Thread(() -> {
+            Sfx.get().loadClips(List.of(film.clip()));
+            film.lines().forEach(line -> CaptureCutIn.word(line.text()));
+        }, "film-sound");
         sound.setDaemon(true);
         sound.start();
         setVisible(true);
@@ -134,6 +148,7 @@ final class FilmScene extends JComponent {
         g.setColor(Color.BLACK);
         g.fillRect(0, 0, w, h);
         if (movie != null && firstPicture >= 0 && movie.paint(g, w, h)) {
+            paintLines(g, w, h, seconds(firstPicture));
             double out = (movie.position() - DARK_FROM) / (1 - DARK_FROM);
             double dark = Math.max(1 - seconds(firstPicture) / FADE_IN, out);
             if (dark > 0) {
@@ -149,5 +164,14 @@ final class FilmScene extends JComponent {
             g.drawString(hint, w - fm.stringWidth(hint) - 28, h - 26);
         }
         g.dispose();
+    }
+
+    /** What is said now, in the middle near the bottom. It slams in like the words of the cut-ins. */
+    private void paintLines(Graphics2D g, int w, int h, double now) {
+        for (Line line : film.lines()) {
+            if (now >= line.from() && now < line.to()) {
+                CaptureCutIn.sayInTheMiddle(g, line.text(), w * 0.5, h * 0.86, h * 0.15, w * 0.8, now - line.from());
+            }
+        }
     }
 }
