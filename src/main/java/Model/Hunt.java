@@ -99,6 +99,20 @@ public final class Hunt {
         return hunt;
     }
 
+    /** A hunt that begins with a bite: the second piece of this player is in danger, and a friend can be pushed. */
+    static Hunt biting(List<GameConfig.Seat> team, PlayerColor color, QuestionDeck deck, Random random) {
+        Hunt hunt = new Hunt(team, deck, random);
+        hunt.allowBetrayal();
+        Player player = hunt.players.stream().filter(p -> p.color() == color).findFirst().orElseThrow();
+        hunt.threatened = pieces(player).get(1);
+        while (hunt.isSafe(hunt.threatened.position())) {
+            hunt.threatened.moveTo(hunt.wrap(hunt.threatened.position() + 1));
+        }
+        hunt.side = hunt.sideOf(hunt.threatened.position());
+        hunt.turn = hunt.players.indexOf(player);
+        return hunt;
+    }
+
     /** From now on a person may push a friend into the bite, once each. */
     public void allowBetrayal() {
         betrayalAllowed = true;
@@ -249,7 +263,7 @@ public final class Hunt {
                 fire(l -> l.stageChanged(HuntStage.FURIOUS, squares));
             }
             fire(l -> l.turnStarted(currentPlayer()));
-            setPhase(HuntPhase.ROLL);
+            setPhase(threatened == null ? HuntPhase.ROLL : HuntPhase.BETRAY);
         }
     }
 

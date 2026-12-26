@@ -191,6 +191,25 @@ class BetrayalTest {
         }
     }
 
+    /** The moment of the show menu: whoever is chosen can betray somebody at once, and the hunt goes on after it. */
+    @Test
+    void theShownMomentBeginsWithTheBite() {
+        QuestionDeck deck = new QuestionDeck(() -> List.of(), new Random(1));
+        for (PlayerColor traitor : PlayerColor.values()) {
+            Hunt hunt = ThreeMinutes.betrayal(deck, traitor);
+            hunt.start();
+            assertEquals(HuntPhase.BETRAY, hunt.phase());
+            assertEquals(traitor, hunt.threatened().color());
+            assertEquals(traitor, hunt.currentPlayer().color());
+            assertEquals(hunt.side(), hunt.sideOf(hunt.threatened().position()));
+            assertFalse(hunt.isSafe(hunt.threatened().position()));
+            Piece friend = hunt.betrayable().get(0);
+            hunt.betray(friend);
+            assertFalse(hunt.isAlive(friend));
+            assertEquals(HuntPhase.ROLL, hunt.phase());
+        }
+    }
+
     /** Somebody who never betrays plays exactly the hunt there was before. */
     @Test
     void withoutABetrayalTheHuntIsTheSame() {

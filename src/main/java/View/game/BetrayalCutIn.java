@@ -58,7 +58,7 @@ final class BetrayalCutIn extends JComponent {
             case RED -> "אתה קודם.";
             case GREEN -> "מישהו חייב ליפול.";
             case YELLOW -> "אל תיקח ללב.";
-            case BLUE -> "סליחה. סתם.";
+            case BLUE -> "סליחה.";
         };
     }
 
