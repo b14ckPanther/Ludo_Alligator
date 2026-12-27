@@ -75,6 +75,7 @@ public final class SetupScreen extends Screen {
     private Difficulty difficulty = Difficulty.EASY;
     private final GameButton start;
     private final Reveal startReveal;
+    private final SetupPowers powers;
     private final Reveal headerReveal;
     private final SetupRoom room = new SetupRoom(this::repaint);
     /** Keeps the room, the men and the dice alive and shines the Start button. Runs only while the screen is shown. */
@@ -118,6 +119,7 @@ public final class SetupScreen extends Screen {
                 n -> hunt ? String.valueOf(n) : n + " players", initialCount);
         count.getAccessibleContext().setAccessibleName(Words.say("Number of players"));
         count.onChange(n -> changeCount());
+        powers = new SetupPowers(!hunt && previous != null && previous.powers(), () -> seats().forEach(SetupSeat::repaint));
 
         for (int i = 0; i < GameConfig.MAX_PLAYERS; i++) {
             String name = Words.name("Player " + (i + 1));
@@ -228,6 +230,10 @@ public final class SetupScreen extends Screen {
 
     boolean isHunt() {
         return hunt;
+    }
+
+    boolean withPowers() {
+        return powers.isOn();
     }
 
     /** How many players there are now. */
@@ -378,6 +384,9 @@ public final class SetupScreen extends Screen {
         count.setPreferredSize(new Dimension(hunt ? 190 : 318, 42));
         JPanel tools = new JPanel(new FlowLayout(FlowLayout.RIGHT, 12, 9));
         tools.setOpaque(false);
+        if (!hunt) {
+            tools.add(powers);
+        }
         tools.add(count);
         tools.add(allComputers);
         if (hunt) {
@@ -397,7 +406,7 @@ public final class SetupScreen extends Screen {
     /** Sends the values to the model. If something is wrong, shows the message and marks the seat. */
     void tryStart() {
         clearErrors();
-        GameConfig.Builder builder = GameConfig.builder().difficulty(difficulty);
+        GameConfig.Builder builder = GameConfig.builder().difficulty(difficulty).powers(powers.isOn());
         if (hunt) {
             builder.team();
         }
