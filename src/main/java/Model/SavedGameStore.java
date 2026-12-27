@@ -123,6 +123,9 @@ public final class SavedGameStore {
             p.setProperty("duel", g.duel().on() + " " + g.duel().over() + " " + g.duel().goesOn());
             p.setProperty("duel.out", g.duel().out().stream().map(Enum::name).collect(Collectors.joining(" ")));
         }
+        if (g.teams()) {
+            p.setProperty("teams", "true");
+        }
         StringWriter out = new StringWriter();
         p.store(out, null);
         return out.toString();
@@ -157,7 +160,8 @@ public final class SavedGameStore {
                 specials, number(p, "current"), TurnPhase.valueOf(need(p, "phase")), number(p, "sixes"),
                 number(p, "bonus"), Boolean.parseBoolean(need(p, "extra")), roll(p.getProperty("roll")),
                 Boolean.parseBoolean(need(p, "rollWasBonus")), number(p, "question"), number(p, "questionBy"),
-                asked, log, powers(p), duel(p));
+                asked, log, powers(p), duel(p),
+                Boolean.parseBoolean(p.getProperty("teams")));
     }
 
     /** Only a game that can have a last duel has these lines. */

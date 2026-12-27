@@ -185,6 +185,7 @@
             <param>Model.BoardSight</param>
             <param>Model.Power*</param>
             <param>Model.LastDuel</param>
+                        <param>Model.Teams</param>
             <param>Model.BotStyle</param>
             <param>Model.DiceRoll</param>
             <param>Model.Difficulty</param>
@@ -226,6 +227,7 @@
             <param>Model.PowersTest</param>
             <param>Model.BlitzTest</param>
             <param>Model.LastDuelTest</param>
+                        <param>Model.TeamsTest</param>
             <param>Model.HuntTest</param>
             <param>Model.BetrayalTest</param>
             <param>Model.TurnBackTest</param>

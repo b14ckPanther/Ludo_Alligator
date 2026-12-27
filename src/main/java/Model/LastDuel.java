@@ -1,5 +1,6 @@
 package Model;
 
+import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
@@ -76,10 +77,16 @@ public final class LastDuel {
         return true;
     }
 
-    /** The first two players who have one piece left to bring home. */
+    /** The first two players who have one piece left to bring home. Partners don't fight each other. */
     private static List<Player> close(Game game) {
-        return game.players().stream().filter(p -> !p.hasFinished() && game.finishedCount(p) == game.piecesEach() - 1)
-                .limit(2).toList();
+        List<Player> close = new ArrayList<>();
+        for (Player p : game.players()) {
+            if (!p.hasFinished() && game.finishedCount(p) == game.piecesEach() - 1 && close.size() < 2
+                    && close.stream().noneMatch(other -> game.teams().together(other.color(), p.color()))) {
+                close.add(p);
+            }
+        }
+        return close;
     }
 
     /** A wrong answer. False if the other one is out already, so nobody can answer any more. */

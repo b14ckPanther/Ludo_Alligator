@@ -34,6 +34,7 @@ public final class Game {
     private final List<Player> players = new ArrayList<>();
     private final MoveRules rules;
     private final Powers powers;
+    private final Teams teams;
     private final List<GameListener> listeners = new CopyOnWriteArrayList<>();
     private final List<Player> ranking = new ArrayList<>();
 
@@ -66,7 +67,8 @@ public final class Game {
     public Game(GameConfig config, Board board, Random random) {
         this.difficulty = config.difficulty();
         this.board = board;
-        this.rules = new MoveRules(board, players);
+        this.teams = new Teams(config.teams());
+        this.rules = new MoveRules(board, players, teams);
         this.random = random;
         this.dice = difficulty.diceStrategy();
         config.seats().stream()
@@ -181,6 +183,26 @@ public final class Game {
     /** The powers of the guardians. In a normal game nobody has one. */
     public Powers powers() {
         return powers;
+    }
+
+    /** Who plays with whom. In a normal game everybody plays alone. */
+    public Teams teams() {
+        return teams;
+    }
+
+    /** The player who plays together with this one, or null in a normal game. */
+    public Player partnerOf(Player player) {
+        return teams.partnerOf(player, players);
+    }
+
+    /** True if this player has all pieces home and now rolls for the partner. Never in a normal game. */
+    public boolean isHelping(Player player) {
+        return teams.areOn() && finishedCount(player) == piecesEach();
+    }
+
+    /** Whose pieces this player moves: the own ones, or those of the partner while helping. */
+    public Player movedBy(Player player) {
+        return isHelping(player) ? partnerOf(player) : player;
     }
 
     /** The last duel, or null in a normal game. */
@@ -302,9 +324,9 @@ public final class Game {
             return roll;
         }
 
-        legalMoves = rules.findLegalMoves(player, roll);
+        legalMoves = rules.findLegalMoves(movedBy(player), roll);
         if (legalMoves.isEmpty()) {
-            String reason = rules.noMoveReason(player, roll);
+            String reason = rules.noMoveReason(player.name(), movedBy(player), roll);
             log(reason);
             fire(l -> l.noMove(player, reason));
             endAction();
@@ -341,10 +363,16 @@ public final class Game {
                 return;    // the turn goes on after the answer or the chosen piece
             }
         } else {
-            log(piece + " reached the finish (" + finishedCount(player) + "/" + piecesEach() + ")");
-            checkPlayerDone(player);
+            reachedFinish(piece);
         }
         endAction();
+    }
+
+    /** A piece came home: that may be the last one of its player. */
+    private void reachedFinish(Piece piece) {
+        Player owner = playerOf(piece.color());
+        log(piece + " reached the finish (" + finishedCount(owner) + "/" + piecesEach() + ")");
+        checkPlayerDone(owner);
     }
 
     /**
@@ -417,8 +445,7 @@ public final class Game {
                 int from = piece.position();
                 piece.moveTo(board.finishIndex());
                 fire(l -> l.pieceMoved(piece, from, board.finishIndex()));
-                log(piece + " reached the finish (" + finishedCount(player) + "/" + piecesEach() + ")");
-                checkPlayerDone(player);
+                reachedFinish(piece);
             }
             case PUSH_BACK -> {
                 List<Piece> targets = pushTargetsOf(player);
@@ -479,9 +506,7 @@ public final class Game {
         piece.moveTo(to);
         fire(l -> l.pieceMoved(piece, from, to));
         if (isFinished(piece)) {
-            Player owner = players.stream().filter(p -> p.color() == piece.color()).findFirst().orElseThrow();
-            log(piece + " reached the finish (" + finishedCount(owner) + "/" + piecesEach() + ")");
-            checkPlayerDone(owner);
+            reachedFinish(piece);
         } else {
             captureAt(piece);
         }
@@ -522,8 +547,7 @@ public final class Game {
                     + Math.abs(to - from));
             // P-QUE-7: this move may capture, but it doesn't ask another question
             if (isFinished(piece)) {
-                log(piece + " reached the finish (" + finishedCount(player) + "/" + piecesEach() + ")");
-                checkPlayerDone(player);
+                reachedFinish(piece);
             } else {
                 captureAt(piece);
             }
@@ -602,7 +626,8 @@ public final class Game {
      *
      * <p>Start, safe and home squares are protected, so nothing is captured
      * there. Two pieces of the same opponent on one square are a Double Block
-     * (P-MOV-6), so they are not captured either.
+     * (P-MOV-6), so they are not captured either. With teams one piece of each
+     * partner is a Double Block too, and a partner is never captured.
      */
     void captureAt(Piece mover) {
         Square square = squareOf(mover);
@@ -611,11 +636,11 @@ public final class Game {
         }
         List<Piece> here = piecesOn(square);
         for (Player owner : players) {
-            if (owner.color() == mover.color()) {
+            if (teams.together(owner.color(), mover.color())) {
                 continue;
             }
-            List<Piece> theirs = here.stream().filter(p -> p.color() == owner.color()).toList();
-            if (theirs.size() == 1) {
+            List<Piece> theirs = here.stream().filter(p -> teams.together(p.color(), owner.color())).toList();
+            if (theirs.size() == 1 && theirs.get(0).color() == owner.color()) {
                 Piece victim = theirs.get(0);
                 if (powers.protects(victim) || powers.rebirth(this, victim)) {
                     continue;
@@ -643,6 +668,10 @@ public final class Game {
         if (player.hasFinished() || finishedCount(player) < piecesEach()) {
             return;
         }
+        if (teams.areOn()) {
+            checkTeamDone(player);
+            return;
+        }
         ranking.add(player);
         player.setRank(ranking.size());
         fire(l -> l.playerFinished(player, player.rank()));
@@ -657,6 +686,32 @@ public final class Game {
             setPhase(TurnPhase.GAME_OVER);
             fire(l -> l.gameOver(List.copyOf(ranking)));
         }
+    }
+
+    /**
+     * With teams a player with all pieces home goes on rolling for the partner. Once the partner is home too, the team
+     * has won and the game is over: the winners get the places 1 and 2, the other team gets 3 and 4.
+     */
+    private void checkTeamDone(Player player) {
+        Player partner = partnerOf(player);
+        String all = isBlitz() ? "both" : "all four";
+        if (!isHelping(partner)) {
+            log(player.name() + " brought " + all + " pieces home and now plays for " + partner.name());
+            fire(l -> l.helpStarted(player, partner));
+            return;
+        }
+        ranking.add(partner);    // home before this player
+        ranking.add(player);
+        players.stream().filter(p -> p != player && p != partner)
+                .sorted(Comparator.<Player>comparingLong(this::finishedCount).reversed()).forEach(ranking::add);
+        for (int i = 0; i < ranking.size(); i++) {
+            ranking.get(i).setRank(i + 1);
+        }
+        log(partner.name() + " and " + player.name() + " brought all their pieces home and win together");
+        fire(l -> l.teamWon(partner, player));
+        clock.pause();
+        setPhase(TurnPhase.GAME_OVER);
+        fire(l -> l.gameOver(List.copyOf(ranking)));
     }
 
     /** Called after a roll or a move is finished: roll again after a six, else next player. */
@@ -737,7 +792,7 @@ public final class Game {
 
     /** Every opponent piece on the board that has room to go back. */
     private List<Piece> pushTargetsOf(Player player) {
-        return players.stream().filter(other -> other != player).flatMap(other -> other.pieces().stream())
+        return players.stream().filter(other -> !teams.together(other.color(), player.color())).flatMap(other -> other.pieces().stream())
                 .filter(p -> p.position() > 0 && !isFinished(p)).toList();
     }
 
@@ -757,7 +812,7 @@ public final class Game {
         return new SavedGame(difficulty, clock.elapsedMillis(), seats, BoardFactory.specials(board), current, phase, sixesInRow,
                 bonusRolls, extraRoll, lastRoll, lastRollWasBonus, openQuestion(),
                 questionPiece == null ? -1 : questionPiece.number(), questions == null ? Map.of() : questions.asked(),
-                List.copyOf(recentLog), powers.snapshot(), duel == null ? null : duel.snapshot());
+                List.copyOf(recentLog), powers.snapshot(), duel == null ? null : duel.snapshot(), teams.areOn());
     }
 
     /** The number of the question somebody has to answer now, or 0. */
@@ -774,7 +829,7 @@ public final class Game {
      */
     public static Game restore(SavedGame saved, QuestionDeck deck, Random random) {
         GameConfig.Builder config = GameConfig.builder().difficulty(saved.difficulty()).powers(saved.powers() != null)
-                .blitz(saved.isBlitz());
+                .blitz(saved.isBlitz()).teams(saved.teams());
         saved.seats().forEach(s -> config.seat(s.name(), s.color(), s.computer(), s.style()));
         Game game = new Game(config.build(), BoardFactory.restore(saved.difficulty(), saved.specials()), random);
         game.fill(saved, deck);
@@ -789,6 +844,8 @@ public final class Game {
         for (int i = 0; i < players.size(); i++) {
             fillPlayer(players.get(i), saved.seats().get(i));
         }
+        check(!teams.areOn() || players.stream().noneMatch(p -> isHelping(p) && isHelping(partnerOf(p))),
+                "This game is already over");
         players.stream().filter(Player::hasFinished).sorted(Comparator.comparingInt(Player::rank)).forEach(ranking::add);
         for (int i = 0; i < ranking.size(); i++) {
             check(ranking.get(i).rank() == i + 1, "The places don't follow each other");
@@ -825,7 +882,8 @@ public final class Game {
             check(position >= Piece.IN_CASTLE && position <= board.finishIndex(), "A piece is off the board");
             player.pieces().get(i).moveTo(position);
         }
-        check(seat.rank() >= 0 && (seat.rank() > 0) == (finishedCount(player) == piecesEach()),
+        // with teams nobody has a place before the end, a player who is home still helps
+        check(seat.rank() >= 0 && (seat.rank() > 0) == (finishedCount(player) == piecesEach() && !teams.areOn()),
                 "A place doesn't fit the pieces");
         player.setRank(seat.rank());
         if (seat.skipsTurn()) {
@@ -839,7 +897,7 @@ public final class Game {
             case ROLL -> { }
             case CHOOSE_MOVE -> {
                 check(lastRoll != null, "The roll is missing");
-                legalMoves = rules.findLegalMoves(currentPlayer(), lastRoll);
+                legalMoves = rules.findLegalMoves(movedBy(currentPlayer()), lastRoll);
                 check(!legalMoves.isEmpty(), "There is no move to choose");
             }
             case CHOOSE_PUSH_TARGET -> {
@@ -852,7 +910,7 @@ public final class Game {
                 }
                 check(questions != null && saved.questionBy() >= 0 && saved.questionBy() < piecesEach(),
                         "The question is missing");
-                questionPiece = currentPlayer().pieces().get(saved.questionBy());
+                questionPiece = movedBy(currentPlayer()).pieces().get(saved.questionBy());
                 Square square = squareOf(questionPiece);
                 check(square != null && square.type() == SquareType.QUESTION, "The piece is not on a question square");
                 question = questions.find(saved.question(), square.questionLevel())

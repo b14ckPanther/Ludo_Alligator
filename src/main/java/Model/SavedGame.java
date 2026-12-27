@@ -23,7 +23,17 @@ import java.util.Set;
 public record SavedGame(Difficulty difficulty, long playedMillis, List<Seat> seats, List<Special> specials,
                         int current, TurnPhase phase, int sixesInRow, int bonusRolls, boolean extraRoll,
                         DiceRoll lastRoll, boolean lastRollWasBonus, int question, int questionBy,
-                        Map<QuestionLevel, Set<Integer>> asked, List<String> log, Powers powers, Duel duel) {
+                        Map<QuestionLevel, Set<Integer>> asked, List<String> log, Powers powers, Duel duel,
+                        boolean teams) {
+
+    /** A game in which everybody plays alone. */
+    public SavedGame(Difficulty difficulty, long playedMillis, List<Seat> seats, List<Special> specials,
+                     int current, TurnPhase phase, int sixesInRow, int bonusRolls, boolean extraRoll,
+                     DiceRoll lastRoll, boolean lastRollWasBonus, int question, int questionBy,
+                     Map<QuestionLevel, Set<Integer>> asked, List<String> log, Powers powers, Duel duel) {
+        this(difficulty, playedMillis, seats, specials, current, phase, sixesInRow, bonusRolls, extraRoll, lastRoll,
+                lastRollWasBonus, question, questionBy, asked, log, powers, duel, false);
+    }
 
     /** A normal game, without powers and without a duel. */
     public SavedGame(Difficulty difficulty, long playedMillis, List<Seat> seats, List<Special> specials,

@@ -30,6 +30,12 @@ public interface GameListener {
     /** The game is over. The list has every player in finishing order. */
     default void gameOver(java.util.List<Player> ranking) { }
 
+    /** Only with teams: this player has all pieces home and moves the pieces of the partner from now on. */
+    default void helpStarted(Player player, Player partner) { }
+
+    /** Only with teams: these two brought all their pieces home, {@code first} before {@code second}. */
+    default void teamWon(Player first, Player second) { }
+
     /**
      * A dice move ended on a question square and the player has to answer
      * (P-QUE-1). The game waits in {@link TurnPhase#ANSWER_QUESTION}.

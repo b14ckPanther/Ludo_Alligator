@@ -57,7 +57,7 @@ public final class ComputerPlayer {
             return false;
         }
         for (Player other : game.players()) {
-            if (other.color() == me) {
+            if (game.teams().together(other.color(), me)) {
                 continue;
             }
             int at = game.board().route(other.color()).indexOf(square);
