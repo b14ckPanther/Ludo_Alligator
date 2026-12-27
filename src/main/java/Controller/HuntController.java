@@ -1,5 +1,6 @@
 package Controller;
 
+import Model.AlligatorMove;
 import Model.ComputerPlayer;
 import Model.Hunt;
 import Model.HuntListener;
@@ -81,6 +82,41 @@ public final class HuntController implements HuntScreen.Actions, HuntListener {
         }
     }
 
+    @Override
+    public void alligator(AlligatorMove move) {
+        if (canPlay(HuntPhase.ALLIGATOR) && hunt.alligatorMoves().contains(move)) {
+            play(move);
+        }
+    }
+
+    @Override
+    public void bite(Piece piece) {
+        if (canPlay(HuntPhase.ALLIGATOR) && hunt.biteable().contains(piece)) {
+            hunt.bitePiece(piece);
+        }
+    }
+
+    @Override
+    public void comeUp(int side) {
+        if (canPlay(HuntPhase.ALLIGATOR) && hunt.isUnder()) {
+            hunt.comeUp(side);
+        }
+    }
+
+    private void play(AlligatorMove move) {
+        switch (move) {
+            case BITE -> hunt.bitePiece(computer.chooseBite(hunt));
+            case WALK_ON -> hunt.walkOneSide(true);
+            case WALK_BACK -> hunt.walkOneSide(false);
+            case DIVE -> hunt.dive();
+            case STAY -> hunt.stay();
+        }
+    }
+
+    private boolean computerPlays(HuntPhase phase) {
+        return phase == HuntPhase.ALLIGATOR ? hunt.alligator().computer() : hunt.currentPlayer().isComputer();
+    }
+
     private boolean canPlay(HuntPhase phase) {
         return hunt.isStarted() && !paused && hunt.phase() == phase;
     }
@@ -138,11 +174,11 @@ public final class HuntController implements HuntScreen.Actions, HuntListener {
     private void playComputerTurn() {
         HuntPhase phase = hunt.phase();
         if (computerBusy || paused || phase == HuntPhase.OVER || phase == HuntPhase.BETRAY
-                || !hunt.currentPlayer().isComputer()) {
+                || !computerPlays(phase)) {
             return;
         }
         computerBusy = true;
-        Anim.delay((int) ((phase == HuntPhase.ANSWER ? 1500 : 450) * screen.pace()), () -> {
+        Anim.delay((int) ((phase == HuntPhase.ANSWER ? 1500 : phase == HuntPhase.ALLIGATOR ? 800 : 450) * screen.pace()), () -> {
             computerBusy = false;
             if (paused || hunt.phase() != phase || !screen.sequencer().isIdle()) {
                 scheduleShow();
@@ -152,6 +188,13 @@ public final class HuntController implements HuntScreen.Actions, HuntListener {
                 case ROLL -> hunt.roll();
                 case MOVE -> hunt.move(computer.choosePiece(hunt));
                 case ANSWER -> screen.computerAnswer(computer.answer(hunt.question()));
+                case ALLIGATOR -> {
+                    if (hunt.isUnder()) {
+                        hunt.comeUp(computer.chooseSide(hunt));
+                    } else {
+                        play(computer.chooseAlligatorMove(hunt));
+                    }
+                }
                 case BETRAY, OVER -> { }
             }
         });

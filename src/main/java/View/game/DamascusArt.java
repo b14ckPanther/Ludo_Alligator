@@ -92,6 +92,11 @@ public final class DamascusArt {
         return small("gate/" + color.name().toLowerCase(Locale.ROOT));
     }
 
+    /** The painting of a room, for the setup screen. */
+    public static BufferedImage room(String file) {
+        return read(file);
+    }
+
     /** His face, for a small round picture. */
     public static BufferedImage face(PlayerColor color) {
         return Kept.get("face/" + color, () -> {

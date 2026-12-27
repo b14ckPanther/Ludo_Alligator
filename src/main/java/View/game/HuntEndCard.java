@@ -30,6 +30,7 @@ final class HuntEndCard extends JComponent {
     private String text = "";
     private String numbers = "";
     private String traitors = "";
+    private String alligator;
     private Color edge = Theme.GOLD;
     private double shown;
 
@@ -48,10 +49,12 @@ final class HuntEndCard extends JComponent {
         traitors = names.isEmpty() ? "" : (names.size() == 1 ? "Traitor: " : "Traitors: ") + String.join(", ", names);
         picture = perfect ? HuntArt.secretEnding() : null;
         edge = won ? Theme.GOLD : Theme.DANGER;
-        title = perfect ? "Nobody was left behind" : won ? "The alligator is beaten" : "It ate the whole team";
+        title = perfect ? "Nobody was left behind" : won ? "The alligator is beaten"
+                : alligator == null ? "It ate the whole team" : alligator + " ate the whole team";
         text = perfect ? "You found the secret ending. From tonight it guards the gate."
                 : won ? "Win without losing a piece, and see what it does then."
-                : "It still walks round the board. Try again.";
+                : alligator == null ? "It still walks round the board. Try again."
+                : "The alligator wins. Change sides and play again.";
         numbers = right + " of " + asked + " questions right";
         setVisible(true);
         revalidate();
@@ -66,6 +69,11 @@ final class HuntEndCard extends JComponent {
             home.setEnabled(true);
             again.requestFocusInWindow();
         });
+    }
+
+    /** The name of the player who is the alligator. */
+    void playedBy(String name) {
+        alligator = name;
     }
 
     /** Other words on the first button. */

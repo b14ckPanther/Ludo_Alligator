@@ -22,6 +22,8 @@ import java.util.function.Supplier;
 final class TurnCard extends JComponent {
     private final Supplier<Player> shown;
     private TurnTimer timer;
+    /** The name of the player of the alligator while it is its turn, or null. */
+    private String alligator;
     private double flash;
     private String hint = "Roll the dice";
 
@@ -35,6 +37,12 @@ final class TurnCard extends JComponent {
     /** The ring of this timer is drawn on the card while it runs. */
     void setTimer(TurnTimer turnTimer) {
         timer = turnTimer;
+    }
+
+    /** It is the turn of the alligator, or not when the name is null. */
+    void setAlligator(String name) {
+        alligator = name;
+        repaint();
     }
 
     /** Short help text under the name of the player. */
@@ -55,7 +63,7 @@ final class TurnCard extends JComponent {
         Graphics2D g = Theme.quality(g0);
         Words.turn(g, getWidth());
         Player p = shown.get();
-        Color c = Theme.player(p.color());
+        Color c = alligator == null ? Theme.player(p.color()) : new Color(0xEB403A);
         boolean timed = timer != null && timer.isShown();
         int w = getWidth();
         int h = getHeight();
@@ -75,16 +83,20 @@ final class TurnCard extends JComponent {
         double d = 68;
         double x = 16;
         double y = (h - 56) / 2.0;
-        DamascusArt.medallion(g, p.color(), x + d / 2, h / 2.0, d / 2 + flash * 4);
+        if (alligator == null) {
+            DamascusArt.medallion(g, p.color(), x + d / 2, h / 2.0, d / 2 + flash * 4);
+        } else {
+            HuntArt.medallion(g, x + d / 2, h / 2.0, d / 2 + flash * 4);
+        }
 
         float tx = (float) (x + d + 16);
         g.setFont(Theme.ui(600, 12.5f));
         g.setColor(Theme.alpha(Theme.CHALK, 0.75f));
-        Words.draw(g, p.color().displayName() + "'s turn", tx, (float) (y + 16));
+        Words.draw(g, alligator == null ? p.color().displayName() + "'s turn" : "The alligator's turn", tx, (float) (y + 16));
         g.setFont(Theme.display(900, 21f));
         g.setColor(Theme.CHALK);
         FontMetrics fm = g.getFontMetrics();
-        String name = p.name();
+        String name = alligator == null ? p.name() : alligator;
         while (Words.width(fm, name) > w - tx - (timed ? 66 : 20) && name.length() > 3) {
             name = name.substring(0, name.length() - 1);
         }

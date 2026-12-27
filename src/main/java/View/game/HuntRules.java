@@ -81,6 +81,13 @@ final class HuntRules extends JComponent {
         rules.add(BETRAYAL);
     }
 
+    /** A player is the alligator: a wrong answer gives it a choice, and it does nothing by itself. */
+    void withAlligator() {
+        rules.set(3, new Rule(Theme.GOLD, "Right answer", "You wound it"));
+        rules.set(4, new Rule(RED, "Wrong answer", "The alligator gets one more choice"));
+        rules.add(5, new Rule(RED, "The alligator", "After every round: bite, walk one side, or dive"));
+    }
+
     private int high() {
         return H + (rules.size() - RULES.size()) * LINE;
     }

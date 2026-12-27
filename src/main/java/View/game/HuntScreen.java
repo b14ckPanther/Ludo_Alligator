@@ -1,6 +1,8 @@
 package View.game;
 
 import View.ui.Turned;
+import Model.Alligator;
+import Model.AlligatorMove;
 import Model.DiceRoll;
 import Model.Hunt;
 import Model.HuntListener;
@@ -77,6 +79,14 @@ public final class HuntScreen extends Screen implements HuntListener, Playable {
         /** Betrays nobody. */
         default void takeBite() { }
 
+        /** What the player of the alligator chose, except for the bite. */
+        default void alligator(AlligatorMove move) { }
+
+        default void bite(Piece piece) { }
+
+        /** It comes up on this side. */
+        default void comeUp(int side) { }
+
         void pause();
 
         void resume();
@@ -113,6 +123,8 @@ public final class HuntScreen extends Screen implements HuntListener, Playable {
     private final BetrayalCard betrayal;
     private final BetrayalCutIn push = new BetrayalCutIn();
     private final List<String> traitors = new ArrayList<>();
+    private final AlligatorCard alligatorCard;
+    private final JawsCutIn jaws = new JawsCutIn();
     private final BreakOut breakOut = new BreakOut();
     private final DieEscape escape;
     /** Once in a hunt the die may fly out of the window. This luck has nothing to do with the numbers. */
@@ -145,13 +157,18 @@ public final class HuntScreen extends Screen implements HuntListener, Playable {
         bar = new HuntBar(hunt);
         turnCard = new TurnCard(() -> shown);
         team = new HuntTeam(hunt, () -> shown, eaten::contains);
-        questionDialog = new QuestionDialog(actions::answer, new Stakes());
+        questionDialog = new QuestionDialog(actions::answer, new Stakes(hunt.alligator() != null));
         pauseMenu = new PauseMenu(() -> false, actions::resume, actions::quit);
         pauseMenu.whenQuit("A hunt is not kept. Y quits, Esc keeps playing.");
         endCard = new HuntEndCard(actions::again, actions::quit);
         betrayal = new BetrayalCard(this::onPiecePicked, this::onTakeBite);
         if (hunt.isBetrayalAllowed() && hunt.players().size() > 1) {
             rules.withBetrayal();
+        }
+        alligatorCard = new AlligatorCard(this::onAlligatorMove, this::onComeUp);
+        if (hunt.alligator() != null) {
+            rules.withAlligator();
+            endCard.playedBy(hunt.alligator().name());
         }
         hunt.addListener(this);
 
@@ -179,6 +196,9 @@ public final class HuntScreen extends Screen implements HuntListener, Playable {
         layers.add(cutIn, JLayeredPane.MODAL_LAYER);
         layers.add(betrayal, JLayeredPane.MODAL_LAYER);
         layers.add(push, JLayeredPane.MODAL_LAYER);
+        layers.add(alligatorCard, JLayeredPane.MODAL_LAYER);
+        layers.add(jaws, JLayeredPane.MODAL_LAYER);
+        jaws.behind(base::paint);
         layers.add(breakOut, JLayeredPane.MODAL_LAYER);
         layers.add(escape, JLayeredPane.MODAL_LAYER);
         escape.behind(base::paint);
@@ -238,7 +258,7 @@ public final class HuntScreen extends Screen implements HuntListener, Playable {
     }
 
     /** What an answer is worth in the hunt. */
-    private static final class Stakes implements QuestionDialog.Wording {
+    private record Stakes(boolean played) implements QuestionDialog.Wording {
         private static String hits(Question q) {
             int hits = q.level().steps();
             return hits + (hits == 1 ? " hit" : " hits");
@@ -256,7 +276,7 @@ public final class HuntScreen extends Screen implements HuntListener, Playable {
 
         @Override
         public String whenWrong(Question q) {
-            return "It bites somebody on the red side.";
+            return played ? "The alligator gets one more choice." : "It bites somebody on the red side.";
         }
     }
 
@@ -340,7 +360,10 @@ public final class HuntScreen extends Screen implements HuntListener, Playable {
             int number = i;
             bindKey(String.valueOf(i + 1), "number" + i, () -> pickOrAnswer(number));
         }
-        bindKey("0", "takeBite", this::onTakeBite);
+        bindKey("0", "takeBite", () -> {
+            onTakeBite();
+            onAlligatorMove(AlligatorMove.STAY);
+        });
         bindKey("RIGHT", "nextPiece", () -> choosePiece(1));
         bindKey("DOWN", "nextPiece", () -> choosePiece(1));
         bindKey("LEFT", "pieceBefore", () -> choosePiece(-1));
@@ -374,6 +397,8 @@ public final class HuntScreen extends Screen implements HuntListener, Playable {
             cutIn.skip();
         } else if (push.isOpen()) {
             push.skip();
+        } else if (jaws.isOpen()) {
+            jaws.bite();
         } else if (breakOut.isOpen()) {
             breakOut.skip();
         } else if (escape.isOpen()) {
@@ -390,7 +415,7 @@ public final class HuntScreen extends Screen implements HuntListener, Playable {
     }
 
     private void choosePiece(int step) {
-        if (canAct(HuntPhase.MOVE) || canBetray()) {
+        if (canAct(HuntPhase.MOVE) || canBetray() || canBeAlligator()) {
             boardView.chooseNext(step);
         }
     }
@@ -401,6 +426,14 @@ public final class HuntScreen extends Screen implements HuntListener, Playable {
         }
         if (questionDialog.isAsking()) {
             questionDialog.choose(number);
+        } else if (canBeAlligator()) {
+            if (hunt.isUnder()) {
+                if (number < Hunt.SIDES) {
+                    onComeUp(number);
+                }
+            } else if (number < AlligatorCard.MOVES.size() - 1) {
+                onAlligatorMove(AlligatorCard.MOVES.get(number));
+            }
         } else if (canBetray()) {
             if (number < hunt.betrayable().size()) {
                 onPiecePicked(hunt.betrayable().get(number));
@@ -417,6 +450,8 @@ public final class HuntScreen extends Screen implements HuntListener, Playable {
             cutIn.skip();
         } else if (push.isOpen()) {
             push.skip();
+        } else if (jaws.isOpen()) {
+            jaws.bite();
         } else if (breakOut.isOpen()) {
             breakOut.skip();
         } else if (escape.isOpen()) {
@@ -452,6 +487,44 @@ public final class HuntScreen extends Screen implements HuntListener, Playable {
         return !paused && hunt.phase() == HuntPhase.BETRAY && sequencer.isIdle() && betrayal.isOpen();
     }
 
+    /** The player of the alligator decides, and everything before it was shown. */
+    private boolean canBeAlligator() {
+        return !paused && hunt.phase() == HuntPhase.ALLIGATOR && sequencer.isIdle() && alligatorCard.isOpen();
+    }
+
+    private void onAlligatorMove(AlligatorMove move) {
+        if (!canBeAlligator()) {
+            return;
+        }
+        if (!hunt.alligatorMoves().contains(move)) {
+            Sfx.get().play(Sfx.Sound.BLOCKED);
+        } else if (move != AlligatorMove.BITE) {
+            closeAlligator();
+            actions.alligator(move);
+        } else if (hunt.biteable().size() == 1) {
+            onPiecePicked(hunt.biteable().get(0));
+        } else if (boardView.chosen() != null) {
+            onPiecePicked(boardView.chosen());
+        } else {
+            boardView.chooseNext(1);
+            turnCard.setHint("Pick a glowing piece (arrows, Space)");
+            say("Which piece do you bite? Click it", Theme.DANGER);
+        }
+    }
+
+    private void onComeUp(int side) {
+        if (canBeAlligator() && hunt.isUnder()) {
+            closeAlligator();
+            actions.comeUp(side);
+        }
+    }
+
+    private void closeAlligator() {
+        alligatorCard.close();
+        turnCard.setHint("");
+        boardView.clearMovable();
+    }
+
     private void onTakeBite() {
         if (canBetray()) {
             closeBetrayal();
@@ -467,6 +540,13 @@ public final class HuntScreen extends Screen implements HuntListener, Playable {
     }
 
     private void onPiecePicked(Piece piece) {
+        if (canBeAlligator()) {
+            if (hunt.biteable().contains(piece)) {
+                closeAlligator();
+                actions.bite(piece);
+            }
+            return;
+        }
         if (canBetray() && boardView.isMovable(piece)) {
             closeBetrayal();
             actions.betray(piece);
@@ -505,8 +585,13 @@ public final class HuntScreen extends Screen implements HuntListener, Playable {
     /** The alligator comes over the city, then the rules; the hunt begins after them. */
     public void playOpening(Runnable done) {
         setRollEnabled(false);
-        boolean somebodyReads = !tour && hunt.players().stream().anyMatch(p -> !p.isComputer());
+        boolean somebodyReads = !tour && (hunt.players().stream().anyMatch(p -> !p.isComputer()) || isPlayed());
         playFilm(FilmScene.Film.PURSUIT, somebodyReads ? () -> rules.open(done) : done);
+    }
+
+    /** A person is the alligator. */
+    private boolean isPlayed() {
+        return hunt.alligator() != null && !hunt.alligator().computer();
     }
 
     private void playFilm(FilmScene.Film which, Runnable done) {
@@ -537,6 +622,11 @@ public final class HuntScreen extends Screen implements HuntListener, Playable {
             offerBetrayal();
             return;
         }
+        if (phase == HuntPhase.ALLIGATOR) {
+            setRollEnabled(false);
+            offerAlligator();
+            return;
+        }
         layer.showLevels(phase == HuntPhase.ROLL || phase == HuntPhase.MOVE);
         setRollEnabled(person && phase == HuntPhase.ROLL);
         if (person && phase == HuntPhase.MOVE) {
@@ -554,11 +644,26 @@ public final class HuntScreen extends Screen implements HuntListener, Playable {
             case ROLL -> nothingLeft ? "Both eaten: Space for a question" : "Roll the dice (Space)";
             case MOVE -> "Pick a glowing piece (1-2 or arrows)";
             case ANSWER -> "Answer the question (1-4 or A-D)";
-            case BETRAY, OVER -> "";
+            case BETRAY, ALLIGATOR, OVER -> "";
         });
         if (person && phase == HuntPhase.MOVE) {
             tips.first(TipCard.Tip.HUNT);
         }
+        team.repaint();
+    }
+
+    /** The pieces it can bite glow while it chooses. The computer needs no card. */
+    private void offerAlligator() {
+        boardView.clearMovable();
+        if (!isPlayed()) {
+            turnCard.setHint(hunt.alligator().name() + " (computer) is playing...");
+            return;
+        }
+        Map<Piece, List<Integer>> ways = new IdentityHashMap<>();
+        hunt.biteable().forEach(p -> ways.put(p, List.of(p.position())));
+        boardView.setWays(ways);
+        turnCard.setHint(hunt.isUnder() ? "Come up on any side (1-4)" : "Bite, walk or dive (1-4)");
+        alligatorCard.open(hunt);
         team.repaint();
     }
 
@@ -687,6 +792,8 @@ public final class HuntScreen extends Screen implements HuntListener, Playable {
         cutIn.close();
         betrayal.close();
         push.close();
+        alligatorCard.close();
+        jaws.close();
         breakOut.close();
         escape.close();
         CaptureCutIn.letGo(pictures);
@@ -707,6 +814,7 @@ public final class HuntScreen extends Screen implements HuntListener, Playable {
     public void turnStarted(Player player) {
         sequencer.add(done -> {
             shown = player;
+            turnCard.setAlligator(null);
             pace = player.isComputer() ? COMPUTER_PACE : 1;
             boardView.setPace(pace);
             rollResult.setText(" ");
@@ -718,6 +826,39 @@ public final class HuntScreen extends Screen implements HuntListener, Playable {
             setRollEnabled(false);
             Sfx.get().play(Sfx.Sound.TURN, 0.6f, 1f + player.color().ordinal() * 0.06f);
             Anim.delay((int) (300 * pace), done);
+        });
+    }
+
+    @Override
+    public void alligatorTurn(Alligator alligator, int choices) {
+        sequencer.add(done -> {
+            pace = 1;
+            boardView.setPace(pace);
+            rollResult.setText(" ");
+            boardView.hideTip();
+            turnCard.setAlligator(alligator.name());
+            boardView.setTurn(null);
+            turnCard.setHint("");
+            turnCard.flash();
+            setRollEnabled(false);
+            say(choices == 1 ? "The alligator's turn: 1 choice" : "The alligator's turn: " + choices + " choices", Theme.DANGER);
+            Anim.delay(900, done);
+        });
+    }
+
+    @Override
+    public void dived() {
+        sequencer.add(done -> {
+            say("It dives. Nobody knows where it is", WATER);
+            layer.dive(() -> Anim.delay(400, done));
+        });
+    }
+
+    @Override
+    public void surfaced(int side) {
+        sequencer.add(done -> {
+            say("It comes up", Theme.DANGER);
+            layer.surface(side, done);
         });
     }
 
@@ -782,7 +923,7 @@ public final class HuntScreen extends Screen implements HuntListener, Playable {
 
     @Override
     public void walked(int from, int sides) {
-        boolean hungry = !answeredRight;
+        boolean hungry = !answeredRight && hunt.alligator() == null;
         sequencer.add(done -> {
             if (hungry) {
                 say(sides == 1 ? "Nobody to bite on its side. It walks on." : "It is furious and looks for somebody", WATER);
@@ -813,7 +954,11 @@ public final class HuntScreen extends Screen implements HuntListener, Playable {
 
     @Override
     public void eaten(Piece piece, int square) {
-        scene(HuntCutIn.Scene.BITE, piece.color());
+        if (isPlayed()) {
+            lookOut(piece.color());
+        } else {
+            scene(HuntCutIn.Scene.BITE, piece.color());
+        }
         sequencer.add(done -> layer.attack(square, () -> {
             eaten.add(piece);
             boardView.show(piece, Piece.IN_CASTLE);
@@ -864,6 +1009,18 @@ public final class HuntScreen extends Screen implements HuntListener, Playable {
             } else {
                 Anim.delay(400, () -> playFilm(FilmScene.Film.LOST, card));
             }
+        });
+    }
+
+    /** The player of the alligator sees the piece from its mouth, and closes the teeth. */
+    private void lookOut(PlayerColor prey) {
+        sequencer.add(done -> {
+            boardView.hideTip();
+            boardView.hold(true);
+            jaws.play(prey, () -> {
+                boardView.hold(false);
+                done.run();
+            });
         });
     }
 
