@@ -207,7 +207,7 @@ public final class GameController implements GameScreen.Actions, GameListener {
                 return;
             }
             if (phase == TurnPhase.ANSWER_QUESTION) {
-                screen.computerAnswer(computer.answer(game.currentQuestion()));
+                screen.computerAnswer(computer.answer(game.currentQuestion(), game.currentPlayer().style()));
             } else {
                 rollOrChoose();
             }

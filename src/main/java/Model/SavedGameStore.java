@@ -108,7 +108,8 @@ public final class SavedGameStore {
         for (int i = 0; i < g.seats().size(); i++) {
             SavedGame.Seat s = g.seats().get(i);
             p.setProperty("player." + i + ".name", s.name());
-            p.setProperty("player." + i, s.color() + " " + s.computer() + " " + s.rank() + " " + s.skipsTurn());
+            p.setProperty("player." + i, s.color() + " " + s.computer() + " " + s.rank() + " " + s.skipsTurn()
+                    + (s.style() == BotStyle.NORMAL ? "" : " " + s.style()));
             p.setProperty("player." + i + ".pieces", joined(s.pieces().stream()));
         }
         for (int i = 0; i < g.log().size(); i++) {
@@ -127,7 +128,8 @@ public final class SavedGameStore {
             String[] s = need(p, "player." + i).split(" ");
             seats.add(new SavedGame.Seat(need(p, "player." + i + ".name"), PlayerColor.valueOf(s[0]),
                     Boolean.parseBoolean(s[1]), Integer.parseInt(s[2]), Boolean.parseBoolean(s[3]),
-                    numbers(need(p, "player." + i + ".pieces")).toList()));
+                    numbers(need(p, "player." + i + ".pieces")).toList(),
+                    s.length > 4 ? BotStyle.valueOf(s[4]) : BotStyle.NORMAL));
         }
         List<SavedGame.Special> specials = new ArrayList<>();
         for (String one : need(p, "specials").split(",")) {

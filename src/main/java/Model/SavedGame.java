@@ -23,9 +23,15 @@ public record SavedGame(Difficulty difficulty, long playedMillis, List<Seat> sea
                         DiceRoll lastRoll, boolean lastRollWasBonus, int question, int questionBy,
                         Map<QuestionLevel, Set<Integer>> asked, List<String> log) {
 
-    /** One player: {@code pieces} are the four positions on the route, {@code rank} is 0 while still playing. */
+    /** One player: {@code pieces} are the four positions on the route, {@code rank} is 0 while still playing,
+     * and {@code style} is the character of a computer. */
     public record Seat(String name, PlayerColor color, boolean computer, int rank, boolean skipsTurn,
-                       List<Integer> pieces) { }
+                       List<Integer> pieces, BotStyle style) {
+        public Seat(String name, PlayerColor color, boolean computer, int rank, boolean skipsTurn,
+                    List<Integer> pieces) {
+            this(name, color, computer, rank, skipsTurn, pieces, BotStyle.NORMAL);
+        }
+    }
 
     /** A safe, question or surprise square; {@code level} only for a question. */
     public record Special(int row, int col, SquareType type, QuestionLevel level) { }
