@@ -102,7 +102,7 @@ public final class Settings {
         GUARDIANS(true),
         /** The alligator may come out of the window onto the desktop. */
         DESKTOP(true),
-        /** The camera flies over the board before the first game. */
+        /** The camera flies over a board before the first game on it. */
         FLIGHT(true),
         /** The trailer when the game is opened. */
         TRAILER(true),

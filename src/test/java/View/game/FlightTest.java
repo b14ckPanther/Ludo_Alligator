@@ -16,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** The opening flight: every board has one, it is shown once, and the game always goes on after it. */
+/** The opening flight: every board has one, it is shown once on each, and the game always goes on after it. */
 class FlightTest {
     private static final Rectangle2D.Double BOARD = new Rectangle2D.Double(0, 20, 1200, 750);
     private final AtomicInteger done = new AtomicInteger();
@@ -60,11 +60,23 @@ class FlightTest {
     }
 
     @Test
-    void onlyTheFirstGameHasIt() {
+    void theSameBoardShowsItOnlyOnce() {
         assertTrue(play());
         flight.skip();
         assertFalse(play());
         assertEquals(1, done.get());
+    }
+
+    @Test
+    void anotherTableOrLevelHasItsOwnFlight() {
+        for (Settings.Board look : Settings.Board.values()) {
+            for (Difficulty level : Difficulty.values()) {
+                assertTrue(flight.play(look, level.gridSize(), done::incrementAndGet), look + " " + level);
+                flight.skip();
+            }
+        }
+        assertEquals(9, done.get());
+        assertFalse(play(), "the first one again");
     }
 
     @Test

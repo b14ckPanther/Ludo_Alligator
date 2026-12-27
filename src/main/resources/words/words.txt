@@ -770,7 +770,7 @@ The alligator and the die may leave the game. | התנין והקובייה יכ
 Subtitles | כתוביות | الترجمة
 The words in the scenes. | המילים בסצנות. | الكلمات في المشاهد.
 Opening flight | טיסת פתיחה | رحلة الافتتاح
-The camera flies over the board before the first game. | המצלמה טסה מעל הלוח לפני המשחק הראשון. | تطير الكاميرا فوق اللوح قبل اللعبة الأولى.
+The camera flies over a board before its first game. | המצלמה טסה מעל כל לוח לפני המשחק הראשון עליו. | تطير الكاميرا فوق كل لوح قبل أول لعبة عليه.
 Trailer | טריילר | الفيلم الافتتاحي
 The film when the game opens. | הסרט שבפתיחת המשחק. | الفيلم عند فتح اللعبة.
 On | פועל | تشغيل

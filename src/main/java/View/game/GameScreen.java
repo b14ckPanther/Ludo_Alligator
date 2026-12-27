@@ -609,7 +609,7 @@ public final class GameScreen extends Screen implements GameListener, Playable {
 
     // ------------------------------------------------------------------ who starts first
 
-    /** The first game after the game was opened begins with a flight over its board. False if there is none. */
+    /** The first new game on a board begins with a flight over it. False if there is none. */
     public boolean flyIn(Runnable done) {
         return flight.play(Settings.board(), game.board().size(), done);
     }

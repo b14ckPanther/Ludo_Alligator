@@ -18,11 +18,14 @@ import java.awt.Graphics2D;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.geom.Rectangle2D;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * The camera flies through the room and between the pieces, up to where the game is seen from
- * (art/damascus/flight.py). It is shown once each time the game is opened, before the first new game.
+ * (art/damascus/flight.py). Every board, a table with a level, shows its own flight the first
+ * time a new game is played on it after the game was opened.
  * The last picture lies exactly on the board of the game and melts into it. A click or a key skips it.
  */
 final class Flight extends JComponent {
@@ -41,7 +44,8 @@ final class Flight extends JComponent {
 
     static final String CLIP = "films/flight";
 
-    private static boolean shown;
+    /** The films that were shown since the game was opened. */
+    private static final Set<String> SHOWN = new HashSet<>();
 
     private final FrameClock clock = new FrameClock(this::tick);
     private final Place board;
@@ -65,17 +69,13 @@ final class Flight extends JComponent {
         return "/damascus/flights/" + board.name().toLowerCase(java.util.Locale.ROOT) + "-" + size + ".reel";
     }
 
-    static boolean isDue() {
-        return !shown && Quality.scenes() && Settings.on(Settings.Flag.FLIGHT);
+    static boolean isDue(String film) {
+        return !SHOWN.contains(film) && Quality.scenes() && Settings.on(Settings.Flag.FLIGHT);
     }
 
-    /** The next game begins with the flight again, as after opening the game. */
+    /** Every board shows its flight again, as after opening the game. */
     static void again() {
-        wasShown(false);
-    }
-
-    private static void wasShown(boolean value) {
-        shown = value;
+        SHOWN.clear();
     }
 
     boolean isOpen() {
@@ -84,15 +84,16 @@ final class Flight extends JComponent {
 
     /** Plays the flight and then calls done. If it isn't due it returns false and done is never called. */
     boolean play(Settings.Board look, int size, Runnable done) {
-        if (!isDue()) {
+        String film = path(look, size);
+        if (!isDue(film)) {
             return false;
         }
         close();
-        wasShown(true);
+        SHOWN.add(film);
         after = done;
         openedAt = System.nanoTime();
         firstPicture = -1;
-        movie = new Movie(path(look, size));
+        movie = new Movie(film);
         Thread sound = new Thread(() -> Sfx.get().loadClips(List.of(CLIP)), "flight-sound");
         sound.setDaemon(true);
         sound.start();
