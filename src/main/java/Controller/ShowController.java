@@ -76,6 +76,7 @@ final class ShowController {
             case BREAK_OUT -> hunt(moment, ThreeMinutes.fury(decks.get()));
             case WIN_FILM -> game(moment, PlayerColor.RED);
             case BETRAYAL -> hunt(moment, ThreeMinutes.betrayal(decks.get(), TRAITORS.get(betrayals++ % TRAITORS.size())));
+            case GUARDIANS -> game(moment, PlayerColor.RED);
             case DIE -> hunt(moment, ThreeMinutes.hunt(decks.get()));
         }
     }
@@ -101,6 +102,10 @@ final class ShowController {
         put(moment, gameScreen, () -> {
             if (moment == Moment.WIN_FILM) {
                 gameScreen.playFinal(this::goHome);
+                return;
+            }
+            if (moment == Moment.GUARDIANS) {
+                gameScreen.playGuardians(this::goHome);
                 return;
             }
             game = next;
