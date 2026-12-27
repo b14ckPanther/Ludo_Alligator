@@ -273,4 +273,126 @@ class AlligatorPlayerTest {
         assertEquals("Alligator", new Alligator(null, true).name());
         assertEquals("Alligator", new Alligator("a".repeat(17), true).name());
     }
+
+    /** The pieces on a side that stand in danger, counted without the hunt's own list. */
+    private static int countOn(Hunt hunt, int side) {
+        int count = 0;
+        for (Player player : hunt.players()) {
+            for (Piece piece : Hunt.pieces(player)) {
+                if (hunt.isAlive(piece) && hunt.sideOf(piece.position()) == side && !hunt.isSafe(piece.position())) {
+                    count++;
+                }
+            }
+        }
+        return count;
+    }
+
+    @Test
+    void theComputerWalksToTheSideWithMorePieces() {
+        int on = 0;
+        int back = 0;
+        for (int seed = 0; seed < 200; seed++) {
+            Hunt hunt = hunt(3, seed);
+            round(hunt, WRONG);
+            if (!hunt.biteable().isEmpty()) {
+                continue;
+            }
+            int ahead = countOn(hunt, (hunt.side() + 1) % Hunt.SIDES);
+            int behind = countOn(hunt, (hunt.side() + 3) % Hunt.SIDES);
+            assertEquals(ahead, hunt.preyOn((hunt.side() + 1) % Hunt.SIDES));
+            AlligatorMove move = new ComputerPlayer(new Random(seed)).chooseAlligatorMove(hunt);
+            assertSame(ahead >= behind ? AlligatorMove.WALK_ON : AlligatorMove.WALK_BACK, move);
+            on += ahead > behind ? 1 : 0;
+            back += ahead < behind ? 1 : 0;
+        }
+        assertTrue(on > 0 && back > 0, "both ways were seen");
+    }
+
+    @Test
+    void theComputerDivesOnlyWoundedAndWithItsLastChoice() {
+        int dived = 0;
+        for (int seed = 0; seed < 60; seed++) {
+            Hunt hunt = hunt(2, seed);
+            for (int i = 0; i < 30 && hunt.phase() != HuntPhase.OVER; i++) {
+                round(hunt, RIGHT);
+                if (hunt.phase() != HuntPhase.ALLIGATOR) {
+                    break;
+                }
+                AlligatorMove move = new ComputerPlayer(new Random(seed + i)).chooseAlligatorMove(hunt);
+                if (move == AlligatorMove.DIVE) {
+                    dived++;
+                    assertTrue(hunt.stage() != HuntStage.CALM && hunt.biteable().isEmpty());
+                }
+                hunt.stay();
+            }
+            Hunt fresh = hunt(2, seed);
+            round(fresh, WRONG);
+            assertTrue(new ComputerPlayer(new Random(seed)).chooseAlligatorMove(fresh) != AlligatorMove.DIVE);
+        }
+        assertTrue(dived > 0);
+    }
+
+    @Test
+    void theComputerComesUpWhereMostPiecesAreAndBitesTheStrongestPlayer() {
+        for (int seed = 0; seed < 60; seed++) {
+            Hunt hunt = hunt(4, seed);
+            round(hunt, WRONG);
+            ComputerPlayer computer = new ComputerPlayer(new Random(seed));
+            int best = 0;
+            for (int side = 0; side < Hunt.SIDES; side++) {
+                best = Math.max(best, countOn(hunt, side));
+            }
+            assertEquals(best, countOn(hunt, computer.chooseSide(hunt)));
+            while (hunt.phase() == HuntPhase.ALLIGATOR) {
+                findSomebody(hunt);
+                if (hunt.phase() != HuntPhase.ALLIGATOR || hunt.biteable().isEmpty()) {
+                    break;
+                }
+                Piece bitten = computer.chooseBite(hunt);
+                long most = hunt.biteable().stream().mapToLong(p -> left(hunt, p)).max().orElseThrow();
+                assertEquals(most, left(hunt, bitten));
+                hunt.bitePiece(bitten);
+            }
+        }
+    }
+
+    private static void findSomebody(Hunt hunt) {
+        while (hunt.phase() == HuntPhase.ALLIGATOR && hunt.biteable().isEmpty()) {
+            hunt.walkOneSide(true);
+        }
+    }
+
+    private static long left(Hunt hunt, Piece piece) {
+        return Hunt.pieces(hunt.ownerOf(piece)).stream().filter(hunt::isAlive).count();
+    }
+
+    @Test
+    void theScreenHearsOfTheDiveAndOfTheSide() {
+        Hunt hunt = hunt(2, 3);
+        round(hunt, RIGHT);
+        hunt.dive();
+        round(hunt, RIGHT);
+        hunt.comeUp(3);
+        assertEquals(List.of("Sleeman 1", "dived", "Sleeman 1", "up 3"), seen);
+    }
+
+    @Test
+    void nothingIsPossibleInTheTurnOfThePlayers() {
+        Hunt hunt = hunt(2, 7);
+        Piece piece = Hunt.pieces(hunt.players().get(0)).get(0);
+        assertFalse(hunt.isAlligatorsTurn());
+        assertEquals("Sleeman", hunt.alligator().name());
+        assertThrows(IllegalStateException.class, () -> hunt.walkOneSide(true));
+        assertThrows(IllegalStateException.class, () -> hunt.walkOneSide(false));
+        assertThrows(IllegalStateException.class, () -> hunt.comeUp(1));
+        assertThrows(IllegalStateException.class, () -> hunt.bitePiece(piece));
+        assertThrows(IllegalStateException.class, hunt::stay);
+        round(hunt, RIGHT);
+        assertTrue(hunt.isAlligatorsTurn());
+    }
+
+    @Test
+    void aNameOfSixteenLettersIsKept() {
+        assertEquals("a".repeat(16), new Alligator("a".repeat(16), true).name());
+    }
 }
