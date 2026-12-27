@@ -117,9 +117,7 @@ public final class GameScreen extends Screen implements GameListener, Playable {
     private final FilmScene film = new FilmScene();
     private final LineCutIn lineCutIn = new LineCutIn();
     private final Guardian guardian = new Guardian();
-    /** Whose guardian came already: on the first six, and on the first safe square. */
-    private final Set<PlayerColor> guardedSix = EnumSet.noneOf(PlayerColor.class);
-    private final Set<PlayerColor> guardedSafe = EnumSet.noneOf(PlayerColor.class);
+    private final GuardianWatch watch = new GuardianWatch();
     /** The lines said in this game: opening, turn and six are said once, by one player. */
     private final Set<LineCutIn.Line> said = EnumSet.noneOf(LineCutIn.Line.class);
     /** Whose capture scene was shown in this game. */
@@ -607,8 +605,7 @@ public final class GameScreen extends Screen implements GameListener, Playable {
         asTour();
         said.add(LineCutIn.Line.OPENING);
         said.add(LineCutIn.Line.TURN);
-        guardedSix.addAll(EnumSet.allOf(PlayerColor.class));
-        guardedSafe.addAll(guardedSix);
+        watch.silence();
     }
 
     @Override
@@ -705,6 +702,7 @@ public final class GameScreen extends Screen implements GameListener, Playable {
     public void turnStarted(Player player) {
         sequencer.add(done -> {
             shown = player;
+            watch.turnStarted();
             // a computer's turn is shown faster, so people don't wait long (US-19)
             pace = player.isComputer() ? COMPUTER_PACE[computerSpeed] : 1;
             boardView.setPace(pace);
@@ -743,10 +741,11 @@ public final class GameScreen extends Screen implements GameListener, Playable {
                 if (firstSix) {
                     said.add(LineCutIn.Line.SIX);
                 }
-                boolean guarded = roll.isSix() && Guardian.on() && !silent(player) && guardedSix.add(player.color());
-                Runnable goOn = guarded ? () -> showGuardian(player.color(), false, done) : done;
-                Anim.delay((int) ((roll.isSix() ? 380 : 220) * pace),
-                        firstSix ? () -> speak(player, LineCutIn.Line.SIX, goOn) : goOn);
+                // one scene is enough for one six
+                boolean guarded = roll.isSix() && !firstSix && Guardian.on() && !silent(player)
+                        && watch.comesForSix(player.color());
+                Anim.delay((int) ((roll.isSix() ? 380 : 220) * pace), firstSix ? () -> speak(player, LineCutIn.Line.SIX, done)
+                        : guarded ? () -> showGuardian(player.color(), false, done) : done);
             });
         });
     }
@@ -779,14 +778,11 @@ public final class GameScreen extends Screen implements GameListener, Playable {
         }));
     }
 
-    /**
-     * A ring of light, and the first time the guardian comes for a moment. Not when a piece leaves the castle: that
-     * needs a six, so the guardian was just there.
-     */
+    /** A ring of light, and once the guardian comes for a moment. Not when a piece only leaves the castle. */
     private void arriveSafely(Piece piece, int from, int to, Runnable done) {
         boardView.guard(piece, to);
         if (from != Piece.IN_CASTLE && !silent(game.players().stream().filter(p -> p.color() == piece.color()).findFirst().orElseThrow())
-                && guardedSafe.add(piece.color())) {
+                && watch.comesForSafe(piece.color())) {
             showGuardian(piece.color(), true, done);
         } else {
             done.run();
@@ -795,6 +791,7 @@ public final class GameScreen extends Screen implements GameListener, Playable {
 
     /** The board stands still while the guardian is there. */
     private void showGuardian(PlayerColor color, boolean brief, Runnable done) {
+        watch.sceneShown();
         boardView.hideTip();
         boardView.hold(true);
         guardian.play(color, brief, () -> {
@@ -834,6 +831,7 @@ public final class GameScreen extends Screen implements GameListener, Playable {
             boolean slow = CaptureCutIn.isSlow(captureShown);
             captureShown.add(attacker.color());
             sequencer.add(done -> {
+                watch.sceneShown();
                 boardView.hideTip();
                 boardView.hold(true);
                 cutIn.play(attacker.color(), victim.color(), slow, () -> {
@@ -904,6 +902,7 @@ public final class GameScreen extends Screen implements GameListener, Playable {
             done.run();
             return;
         }
+        watch.sceneShown();
         boardView.hideTip();
         boardView.hold(true);
         lineCutIn.play(player.color(), line, () -> {
@@ -919,6 +918,7 @@ public final class GameScreen extends Screen implements GameListener, Playable {
 
     /** The board stands still under the film. */
     private void playFilm(FilmScene.Film which, Runnable done) {
+        watch.sceneShown();
         boardView.hideTip();
         boardView.hold(true);
         film.play(which, () -> {
