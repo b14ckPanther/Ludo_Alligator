@@ -244,6 +244,14 @@ final class DamascusBoard {
         return new Rectangle2D.Double(left, top, wide, wide / 1.6);
     }
 
+    /** The free wall over the board in a window of this size: its middle, and how high it is. */
+    Rectangle2D.Double wallIn(int w, int h) {
+        Rectangle2D.Double picture = pictureIn(w, h);
+        double left = picture.x + DamascusArt.CORNERS[0] * picture.width;
+        double right = picture.x + DamascusArt.CORNERS[2] * picture.width;
+        return new Rectangle2D.Double(left, 0, right - left, picture.y + DamascusArt.CORNERS[1] * picture.height);
+    }
+
     void paintRoom(Graphics2D g, int w, int h) {
         if (w <= 0 || h <= 0) {
             return;
