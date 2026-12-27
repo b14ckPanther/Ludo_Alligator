@@ -34,9 +34,11 @@ public final class GameConfig {
 
     private final Difficulty difficulty;
     private final List<Seat> seats;
+    private final boolean powers;
 
-    private GameConfig(Difficulty difficulty, List<Seat> seats) {
+    private GameConfig(Difficulty difficulty, List<Seat> seats, boolean powers) {
         this.difficulty = difficulty;
+        this.powers = powers;
         this.seats = Collections.unmodifiableList(seats);
     }
 
@@ -48,6 +50,11 @@ public final class GameConfig {
         return seats;
     }
 
+    /** True if the guardians give every player a power. A normal game has none. */
+    public boolean powers() {
+        return powers;
+    }
+
     public static Builder builder() {
         return new Builder();
     }
@@ -56,10 +63,17 @@ public final class GameConfig {
     public static final class Builder {
         private Difficulty difficulty;
         private int fewest = MIN_PLAYERS;
+        private boolean powers;
         private final List<Seat> seats = new ArrayList<>();
 
         public Builder difficulty(Difficulty difficulty) {
             this.difficulty = difficulty;
+            return this;
+        }
+
+        /** Plays with the powers of the guardians, or without them, which is the normal game. */
+        public Builder powers(boolean on) {
+            powers = on;
             return this;
         }
 
@@ -123,7 +137,7 @@ public final class GameConfig {
                     throw new SetupException("Each color can be taken only once", SetupException.Field.COLOR, i);
                 }
             }
-            return new GameConfig(difficulty, new ArrayList<>(seats));
+            return new GameConfig(difficulty, new ArrayList<>(seats), powers);
         }
     }
 }
