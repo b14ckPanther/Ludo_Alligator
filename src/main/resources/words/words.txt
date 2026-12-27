@@ -877,3 +877,5 @@ Pick a glowing piece of {t} | לבחור חייל זוהר של {t} | اختر �
 {t} brought all four pieces home and now plays for {t} | {t}: כל הארבעה בבית, ועכשיו עוזרים ל{t} | {t}: القطع الأربع في البيت، والآن مساعدة {t}
 {t} brought both pieces home and now plays for {t} | {t}: שני החיילים בבית, ועכשיו עוזרים ל{t} | {t}: القطعتان في البيت، والآن مساعدة {t}
 {t} and {t} brought all their pieces home and win together | {t} ו{t} הביאו את כל החיילים הביתה ומנצחים יחד | {t} و{t}: كل القطع في البيت، فوز مشترك
+Film camera | מצלמת קולנוע | كاميرا سينمائية
+The camera follows the pieces and goes close to big moments. | המצלמה עוקבת אחרי החיילים ומתקרבת ברגעים הגדולים. | الكاميرا تتبع القطع وتقترب في اللحظات الكبيرة.

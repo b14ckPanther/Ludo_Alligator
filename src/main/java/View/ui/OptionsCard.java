@@ -203,6 +203,7 @@ public final class OptionsCard extends JComponent {
         flag(page, Settings.Flag.SCENES, "Anime scenes", "Off: the game goes on without scenes and films.");
         flag(page, Settings.Flag.FLIGHT, "Opening flight", "The camera flies over a board before its first game.");
         flag(page, Settings.Flag.BULLET_TIME, "Bullet time", "The first capture of a game in slow motion.");
+        flag(page, Settings.Flag.FILM_CAMERA, "Film camera", "The camera follows the pieces and goes close to big moments.");
         flag(page, Settings.Flag.GUARDIANS, "Guardians", "Each one comes once in a game, on a six.");
         flag(page, Settings.Flag.DESKTOP, "Out of the window", "The alligator and the die may leave the game.");
         flag(page, Settings.Flag.SUBTITLES, "Subtitles", "The words in the scenes.");
