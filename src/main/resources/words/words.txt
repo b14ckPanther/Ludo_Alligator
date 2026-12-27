@@ -696,6 +696,9 @@ Reduced makes every movement very short. | מצומצמות הופכות כל ת
 Anime scenes | סצנות אנימה | مشاهد الأنمي
 Off: the game goes on without scenes and films. | כבוי: המשחק ממשיך בלי סצנות וסרטים. | إيقاف: تستمر اللعبة بلا مشاهد وأفلام.
 Bullet time | הילוך אטי | حركة بطيئة
+Guardians | שומרים | الحراس
+They come on the first six and on safe squares. | הם מופיעים בשש הראשון ובמשבצות בטוחות. | يظهرون عند أول ستة وعلى المربعات الآمنة.
+The four guardians | ארבעת השומרים | الحراس الأربعة
 The first capture of a game in slow motion. | האכילה הראשונה במשחק בהילוך אטי. | أول أسر في اللعبة بالحركة البطيئة.
 Out of the window | מחוץ לחלון | خارج النافذة
 The alligator and the die may leave the game. | התנין והקובייה יכולים לצאת מהמשחק. | قد يخرج التمساح والنرد من اللعبة.
