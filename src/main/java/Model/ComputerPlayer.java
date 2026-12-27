@@ -85,6 +85,11 @@ public final class ComputerPlayer {
         return wrong >= question.correctIndex() ? wrong + 1 : wrong;
     }
 
+    /** How long it thinks in the last duel, in thousandths of a second. Against a person it leaves time to read. */
+    public int duelMillis(boolean againstPerson) {
+        return (againstPerson ? 7000 : 2000) + random.nextInt(againstPerson ? 6000 : 2000);
+    }
+
     /** The piece it moves in The Hunt: to a safe square if it can, and else to the side with the biggest wound. */
     public Piece choosePiece(Hunt hunt) {
         return hunt.movable().stream().max(Comparator.comparingInt(piece -> {

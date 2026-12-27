@@ -119,6 +119,10 @@ public final class SavedGameStore {
             g.powers().states().forEach((color, state) -> p.setProperty("power." + color, state.name()));
             p.setProperty("shield", Integer.toString(g.powers().shielded()));
         }
+        if (g.duel() != null) {
+            p.setProperty("duel", g.duel().on() + " " + g.duel().over() + " " + g.duel().goesOn());
+            p.setProperty("duel.out", g.duel().out().stream().map(Enum::name).collect(Collectors.joining(" ")));
+        }
         StringWriter out = new StringWriter();
         p.store(out, null);
         return out.toString();
@@ -153,7 +157,18 @@ public final class SavedGameStore {
                 specials, number(p, "current"), TurnPhase.valueOf(need(p, "phase")), number(p, "sixes"),
                 number(p, "bonus"), Boolean.parseBoolean(need(p, "extra")), roll(p.getProperty("roll")),
                 Boolean.parseBoolean(need(p, "rollWasBonus")), number(p, "question"), number(p, "questionBy"),
-                asked, log, powers(p));
+                asked, log, powers(p), duel(p));
+    }
+
+    /** Only a game that can have a last duel has these lines. */
+    private static SavedGame.Duel duel(Properties p) {
+        if (!p.containsKey("duel")) {
+            return null;
+        }
+        String[] s = need(p, "duel").split(" ");
+        String out = p.getProperty("duel.out", "");
+        return new SavedGame.Duel(Boolean.parseBoolean(s[0]), Boolean.parseBoolean(s[1]), out.isBlank() ? Set.of()
+                : Stream.of(out.split(" ")).map(PlayerColor::valueOf).collect(Collectors.toSet()), Integer.parseInt(s[2]));
     }
 
     /** Only a game with powers has these lines. */

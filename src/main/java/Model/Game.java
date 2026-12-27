@@ -54,6 +54,8 @@ public final class Game {
     static final int RECENT_LINES = 5;
     private QuestionDeck questions;
     private Piece questionPiece;
+    /** Only in a game with something extra; null in a normal game. */
+    private LastDuel duel;
     private Question question;
 
     /**
@@ -88,6 +90,11 @@ public final class Game {
      */
     public void useQuestions(QuestionDeck deck) {
         this.questions = deck;
+    }
+
+    /** Turns on the last duel, with questions from this deck. Without this call the game never has one. */
+    public void allowDuel(QuestionDeck deck) {
+        this.duel = new LastDuel(deck);
     }
 
     // ------------------------------------------------------------------ state
@@ -174,6 +181,16 @@ public final class Game {
     /** The powers of the guardians. In a normal game nobody has one. */
     public Powers powers() {
         return powers;
+    }
+
+    /** The last duel, or null in a normal game. */
+    public LastDuel duel() {
+        return duel;
+    }
+
+    /** True while the last duel is on: two players answer, and it is nobody's turn. */
+    public boolean inDuel() {
+        return duel != null && duel.isOn();
     }
 
     /** What the current player can do with the power now. Empty in a normal game. */
@@ -480,6 +497,9 @@ public final class Game {
      */
     public void answer(int chosen) {
         requirePhase(TurnPhase.ANSWER_QUESTION);
+        if (inDuel()) {
+            throw new IllegalStateException("Both players of the duel answer now, see answerDuel");
+        }
         Player player = currentPlayer();
         Question q = question;
         Piece piece = questionPiece;
@@ -509,6 +529,59 @@ public final class Game {
             }
         }
         endAction();
+    }
+
+    /**
+     * One of the two players of the duel answers: 0-3 for A-D. The first right answer wins one extra roll. After a
+     * wrong one only the other player can still answer.
+     *
+     * @throws IllegalStateException    if no duel is on
+     * @throws IllegalArgumentException if this player can't answer
+     */
+    public void answerDuel(Player player, int chosen) {
+        requireDuel();
+        if (!duel.canAnswer(player)) {
+            throw new IllegalArgumentException(player.name() + " can't answer in this duel");
+        }
+        Question q = duel.question();
+        boolean correct = q.isCorrect(chosen);
+        fire(l -> l.duelAnswered(player, q, chosen, correct));
+        if (correct) {
+            endDuel(player);
+        } else if (duel.goesOnWithout(player)) {
+            setPhase(TurnPhase.ANSWER_QUESTION);
+        } else {
+            endDuel(null);
+        }
+    }
+
+    private void requireDuel() {
+        requirePhase(TurnPhase.ANSWER_QUESTION);
+        if (!inDuel()) {
+            throw new IllegalStateException("No duel is on");
+        }
+    }
+
+    /** The time of the duel ran out, so nobody gets the roll. */
+    public void duelTimeUp() {
+        requireDuel();
+        endDuel(null);
+    }
+
+    /** The winner rolls once, and after that the turn goes to the player who was next anyway. */
+    private void endDuel(Player winner) {
+        Question q = duel.question();
+        duel.end(winner == null ? LastDuel.NOBODY : current);
+        fire(l -> l.duelEnded(winner, q));
+        if (winner == null) {
+            log("Nobody was right in the last duel");
+            beginTurn();
+        } else {
+            log(winner.name() + " wins the last duel and gets an extra roll");
+            current = players.indexOf(winner);
+            fire(l -> l.turnStarted(winner));
+            setPhase(TurnPhase.ROLL);
+        }
     }
 
     // ------------------------------------------------------------------ rules
@@ -613,6 +686,11 @@ public final class Game {
         bonusRolls = 0;
         legalMoves = List.of();
         lastRoll = null;
+        int waiting = duel == null ? LastDuel.NOBODY : duel.takeGoesOn();
+        if (waiting != LastDuel.NOBODY) {
+            // the extra roll of the duel is over: the turn goes to the player it was taken from
+            current = waiting - 1;
+        }
         // a player who lost a turn to a surprise is skipped once (P-SUR-1 e)
         for (int i = 0; i < players.size() * 2; i++) {
             current = (current + 1) % players.size();
@@ -628,6 +706,16 @@ public final class Game {
             }
             break;
         }
+        if (duel != null && duel.begins(this)) {
+            log("Last duel: " + duel.players().get(0).name() + " against " + duel.players().get(1).name());
+            fire(l -> l.duelStarted(duel.players().get(0), duel.players().get(1), duel.question()));
+            setPhase(TurnPhase.ANSWER_QUESTION);
+            return;
+        }
+        beginTurn();
+    }
+
+    private void beginTurn() {
         powers.turnStarts(this, currentPlayer());
         fire(l -> l.turnStarted(currentPlayer()));
         setPhase(TurnPhase.ROLL);
@@ -667,9 +755,15 @@ public final class Game {
         List<SavedGame.Seat> seats = players.stream().map(p -> new SavedGame.Seat(p.name(), p.color(), p.isComputer(),
                 p.rank(), p.skipsTurn(), p.pieces().stream().map(Piece::position).toList(), p.style())).toList();
         return new SavedGame(difficulty, clock.elapsedMillis(), seats, BoardFactory.specials(board), current, phase, sixesInRow,
-                bonusRolls, extraRoll, lastRoll, lastRollWasBonus, question == null ? 0 : question.id(),
+                bonusRolls, extraRoll, lastRoll, lastRollWasBonus, openQuestion(),
                 questionPiece == null ? -1 : questionPiece.number(), questions == null ? Map.of() : questions.asked(),
-                List.copyOf(recentLog), powers.snapshot());
+                List.copyOf(recentLog), powers.snapshot(), duel == null ? null : duel.snapshot());
+    }
+
+    /** The number of the question somebody has to answer now, or 0. */
+    private int openQuestion() {
+        Question open = inDuel() ? duel.question() : question;
+        return open == null ? 0 : open.id();
     }
 
     /**
@@ -710,6 +804,12 @@ public final class Game {
         lastRoll = saved.lastRoll();
         lastRollWasBonus = saved.lastRollWasBonus();
         phase = saved.phase();
+        if (saved.duel() != null) {
+            check(deck != null, "A duel needs questions");
+            allowDuel(deck);
+            check(!saved.duel().on() || phase == TurnPhase.ANSWER_QUESTION, "The duel waits for an answer");
+            duel.fill(this, saved.duel(), saved.question());
+        }
         fillPhase(saved);
         clock.setPlayed(saved.playedMillis());
         recentLog.addAll(saved.log());
@@ -747,6 +847,9 @@ public final class Game {
                 check(!pushTargets.isEmpty(), "There is no piece to push back");
             }
             case ANSWER_QUESTION -> {
+                if (inDuel()) {
+                    return;
+                }
                 check(questions != null && saved.questionBy() >= 0 && saved.questionBy() < piecesEach(),
                         "The question is missing");
                 questionPiece = currentPlayer().pieces().get(saved.questionBy());
@@ -782,6 +885,8 @@ public final class Game {
         fire(l -> l.turnStarted(player));
         if (phase == TurnPhase.CHOOSE_MOVE) {
             fire(l -> l.rolled(player, lastRoll));
+        } else if (inDuel()) {
+            fire(l -> l.duelStarted(duel.players().get(0), duel.players().get(1), duel.question()));
         } else if (phase == TurnPhase.ANSWER_QUESTION) {
             fire(l -> l.questionAsked(player, questionPiece, question));
         }

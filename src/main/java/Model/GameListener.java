@@ -60,6 +60,19 @@ public interface GameListener {
     /** The shield around this piece is gone. */
     default void shieldEnded(Piece piece) { }
 
+    /**
+     * The last duel begins: both players have to answer this question. The game waits in
+     * {@link TurnPhase#ANSWER_QUESTION} and {@link Game#inDuel()} is true.
+     * {@code left} is the first of them in the turn order.
+     */
+    default void duelStarted(Player left, Player right, Question question) { }
+
+    /** One of them answered. After a wrong answer only the other one can still answer. */
+    default void duelAnswered(Player player, Question question, int chosen, boolean correct) { }
+
+    /** The duel is decided: the winner rolls now, or nobody was right (null). */
+    default void duelEnded(Player winner, Question question) { }
+
     /** This player misses the turn, because of a lose-a-turn surprise. */
     default void turnSkipped(Player player) { }
 
