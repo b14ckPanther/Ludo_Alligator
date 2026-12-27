@@ -44,6 +44,17 @@ public final class Settings {
         public String key() { return name().toLowerCase(java.util.Locale.ROOT); }
     }
 
+    /** The weather over the board. It only changes the look, never the rules. */
+    public enum Weather {
+        OFF("Off"), CHANGING("Changing"), RAIN("Rain"), THUNDER("Thunder"), SNOW("Snow"), SAND("Sand");
+
+        private final String title;
+
+        Weather(String title) { this.title = title; }
+
+        public String title() { return title; }
+    }
+
     /** How long a player may think about each roll and each choice. */
     public enum TurnTime {
         OFF(0), SEC_15(15), SEC_30(30), SEC_60(60);
@@ -133,6 +144,7 @@ public final class Settings {
     private static Window window;
     private static Board board;
     private static TurnTime turnTime;
+    private static Weather weather;
     private static TextSize textSize;
     private static volatile Language language;
 
@@ -190,6 +202,21 @@ public final class Settings {
             turnTime = value;
         }
         write("turnTime", value);
+        changed();
+    }
+
+    /** Off until the player chooses one, so a normal game looks as always. */
+    public static synchronized Weather weather() {
+        if (weather == null) weather = read("weather", Weather.OFF);
+        return weather;
+    }
+
+    public static void setWeather(Weather value) {
+        synchronized (Settings.class) {
+            if (value == weather()) return;
+            weather = value;
+        }
+        write("weather", value);
         changed();
     }
 
@@ -306,6 +333,7 @@ public final class Settings {
         window = null;
         board = null;
         turnTime = null;
+        weather = null;
         textSize = null;
         language = null;
         Words.forget();

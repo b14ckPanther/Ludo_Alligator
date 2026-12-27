@@ -82,6 +82,8 @@ public final class OptionsCard extends JComponent {
             Settings.Board::title, Settings.board());
     private final Segmented<Settings.TurnTime> turnTime = new Segmented<>(List.of(Settings.TurnTime.values()),
             Settings.TurnTime::title, Settings.turnTime());
+    private final Segmented<Settings.Weather> weather = new Segmented<>(List.of(Settings.Weather.values()),
+            Settings.Weather::title, Settings.weather());
     private final Segmented<Settings.TextSize> textSize = new Segmented<>(List.of(Settings.TextSize.values()),
             Settings.TextSize::title, Settings.textSize());
     private final Segmented<Settings.Language> language = new Segmented<>(List.of(Settings.Language.values()),
@@ -307,7 +309,12 @@ public final class OptionsCard extends JComponent {
         add(page, name("Board"), 8);
         add(page, board, 6);
         add(page, hint("The table the game is played on. The rules are the same on all three, "
-                + "and the choice is used from the next game on."), 0);
+                + "and the choice is used from the next game on."), 18);
+        weather.getAccessibleContext().setAccessibleName(Words.say("Weather"));
+        weather.onChange(Settings::setWeather);
+        add(page, name("Weather"), 8);
+        add(page, weather, 6);
+        add(page, hint("Only for the eyes and ears, from the next game on. The rules stay the same."), 0);
         return page;
     }
 
@@ -404,6 +411,7 @@ public final class OptionsCard extends JComponent {
         window.setValue(Settings.window());
         board.setValue(Settings.board());
         turnTime.setValue(Settings.turnTime());
+        weather.setValue(Settings.weather());
         textSize.setValue(Settings.textSize());
         language.setValue(Settings.language());
         flags.forEach((flag, choice) -> choice.setValue(Settings.on(flag)));

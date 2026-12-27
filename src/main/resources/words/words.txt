@@ -879,3 +879,10 @@ Pick a glowing piece of {t} | לבחור חייל זוהר של {t} | اختر �
 {t} and {t} brought all their pieces home and win together | {t} ו{t} הביאו את כל החיילים הביתה ומנצחים יחד | {t} و{t}: كل القطع في البيت، فوز مشترك
 Film camera | מצלמת קולנוע | كاميرا سينمائية
 The camera follows the pieces and big moments. | המצלמה עוקבת אחרי החיילים ומתקרבת ברגעים הגדולים. | الكاميرا تتبع القطع وتقترب في اللحظات الكبيرة.
+Weather | מזג אוויר | الطقس
+Changing | משתנה | متغير
+Rain | גשם | مطر
+Thunder | רעמים | رعد
+Snow | שלג | ثلج
+Sand | חול | رمل
+Only for the eyes and ears, from the next game on. The rules stay the same. | רק לעיניים ולאוזניים, מהמשחק הבא. החוקים לא משתנים. | للعين والأذن فقط، ابتداءً من اللعبة القادمة. القوانين لا تتغير.
