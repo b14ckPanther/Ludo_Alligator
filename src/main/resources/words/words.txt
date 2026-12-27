@@ -373,6 +373,8 @@ Alligator | תנין | تمساح
 Name of the alligator | השם של התנין | اسم التمساح
 The alligator is played by | מי משחק את התנין | من يلعب التمساح
 Alone against the team. After every round: bite, walk or dive. | לבד נגד הקבוצה. אחרי כל סיבוב: לנשוך, ללכת או לצלול. | وحده ضد الفريق. بعد كل جولة: يعض أو يمشي أو يغطس.
+The computer is the alligator | המחשב הוא התנין | الكمبيوتر هو التمساح
+1 player | שחקן אחד | لاعب واحد
 One of you is the alligator | אחד מכם הוא התנין | واحد منكم هو التمساح
 One of you is the alligator, against the whole team | אחד מכם הוא התנין, נגד כל הקבוצה | واحد منكم هو التمساح، ضد الفريق كله
 Nobody was left behind | אף אחד לא נשאר מאחור | لم يُترك أحد

@@ -246,13 +246,15 @@ public final class SetupScreen extends Screen {
 
     /** What is played, for the line left of Start. */
     String modeName() {
-        return hunt ? duel.isVisible() ? "One of you is the alligator" : "The Hunt" : difficulty.displayName() + " board";
+        return hunt ? duel.isVisible() ? duel.line() : "The Hunt" : difficulty.displayName() + " board";
     }
 
     /** The line left of Start shows who plays, so it is drawn again after a change. */
     void refreshStatus() {
         status.repaint();
-        duel.repaint();
+        if (duel.isVisible()) {
+            repaint();
+        }
     }
 
     /** The team in front of the alligator, or the seats again. The picture stands still, so the clocks can rest. */

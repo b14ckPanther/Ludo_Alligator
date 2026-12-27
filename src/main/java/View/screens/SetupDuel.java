@@ -57,12 +57,18 @@ final class SetupDuel extends JPanel {
         who = new Segmented<>(java.util.List.of(false, true), c -> c ? "Computer" : "Person", before != null && before.computer())
                 .icons(c -> c ? Icon.BOT : Icon.USER);
         who.getAccessibleContext().setAccessibleName(Words.say("The alligator is played by"));
+        who.onChange(c -> screen.refreshStatus());
         add(name);
         add(who);
     }
 
     Alligator alligator() {
         return new Alligator(name.getText(), who.value());
+    }
+
+    /** For the status line. */
+    String line() {
+        return who.value() ? "The computer is the alligator" : "One of you is the alligator";
     }
 
     void open() {
@@ -108,7 +114,28 @@ final class SetupDuel extends JPanel {
             g.setColor(Theme.alpha(Color.BLACK, (float) dark));
             g.fillRect(0, 0, w, h);
         }
+        paintTeam(g);
         g.dispose();
+    }
+
+    /** The men are part of the picture behind, so the edge of this panel cuts nobody. */
+    private void paintTeam(Graphics2D g0) {
+        Graphics2D g = Theme.quality(g0);
+        g.translate(getX(), getY());
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+        for (int i = screen.playerCount() - 1; i >= 0; i--) { // the first player stands in front
+            paintMan(g, screen.seats().get(i), i, each() * (i + 0.5), feet(), each());
+        }
+        g.dispose();
+    }
+
+    private int feet() {
+        return getHeight() - CARD_H - 22;
+    }
+
+    /** The place of one man. */
+    private double each() {
+        return Math.min(plateX() - 20, getWidth() * 0.46) / GameConfig.MAX_PLAYERS;
     }
 
     private static BufferedImage makeRoom() {
@@ -138,7 +165,8 @@ final class SetupDuel extends JPanel {
                 for (int x = 0; x < w; x++) {
                     int p = man.getRGB(x, y);
                     int alpha = p >>> 24;
-                    int beside = x + 5 < w && y >= 2 ? man.getRGB(x + 5, y - 2) >>> 24 : 0;
+                    // only at the outline: a small hole in the picture is not an edge
+                    int beside = Math.max(alphaAt(man, x + 5, y - 2), alphaAt(man, x + 16, y - 6));
                     double rim = Math.max(0, alpha - beside) / 255.0;
                     out.setRGB(x, y, alpha << 24 | light(p >> 16, rim * 190) << 16 | light(p >> 8, rim * 105) << 8
                             | light(p, rim * 34));
@@ -148,6 +176,10 @@ final class SetupDuel extends JPanel {
         });
     }
 
+    private static int alphaAt(BufferedImage man, int x, int y) {
+        return x < man.getWidth() && y >= 0 ? man.getRGB(x, y) >>> 24 : 0;
+    }
+
     private static int light(int part, double rim) {
         return (int) Math.min(255, (part & 255) * 1.55 + rim);
     }
@@ -155,15 +187,8 @@ final class SetupDuel extends JPanel {
     @Override
     protected void paintComponent(Graphics g0) {
         Graphics2D g = Theme.quality(g0);
-        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
-        int feet = getHeight() - CARD_H - 22;
-        double room = Math.min(plateX() - 20, getWidth() * 0.46);
-        double each = room / GameConfig.MAX_PLAYERS;
-        for (int i = screen.playerCount() - 1; i >= 0; i--) { // the first player stands in front
-            paintMan(g, screen.seats().get(i), i, each * (i + 0.5), feet, each);
-        }
         for (int i = 0; i < screen.playerCount(); i++) {
-            paintCard(g, screen.seats().get(i), each * (i + 0.5), feet + 20, each - 10);
+            paintCard(g, screen.seats().get(i), each() * (i + 0.5), feet() + 20, each() - 10);
         }
         paintPlate(g);
         g.dispose();

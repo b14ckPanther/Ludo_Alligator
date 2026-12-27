@@ -73,6 +73,9 @@ class SetupDuelTest {
             assertTrue(duel(screen).isVisible());
             screen.tryStart();
             assertEquals(new Alligator("Lama", true), started.get(0));
+            assertEquals("The computer is the alligator", duel(screen).line());
+            duel(screen).who.choose(false);
+            assertEquals("One of you is the alligator", duel(screen).line());
         });
     }
 
