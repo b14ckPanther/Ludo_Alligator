@@ -15,6 +15,7 @@ import java.util.Random;
 final class StartRollController {
     /** The board first comes in, then the card opens over it. */
     private static final int BOARD_INTRO = 1100;
+    private static final int AFTER_FLIGHT = 250;
     private static final int COMPUTER_WAIT = 700;
     private static final int TIE_SHOWN = 1500;
     private static final int WINNER_SHOWN = 1900;
@@ -37,7 +38,13 @@ final class StartRollController {
 
     void begin() {
         running = true;
-        after(BOARD_INTRO, () -> {
+        if (!screen.flyIn(() -> open(AFTER_FLIGHT))) {
+            open(BOARD_INTRO);
+        }
+    }
+
+    private void open(int wait) {
+        after(wait, () -> {
             screen.openStartRoll(start);
             nextPlayer();
         });

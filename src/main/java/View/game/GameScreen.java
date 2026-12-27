@@ -121,6 +121,7 @@ public final class GameScreen extends Screen implements GameListener, Playable {
     /** The anime scene of a capture, only on the Damascus board. */
     private final CaptureCutIn cutIn = new CaptureCutIn();
     private final FilmScene film = new FilmScene();
+    private final Flight flight;
     private final LineCutIn lineCutIn = new LineCutIn();
     private final Guardian guardian = new Guardian();
     private final GuardianWatch watch = new GuardianWatch();
@@ -199,6 +200,8 @@ public final class GameScreen extends Screen implements GameListener, Playable {
         layers.add(lineCutIn, JLayeredPane.MODAL_LAYER);
         layers.add(guardian, JLayeredPane.MODAL_LAYER);
         layers.add(film, JLayeredPane.MODAL_LAYER);
+        flight = new Flight(boardView::pictureIn);
+        layers.add(flight, JLayeredPane.MODAL_LAYER);
         pictures = CaptureCutIn.prepare(game.players().stream().map(Player::color).toList());
         startRollCard.onRoll(actions::rollForStart);
         // the picture of the board fills the whole window, so the backdrop is not painted under it
@@ -356,7 +359,9 @@ public final class GameScreen extends Screen implements GameListener, Playable {
         if (isPaused()) {
             return;
         }
-        if (film.isOpen()) {
+        if (flight.isOpen()) {
+            flight.skip();
+        } else if (film.isOpen()) {
             film.skip();
         } else if (cutIn.isOpen()) {
             cutIn.skip();
@@ -398,7 +403,9 @@ public final class GameScreen extends Screen implements GameListener, Playable {
 
     /** Esc pauses, and in the pause menu it resumes or leaves the quit question (P-CTL-2). */
     private void pauseOrGoBack() {
-        if (film.isOpen()) {
+        if (flight.isOpen()) {
+            flight.skip();
+        } else if (film.isOpen()) {
             film.skip();
         } else if (!isPaused()) {
             actions.pause();
@@ -602,6 +609,11 @@ public final class GameScreen extends Screen implements GameListener, Playable {
 
     // ------------------------------------------------------------------ who starts first
 
+    /** The first game after the game was opened begins with a flight over its board. False if there is none. */
+    public boolean flyIn(Runnable done) {
+        return flight.play(Settings.board(), game.board().size(), done);
+    }
+
     /** Opens "Who starts first" over the board. */
     public void openStartRoll(StartRoll start) {
         setRollEnabled(false);
@@ -644,6 +656,7 @@ public final class GameScreen extends Screen implements GameListener, Playable {
     /** Opens or closes the pause menu before the game has started. */
     public void pauseStartRoll(boolean paused) {
         startRollPaused = paused;
+        flight.skip(); // nobody misses it behind the menu
         if (paused) {
             pauseMenu.open();
         } else {
@@ -766,6 +779,7 @@ public final class GameScreen extends Screen implements GameListener, Playable {
         lineCutIn.close();
         guardian.close();
         film.close();
+        flight.close();
         CaptureCutIn.letGo(pictures);
         boardView.hold(false);
         pauseMenu.close();
