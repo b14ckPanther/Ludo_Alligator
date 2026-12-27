@@ -83,6 +83,12 @@ public final class GameScreen extends Screen implements GameListener, Playable {
         /** The player uses the power of the guardian. */
         default void usePower(PowerUse use) { }
 
+        /** One of the two players of the last duel answers: 0-3 for A-D. */
+        default void answerDuel(Player player, int chosen) { }
+
+        /** Nobody was right in the last duel, and its time is over. */
+        default void duelTimeUp() { }
+
         /** The time for this roll or choice ran out: the computer does it for the player. */
         default void timeUp() { }
     }
@@ -122,6 +128,7 @@ public final class GameScreen extends Screen implements GameListener, Playable {
     private final CaptureCutIn cutIn = new CaptureCutIn();
     private final FilmScene film = new FilmScene();
     private final Flight flight;
+    private final DuelScene duel;
     private final LineCutIn lineCutIn = new LineCutIn();
     private final Guardian guardian = new Guardian();
     private final GuardianWatch watch = new GuardianWatch();
@@ -205,6 +212,18 @@ public final class GameScreen extends Screen implements GameListener, Playable {
         layers.add(lineCutIn, JLayeredPane.MODAL_LAYER);
         layers.add(guardian, JLayeredPane.MODAL_LAYER);
         layers.add(film, JLayeredPane.MODAL_LAYER);
+        duel = new DuelScene(new DuelScene.Answers() {
+            @Override
+            public void answer(Player player, int chosen) {
+                actions.answerDuel(player, chosen);
+            }
+
+            @Override
+            public void timeUp() {
+                actions.duelTimeUp();
+            }
+        }, this::isPaused);
+        layers.add(duel, JLayeredPane.MODAL_LAYER);
         flight = new Flight(boardView::pictureIn);
         layers.add(flight, JLayeredPane.MODAL_LAYER);
         pictures = CaptureCutIn.prepare(game.players().stream().map(Player::color).toList());
@@ -214,6 +233,7 @@ public final class GameScreen extends Screen implements GameListener, Playable {
         cutIn.behind(base::paint);
         lineCutIn.behind(base::paint);
         guardian.behind(base::paint);
+        duel.behind(base::paint);
         layers.add(countdown, Integer.valueOf(JLayeredPane.DEFAULT_LAYER + 1));
         layers.add(tips, Integer.valueOf(JLayeredPane.MODAL_LAYER + 1));
         // the pause menu lies over everything, the question card included
@@ -351,6 +371,17 @@ public final class GameScreen extends Screen implements GameListener, Playable {
                 }
             });
         }
+        // the keys of the right player in the last duel, also on the number pad
+        for (int i = 0; i < DuelScene.RIGHT_KEYS.length; i++) {
+            int number = i;
+            Runnable answer = () -> {
+                if (duel.isOpen()) {
+                    duel.press(number, true);
+                }
+            };
+            bindKey(DuelScene.RIGHT_KEYS[i], "duel" + i, answer);
+            bindKey("NUMPAD" + DuelScene.RIGHT_KEYS[i], "duel" + i, answer);
+        }
         // the arrows go through the pieces that can be picked, Space or Enter picks
         bindKey("RIGHT", "nextPiece", () -> choosePiece(1));
         bindKey("DOWN", "nextPiece", () -> choosePiece(1));
@@ -369,6 +400,8 @@ public final class GameScreen extends Screen implements GameListener, Playable {
             flight.skip();
         } else if (film.isOpen()) {
             film.skip();
+        } else if (duel.isOpen()) {
+            duel.skip();
         } else if (cutIn.isOpen()) {
             cutIn.skip();
         } else if (lineCutIn.isOpen()) {
@@ -400,7 +433,9 @@ public final class GameScreen extends Screen implements GameListener, Playable {
         if (game.isPaused()) {
             return;
         }
-        if (questionDialog.isAsking()) {
+        if (duel.isOpen()) {
+            duel.press(number, false);
+        } else if (questionDialog.isAsking()) {
             questionDialog.choose(number);
         } else if (number < game.piecesEach()) {
             onPiecePicked(game.currentPlayer().pieces().get(number));
@@ -529,6 +564,13 @@ public final class GameScreen extends Screen implements GameListener, Playable {
             // the controls come back on Resume
             setRollEnabled(false);
             boardView.clearMovable();
+            return;
+        }
+        if (game.inDuel()) {
+            // both players answer on the scene; it is nobody's turn
+            setRollEnabled(false);
+            boardView.clearMovable();
+            setHint("Last duel");
             return;
         }
         if (game.currentPlayer().isComputer() && game.phase() != TurnPhase.GAME_OVER) {
@@ -786,6 +828,7 @@ public final class GameScreen extends Screen implements GameListener, Playable {
         lineCutIn.close();
         guardian.close();
         film.close();
+        duel.close();
         flight.close();
         CaptureCutIn.letGo(pictures);
         boardView.hold(false);
@@ -1160,6 +1203,39 @@ public final class GameScreen extends Screen implements GameListener, Playable {
     /** A computer player's answer, shown on the question card (US-19). */
     public void computerAnswer(int chosen) {
         questionDialog.computerChoose(chosen);
+    }
+
+    /** The last duel begins: the board stands still until it is decided. */
+    @Override
+    public void duelStarted(Player left, Player right, Question question) {
+        sequencer.add(done -> {
+            watch.sceneShown();
+            boardView.hideTip();
+            boardView.hold(true);
+            said.add(LineCutIn.Line.TURN); // one scene after the other would be too much
+            duel.open(left, right, question, game.duel()::canAnswer, silent(left) && silent(right), done);
+        });
+    }
+
+    @Override
+    public void duelAnswered(Player player, Question question, int chosen, boolean correct) {
+        sequencer.add(done -> {
+            duel.answered(player, chosen, correct);
+            done.run();
+        });
+    }
+
+    @Override
+    public void duelEnded(Player winner, Question question) {
+        sequencer.add(done -> duel.finish(winner, () -> {
+            boardView.hold(false);
+            done.run();
+        }));
+    }
+
+    /** What a computer will answer in the last duel, and after how much time. */
+    public void computerInDuel(Player player, int millis, int chosen) {
+        duel.computerWill(player, millis, chosen);
     }
 
     /** Runs the action after the delay, but waits while the game is paused. */
