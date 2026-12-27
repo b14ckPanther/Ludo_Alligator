@@ -34,6 +34,7 @@ public final class TipCard extends A11yComponent {
         MOVE("Click a glowing piece, or press its number (1-4). Point at it to see where it lands."),
         QUESTION("You have 45 seconds. A right answer moves the piece forward, a wrong one moves it back."),
         PUSH("Click a glowing piece of another player to push it back."),
+        POWER("Your guardian gave you a power. Click its sign or press P to use it, once in this game."),
         SURPRISE("A gift square opens a surprise. It can help you or hurt you. Space goes on."),
         HUNT("On red you hit hardest, but it can bite you there. A star protects you.");
 

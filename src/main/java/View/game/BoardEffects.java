@@ -41,6 +41,7 @@ final class BoardEffects {
     private String toastText;
     private Color toastColor = Color.WHITE;
     private double toastAt = -10;
+    private boolean toastLow;
     private final Random random = new Random();
 
     BoardEffects(BoardView view) {
@@ -79,6 +80,12 @@ final class BoardEffects {
         toastText = text;
         toastColor = color;
         toastAt = t;
+        toastLow = false;
+    }
+
+    /** The message that is shown now goes to the lower edge of the board. */
+    void lowerToast() {
+        toastLow = true;
     }
 
     void clearTrail() {
@@ -270,7 +277,8 @@ final class BoardEffects {
         double w = Words.width(fm, toastText) + 58;
         double h = 42;
         double x = (view.getWidth() - w) / 2;
-        double y = view.at(view.n / 2.0, 0).y + cell * 0.3 - (1 - in) * 30;
+        double y = toastLow ? view.at(view.n / 2.0, view.n).y - h - cell * 0.3 + (1 - in) * 30
+                : view.at(view.n / 2.0, 0).y + cell * 0.3 - (1 - in) * 30;
         g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, out * (float) Anim.clamp01(age / 0.12)));
         g.setColor(new Color(0, 0, 0, 60));
         g.fill(new RoundRectangle2D.Double(x - 2, y + 4, w + 4, h, h, h));

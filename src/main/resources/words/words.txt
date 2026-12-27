@@ -387,6 +387,23 @@ Goes to safe squares and away from danger | הולך למשבצות בטוחות
 Runs home with the piece in front | רץ הביתה עם החייל הראשון | يركض إلى البيت بالقطعة الأولى
 Thinks one turn ahead and knows more answers | חושב תור אחד קדימה ויודע יותר תשובות | يفكر دورا واحدا إلى الأمام ويعرف إجابات أكثر
 Character of player {n} | האופי של שחקן {n} | شخصية اللاعب {n}
+Powers | כוחות | القوى
+Rebirth | תחייה | البعث
+Shield | מגן | الدرع
+Trick | תחבולה | الحيلة
+Bite | נשיכה | العضة
+When your piece is captured, it loses only half of its way | כשאוכלים לך חייל, הוא מפסיד רק חצי מהדרך | عندما تؤسر قطعتك تخسر نصف طريقها فقط
+Choose one of your pieces: nobody can capture it until your next turn | בוחרים חייל שלכם, ואי אפשר לאכול אותו עד התור הבא שלכם | اختر إحدى قطعك: لا يمكن أسرها حتى دورك القادم
+Roll the dice again if you don't like the number | לא אהבתם את המספר? זורקים שוב | ارمِ النرد مرة أخرى إذا لم يعجبك الرقم
+Choose a piece up to 6 squares in front of you: it loses half of its way | בוחרים חייל עד 6 משבצות לפניכם, והוא מפסיד חצי מהדרך | اختر قطعة أمامك حتى 6 مربعات: تخسر نصف طريقها
+On: every player gets one power, once in the game. Off: the normal game | פועל: לכל שחקן כוח אחד, פעם אחת במשחק. כבוי: המשחק הרגיל | تشغيل: لكل لاعب قوة واحدة، مرة في اللعبة. إيقاف: اللعبة العادية
+{t} gets a power: {w} | {t} מקבל כוח: {w} | {t} يحصل على قوة: {w}
+{t} puts a shield around {w} | {t}: מגן סביב {w} | {t}: درع حول {w}
+{t} tricks the dice and rolls again | {t}: תחבולה, זורקים שוב | {t}: حيلة، رمية أخرى
+The shark of {t} bites {w} | {t}: הכריש נושך את {w} | {t}: القرش يعض {w}
+{t} captured {w}, the phoenix saves it | {t}: {w} נאכל, אבל עוף החול מחזיר אותו | {t}: {w} أُسر، لكن العنقاء تعيده
+Choose a piece (P goes back) | בוחרים חייל (P לביטול) | اختر قطعة (P للرجوع)
+Your guardian gave you a power. Click its sign or press P to use it, once in this game. | השומר שלכם נתן לכם כוח. לוחצים על הסימן שלו או על P, פעם אחת במשחק. | أعطاك حارسك قوة. اضغط على رمزه أو على P لاستخدامها، مرة واحدة في هذه اللعبة.
 Nobody was left behind | אף אחד לא נשאר מאחור | لم يُترك أحد
 It ate the whole team | הוא אכל את כל הקבוצה | أكل الفريق كله
 You found the secret ending. From tonight it guards the gate. | מצאתם את הסוף הסודי. מהלילה הוא שומר על השער. | وجدتم النهاية السرية. من الليلة هو حارس البوابة.
