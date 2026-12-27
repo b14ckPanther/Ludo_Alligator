@@ -79,6 +79,12 @@ public final class HuntScreen extends Screen implements HuntListener, Playable {
         /** Betrays nobody. */
         default void takeBite() { }
 
+        /** Undoes the last turn. */
+        default void turnBack() { }
+
+        /** The last piece is eaten, and the team leaves it so. */
+        default void acceptLoss() { }
+
         /** What the player of the alligator chose, except for the bite. */
         default void alligator(AlligatorMove move) { }
 
@@ -100,6 +106,8 @@ public final class HuntScreen extends Screen implements HuntListener, Playable {
     /** One of so many rolls flies out of the window: it happens in about one hunt of four. */
     private static final int ESCAPES = 40;
     private static final double COMPUTER_PACE = 0.6;
+    /** So long the team can think about it when the last piece was eaten. */
+    private static final int LAST_CHANCE_SECONDS = 12;
     private static final Color WATER = new Color(0x5FC6D8);
 
     private final Hunt hunt;
@@ -126,6 +134,7 @@ public final class HuntScreen extends Screen implements HuntListener, Playable {
     private final AlligatorCard alligatorCard;
     private final JawsCutIn jaws = new JawsCutIn();
     private final BreakOut breakOut = new BreakOut();
+    private final TimeClock clock;
     private final DieEscape escape;
     /** Once in a hunt the die may fly out of the window. This luck has nothing to do with the numbers. */
     private final Random luck = new Random();
@@ -144,6 +153,8 @@ public final class HuntScreen extends Screen implements HuntListener, Playable {
     private int asked;
     private int right;
     private boolean answeredRight;
+    /** Counts the waits for the clock, so that an old one ends when a new one begins. */
+    private int chance;
 
     public HuntScreen(Hunt hunt, BoardLight frame, Actions actions) {
         this.hunt = hunt;
@@ -154,6 +165,7 @@ public final class HuntScreen extends Screen implements HuntListener, Playable {
         layer = new HuntLayer(boardView, hunt);
         boardView.setLayer(layer);
         escape = new DieEscape(layer.model());
+        clock = new TimeClock(boardView::wallIn, this::onTurnBack);
         bar = new HuntBar(hunt);
         turnCard = new TurnCard(() -> shown);
         team = new HuntTeam(hunt, () -> shown, eaten::contains);
@@ -164,6 +176,10 @@ public final class HuntScreen extends Screen implements HuntListener, Playable {
         betrayal = new BetrayalCard(this::onPiecePicked, this::onTakeBite);
         if (hunt.isBetrayalAllowed() && hunt.players().size() > 1) {
             rules.withBetrayal();
+        }
+        if (hunt.hasClock()) {
+            rules.withClock();
+            clock.hang();
         }
         alligatorCard = new AlligatorCard(this::onAlligatorMove, this::onComeUp);
         if (hunt.alligator() != null) {
@@ -178,6 +194,10 @@ public final class HuntScreen extends Screen implements HuntListener, Playable {
                 Graphics2D room = (Graphics2D) g.create();
                 boardView.paintRoom(room, getWidth(), getHeight());
                 room.dispose();
+                Graphics2D onWall = (Graphics2D) g.create();
+                boardView.followCamera(onWall);
+                clock.paintOnWall(onWall);
+                onWall.dispose();
             }
         };
         base.setOpaque(false);
@@ -201,6 +221,8 @@ public final class HuntScreen extends Screen implements HuntListener, Playable {
         jaws.behind(base::paint);
         layers.add(breakOut, JLayeredPane.MODAL_LAYER);
         layers.add(escape, JLayeredPane.MODAL_LAYER);
+        layers.add(clock, JLayeredPane.MODAL_LAYER);
+        clock.behind(base::paint);
         escape.behind(base::paint);
         breakOut.behind(base::paint);
         layers.add(film, JLayeredPane.MODAL_LAYER);
@@ -363,7 +385,11 @@ public final class HuntScreen extends Screen implements HuntListener, Playable {
         bindKey("0", "takeBite", () -> {
             onTakeBite();
             onAlligatorMove(AlligatorMove.STAY);
+            if (canTurnBack() && hunt.phase() == HuntPhase.LAST_CHANCE) {
+                actions.acceptLoss();
+            }
         });
+        bindKey("T", "turnBack", this::onTurnBack);
         bindKey("RIGHT", "nextPiece", () -> choosePiece(1));
         bindKey("DOWN", "nextPiece", () -> choosePiece(1));
         bindKey("LEFT", "pieceBefore", () -> choosePiece(-1));
@@ -401,6 +427,8 @@ public final class HuntScreen extends Screen implements HuntListener, Playable {
             jaws.bite();
         } else if (breakOut.isOpen()) {
             breakOut.skip();
+        } else if (clock.isOpen()) {
+            clock.skip();
         } else if (escape.isOpen()) {
             escape.skip();
         } else if (rules.isOpen()) {
@@ -454,6 +482,8 @@ public final class HuntScreen extends Screen implements HuntListener, Playable {
             jaws.bite();
         } else if (breakOut.isOpen()) {
             breakOut.skip();
+        } else if (clock.isOpen()) {
+            clock.skip();
         } else if (escape.isOpen()) {
             escape.skip();
         } else if (rules.isOpen()) {
@@ -485,6 +515,19 @@ public final class HuntScreen extends Screen implements HuntListener, Playable {
     /** The owner of the bitten piece decides, whoever's turn it is. */
     private boolean canBetray() {
         return !paused && hunt.phase() == HuntPhase.BETRAY && sequencer.isIdle() && betrayal.isOpen();
+    }
+
+    /** Any person of the team can press the clock, whoever's turn it is, when the bite was shown. */
+    private boolean canTurnBack() {
+        return !paused && hunt.canTurnBack() && sequencer.isIdle() && clock.state() == TimeClock.State.OFFERED;
+    }
+
+    private void onTurnBack() {
+        if (canTurnBack()) {
+            clock.offer(false);
+            setRollEnabled(false);
+            actions.turnBack();
+        }
     }
 
     /** The player of the alligator decides, and everything before it was shown. */
@@ -617,6 +660,12 @@ public final class HuntScreen extends Screen implements HuntListener, Playable {
             layer.showLevels(false);
             return;
         }
+        offerClock();
+        if (phase == HuntPhase.LAST_CHANCE) {
+            setRollEnabled(false);
+            waitForClock(LAST_CHANCE_SECONDS);
+            return;
+        }
         if (phase == HuntPhase.BETRAY) {
             setRollEnabled(false);
             offerBetrayal();
@@ -644,12 +693,37 @@ public final class HuntScreen extends Screen implements HuntListener, Playable {
             case ROLL -> nothingLeft ? "Both eaten: Space for a question" : "Roll the dice (Space)";
             case MOVE -> "Pick a glowing piece (1-2 or arrows)";
             case ANSWER -> "Answer the question (1-4 or A-D)";
-            case BETRAY, ALLIGATOR, OVER -> "";
+            case BETRAY, ALLIGATOR, LAST_CHANCE, OVER -> "";
         });
         if (person && phase == HuntPhase.MOVE) {
             tips.first(TipCard.Tip.HUNT);
         }
         team.repaint();
+    }
+
+    private void offerClock() {
+        boolean on = hunt.canTurnBack();
+        if (on && clock.state() == TimeClock.State.WAITS) {
+            boardView.toast(hunt.phase() == HuntPhase.LAST_CHANCE ? "All pieces are eaten. Turn back time? Press T"
+                    : "Turn back time? Press T", Theme.GOLD);
+        }
+        clock.offer(on);
+    }
+
+    /** The hunt is lost if nobody turns back time in these seconds. */
+    private void waitForClock(int seconds) {
+        int offer = ++chance;
+        turnCard.setHint("Turn back time (T) or give up (0): " + seconds);
+        whenPlaying(1000, () -> {
+            if (offer != chance || !canTurnBack() || hunt.phase() != HuntPhase.LAST_CHANCE) {
+                return;
+            }
+            if (seconds > 1) {
+                waitForClock(seconds - 1);
+            } else {
+                actions.acceptLoss();
+            }
+        });
     }
 
     /** The pieces it can bite glow while it chooses. The computer needs no card. */
@@ -776,6 +850,7 @@ public final class HuntScreen extends Screen implements HuntListener, Playable {
         boardView.playIntro();
         Sfx.get().loadClips(HuntLayer.SOUNDS);
         Sfx.get().loadClips(BreakOut.CLIPS);
+        Sfx.get().loadClips(TimeClock.CLIPS);
         Sfx.get().loadClips(DieEscape.CLIPS);
         Sfx.get().score("hunt/calm");
         boardView.setTurn(shown.color());
@@ -795,6 +870,8 @@ public final class HuntScreen extends Screen implements HuntListener, Playable {
         alligatorCard.close();
         jaws.close();
         breakOut.close();
+        clock.close();
+        chance++;
         escape.close();
         CaptureCutIn.letGo(pictures);
         endCard.close();
@@ -866,6 +943,9 @@ public final class HuntScreen extends Screen implements HuntListener, Playable {
     public void phaseChanged(HuntPhase phase) {
         layer.showLevels(false);
         tips.close();
+        if (!hunt.canTurnBack()) {
+            clock.offer(false);
+        }
     }
 
     @Override
@@ -966,6 +1046,40 @@ public final class HuntScreen extends Screen implements HuntListener, Playable {
             boardView.burst(layer.point(square), Theme.player(piece.color()));
             team.repaint();
         }, done));
+    }
+
+    @Override
+    public void turnedBack() {
+        asked--; // the question was never asked
+        traitors.clear();
+        hunt.traitors().forEach(t -> traitors.add(t.name()));
+        Map<Piece, Integer> places = new IdentityHashMap<>();
+        hunt.players().forEach(p -> Hunt.pieces(p).forEach(q -> places.put(q, q.position())));
+        int side = hunt.side();
+        Player player = hunt.currentPlayer();
+        sequencer.add(done -> {
+            boardView.hideTip();
+            boardView.hideToast();
+            boardView.rest(); // the board stands still in the pictures
+            boardView.hold(true);
+            clock.play(layer::asItBit, () -> {
+                places.forEach((piece, at) -> {
+                    if (at != Piece.IN_CASTLE) {
+                        eaten.remove(piece);
+                    }
+                    boardView.show(piece, at);
+                });
+                layer.standAt(side);
+                shown = player;
+                boardView.setTurn(player.color());
+                turnCard.setHint("");
+                rollResult.setText(" ");
+            }, () -> {
+                boardView.hold(false);
+                say("Time turned back. " + player.name() + " rolls again", Theme.GOLD);
+                done.run();
+            });
+        });
     }
 
     @Override

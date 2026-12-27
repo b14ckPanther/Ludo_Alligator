@@ -79,6 +79,7 @@ final class HuntLayer implements BoardLayer {
     private double reach;
     /** The way to the piece it attacks, or null. */
     private HuntPath attack;
+    private HuntPath lastAttack;
     private Point2D.Double target;
     /** The place of its last attack. */
     private Point2D.Double bitten = new Point2D.Double();
@@ -145,6 +146,19 @@ final class HuntLayer implements BoardLayer {
         animate(900, Anim.Ease.IN_OUT_CUBIC, t -> up = t, done);
     }
 
+    /** For one picture: it lies on the board as in its last bite, or is back at its side. */
+    void asItBit(boolean on) {
+        attack = on ? lastAttack : null;
+        reach = attack == null ? 0 : attack.length() - 0.25;
+        jaw = attack == null ? 0 : JAW_OPEN * 0.6;
+    }
+
+    /** It lies at this side at once. */
+    void standAt(int side) {
+        place = side * HuntPath.SIDE;
+        view.refresh();
+    }
+
     /** Marks the square of the next bite, or none. */
     void aim(Integer square) {
         target = square == null ? null : point(square);
@@ -161,6 +175,7 @@ final class HuntLayer implements BoardLayer {
         bitten = target;
         HuntPath way = new HuntPath((int) Math.round(place / HuntPath.SIDE), target);
         attack = way;
+        lastAttack = way;
         Sfx.get().playClip(GROWL, 1f);
         animate(850, Anim.Ease.OUT_CUBIC, t -> {
             reach = -0.55 * t;

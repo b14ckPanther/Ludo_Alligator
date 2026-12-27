@@ -330,6 +330,13 @@ The water rises: nobody is safe in it | המים עולים: אף אחד לא ב
 It is furious: it bites two now | הוא זועם: עכשיו הוא נושך שניים | إنه غاضب: يعض اثنين الآن
 The alligator is beaten | התנין הובס | هُزم التمساح
 Betray a friend? | לבגוד בחבר? | تخون صديقا؟
+The clock | השעון | الساعة
+Once in a hunt, turn back time after a bite (T) | פעם אחת במצוד, מחזירים את הזמן אחרי נשיכה (T) | مرة في كل صيد، أعيدوا الزمن بعد العضة (T)
+TURN BACK TIME | מחזירים את הזמן | نعيد الزمن
+Turn back time? Press T | להחזיר את הזמן? לחצו T | تعيدون الزمن؟ اضغطوا T
+All pieces are eaten. Turn back time? Press T | כל החיילים נאכלו. להחזיר את הזמן? לחצו T | أُكلت كل القطع. تعيدون الزمن؟ اضغطوا T
+Turn back time (T) or give up (0): {n} | להחזיר את הזמן (T) או לוותר (0): {n} | أعيدوا الزمن (T) أو استسلموا (0): {n}
+Time turned back. {t} rolls again | הזמן חזר אחורה. {t} בתור שוב | عاد الزمن. {t} يرمي من جديد
 {t}, it is going to bite you. | {t}, הוא עומד לנשוך אותך. | {t}، إنه على وشك أن يعضك.
 Push one of them, only once in a hunt: | דוחפים אחד מהם, רק פעם אחת במצוד: | ادفع أحدهم، مرة واحدة فقط في الصيد:
 Take the bite (0) | לקבל את הנשיכה (0) | تحمّل العضة (0)

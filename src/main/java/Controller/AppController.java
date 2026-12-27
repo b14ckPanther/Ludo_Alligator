@@ -171,6 +171,9 @@ public final class AppController {
         keepScars();
         Hunt hunt = new Hunt(team.seats(), deck(), random);
         hunt.allowBetrayal();
+        if (team.seats().stream().anyMatch(s -> !s.computer())) {
+            hunt.allowTurningBack();
+        }
         if (alligator != null) {
             hunt.playedBy(alligator);
         }

@@ -203,6 +203,10 @@ public final class BoardView extends JComponent {
         repaint();
     }
 
+    void hideToast() {
+        effects.hideToast();
+    }
+
     /** Hides the square tip until the mouse moves again, e.g. when a card opens over the board. */
     public void hideTip() {
         setTipSquare(null);
@@ -454,6 +458,10 @@ public final class BoardView extends JComponent {
     /** The free wall over the board in a window of this size. */
     Rectangle2D.Double wallIn(int w, int h) {
         return damascus.wallIn(w, h);
+    }
+
+    void followCamera(Graphics2D g) {
+        damascus.followCamera(g);
     }
 
     void paintRoom(Graphics2D g, int w, int h) {
