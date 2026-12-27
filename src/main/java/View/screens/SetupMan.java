@@ -46,7 +46,7 @@ final class SetupMan {
         light(g, c.getRGB() & 0xFFFFFF, w / 2.0, stage * 0.5, w * 0.72, stage * 0.72, 0.62);
         // down to the fields it gets dark
         g.setPaint(new GradientPaint(0, stage * 0.62f, new Color(18, 9, 5, 0), 0, stage, new Color(18, 9, 5, 245)));
-        g.fillRect(0, (int) (stage * 0.62), w, stage);
+        g.fillRect(0, (int) (stage * 0.62), w, stage + 200); // to the end of the card, also of a low one
     }
 
     /**
