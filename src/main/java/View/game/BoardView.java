@@ -150,6 +150,9 @@ public final class BoardView extends JComponent {
     /** Turns the idle effects on or off (off while paused or when the screen is not shown). */
     public void setAmbient(boolean on) {
         ambient = on;
+        if (!on) {
+            damascus.quiet();
+        }
         if (on) {
             wake();
         }
@@ -502,6 +505,11 @@ public final class BoardView extends JComponent {
         film = new FilmCamera();
         onFilm = moved;
         damascus.setFilm(film);
+    }
+
+    /** Weather over this board, only for the look; {@link Settings.Weather#OFF} changes nothing. */
+    void setWeather(Settings.Weather weather) {
+        damascus.setWeather(weather == Settings.Weather.OFF ? null : new WeatherLayer(weather, Settings.board()));
     }
 
     /** The film camera, or null. */

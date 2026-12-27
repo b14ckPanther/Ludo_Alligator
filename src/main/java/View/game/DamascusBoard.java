@@ -74,6 +74,19 @@ final class DamascusBoard {
     /** The room in more detail, for the film camera; null when the window shows every detail anyway. */
     private BufferedImage sharp;
     private FilmCamera film;
+    /** What falls over the board; null in a normal game. */
+    private WeatherLayer weather;
+    /** The room without weather, while it may be needed for the next one. */
+    private Still plain;
+    /** The room in the colors of the weather that comes, or null. */
+    private Still coming;
+    /** The weather whose colors the room has now. */
+    private Settings.Weather worn;
+    /** Counts the rooms, so colors made for an old one are thrown away. */
+    private int made;
+
+    /** The room at the size of the window, in more detail or null, and its brass. */
+    private record Still(BufferedImage room, BufferedImage sharp, BufferedImage gleam) { }
     private BufferedImage gleam;
     private int roomW;
     private int roomH;
@@ -164,6 +177,14 @@ final class DamascusBoard {
         double finer = Math.min(2, pictures.get("normal").getWidth() / (wide * scale));
         sharp = film != null && finer > 1.3 ? still(w, h, scale * finer) : null;
         gleam = brassOnly(room);
+        made++;
+        coming = null;
+        if (weather != null) {
+            plain = new Still(room, sharp, gleam);
+            if (worn != null) {
+                wear(dress(plain, worn, scale)); // the window has another size: no fade
+            }
+        }
         roomW = w;
         roomH = h;
         roomScale = scale;
@@ -284,10 +305,99 @@ final class DamascusBoard {
             double s = scale * sharp.getWidth() / room.getWidth();
             g.scale(1 / s, 1 / s);
             g.drawImage(sharp, 0, 0, null);
+            fadeIn(g, coming == null ? null : coming.sharp);
+            g.scale(s, s);
+            paintLight(g, w, h);
             return;
         }
         g.scale(1 / scale, 1 / scale);
         g.drawImage(room, 0, 0, null);
+        fadeIn(g, coming == null ? null : coming.room);
+        g.scale(scale, scale);
+        paintLight(g, w, h);
+    }
+
+    // ------------------------------------------------------------------ weather
+
+    void setWeather(WeatherLayer weather) {
+        this.weather = weather;
+    }
+
+    /** The sounds of the weather die away while the board rests. */
+    void quiet() {
+        if (weather != null) {
+            weather.fadeSounds();
+        }
+    }
+
+    private void fadeIn(Graphics2D g, BufferedImage next) {
+        if (next != null) {
+            Composite old = g.getComposite();
+            g.setComposite(AlphaComposite.SrcOver.derive((float) weather.there()));
+            g.drawImage(next, 0, 0, null);
+            g.setComposite(old);
+        }
+    }
+
+    private void paintLight(Graphics2D g, int w, int h) {
+        if (weather != null) {
+            weather.paintLight(g, w, h, left, top, wide);
+        }
+    }
+
+    private void wear(Still still) {
+        room = still.room;
+        sharp = still.sharp;
+        gleam = still.gleam;
+        if (!weather.isChanging()) {
+            plain = null;
+        }
+    }
+
+    /** The colors of this weather on the room. It takes a moment, so it is done beside the game. */
+    private Still dress(Still from, Settings.Weather kind, double scale) {
+        double finer = from.sharp == null ? 1 : scale * from.sharp.getWidth() / from.room.getWidth();
+        BufferedImage dressed = new WeatherLook(from.room, kind, look, left * scale, top * scale, wide * scale).picture();
+        return new Still(dressed,
+                from.sharp == null ? null
+                        : new WeatherLook(from.sharp, kind, look, left * finer, top * finer, wide * finer).picture(),
+                brassOnly(dressed));
+    }
+
+    private void updateWeather(double dt) {
+        if (weather == null || plain == null && worn == null) {
+            return;
+        }
+        boolean next = weather.update(dt);
+        if (coming != null && weather.there() >= 1) {
+            wear(coming);
+            coming = null;
+            stage().repaint();
+        }
+        if (next || worn != weather.now()) {
+            Settings.Weather kind = weather.now();
+            worn = kind;
+            int forRoom = made;
+            Still from = plain;
+            double scale = roomScale;
+            Thread painter = new Thread(() -> {
+                if (kind == Settings.Weather.THUNDER) {
+                    weather.makeBolts(from.room, left * scale, top * scale, wide * scale);
+                }
+                Still dressed = kind == null ? from : dress(from, kind, scale);
+                SwingUtilities.invokeLater(() -> {
+                    if (forRoom == made && worn == kind) {
+                        coming = dressed;
+                        weather.begin();
+                    }
+                });
+            }, "weather");
+            painter.setDaemon(true);
+            painter.start();
+        }
+        if (weather.isBusy()) {
+            stage().repaint();
+        }
     }
 
     /** With this camera the board can be seen from close; null for a board without it. */
@@ -319,6 +429,7 @@ final class DamascusBoard {
     void update(double dt) {
         boolean moved = !camera.atRest() || film != null && !film.atRest();
         camera.update(dt);
+        updateWeather(dt);
         if (film != null) {
             film.update(dt);
         }
@@ -369,12 +480,18 @@ final class DamascusBoard {
         boolean live = view.lively();
         if (live) {
             for (int i = 0; i < flames.length; i++) {
+                if (i == 0 && look == Settings.Board.SUNSET && worn != null && worn != Settings.Weather.SAND) {
+                    continue; // no sun behind these clouds
+                }
                 double[] f = flames[i];
                 double beat = 0.55 + 0.2 * Math.sin(t * 2.1 + i * 2) + 0.15 * Math.sin(t * 7.3 + i * 5) + 0.1 * Math.sin(t * 13.7 + i);
                 double r = f[2] * wide * (0.92 + 0.12 * beat);
                 glow(g, FLAME, left + f[0] * wide - o.x, top + f[1] * wide / 1.6 - o.y, r, r, 0.42 * beat);
             }
             paintGleam(g, t, o);
+            if (weather != null) {
+                weather.paintUnder(g, left - o.x, top - o.y, wide);
+            }
         }
         if (view.turn != null) {
             paintCastleLight(g, view.turn, live ? t : 0.65);
@@ -516,6 +633,11 @@ final class DamascusBoard {
                 double r = 2.2 + 4.2 * d[2] * d[2];
                 glow(g, GOLD_DUST, d[0] * w, d[1] * h, r, r, 0.75 * twinkle * d[4]);
             }
+        }
+        if (weather != null && view.lively()) {
+            boolean whole = film != null && film.wide() > 0;
+            weather.paintOver(g, whole ? stage().getWidth() : view.getWidth(), view.getHeight(),
+                    top - o.y + wide / 1.6 * WeatherLook.WALL, wide / 1328);
         }
         double k = (t - hitTime) / 0.55;
         if (hitAt != null && k < 1) {

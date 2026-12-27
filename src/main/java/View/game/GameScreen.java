@@ -168,6 +168,7 @@ public final class GameScreen extends Screen implements GameListener, Playable {
         this.frame = frame;
         this.actions = actions;
         this.boardView = new BoardView(game);
+        boardView.setWeather(Settings.weather());
         this.turnTimer = new TurnTimer(game.isBlitz() ? BLITZ_SECONDS : Settings.turnTime().seconds(),
                 () -> System.nanoTime() / 1_000_000, this::timePassed, this::timeUp);
         this.countdown = new Countdown(boardView::wallIn);
