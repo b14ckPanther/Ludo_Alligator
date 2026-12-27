@@ -3,6 +3,7 @@ package View.screens;
 import View.ui.Turned;
 import View.ui.Quality;
 import Model.Alligator;
+import Model.BotStyle;
 import Model.Difficulty;
 import Model.GameConfig;
 import Model.PlayerColor;
@@ -122,12 +123,14 @@ public final class SetupScreen extends Screen {
             String name = Words.name("Player " + (i + 1));
             PlayerColor color = PlayerColor.values()[i];
             boolean computer = false;
+            BotStyle style = BotStyle.NORMAL;
             if (previous != null && i < previous.seats().size()) {
                 name = previous.seats().get(i).name();
                 color = previous.seats().get(i).color();
                 computer = previous.seats().get(i).computer();
+                style = previous.seats().get(i).style();
             }
-            seats.add(new SetupSeat(this, i, name, color, computer));
+            seats.add(new SetupSeat(this, i, name, color, computer, style));
         }
         freeColors();
         for (int i = 0; i < seats.size(); i++) {
@@ -221,6 +224,10 @@ public final class SetupScreen extends Screen {
     /** All four seats, taken or free. */
     List<SetupSeat> seats() {
         return seats;
+    }
+
+    boolean isHunt() {
+        return hunt;
     }
 
     /** How many players there are now. */
@@ -396,7 +403,7 @@ public final class SetupScreen extends Screen {
         }
         for (int i = 0; i < count.value(); i++) {
             SetupSeat seat = seats.get(i);
-            builder.seat(seat.name.getText(), seat.color, seat.who.value());
+            builder.seat(seat.name.getText(), seat.color, seat.who.value(), hunt ? BotStyle.NORMAL : seat.style.value());
         }
         try {
             onStart.accept(builder.build(), duel.isVisible() ? duel.alligator() : null);
