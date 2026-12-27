@@ -254,6 +254,16 @@ public final class Sfx {
         }
     }
 
+    /** Lets one clip die away, for example the rain. */
+    public void fadeClip(String name) {
+        float[] data = clips.get(name);
+        synchronized (voices) {
+            for (Voice voice : voices) {
+                voice.fading |= voice.data == data;
+            }
+        }
+    }
+
     private float[] clip(String name) {
         return clips.computeIfAbsent(name, n -> {
             float[] data = sample(n, 1f);
