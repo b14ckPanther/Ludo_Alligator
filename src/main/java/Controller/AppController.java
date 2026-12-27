@@ -133,7 +133,7 @@ public final class AppController {
             showHome();
             return;
         }
-        GameConfig.Builder again = GameConfig.builder().difficulty(saved.difficulty());
+        GameConfig.Builder again = GameConfig.builder().difficulty(saved.difficulty()).powers(saved.powers() != null);
         saved.seats().forEach(s -> again.seat(s.name(), s.color(), s.computer(), s.style()));
         lastConfig = again.build();
         open(game, GameController::goOn);

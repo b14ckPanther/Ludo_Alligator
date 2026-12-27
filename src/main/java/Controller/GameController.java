@@ -6,6 +6,7 @@ import Model.GameListener;
 import Model.Move;
 import Model.Piece;
 import Model.Player;
+import Model.PowerUse;
 import Model.TurnPhase;
 import View.game.GameScreen;
 import View.ui.Anim;
@@ -118,6 +119,14 @@ public final class GameController implements GameScreen.Actions, GameListener {
         }
     }
 
+    /** The player uses the power of the guardian. */
+    @Override
+    public void usePower(PowerUse use) {
+        if (!stopped && game.powerUses().contains(use)) {
+            game.usePower(use);
+        }
+    }
+
     @Override
     public void pause() {
         if (isRollingForStart()) {
@@ -209,7 +218,7 @@ public final class GameController implements GameScreen.Actions, GameListener {
             if (phase == TurnPhase.ANSWER_QUESTION) {
                 screen.computerAnswer(computer.answer(game.currentQuestion(), game.currentPlayer().style()));
             } else {
-                rollOrChoose();
+                computer.choosePower(game).ifPresentOrElse(game::usePower, this::rollOrChoose);
             }
         });
     }
