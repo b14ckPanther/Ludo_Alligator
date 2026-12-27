@@ -855,3 +855,13 @@ Sorry. | סליחה. | آسف.
 You first. | אתה קודם. | أنت أولا.
 Someone has to fall. | מישהו חייב ליפול. | لا بد أن يسقط أحد.
 Nothing personal. | אל תיקח ללב. | لا شيء شخصي.
+LAST DUEL | דו-קרב אחרון | المبارزة الأخيرة
+ROLLS AGAIN | עוד הטלה | رمية أخرى
+Last duel | דו-קרב אחרון | المبارزة الأخيرة
+Last duel: {t} against {t} | דו-קרב אחרון: {t} נגד {t} | المبارزة الأخيرة: {t} ضد {t}
+Last duel: the first right answer rolls again | דו-קרב אחרון: התשובה הנכונה הראשונה זוכה בעוד הטלה | المبارزة الأخيرة: أول إجابة صحيحة تربح رمية أخرى
+A wrong answer, and only the other one can still answer | אחרי תשובה שגויה רק היריב עוד יכול לענות | بعد إجابة خاطئة يمكن للخصم وحده أن يجيب
+{t} rolls again | {t}: עוד הטלה | {t}: رمية أخرى
+Nobody rolls again | אין עוד הטלה | لا رمية أخرى
+{t} wins the last duel and gets an extra roll | {t}: ניצחון בדו-קרב האחרון ועוד הטלה | {t}: فوز بالمبارزة الأخيرة ورمية أخرى
+Nobody was right in the last duel | אף אחד לא צדק בדו-קרב האחרון | لم يجب أحد إجابة صحيحة في المبارزة الأخيرة

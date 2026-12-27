@@ -339,7 +339,7 @@ public final class Words {
     }
 
     /** The same font, or one that has the letters when somebody typed a Hebrew or Arabic name. */
-    static Font fontFor(Font font, String text) {
+    public static Font fontFor(Font font, String text) {
         for (int i = 0; i < text.length(); i++) {
             char c = text.charAt(i);
             if (c >= 0x590 && c < 0x780) {
