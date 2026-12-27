@@ -24,6 +24,11 @@ interface Table {
     /** True if two pieces of a color on one square get the ring of a Double Block. */
     boolean showsBlocks();
 
+    /** True for the colors of two partners, who make a Double Block together. */
+    default boolean arePartners(PlayerColor one, PlayerColor other) {
+        return false;
+    }
+
     /** A piece that is not drawn at the moment, although it belongs to the game. */
     default boolean isHidden(Piece piece) {
         return false;
@@ -52,6 +57,11 @@ interface Table {
             public boolean isBlocked(Square square) {
                 PlayerColor color = game.currentPlayer().color();
                 return game.isBlockedFor(square, color);
+            }
+
+            @Override
+            public boolean arePartners(PlayerColor one, PlayerColor other) {
+                return one != other && game.teams().together(one, other);
             }
 
             @Override

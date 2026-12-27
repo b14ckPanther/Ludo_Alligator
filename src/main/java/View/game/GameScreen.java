@@ -129,6 +129,8 @@ public final class GameScreen extends Screen implements GameListener, Playable {
     private final FilmScene film = new FilmScene();
     private final Flight flight;
     private final DuelScene duel;
+    /** Only seen in a game with teams. */
+    private final TeamScene teamScene = new TeamScene();
     private final LineCutIn lineCutIn = new LineCutIn();
     private final Guardian guardian = new Guardian();
     private final GuardianWatch watch = new GuardianWatch();
@@ -224,6 +226,7 @@ public final class GameScreen extends Screen implements GameListener, Playable {
             }
         }, this::isPaused);
         layers.add(duel, JLayeredPane.MODAL_LAYER);
+        layers.add(teamScene, JLayeredPane.MODAL_LAYER);
         flight = new Flight(boardView::pictureIn);
         layers.add(flight, JLayeredPane.MODAL_LAYER);
         pictures = CaptureCutIn.prepare(game.players().stream().map(Player::color).toList());
@@ -234,6 +237,7 @@ public final class GameScreen extends Screen implements GameListener, Playable {
         lineCutIn.behind(base::paint);
         guardian.behind(base::paint);
         duel.behind(base::paint);
+        teamScene.behind(base::paint);
         layers.add(countdown, Integer.valueOf(JLayeredPane.DEFAULT_LAYER + 1));
         layers.add(tips, Integer.valueOf(JLayeredPane.MODAL_LAYER + 1));
         // the pause menu lies over everything, the question card included
@@ -398,6 +402,8 @@ public final class GameScreen extends Screen implements GameListener, Playable {
         }
         if (flight.isOpen()) {
             flight.skip();
+        } else if (teamScene.isOpen()) {
+            teamScene.skip();
         } else if (film.isOpen()) {
             film.skip();
         } else if (duel.isOpen()) {
@@ -438,7 +444,7 @@ public final class GameScreen extends Screen implements GameListener, Playable {
         } else if (questionDialog.isAsking()) {
             questionDialog.choose(number);
         } else if (number < game.piecesEach()) {
-            onPiecePicked(game.currentPlayer().pieces().get(number));
+            onPiecePicked(game.movedBy(game.currentPlayer()).pieces().get(number));
         }
     }
 
@@ -446,6 +452,8 @@ public final class GameScreen extends Screen implements GameListener, Playable {
     private void pauseOrGoBack() {
         if (flight.isOpen()) {
             flight.skip();
+        } else if (teamScene.isOpen()) {
+            teamScene.skip();
         } else if (film.isOpen()) {
             film.skip();
         } else if (!isPaused()) {
@@ -604,9 +612,12 @@ public final class GameScreen extends Screen implements GameListener, Playable {
         } else {
             boardView.clearMovable();
         }
+        // with teams a player with all pieces home plays for the partner
+        String partner = game.isHelping(game.currentPlayer()) ? game.movedBy(game.currentPlayer()).name() : null;
         setHint(switch (game.phase()) {
-            case ROLL -> game.nextRollIsBonus() ? "Surprise: roll the UltraBoost dice (Space)" : "Roll the dice (Space)";
-            case CHOOSE_MOVE -> game.isBlitz() ? "Pick a glowing piece (1-2 or arrows)" : "Pick a glowing piece (1-4 or arrows)";
+            case ROLL -> game.nextRollIsBonus() ? "Surprise: roll the UltraBoost dice (Space)" : partner != null
+                    ? "Roll for " + partner + " (Space)" : "Roll the dice (Space)";
+            case CHOOSE_MOVE -> partner != null ? "Pick a glowing piece of " + partner : game.isBlitz() ? "Pick a glowing piece (1-2 or arrows)" : "Pick a glowing piece (1-4 or arrows)";
             case ANSWER_QUESTION -> "Answer the question (1-4 or A-D)";
             case CHOOSE_PUSH_TARGET -> "Pick a piece to push back (arrows, Enter)";
             case GAME_OVER -> "Game over";
@@ -663,6 +674,20 @@ public final class GameScreen extends Screen implements GameListener, Playable {
         return flight.play(Settings.board(), game.board().size(), done);
     }
 
+    /** With teams the four men face each other first, two against two; else {@code done} runs at once. */
+    public void presentTeams(Runnable done) {
+        List<Player> all = game.players();
+        if (!game.teams().areOn()) {
+            done.run();
+            return;
+        }
+        boardView.setAmbient(false);
+        teamScene.face(List.of(all.get(0), all.get(2), all.get(1), all.get(3)), () -> {
+            boardView.setAmbient(true);
+            done.run();
+        });
+    }
+
     /** Opens "Who starts first" over the board. */
     public void openStartRoll(StartRoll start) {
         setRollEnabled(false);
@@ -706,6 +731,7 @@ public final class GameScreen extends Screen implements GameListener, Playable {
     public void pauseStartRoll(boolean paused) {
         startRollPaused = paused;
         flight.skip(); // nobody misses it behind the menu
+        teamScene.skip();
         if (paused) {
             pauseMenu.open();
         } else {
@@ -829,6 +855,7 @@ public final class GameScreen extends Screen implements GameListener, Playable {
         guardian.close();
         film.close();
         duel.close();
+        teamScene.close();
         flight.close();
         CaptureCutIn.letGo(pictures);
         boardView.hold(false);
@@ -874,6 +901,7 @@ public final class GameScreen extends Screen implements GameListener, Playable {
     public void rolled(Player player, DiceRoll roll) {
         // with powers a guardian comes when it brings one, and at no other six
         boolean powers = powerLayer != null;
+        PlayerColor castle = game.movedBy(player).color();
         boolean gift = powers && roll.isSix() && game.powers().stateOf(player.color()) == Powers.State.WAITING;
         sequencer.add(done -> {
             setRollEnabled(false);
@@ -883,7 +911,7 @@ public final class GameScreen extends Screen implements GameListener, Playable {
                 rollResult.setText(describe(roll));
                 rollResult.setForeground(roll.isSix() ? Theme.GOLD : Theme.CHALK);
                 if (roll.isSix()) {
-                    boardView.lookAtCastle(player.color());
+                    boardView.lookAtCastle(castle);
                 }
                 boolean firstSix = !gift && LineCutIn.atRoll(said, roll.isSix(), silent(player));
                 if (firstSix) {
@@ -1052,6 +1080,30 @@ public final class GameScreen extends Screen implements GameListener, Playable {
             boardView.toast(player.name() + " finished in place " + rank, Theme.GOLD);
             Anim.delay((int) (600 * Math.max(0.5, pace)),
                     rank == 1 ? () -> speak(player, LineCutIn.Line.WIN, done) : done);
+        });
+    }
+
+    /** With teams: this player is home and plays for the partner from now on. */
+    @Override
+    public void helpStarted(Player player, Player partner) {
+        sequencer.add(done -> {
+            players.repaint();
+            turnCard.flash();
+            boardView.toast(player.name() + " plays for " + partner.name() + " now", Theme.GOLD);
+            Anim.delay((int) (900 * Math.max(0.5, pace)), done);
+        });
+    }
+
+    @Override
+    public void teamWon(Player first, Player second) {
+        sequencer.add(done -> {
+            players.repaint();
+            boardView.hideTip();
+            boardView.hold(true);
+            teamScene.won(first, second, () -> {
+                boardView.hold(false);
+                done.run();
+            });
         });
     }
 

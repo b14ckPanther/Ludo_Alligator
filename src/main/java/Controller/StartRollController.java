@@ -44,10 +44,10 @@ final class StartRollController {
     }
 
     private void open(int wait) {
-        after(wait, () -> {
+        after(wait, () -> screen.presentTeams(() -> step(() -> {
             screen.openStartRoll(start);
             nextPlayer();
-        });
+        })));
     }
 
     /** True until the game itself starts. */
