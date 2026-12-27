@@ -223,6 +223,7 @@
             <param>Model.ComputerPlayerTest</param>
             <param>Model.BotStyleTest</param>
             <param>Model.PowersTest</param>
+            <param>Model.BlitzTest</param>
             <param>Model.HuntTest</param>
             <param>Model.BetrayalTest</param>
             <param>Model.HuntEventsTest</param>

@@ -75,7 +75,8 @@ public final class SetupScreen extends Screen {
     private Difficulty difficulty = Difficulty.EASY;
     private final GameButton start;
     private final Reveal startReveal;
-    private final SetupPowers powers;
+    private final SetupSwitch powers;
+    private final SetupSwitch blitz;
     private final Reveal headerReveal;
     private final SetupRoom room = new SetupRoom(this::repaint);
     /** Keeps the room, the men and the dice alive and shines the Start button. Runs only while the screen is shown. */
@@ -119,7 +120,10 @@ public final class SetupScreen extends Screen {
                 n -> hunt ? String.valueOf(n) : n + " players", initialCount);
         count.getAccessibleContext().setAccessibleName(Words.say("Number of players"));
         count.onChange(n -> changeCount());
-        powers = new SetupPowers(!hunt && previous != null && previous.powers(), () -> seats().forEach(SetupSeat::repaint));
+        powers = new SetupSwitch("Powers", "On: every player gets one power, once in the game. Off: the normal game",
+                !hunt && previous != null && previous.powers(), () -> seats().forEach(SetupSeat::repaint));
+        blitz = new SetupSwitch("Blitz", "On: a short game, two pieces each and 10 seconds for a turn. Off: the normal game",
+                !hunt && previous != null && previous.blitz(), () -> { });
 
         for (int i = 0; i < GameConfig.MAX_PLAYERS; i++) {
             String name = Words.name("Player " + (i + 1));
@@ -230,6 +234,10 @@ public final class SetupScreen extends Screen {
 
     boolean isHunt() {
         return hunt;
+    }
+
+    SetupSwitch blitz() {
+        return blitz;
     }
 
     boolean withPowers() {
@@ -385,6 +393,7 @@ public final class SetupScreen extends Screen {
         JPanel tools = new JPanel(new FlowLayout(FlowLayout.RIGHT, 12, 9));
         tools.setOpaque(false);
         if (!hunt) {
+            tools.add(blitz);
             tools.add(powers);
         }
         tools.add(count);
@@ -406,7 +415,8 @@ public final class SetupScreen extends Screen {
     /** Sends the values to the model. If something is wrong, shows the message and marks the seat. */
     void tryStart() {
         clearErrors();
-        GameConfig.Builder builder = GameConfig.builder().difficulty(difficulty).powers(powers.isOn());
+        GameConfig.Builder builder = GameConfig.builder().difficulty(difficulty).powers(powers.isOn())
+                .blitz(blitz.isOn());
         if (hunt) {
             builder.team();
         }
