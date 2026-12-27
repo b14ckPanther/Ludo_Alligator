@@ -40,6 +40,7 @@ import javax.swing.JLayeredPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.KeyStroke;
+import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
@@ -143,6 +144,8 @@ public final class GameScreen extends Screen implements GameListener, Playable {
     /** True while "Who starts first" is paused; the game itself has not started yet then. */
     private boolean startRollPaused;
     private final PauseMenu pauseMenu;
+    /** The close pictures of the film camera; null when it is turned off. */
+    private final FilmLayer filmLayer;
     /** The time for each roll and each choice in Blitz, whatever the option says. */
     private static final int BLITZ_SECONDS = 10;
     private final TurnTimer turnTimer;
@@ -195,6 +198,10 @@ public final class GameScreen extends Screen implements GameListener, Playable {
         JComponent panel = buildSide();
         panel.setBorder(BorderFactory.createEmptyBorder(MainFrame.titleBarInset() + 10, 0, 18, 18));
         base.add(panel, BorderLayout.EAST);
+        filmLayer = Settings.on(Settings.Flag.FILM_CAMERA) ? new FilmLayer(boardView, panel, boardView::skipFilm) : null;
+        if (filmLayer != null) {
+            boardView.setFilm(filmLayer::moved);
+        }
         // the question card lies over the board and the side panel
         questionDialog = new QuestionDialog(actions::answer);
         JLayeredPane layers = new JLayeredPane() {
@@ -233,7 +240,16 @@ public final class GameScreen extends Screen implements GameListener, Playable {
         startRollCard.onRoll(actions::rollForStart);
         // the picture of the board fills the whole window, so the backdrop is not painted under it
         startRollCard.behind(base::paint);
-        cutIn.behind(base::paint);
+        cutIn.behind(g -> {
+            if (filmLayer != null && filmLayer.isVisible()) {
+                filmLayer.paintNow(g);
+            } else {
+                base.paint(g);
+            }
+        });
+        if (filmLayer != null) {
+            layers.add(filmLayer, Integer.valueOf(JLayeredPane.DEFAULT_LAYER + 1));
+        }
         lineCutIn.behind(base::paint);
         guardian.behind(base::paint);
         duel.behind(base::paint);
@@ -414,6 +430,8 @@ public final class GameScreen extends Screen implements GameListener, Playable {
             lineCutIn.skip();
         } else if (guardian.isOpen()) {
             guardian.skip();
+        } else if (filmLayer != null && boardView.film().isClose()) {
+            boardView.skipFilm();
         } else if (startRollCard.isOpen()) {
             startRollCard.roll();
         } else if (recapCard.isOpen()) {
@@ -859,6 +877,9 @@ public final class GameScreen extends Screen implements GameListener, Playable {
         flight.close();
         CaptureCutIn.letGo(pictures);
         boardView.hold(false);
+        if (filmLayer != null) {
+            boardView.rest();
+        }
         pauseMenu.close();
         dice.arm(false, Theme.CHALK);
         game.removeListener(this);
@@ -947,7 +968,7 @@ public final class GameScreen extends Screen implements GameListener, Playable {
             throwBack(piece, to);
             return;
         }
-        sequencer.add(done -> boardView.animateMove(piece, from, to, () -> {
+        sequencer.add(done -> walk(piece, from, to, () -> {
             players.repaint();
             if (to == game.board().finishIndex()) {
                 boardView.toast(nameOf(piece.color()) + " brought a piece home", Theme.player(piece.color()));
@@ -956,6 +977,22 @@ public final class GameScreen extends Screen implements GameListener, Playable {
                 boardView.guard(piece, to);
             }
             done.run();
+        }));
+    }
+
+    /** With the film camera a move ends when the whole board is seen again, but before a capture it stays close. */
+    private void walk(Piece piece, int from, int to, Runnable done) {
+        if (filmLayer == null) {
+            boardView.animateMove(piece, from, to, done);
+            return;
+        }
+        // later: whether a capture follows is only known after this event
+        SwingUtilities.invokeLater(() -> boardView.animateMove(piece, from, to, () -> {
+            if (boardView.film().isClose()) {
+                done.run();
+            } else {
+                boardView.whenStill(done);
+            }
         }));
     }
 
@@ -1109,6 +1146,11 @@ public final class GameScreen extends Screen implements GameListener, Playable {
 
     @Override
     public void captured(Piece attacker, Piece victim) {
+        boolean bulletTime = Quality.scenes() && CaptureCutIn.hasScene(captureShown, attacker.color())
+                && CaptureCutIn.isSlow(captureShown);
+        if (filmLayer != null && !bulletTime) {
+            boardView.expectCapture(attacker);
+        }
         if (Quality.scenes() && CaptureCutIn.hasScene(captureShown, attacker.color())) {
             boolean slow = CaptureCutIn.isSlow(captureShown);
             captureShown.add(attacker.color());

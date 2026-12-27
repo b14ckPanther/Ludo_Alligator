@@ -104,6 +104,8 @@ public final class Settings {
         DESKTOP(true),
         /** The camera flies over a board before the first game on it. */
         FLIGHT(true),
+        /** The camera follows the pieces and goes close to big moments. */
+        FILM_CAMERA(false),
         /** The trailer when the game is opened. */
         TRAILER(true),
         /** The words in the scenes. */

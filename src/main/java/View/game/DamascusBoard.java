@@ -71,6 +71,9 @@ final class DamascusBoard {
         Memory.tidy(200);
     });
     private BufferedImage room;
+    /** The room in more detail, for the film camera; null when the window shows every detail anyway. */
+    private BufferedImage sharp;
+    private FilmCamera film;
     private BufferedImage gleam;
     private int roomW;
     private int roomH;
@@ -157,8 +160,20 @@ final class DamascusBoard {
                     .collect(Collectors.toMap(k -> k, k -> DamascusArt.board(look, view.n, k)));
         }
         place(w, h);
-        room = new BufferedImage((int) Math.ceil(w * scale), (int) Math.ceil(h * scale), BufferedImage.TYPE_INT_RGB);
-        Graphics2D g = room.createGraphics();
+        room = still(w, h, scale);
+        double finer = Math.min(2, pictures.get("normal").getWidth() / (wide * scale));
+        sharp = film != null && finer > 1.3 ? still(w, h, scale * finer) : null;
+        gleam = brassOnly(room);
+        roomW = w;
+        roomH = h;
+        roomScale = scale;
+        letGo.restart();
+    }
+
+    /** The courtyard and the board as one picture. */
+    private BufferedImage still(int w, int h, double scale) {
+        BufferedImage still = new BufferedImage((int) Math.ceil(w * scale), (int) Math.ceil(h * scale), BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = still.createGraphics();
         g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         g.scale(scale, scale);
@@ -187,11 +202,7 @@ final class DamascusBoard {
         g.setPaint(new java.awt.GradientPaint(w - SIDE - 60, 0, new Color(5, 3, 4, 0), w - SIDE + 120, 0, new Color(5, 3, 4, 150)));
         g.fillRect(w - SIDE - 60, 0, SIDE + 60, h);
         g.dispose();
-        gleam = brassOnly(room);
-        roomW = w;
-        roomH = h;
-        roomScale = scale;
-        letGo.restart();
+        return still;
     }
 
     private void draw(Graphics2D g, String kind) {
@@ -236,6 +247,9 @@ final class DamascusBoard {
     /** The camera goes back at once, for a board that will stand still. */
     void rest() {
         camera.rest();
+        if (film != null) {
+            film.rest();
+        }
     }
 
     /** Where the whole picture of the board lies in a window of this size; a part of it can be outside. */
@@ -264,17 +278,50 @@ final class DamascusBoard {
         double scale = g.getTransform().getScaleX();
         prepare(w, h, scale);
         g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+        filmed(g, new Point());
         camera.apply(g, 0, 0);
+        if (sharp != null && isNear()) {
+            double s = scale * sharp.getWidth() / room.getWidth();
+            g.scale(1 / s, 1 / s);
+            g.drawImage(sharp, 0, 0, null);
+            return;
+        }
         g.scale(1 / scale, 1 / scale);
         g.drawImage(room, 0, 0, null);
+    }
+
+    /** With this camera the board can be seen from close; null for a board without it. */
+    void setFilm(FilmCamera film) {
+        this.film = film;
+    }
+
+    private void filmed(Graphics2D g, Point o) {
+        if (film != null) {
+            film.apply(g, o.x, o.y, view.getWidth(), stage().getWidth(), stage().getHeight());
+        }
+    }
+
+    /** The film camera is so near that the pictures need more detail. */
+    private boolean isNear() {
+        return film != null && film.zoom() > 1.25;
+    }
+
+    /** Where this place on the board is in the window, as the board lies there without a camera. */
+    Point2D.Double onStage(Point2D.Double at) {
+        Point2D.Double p = projection.at(at.x, at.y);
+        Point o = offset();
+        return new Point2D.Double(p.x + o.x, p.y + o.y - projection.cell(at.x, at.y) * 0.5);
     }
 
     // ------------------------------------------------------------------ what lives
 
     /** Moves the camera and the dust on. The whole screen is painted again while the camera moves. */
     void update(double dt) {
-        boolean moved = !camera.atRest();
+        boolean moved = !camera.atRest() || film != null && !film.atRest();
         camera.update(dt);
+        if (film != null) {
+            film.update(dt);
+        }
         if (moved) {
             stage().repaint();
         }
@@ -289,7 +336,7 @@ final class DamascusBoard {
     }
 
     boolean busy() {
-        return !camera.atRest() || view.time() - hitTime < 0.7;
+        return !camera.atRest() || film != null && !film.atRest() || view.time() - hitTime < 0.7;
     }
 
     /** A hit at this place of the board: the camera moves in and lines shoot out from it. */
@@ -304,7 +351,7 @@ final class DamascusBoard {
 
     /** The camera moves in on a place of the board. */
     void look(Point2D.Double at, double zoom, double seconds) {
-        if (Quality.particles()) {
+        if (Quality.particles() && (film == null || !film.isClose())) {
             Point2D.Double p = projection.at(at.x, at.y);
             Point o = offset();
             camera.push(p.x + o.x, p.y + o.y, zoom, seconds);
@@ -316,6 +363,7 @@ final class DamascusBoard {
     void paintUnder(Graphics2D g) {
         g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
         Point o = offset();
+        filmed(g, o);
         camera.apply(g, o.x, o.y);
         double t = view.time();
         boolean live = view.lively();
@@ -398,7 +446,7 @@ final class DamascusBoard {
             boolean thrown = piece == view.walking() && view.spin() != 0;
             // a thrown piece flies towards the camera
             double w = cell * SPRITE * (thrown ? 1 + Math.min(1.1, lift / d * 0.28) : 1);
-            BufferedImage picture = sprite(piece.color(), scale);
+            BufferedImage picture = isNear() ? DamascusArt.piece(piece.color()) : sprite(piece.color(), scale);
             AffineTransform at = new AffineTransform();
             if (thrown) {
                 // a thrown piece turns round its own middle

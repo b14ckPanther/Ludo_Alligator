@@ -20,6 +20,7 @@ import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.awt.geom.AffineTransform;
 import java.awt.geom.Ellipse2D;
 import java.awt.Shape;
 import java.awt.geom.Point2D;
@@ -96,6 +97,9 @@ public final class BoardView extends JComponent {
     private final PiecePainter pieces;
     private final BoardEffects effects;
     private final MoveAnimator moves;
+    /** Only when the film camera is turned on in the settings, else null. */
+    private FilmCamera film;
+    private Runnable onFilm = () -> { };
 
     public BoardView(Game game) {
         this(Table.of(game));
@@ -126,6 +130,9 @@ public final class BoardView extends JComponent {
 
             @Override
             public void mouseMoved(MouseEvent e) {
+                if (film != null && !film.atRest()) {
+                    return; // the pieces are not where they are seen
+                }
                 setHovered(pieceAt(e.getX(), e.getY()));
                 setTipSquare(squareAt(e.getX(), e.getY()));
             }
@@ -194,6 +201,9 @@ public final class BoardView extends JComponent {
         double t = time();
         effects.update(dt, t);
         damascus.update(dt);
+        if (film != null) {
+            onFilm.run();
+        }
         boolean quick = moves.walking() != null || effects.busy(t) || pieces.squashing(t) || damascus.busy()
                 || layer != null && layer.isBusy();
         pulse.setQuick(quick);
@@ -447,6 +457,8 @@ public final class BoardView extends JComponent {
     /** The camera goes back to its place at once. */
     void rest() {
         damascus.rest();
+        moves.dropFilm();
+        onFilm.run();
     }
 
     /** Paints the courtyard over the whole screen, behind the board and the side panel. */
@@ -483,6 +495,53 @@ public final class BoardView extends JComponent {
     /** The camera moves in on the castle of this player, for example after a six. */
     public void lookAtCastle(PlayerColor color) {
         damascus.look(rot(off + 3, off + 3, color.quadrant()), 1.12, 0.35);
+    }
+
+    /** Turns the film camera on; {@code moved} is called in every frame. */
+    void setFilm(Runnable moved) {
+        film = new FilmCamera();
+        onFilm = moved;
+        damascus.setFilm(film);
+    }
+
+    /** The film camera, or null. */
+    FilmCamera film() {
+        return film;
+    }
+
+    /** True when the next move may be filmed: the camera is on and the computer is fast enough for it. */
+    boolean films() {
+        return film != null && Quality.particles() && !Quality.roomsStill();
+    }
+
+    /** This capture comes at the end of the walk that is shown now or next. */
+    void expectCapture(Piece attacker) {
+        moves.expectCapture(attacker);
+    }
+
+    /** Runs this when the camera shows the whole board again. */
+    void whenStill(Runnable next) {
+        if (film == null) {
+            next.run();
+        } else {
+            film.whenStill(next);
+            wake();
+        }
+    }
+
+    /** Ends a close picture; the game goes on at once. */
+    void skipFilm() {
+        moves.skipFilm();
+    }
+
+    /** True if the other pieces of this color are all home. */
+    boolean isLastHome(Piece piece) {
+        return table.pieces().stream().allMatch(p -> p == piece || p.color() != piece.color()
+                || shown.get(p) == board.finishIndex());
+    }
+
+    Point2D.Double onStage(Point2D.Double at) {
+        return damascus.onStage(at);
     }
 
     /** Where this place on the board is on the screen. */
@@ -626,9 +685,15 @@ public final class BoardView extends JComponent {
         damascus.warm(g);
     }
 
+    /** Draws the board without asking how big this part of the window is. */
+    void paintAll(Graphics2D g) {
+        paintComponent(g);
+    }
+
     @Override
     protected void paintComponent(Graphics g0) {
         Graphics2D g = Theme.quality(g0);
+        AffineTransform flat = g.getTransform();
         layoutBoard();
         double shake = effects.shake();
         if (shake > 0) {
@@ -650,6 +715,10 @@ public final class BoardView extends JComponent {
         effects.paintCapture(g);
         effects.paintSparks(g);
         damascus.paintOver(g);
+        if (film != null && !film.atRest()) {
+            g.setTransform(flat); // the words stay in the middle of what is seen
+            g.translate(film.wide() * (getParent().getWidth() - getWidth()) / 2, 0);
+        }
         effects.paintToast(g);
         hints.paintTip(g);
         g.dispose();
