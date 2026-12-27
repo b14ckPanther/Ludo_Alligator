@@ -376,6 +376,12 @@ public final class BoardView extends JComponent {
         }
     }
 
+    /** A soft ring of light round a piece that came to a safe square. */
+    void guard(Piece piece, int index) {
+        effects.guardRing(routePoint(piece, index), Theme.player(piece.color()));
+        wake();
+    }
+
     /** Short opening animation: the board grows in from the middle. */
     public void playIntro() {
         Anim.run(1500, Anim.Ease.OUT_CUBIC, t -> {

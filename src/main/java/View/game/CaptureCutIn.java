@@ -148,6 +148,7 @@ final class CaptureCutIn extends JComponent {
             streaks();
             Sfx.get().loadClips(clips());
             LineCutIn.prepare();
+            Sfx.get().loadClips(Guardian.clips(colors));
         }, "cut-in-pictures");
         maker.setDaemon(true);
         maker.start();
