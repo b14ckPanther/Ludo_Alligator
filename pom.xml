@@ -183,6 +183,7 @@
             <param>Model.BoardFactory</param>
             <param>Model.*Strategy</param>
             <param>Model.BoardSight</param>
+            <param>Model.Power*</param>
             <param>Model.BotStyle</param>
             <param>Model.DiceRoll</param>
             <param>Model.Difficulty</param>
@@ -221,6 +222,7 @@
             <param>Model.TurnRulesTest</param>
             <param>Model.ComputerPlayerTest</param>
             <param>Model.BotStyleTest</param>
+            <param>Model.PowersTest</param>
             <param>Model.HuntTest</param>
             <param>Model.BetrayalTest</param>
             <param>Model.HuntEventsTest</param>
