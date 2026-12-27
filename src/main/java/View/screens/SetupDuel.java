@@ -49,7 +49,7 @@ final class SetupDuel extends JPanel {
         this.screen = screen;
         setOpaque(false);
         setVisible(false);
-        name.setText(before == null ? Words.name("Alligator") : before.name());
+        name.setText(before == null ? Words.plain("Alligator") : before.name());
         name.setFont(Theme.ui(700, 16f));
         name.setHorizontalAlignment(JTextField.CENTER);
         name.getAccessibleContext().setAccessibleName(Words.say("Name of the alligator"));
