@@ -21,7 +21,6 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
-import java.util.stream.Stream;
 
 /**
  * Every color has a guardian of glass and gold: Red a phoenix, Blue a shark, Green a dragon and Yellow a fox with nine
@@ -31,15 +30,11 @@ import java.util.stream.Stream;
 final class Guardian extends JComponent {
     static final int PICTURES = 84;
     static final double SECONDS = 2.8;
-    /** The short scene shows the same movement faster, with every third picture. */
-    static final int STEP = 3;
-    static final double BRIEF = 1.1;
     private static final double FADE = 0.12;
     /** In a wide window more is cut off below, where only the board is, than above. */
     private static final double CUT_ABOVE = 0.2;
 
     private Reel<BufferedImage> reel;
-    private boolean brief;
     private double time;
     private int seen;
     private Runnable after;
@@ -64,7 +59,7 @@ final class Guardian extends JComponent {
 
     /** The sounds of these colors, for {@link Sfx#loadClips}. */
     static List<String> clips(Collection<PlayerColor> colors) {
-        return Stream.concat(colors.stream().map(Guardian::clip), Stream.of("guardians/brief")).toList();
+        return colors.stream().map(Guardian::clip).toList();
     }
 
     private static String clip(PlayerColor color) {
@@ -85,29 +80,24 @@ final class Guardian extends JComponent {
     }
 
     /** Which picture is seen after this many seconds. */
-    static int pictureAt(double seconds, boolean brief) {
-        double k = Anim.clamp01(seconds / (brief ? BRIEF : SECONDS));
-        int pictures = brief ? PICTURES / STEP : PICTURES;
-        return (int) Math.min(pictures - 1, k * pictures);
+    static int pictureAt(double seconds) {
+        return (int) Math.min(PICTURES - 1, Anim.clamp01(seconds / SECONDS) * PICTURES);
     }
 
     /** Shows the guardian of this color, then calls done. */
-    void play(PlayerColor color, boolean brief, Runnable done) {
+    void play(PlayerColor color, Runnable done) {
         close();
-        this.brief = brief;
         after = done;
         time = 0;
         seen = -1;
-        int step = brief ? STEP : 1;
-        reel = new Reel<>("guardian", PICTURES / step, i -> picture(color, i * step));
+        reel = new Reel<>("guardian", PICTURES, i -> picture(color, i));
         behind = CaptureCutIn.pictureOf(this, under);
         setOpaque(behind != null);
         setVisible(true);
-        Sfx.get().playClip(brief ? "guardians/brief" : clip(color), 1f);
-        double seconds = brief ? BRIEF : SECONDS;
-        running = Anim.run((int) (seconds * 1000), Anim.Ease.LINEAR, t -> {
-            time = t * seconds;
-            int now = pictureAt(time, brief);
+        Sfx.get().playClip(clip(color), 1f);
+        running = Anim.run((int) (SECONDS * 1000), Anim.Ease.LINEAR, t -> {
+            time = t * SECONDS;
+            int now = pictureAt(time);
             // between two pictures nothing changes, so nothing is painted
             if (now != seen || fade() < 1) {
                 seen = now;
@@ -145,7 +135,7 @@ final class Guardian extends JComponent {
 
     /** How much of the scene is seen: it comes out of the board and goes back into it. */
     private double fade() {
-        double left = (brief ? BRIEF : SECONDS) - time;
+        double left = SECONDS - time;
         return Anim.clamp01(Math.min(time, left) / FADE);
     }
 
@@ -155,7 +145,7 @@ final class Guardian extends JComponent {
             return;
         }
         Graphics2D g = (Graphics2D) graphics.create();
-        BufferedImage picture = reel.at(pictureAt(time, brief));
+        BufferedImage picture = reel.at(pictureAt(time));
         double fade = picture == null ? 0 : fade();
         if (fade < 1 && behind != null) {
             g.drawImage(behind, 0, 0, getWidth(), getHeight(), null);

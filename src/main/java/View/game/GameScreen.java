@@ -745,7 +745,7 @@ public final class GameScreen extends Screen implements GameListener, Playable {
                 boolean guarded = roll.isSix() && !firstSix && Guardian.on() && !silent(player)
                         && watch.comesForSix(player.color());
                 Anim.delay((int) ((roll.isSix() ? 380 : 220) * pace), firstSix ? () -> speak(player, LineCutIn.Line.SIX, done)
-                        : guarded ? () -> showGuardian(player.color(), false, done) : done);
+                        : guarded ? () -> showGuardian(player.color(), done) : done);
             });
         });
     }
@@ -771,30 +771,18 @@ public final class GameScreen extends Screen implements GameListener, Playable {
                 boardView.toast(nameOf(piece.color()) + " brought a piece home", Theme.player(piece.color()));
             }
             if (safe && Guardian.on()) {
-                arriveSafely(piece, from, to, done);
-            } else {
-                done.run();
+                boardView.guard(piece, to);
             }
+            done.run();
         }));
     }
 
-    /** A ring of light, and once the guardian comes for a moment. Not when a piece only leaves the castle. */
-    private void arriveSafely(Piece piece, int from, int to, Runnable done) {
-        boardView.guard(piece, to);
-        if (from != Piece.IN_CASTLE && !silent(game.players().stream().filter(p -> p.color() == piece.color()).findFirst().orElseThrow())
-                && watch.comesForSafe(piece.color())) {
-            showGuardian(piece.color(), true, done);
-        } else {
-            done.run();
-        }
-    }
-
     /** The board stands still while the guardian is there. */
-    private void showGuardian(PlayerColor color, boolean brief, Runnable done) {
+    private void showGuardian(PlayerColor color, Runnable done) {
         watch.sceneShown();
         boardView.hideTip();
         boardView.hold(true);
-        guardian.play(color, brief, () -> {
+        guardian.play(color, () -> {
             boardView.hold(false);
             done.run();
         });
@@ -810,7 +798,7 @@ public final class GameScreen extends Screen implements GameListener, Playable {
         if (from == colors.length) {
             done.run();
         } else {
-            showGuardian(colors[from], false, () -> guardians(from + 1, done));
+            showGuardian(colors[from], () -> guardians(from + 1, done));
         }
     }
 

@@ -51,18 +51,16 @@ class GuardianTest {
     }
 
     @Test
-    void bothScenesShowTheWholeMovement() {
-        assertEquals(0, Guardian.pictureAt(0, false));
-        assertEquals(Guardian.PICTURES - 1, Guardian.pictureAt(Guardian.SECONDS, false));
-        assertEquals(0, Guardian.pictureAt(0, true));
-        assertEquals(Guardian.PICTURES / Guardian.STEP - 1, Guardian.pictureAt(Guardian.BRIEF, true));
+    void theSceneShowsTheWholeMovement() {
+        assertEquals(0, Guardian.pictureAt(0));
+        assertEquals(Guardian.PICTURES - 1, Guardian.pictureAt(Guardian.SECONDS));
     }
 
     @Test
     void aSkippedSceneGoesOnWithTheGameOnce() {
         Guardian guardian = new Guardian();
         AtomicInteger went = new AtomicInteger();
-        guardian.play(PlayerColor.BLUE, false, went::incrementAndGet);
+        guardian.play(PlayerColor.BLUE, went::incrementAndGet);
         assertTrue(guardian.isOpen());
         guardian.skip();
         guardian.skip();
@@ -74,7 +72,7 @@ class GuardianTest {
     void aClosedSceneForgetsTheGame() {
         Guardian guardian = new Guardian();
         AtomicInteger went = new AtomicInteger();
-        guardian.play(PlayerColor.RED, true, went::incrementAndGet);
+        guardian.play(PlayerColor.RED, went::incrementAndGet);
         guardian.close();
         assertFalse(guardian.isOpen());
         assertEquals(0, went.get());

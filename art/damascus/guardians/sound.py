@@ -1,4 +1,4 @@
-"""The sounds of the guardians, made from our own sounds, wind and fire. sound.py SOUNDS OUT WHO (phoenix, shark, dragon, fox or brief)"""
+"""The sounds of the guardians, made from our own sounds, wind and fire. sound.py SOUNDS OUT WHO (phoenix, shark, dragon or fox)"""
 import sys, wave
 import numpy as np
 d, out, who = sys.argv[1:]; R = 44100; N = int(R*2.8); o = np.zeros(N); rnd = np.random.default_rng(4); t = np.arange(N)/R
@@ -26,10 +26,6 @@ elif who == "phoenix":
     fire = band(noise, 60, 420)*np.clip(t/.25, 0, 1); o += n(fire)*.16
     for a in rnd.uniform(.1, 2.5, 46): put(rnd.standard_normal(int(R*.004))*np.linspace(1, 0, int(R*.004)), a, rnd.uniform(.02, .07))
     put(n(band(slower(rd("cutin/shatter"), 1.35), 900, 7000))*1.0, 2.04, .28)
-elif who == "brief":
-    hit(.04, .55); sweep(.22, .13, .6, 220, 1700); sweep(.62, .16, .4, 400, 3200); glass(.72, .14)
-    for i, f in enumerate((523.25, 783.99)): x = np.arange(int(R*.6))/R; put(np.sin(2*np.pi*f*x)*np.exp(-x*6)*np.clip(x/.01, 0, 1), .30+.05*i, .10)
-    N = int(R*1.1); o = o[:N]*np.clip((1.08-t[:N])/.2, 0, 1); t = t[:N]
 elif who == "dragon":
     hit(.06, .8, 2.6); o[:] += n(band(noise, 50, 260)*np.clip(t/.2, 0, 1)*np.clip((1.3-t)/.4, 0, 1))*.45
     for i in range(16): glass(.10+.068*i, .05+.004*i, .8)

@@ -27,21 +27,16 @@ class GuardianWatchTest {
     }
 
     @Test
-    void everyColorHasEachOfThemOnce() {
+    void everyGuardianComesOnceInAGame() {
         for (PlayerColor color : PlayerColor.values()) {
             assertTrue(watch.comesForSix(color));
-            assertFalse(watch.comesForSix(color));
-            assertTrue(watch.comesForSafe(color));
-            assertFalse(watch.comesForSafe(color));
         }
-    }
-
-    @Test
-    void theSafeSquareWaitsToo() {
-        watch.sceneShown();
-        assertFalse(watch.comesForSafe(PlayerColor.GREEN));
-        turns(GuardianWatch.WAIT);
-        assertTrue(watch.comesForSafe(PlayerColor.GREEN));
+        for (int six = 0; six < 20; six++) {
+            turns(GuardianWatch.WAIT);
+            for (PlayerColor color : PlayerColor.values()) {
+                assertFalse(watch.comesForSix(color));
+            }
+        }
     }
 
     @Test
@@ -49,6 +44,5 @@ class GuardianWatchTest {
         watch.silence();
         turns(10);
         assertFalse(watch.comesForSix(PlayerColor.YELLOW));
-        assertFalse(watch.comesForSafe(PlayerColor.YELLOW));
     }
 }
