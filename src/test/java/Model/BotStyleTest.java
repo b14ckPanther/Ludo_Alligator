@@ -11,6 +11,7 @@ import java.util.Map;
 import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -273,5 +274,117 @@ class BotStyleTest {
         assertSame(BotStyle.CLEVER, BotStyle.NORMAL.next(-1));
         assertEquals(5, Arrays.stream(BotStyle.values()).map(BotStyle::displayName).distinct().count());
         assertTrue(Arrays.stream(BotStyle.values()).noneMatch(s -> s.description().isBlank()));
+    }
+
+    private double points(BotStyle style, int piece, int to) {
+        Piece moved = red.pieces().get(piece);
+        return style.strategy().score(game, new Move(moved, moved.position(), to));
+    }
+
+    /** The first safe square on Red's track after this one. */
+    private int safeFrom(int from) {
+        for (int i = from; i < game.board().homeColumnStart(); i++) {
+            Square square = game.board().route(PlayerColor.RED).get(i);
+            if (square.isProtected() && square.isTrack()) {
+                return i;
+            }
+        }
+        throw new IllegalStateException("No such square");
+    }
+
+    @Test
+    void thePointsOfTheAttacker() {
+        int finish = game.board().finishIndex();
+        int at = plainFrom(20);
+        place(red, new int[]{at - 2, finish - 2});
+        assertEquals(at * 0.1, points(BotStyle.ATTACKER, 0, at), 1e-9, "nobody is near");
+        assertEquals(90 + finish * 0.1, points(BotStyle.ATTACKER, 1, finish), 1e-9);
+        assertEquals(60, points(BotStyle.ATTACKER, 2, 0), 1e-9);
+        int prey = plainFrom(at + 1);
+        place(green, new int[]{greenAt(prey)});
+        double worth = 0.5 + greenAt(prey) / (double) finish;
+        assertEquals(at * 0.1 + 120 * worth / 6, points(BotStyle.ATTACKER, 0, at), 1e-9, "it can hit next turn");
+        green.pieces().get(0).moveTo(greenAt(at));
+        assertEquals(200 + 100.0 * greenAt(at) / finish, points(BotStyle.ATTACKER, 0, at), 1e-9);
+    }
+
+    @Test
+    void thePointsOfTheCarefulOne() {
+        int finish = game.board().finishIndex();
+        int at = plainFrom(20);
+        int safe = safeFrom(10);
+        place(red, new int[]{at - 1, finish - 2, safe, safe - 1});
+        boolean leavesPlain = !game.board().route(PlayerColor.RED).get(at - 1).isProtected();
+        assertEquals((leavesPlain ? 0 : -25) + at * 0.1, points(BotStyle.CAREFUL, 0, at), 1e-9);
+        assertEquals(120 + 60 - 25 + finish * 0.1, points(BotStyle.CAREFUL, 1, finish), 1e-9);
+        assertEquals(60 + safe * 0.1, points(BotStyle.CAREFUL, 3, safe), 1e-9, "from a plain square to a safe one");
+        double leaves = points(BotStyle.CAREFUL, 2, safe + 1);
+        assertEquals(-25 + (safe + 1) * 0.1, leaves, 1e-9, "a safe square is left behind");
+        green.pieces().get(0).moveTo(greenAt(at) - 3);
+        assertEquals((leavesPlain ? 50 : -25) - 90 + at * 0.1, points(BotStyle.CAREFUL, 0, at), 1e-9, "out of danger into danger");
+        green.pieces().get(0).moveTo(greenAt(at));
+        assertEquals((leavesPlain ? 45 : 20) + at * 0.1, points(BotStyle.CAREFUL, 0, at), 1e-9, "a quiet capture");
+    }
+
+    @Test
+    void theCarefulOneKeepsItsWall() {
+        int at = plainFrom(20);
+        place(red, new int[]{at, at, 3});
+        BoardSight sight = new BoardSight(game, new Move(red.pieces().get(0), at, at + 1));
+        assertTrue(sight.isSafeAt(at), "a friend stands there");
+        assertFalse(sight.isSafeAt(plainFrom(at + 1)), "a plain square alone");
+        assertTrue(sight.isSafeAt(game.board().homeColumnStart()));
+        assertTrue(sight.isSafeAt(safeFrom(10)));
+    }
+
+    @Test
+    void thePointsOfTheCleverOne() {
+        double finish = game.board().finishIndex();
+        int at = plainFrom(20);
+        int home = game.board().homeColumnStart();
+        place(red, new int[]{at - 2, (int) finish - 2, home - 1});
+        assertEquals(100 * 2 / finish, points(BotStyle.CLEVER, 0, at), 1e-9, "only the way");
+        assertEquals(100 * (2 / finish + 0.35), points(BotStyle.CLEVER, 1, (int) finish), 1e-9);
+        assertEquals(120, points(BotStyle.CLEVER, 3, 0), 1e-9);
+        assertEquals(100 * (2 / finish + 0.1), points(BotStyle.CLEVER, 2, home + 1), 1e-9);
+        green.pieces().get(0).moveTo(greenAt(at));
+        assertEquals(100 * (2 / finish + 0.15 + greenAt(at) / finish), points(BotStyle.CLEVER, 0, at), 1e-9, "a capture");
+    }
+
+    @Test
+    void theCleverOneCountsWhatItCanLose() {
+        double finish = game.board().finishIndex();
+        int at = plainFrom(20);
+        int home = game.board().homeColumnStart();
+        place(red, new int[]{at, home + 1});
+        place(green, new int[]{greenAt(at) - 3});
+        double stays = points(BotStyle.CLEVER, 1, home + 2);
+        assertEquals(100 * (1 / finish + 0.1), stays, 1e-9, "the other piece stays in the same danger");
+        int next = plainFrom(at + 1);
+        double chance = greenAt(next) - greenAt(at) + 3 <= 6 ? 1 / 6.0 : 0;
+        double saved = 1.8 * ((0.15 + at / finish) / 6 - chance * (0.15 + next / finish));
+        assertEquals(100 * ((next - at) / finish + saved), points(BotStyle.CLEVER, 0, next), 1e-9);
+        assertEquals((next - at) / finish, new BoardSight(game, new Move(red.pieces().get(0), at, next)).steps(), 1e-9);
+    }
+
+    @Test
+    void aThreatNeedsAPieceThatStandsAlone() {
+        int prey = plainFrom(24);
+        place(red, new int[]{prey - 5});
+        BoardSight sight = new BoardSight(game, new Move(red.pieces().get(0), prey - 5, prey - 4));
+        assertEquals(0, sight.threatAfter());
+        green.pieces().get(0).moveTo(greenAt(prey));
+        double alone = (0.5 + sight.progress(greenAt(prey))) / 6;
+        assertEquals(alone, sight.threatAfter(), 1e-9);
+        red.pieces().get(1).moveTo(prey + 3);
+        assertEquals(alone, sight.threatAfter(), 1e-9, "its own pieces are no prey");
+        green.pieces().get(1).moveTo(greenAt(prey));
+        assertEquals(0, sight.threatAfter(), "a wall can't be captured");
+        int safe = safeFrom(20);
+        green.pieces().get(1).moveTo(Piece.IN_CASTLE);
+        green.pieces().get(0).moveTo(greenAt(safe));
+        assertEquals(0, new BoardSight(game, new Move(red.pieces().get(0), safe - 3, safe - 2)).threatAfter());
+        green.pieces().get(0).moveTo(game.board().finishIndex());
+        assertEquals(0, sight.threatAfter(), "it has finished");
     }
 }
