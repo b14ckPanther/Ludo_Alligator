@@ -23,6 +23,7 @@ import java.awt.event.MouseEvent;
 import java.awt.geom.Ellipse2D;
 import java.awt.Shape;
 import java.awt.geom.Point2D;
+import java.awt.geom.Rectangle2D;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.IdentityHashMap;
@@ -445,6 +446,11 @@ public final class BoardView extends JComponent {
     }
 
     /** Paints the courtyard over the whole screen, behind the board and the side panel. */
+    /** Where the whole picture of the board lies in a window of this size. */
+    Rectangle2D.Double pictureIn(int w, int h) {
+        return damascus.pictureIn(w, h);
+    }
+
     void paintRoom(Graphics2D g, int w, int h) {
         damascus.paintRoom(g, w, h);
     }

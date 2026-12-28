@@ -238,6 +238,12 @@ final class DamascusBoard {
         camera.rest();
     }
 
+    /** Where the whole picture of the board lies in a window of this size; a part of it can be outside. */
+    Rectangle2D.Double pictureIn(int w, int h) {
+        place(w, h);
+        return new Rectangle2D.Double(left, top, wide, wide / 1.6);
+    }
+
     void paintRoom(Graphics2D g, int w, int h) {
         if (w <= 0 || h <= 0) {
             return;
