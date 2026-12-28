@@ -23,6 +23,7 @@ import java.awt.event.FocusEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.geom.Path2D;
+import java.awt.geom.RoundRectangle2D;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -44,6 +45,7 @@ public class GameButton extends A11yComponent {
     private boolean focused;
     private Anim.Tween hoverTween;
     private Font font = Theme.display(700, 15f);
+    private float wanted = 15f;
     private int height = 46;
     private final StillFrame still = new StillFrame();
     private String stillOf;
@@ -100,6 +102,7 @@ public class GameButton extends A11yComponent {
     public GameButton size(int height, float fontSize) {
         this.height = height;
         this.font = Theme.display(700, fontSize);
+        this.wanted = fontSize;
         revalidate();
         return this;
     }
@@ -210,7 +213,36 @@ public class GameButton extends A11yComponent {
         g.translate(w / 2.0, h / 2.0);
         g.scale(scale, scale);
         g.translate(-w / 2.0, -h / 2.0);
-        Shape shape = plate(1, 1, w - 2, h - 2, h * 0.24);
+        Shape shape = OldLook.on() ? new RoundRectangle2D.Double(1, 1, w - 2, h - 2, h, h) : plate(1, 1, w - 2, h - 2, h * 0.24);
+        Color fg = OldLook.on() ? OldLook.button(g, variant, accent, hover, w, h) : body(g, shape, w, h);
+
+        if (focused && isEnabled()) {
+            g.setColor(Theme.alpha(Theme.CHALK, 0.85f));
+            g.setStroke(new BasicStroke(2f));
+            // drawn just inside the button, so the parent never cuts it off
+            g.draw(shape);
+        }
+
+        g.setFont(OldLook.on() ? Theme.ui(700, wanted) : font);
+        FontMetrics fm = g.getFontMetrics();
+        int textW = text == null ? 0 : Words.width(fm, text);
+        double iconSize = h * 0.42;
+        double gap = (icon != null && textW > 0) ? 10 : 0;
+        double total = textW + (icon != null ? iconSize + gap : 0);
+        double x = (w - total) / 2.0;
+        if (icon != null) {
+            Icons.draw(g, icon, x, (h - iconSize) / 2.0, iconSize, fg);
+            x += iconSize + gap;
+        }
+        if (textW > 0) {
+            g.setColor(fg);
+            Words.draw(g, text, (float) x, (float) ((h - fm.getHeight()) / 2.0 + fm.getAscent()));
+        }
+        g.dispose();
+    }
+
+    /** The body of the button. Returns the color of the words on it. */
+    private Color body(Graphics2D g, Shape shape, int w, int h) {
         Shape inner = plate(4.5, 4.5, w - 9, h - 9, h * 0.19);
 
         Color fg;
@@ -251,30 +283,7 @@ public class GameButton extends A11yComponent {
                 fg = Theme.mix(Theme.CHALK_DIM, Theme.CHALK, hover);
             }
         }
-
-        if (focused && isEnabled()) {
-            g.setColor(Theme.alpha(Theme.CHALK, 0.85f));
-            g.setStroke(new BasicStroke(2f));
-            // drawn just inside the button, so the parent never cuts it off
-            g.draw(shape);
-        }
-
-        g.setFont(font);
-        FontMetrics fm = g.getFontMetrics();
-        int textW = text == null ? 0 : Words.width(fm, text);
-        double iconSize = h * 0.42;
-        double gap = (icon != null && textW > 0) ? 10 : 0;
-        double total = textW + (icon != null ? iconSize + gap : 0);
-        double x = (w - total) / 2.0;
-        if (icon != null) {
-            Icons.draw(g, icon, x, (h - iconSize) / 2.0, iconSize, fg);
-            x += iconSize + gap;
-        }
-        if (textW > 0) {
-            g.setColor(fg);
-            Words.draw(g, text, (float) x, (float) ((h - fm.getHeight()) / 2.0 + fm.getAscent()));
-        }
-        g.dispose();
+        return fg;
     }
 
     /** A plate with cut corners, like the brass plates on an old door. */

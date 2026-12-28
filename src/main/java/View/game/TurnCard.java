@@ -6,6 +6,7 @@ import View.ui.Anim;
 import View.ui.BotLook;
 import View.ui.DamascusCard;
 import View.ui.Icons;
+import View.ui.OldLook;
 import View.ui.Text;
 import View.ui.Theme;
 import View.ui.Words;
@@ -100,16 +101,18 @@ final class TurnCard extends JComponent {
         int w = getWidth();
         int h = getHeight();
         Shape shape = DamascusCard.plate(1, 1, w - 2, h - 2, 14);
-        g.setColor(new Color(27, 13, 6, 190));
+        g.setColor(OldLook.or(new Color(6, 23, 27, 160), new Color(27, 13, 6, 190)));
         g.fill(shape);
         g.setPaint(new GradientPaint(0, 0, Theme.alpha(c, 0.42f + (float) flash * 0.3f), w, 0, Theme.alpha(c, 0.04f)));
         g.fill(shape);
-        g.setColor(DamascusCard.BRASS);
-        g.setStroke(new BasicStroke(1.8f));
+        g.setColor(OldLook.or(Theme.alpha(c, 0.7f), DamascusCard.BRASS));
+        g.setStroke(new BasicStroke(OldLook.on() ? 1.2f : 1.8f));
         g.draw(shape);
         g.setStroke(new BasicStroke(1f));
-        g.setColor(Theme.alpha(DamascusCard.BRASS, 0.35f));
-        g.draw(DamascusCard.plate(5, 5, w - 10, h - 10, 12));
+        if (!OldLook.on()) {
+            g.setColor(Theme.alpha(DamascusCard.BRASS, 0.35f));
+            g.draw(DamascusCard.plate(5, 5, w - 10, h - 10, 12));
+        }
 
         // the man who plays now; he comes a little closer when his turn starts
         double d = 68;

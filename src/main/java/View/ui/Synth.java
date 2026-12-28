@@ -60,6 +60,29 @@ final class Synth {
         return out;
     }
 
+    /** A soft gust of wind that carries sand: low air that swells and goes, and thousands of tiny grains in it. */
+    static float[] sand(int rate, Random rnd, double seconds, double gain) {
+        int n = (int) (rate * seconds);
+        float[] out = new float[n];
+        double air = 0;
+        double low = 0;
+        double grain = 0;
+        for (int i = 0; i < n; i++) {
+            double t = (double) i / n;
+            double swell = Math.pow(Math.sin(Math.PI * Math.pow(t, 0.7)), 1.6);
+            double white = rnd.nextDouble() * 2 - 1;
+            double open = 0.02 + 0.10 * swell; // the wind gets brighter when it is strong
+            air += (white - air) * open;
+            low += (air - low) * 0.012;
+            if (rnd.nextDouble() < 0.05 * swell) {
+                grain = (rnd.nextDouble() * 2 - 1) * (0.3 + rnd.nextDouble());
+            }
+            grain *= 0.72;
+            out[i] = (float) (((air - low) * 1.9 + grain * 0.16) * swell * gain);
+        }
+        return out;
+    }
+
     /** Filtered noise whose brightness sweeps between two frequencies. */
     static float[] sweep(int rate, Random rnd, double seconds, double fromHz, double toHz, double gain) {
         int n = (int) (rate * seconds);

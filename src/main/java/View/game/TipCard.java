@@ -64,10 +64,17 @@ public final class TipCard extends A11yComponent {
     private double in;
     private int turn;
     private boolean silent;
+    private boolean resting;
 
     /** Never shows a tip, and the player still gets it in the first real game. */
     void silence() {
         silent = true;
+    }
+
+    /** No tips for a while; the ones that come up now are shown another time. */
+    void rest(boolean on) {
+        resting = on;
+        close();
     }
 
     TipCard() {
@@ -90,7 +97,7 @@ public final class TipCard extends A11yComponent {
 
     /** Shows this tip if it was never shown before and tips are on. */
     void first(Tip next) {
-        if (next == null || silent || !Settings.on(Settings.Flag.TIPS) || !Settings.firstTime(next.name())) {
+        if (next == null || silent || resting || !Settings.on(Settings.Flag.TIPS) || !Settings.firstTime(next.name())) {
             return;
         }
         tip = next;

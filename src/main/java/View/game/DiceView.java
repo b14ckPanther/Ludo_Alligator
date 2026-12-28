@@ -1,5 +1,6 @@
 package View.game;
 
+import View.ui.OldLook;
 import View.ui.Quality;
 import Model.DiceRoll;
 import Model.MultiplierDie;
@@ -277,10 +278,20 @@ public final class DiceView extends JComponent {
             gf.dispose();
         }
         double bounce = (1 - settle) * 0.12;
-        paintBrass(g, "die", blank ? 0 : face, x + size / 2, y + size / 2, size * (1 + bounce));
-        if (two) {
+        double angle = tumble * Math.PI * 3;
+        if (OldLook.on()) {
+            OldDie.paint(g, blank ? 0 : face, x + size / 2, y + size / 2 - tumble * size * 0.18, size * (1 + bounce), angle);
+        } else {
+            paintBrass(g, "die", blank ? 0 : face, x + size / 2, y + size / 2, size * (1 + bounce));
+        }
+        if (two && OldLook.on()) {
+            OldDie.paintBoost(g, blank ? 0 : multFace, x + size * 1.5 + gap, y + size / 2 - tumble * size * 0.22,
+                    size * (1 + bounce), angle);
+        } else if (two) {
             paintBrass(g, !blank && multiplier == MultiplierDie.BOOST ? "boost" : "mult", blank ? 0 : multFace,
                     x + size * 1.5 + gap, y + size / 2, size * (1 + bounce));
+        }
+        if (two) {
             g.setFont(Theme.ui(700, 11f));
             FontMetrics fm = g.getFontMetrics();
             g.setColor(Theme.CHALK_DIM);

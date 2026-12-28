@@ -1,5 +1,6 @@
 package View.game;
 
+import View.ui.OldLook;
 import View.ui.Turned;
 import Model.Player;
 import Model.Question;
@@ -340,7 +341,7 @@ final class QuestionDialog extends JComponent {
     protected void paintComponent(Graphics g0) {
         Graphics2D g = Theme.quality(g0);
         // dim the board, then draw the card background
-        g.setColor(new Color(14, 7, 3, (int) (150 * shown)));
+        g.setColor(OldLook.or(new Color(3, 12, 14, (int) (150 * shown)), new Color(14, 7, 3, (int) (150 * shown))));
         g.fillRect(0, 0, getWidth(), getHeight());
         int x = card.getX();
         int y = card.getY() + (int) ((1 - shown) * 14);

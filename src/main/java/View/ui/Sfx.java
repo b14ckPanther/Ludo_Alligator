@@ -30,7 +30,7 @@ public final class Sfx {
     /** The sounds of the game. */
     public enum Sound {
         CLICK, HOVER, DICE_RATTLE, DICE_LAND, STEP, ENTER, CAPTURE, SAFE, QUESTION, CORRECT, WRONG,
-        SURPRISE, PIECE_HOME, WIN, TURN, TICK, BLOCKED
+        SURPRISE, PIECE_HOME, WIN, TURN, TICK, BLOCKED, SAND
     }
 
     /** The music of the winners. */
@@ -443,6 +443,7 @@ public final class Sfx {
                 Synth.delayed(RATE, Synth.bell(RATE, 1175, 0.5, 0.18, 2.0), 0.07)));
         bank.put(Sound.TICK, Synth.knock(RATE, rnd, 1400, 0.22));
         bank.put(Sound.BLOCKED, Synth.concat(Synth.knock(RATE, rnd, 260, 0.4), Synth.knock(RATE, rnd, 200, 0.4)));
+        bank.put(Sound.SAND, Synth.sand(RATE, rnd, 1.7, 0.5));
     }
 
     /**

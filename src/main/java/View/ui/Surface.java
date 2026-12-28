@@ -32,7 +32,7 @@ public class Surface extends JPanel {
         int w = getWidth();
         int h = getHeight();
         Shape shape = DamascusCard.plate(1, 1, w - 2, h - 2, Math.min(12, radius));
-        g.setColor(new Color(27, 13, 6, 150));
+        g.setColor(OldLook.or(new Color(6, 23, 27, 150), new Color(27, 13, 6, 150)));
         g.fill(shape);
         if (!Quality.low()) {
             // a soft light from the top, like glass; Low quality keeps the flat fill

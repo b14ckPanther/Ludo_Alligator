@@ -26,17 +26,17 @@ public final class Theme {
     private Theme() { }
 
     // background and text
-    public static final Color INK = new Color(0x120A06);
-    public static final Color INK_2 = new Color(0x1E120B);
-    public static final Color INK_3 = new Color(0x342013);
-    public static final Color LINE = live(new Color(255, 205, 130, 40), new Color(255, 225, 170, 150));
-    public static final Color LINE_STRONG = live(new Color(255, 205, 130, 84), new Color(255, 232, 190, 235));
-    public static final Color CHALK = live(new Color(0xF7ECD8), Color.WHITE);
-    public static final Color CHALK_DIM = live(new Color(0xD0B994), new Color(0xFBEFD6));
-    public static final Color CHALK_FAINT = live(new Color(0xA0885F), new Color(0xEBD9B4));
+    public static final Color INK = live(new Color(0x120A06), new Color(0x120A06), new Color(0x06171B));
+    public static final Color INK_2 = live(new Color(0x1E120B), new Color(0x1E120B), new Color(0x0B2228));
+    public static final Color INK_3 = live(new Color(0x342013), new Color(0x342013), new Color(0x123139));
+    public static final Color LINE = live(new Color(255, 205, 130, 40), new Color(255, 225, 170, 150), new Color(255, 255, 255, 26));
+    public static final Color LINE_STRONG = live(new Color(255, 205, 130, 84), new Color(255, 232, 190, 235), new Color(255, 255, 255, 52));
+    public static final Color CHALK = live(new Color(0xF7ECD8), Color.WHITE, new Color(0xF4EFE6));
+    public static final Color CHALK_DIM = live(new Color(0xD0B994), new Color(0xFBEFD6), new Color(0xA8BDBA));
+    public static final Color CHALK_FAINT = live(new Color(0xA0885F), new Color(0xEBD9B4), new Color(0x6E8A88));
     public static final Color DANGER = live(new Color(0xFF6B6B), new Color(0xFF9A94));
     public static final Color SUCCESS = new Color(0x4ADE80);
-    public static final Color GOLD = live(new Color(0xF0B84C), new Color(0xFFD678));
+    public static final Color GOLD = live(new Color(0xF0B84C), new Color(0xFFD678), new Color(0xFFC94A));
 
     // board
     public static final Color SLAB = new Color(0xEDE6D8);
@@ -52,22 +52,29 @@ public final class Theme {
 
     /** A color that turns into a brighter one while the high contrast option is on. */
     private static Color live(Color normal, Color strong) {
-        return new Contrast(normal, strong);
+        return live(normal, strong, normal);
+    }
+
+    /** The same, with the color it had in the {@link OldLook}. */
+    static Color live(Color normal, Color strong, Color old) {
+        return new Contrast(normal, strong, old);
     }
 
     /** Every part of the game keeps its colors as constants, so the color itself follows the option. */
     private static final class Contrast extends Color {
         private static final long serialVersionUID = 1L;
         private final int strong;
+        private final int old;
 
-        Contrast(Color normal, Color strong) {
+        Contrast(Color normal, Color strong, Color old) {
             super(normal.getRGB(), true);
             this.strong = strong.getRGB();
+            this.old = old.getRGB();
         }
 
         @Override
         public int getRGB() {
-            return Settings.on(Settings.Flag.HIGH_CONTRAST) ? strong : super.getRGB();
+            return OldLook.on() ? old : Settings.on(Settings.Flag.HIGH_CONTRAST) ? strong : super.getRGB();
         }
 
         @Override
@@ -147,7 +154,21 @@ public final class Theme {
         if (Settings.language() == Settings.Language.HEBREW) {
             return font("SuezOne-400", size, Font.SERIF, Font.BOLD); // Rakkas has no Hebrew letters
         }
-        return rakkas(size);
+        return OldLook.on() && !Words.rightToLeft() ? unbounded(size) : rakkas(size);
+    }
+
+    private static Font unbounded(float size) {
+        return font("Unbounded-700", size, Font.SANS_SERIF, Font.BOLD);
+    }
+
+    /** True for the font of titles and buttons in English. */
+    static boolean isTitle(Font font) {
+        return !Words.rightToLeft() && font != null && font.getName().startsWith("Rakkas");
+    }
+
+    /** The font this title had in the {@link OldLook}. */
+    static Font oldTitle(Font today) {
+        return unbounded(today.getSize2D() / DISPLAY_SCALE);
     }
 
     private static Font rakkas(float size) {

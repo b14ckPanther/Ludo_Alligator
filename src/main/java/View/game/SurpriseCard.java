@@ -8,6 +8,7 @@ import View.ui.Anim;
 import View.ui.GlowAtlas;
 import View.ui.Icons;
 import View.ui.Icons.Icon;
+import View.ui.OldLook;
 import View.ui.Quality;
 import View.ui.Sfx;
 import View.ui.StillFrame;
@@ -21,12 +22,14 @@ import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Font;
 import java.awt.FontMetrics;
+import java.awt.GradientPaint;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Shape;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.geom.AffineTransform;
+import java.awt.geom.RoundRectangle2D;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.util.HashMap;
@@ -182,8 +185,13 @@ final class SurpriseCard extends JComponent {
         Color accent = isGood(surprise) ? Theme.GOLD : Theme.DANGER;
         // a glow behind the card that breathes
         double glow = 0.30 + 0.08 * Math.sin(t * 2.4);
-        light(g, turn < 0.5 ? FLAME : accent.getRGB() & 0xFFFFFF, 0, 0, W * 1.05, H * 0.85, glow * shown);
-        if (turn < 0.5) {
+        boolean old = OldLook.on();
+        if (!old) {
+            light(g, turn < 0.5 ? FLAME : accent.getRGB() & 0xFFFFFF, 0, 0, W * 1.05, H * 0.85, glow * shown);
+        }
+        if (turn < 0.5 && old) {
+            paintOldBack(g);
+        } else if (turn < 0.5) {
             paintBox(g, t);
         } else {
             if (!surprise.equals(frontOf)) {
@@ -202,6 +210,10 @@ final class SurpriseCard extends JComponent {
             });
             gf.dispose();
         }
+        if (old) {
+            g.dispose();
+            return;
+        }
         paintSparks(g, t);
         // the light of the box fills everything, and the card is there when it goes
         double flash = turn <= 0 || turn >= 1 ? 0 : Math.sin(Math.PI * turn);
@@ -209,6 +221,20 @@ final class SurpriseCard extends JComponent {
             light(g, 0xFFD890, 0, 0, W * (0.6 + 1.6 * flash), W * (0.6 + 1.6 * flash), Math.min(1, flash * 1.3));
         }
         g.dispose();
+    }
+
+    /** In the old look the card has a back with a gift on it. */
+    private void paintOldBack(Graphics2D g) {
+        Color violet = BoardView.SURPRISE_FILL;
+        g.setPaint(new GradientPaint((float) (-W / 2), (float) (-H / 2), Theme.mix(violet, Color.WHITE, 0.15f),
+                (float) (W / 2), (float) (H / 2), Theme.mix(violet, Color.BLACK, 0.35f)));
+        g.fill(new RoundRectangle2D.Double(-W / 2, -H / 2, W, H, 32, 32));
+        g.setColor(Theme.alpha(Color.WHITE, 0.35f));
+        g.setStroke(new BasicStroke(2f));
+        g.draw(new RoundRectangle2D.Double(-W / 2 + 14, -H / 2 + 14, W - 28, H - 28, 22, 22));
+        Icons.draw(g, Icon.GIFT, -48, -70, 96, Color.WHITE);
+        centered(g, Theme.display(900, 24f), "Surprise!", 70, Color.WHITE);
+        centered(g, Theme.ui(600, 13f), player.name(), 98, Theme.alpha(Color.WHITE, 0.8f));
     }
 
     /** The box before it opens: the camera comes closer and the light in the gap grows. */

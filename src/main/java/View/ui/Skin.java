@@ -22,10 +22,11 @@ public final class Skin {
     /**
      * Copies the picture to g at (0, 0), making it first if needed.
      *
-     * @param key     says what is drawn; a new key means a new picture
+     * @param shows   says what is drawn; a new name means a new picture
      * @param painter draws the picture in a space of w by h
      */
-    public void paint(Graphics2D g, int w, int h, String key, Consumer<Graphics2D> painter) {
+    public void paint(Graphics2D g, int w, int h, String shows, Consumer<Graphics2D> painter) {
+        String key = OldLook.on() ? "old/" + shows : shows;
         if (w <= 0 || h <= 0) {
             return;
         }

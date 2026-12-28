@@ -5,6 +5,7 @@ import Model.Game;
 import View.ui.DamascusCard;
 import View.ui.Icons;
 import View.ui.Icons.Icon;
+import View.ui.OldLook;
 import View.ui.Theme;
 import View.ui.Words;
 
@@ -79,20 +80,15 @@ final class PlayerList extends JComponent {
                 g.fill(DamascusCard.plate(8, y + 1, w - 16, 37, 8));
             }
             DamascusArt.medallion(g, p.color(), 28, y + 19.5, 15);
-            PieceMark.paint(g, p.color(), 39, y + 30, 6.5); // the sign on the pieces of this player
-            if (current) {
+            if (!OldLook.on()) {
+                PieceMark.paint(g, p.color(), 39, y + 30, 6.5); // the sign on the pieces of this player
+            }
+            if (current && !OldLook.on()) {
                 g.setColor(Theme.player(p.color()));
                 g.fill(new RoundRectangle2D.Double(8, y + 10, 3, 19, 3, 3));
             }
-            // how far the player is: one part of the bar for every piece that is home
-            double barW = w - 52 - 112;
-            long done = game.finishedCount(p);
-            g.setColor(new Color(255, 255, 255, 18));
-            g.fill(new RoundRectangle2D.Double(52, y + 31, barW, 3, 3, 3));
-            if (done > 0) {
-                g.setPaint(new GradientPaint(52, 0, Theme.playerDeep(p.color()), (float) (52 + barW), 0,
-                        Theme.mix(Theme.player(p.color()), Color.WHITE, 0.3f)));
-                g.fill(new RoundRectangle2D.Double(52, y + 31, barW * done / game.piecesEach(), 3, 3, 3));
+            if (!OldLook.on()) {
+                paintWay(g, p, y, w);
             }
             g.setFont(Theme.ui(current ? 700 : 600, 15f));
             g.setColor(p.hasFinished() ? Theme.CHALK_DIM : Theme.CHALK);
@@ -122,5 +118,18 @@ final class PlayerList extends JComponent {
             y += 40;
         }
         g.dispose();
+    }
+
+    /** How far the player is: one part of the bar for every piece that is home. */
+    private void paintWay(Graphics2D g, Player p, int y, int w) {
+        double barW = w - 52 - 112;
+        long done = game.finishedCount(p);
+        g.setColor(new Color(255, 255, 255, 18));
+        g.fill(new RoundRectangle2D.Double(52, y + 31, barW, 3, 3, 3));
+        if (done > 0) {
+            g.setPaint(new GradientPaint(52, 0, Theme.playerDeep(p.color()), (float) (52 + barW), 0,
+                    Theme.mix(Theme.player(p.color()), Color.WHITE, 0.3f)));
+            g.fill(new RoundRectangle2D.Double(52, y + 31, barW * done / game.piecesEach(), 3, 3, 3));
+        }
     }
 }

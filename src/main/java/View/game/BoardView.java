@@ -2,6 +2,7 @@ package View.game;
 
 import View.MainFrame;
 import View.ui.FrameClock;
+import View.ui.OldLook;
 import View.ui.Quality;
 import View.ui.Settings;
 import Model.Board;
@@ -66,6 +67,10 @@ public final class BoardView extends JComponent {
     private Projection projection = Projection.flat(0, 0, 1);
     /** The picture of the board and everything on it. */
     private final DamascusBoard damascus;
+    /** The board of iteration 3 while it is seen instead, else null. */
+    private OldBoard old;
+    /** The same one before it is seen, while its pictures are drawn. */
+    private OldBoard ready;
     /** How far the opening animation is, from 0 to 1. Read by the painters. */
     double intro = 1;
     /** How far the pieces have dropped into their places at the start, from 0 to 1. */
@@ -178,7 +183,7 @@ public final class BoardView extends JComponent {
     }
 
     boolean lively() {
-        return ambient && !Quality.roomsStill();
+        return ambient && old == null && !Quality.roomsStill();
     }
 
     double time() {
@@ -208,7 +213,9 @@ public final class BoardView extends JComponent {
         lastTick = now;
         double t = time();
         effects.update(dt, t);
-        damascus.update(dt);
+        if (old == null) {
+            damascus.update(dt);
+        }
         if (film != null) {
             onFilm.run();
         }
@@ -216,7 +223,7 @@ public final class BoardView extends JComponent {
             xray.update(dt);
             onXray.run();
         }
-        boolean quick = moves.walking() != null || effects.busy(t) || pieces.squashing(t) || damascus.busy()
+        boolean quick = moves.walking() != null || effects.busy(t) || pieces.squashing(t) || old == null && damascus.busy()
                 || layer != null && layer.isBusy() || xray != null && xray.isBusy();
         pulse.setQuick(quick);
         if (!quick && !lively() && movable.isEmpty()) {
@@ -342,7 +349,7 @@ public final class BoardView extends JComponent {
     /** The piece drawn at this pixel, or null. */
     private Piece pieceAt(int x, int y) {
         layoutBoard();
-        return damascus.pieceAt(x, y, shown.keySet());
+        return old != null ? old.pieceAt(x, y, shown.keySet()) : damascus.pieceAt(x, y, shown.keySet());
     }
 
     /** Sets how fast the next moves are shown (1 = normal, 0.5 = twice as fast). */
@@ -388,7 +395,7 @@ public final class BoardView extends JComponent {
 
     /** The camera moves in and anime lines shoot out, without the sparks of a capture. */
     void strike(Point2D.Double at) {
-        damascus.hit(at, 1.32, 0.75);
+        hit(at, 1.32, 0.75);
     }
 
     /** A message for something that happens at this piece: on the other half of the board, so it hides nothing. */
@@ -407,7 +414,7 @@ public final class BoardView extends JComponent {
 
     /** The piece breaks into bits of its color, and the camera moves in. */
     void burst(Point2D.Double at, Color color) {
-        damascus.hit(at, 1.32, 0.75);
+        hit(at, 1.32, 0.75);
         if (Quality.particles()) {
             effects.captureBurst(at, color, Color.WHITE);
             wake();
@@ -466,7 +473,7 @@ public final class BoardView extends JComponent {
     private void layoutBoard() {
         double size = Math.min(getWidth(), getHeight()) * 0.96;
         cell = size / (n + 0.7);
-        projection = damascus.projection();
+        projection = old != null ? old.projection() : damascus.projection();
     }
 
     /** The camera goes back to its place at once. */
@@ -492,7 +499,11 @@ public final class BoardView extends JComponent {
     }
 
     void paintRoom(Graphics2D g, int w, int h) {
-        damascus.paintRoom(g, w, h);
+        if (old != null) {
+            old.paintRoom(g, w, h);
+        } else {
+            damascus.paintRoom(g, w, h);
+        }
     }
 
     /** Shows a new position of the pieces. The clock of the board paints it anyway, so it needs no extra frame. */
@@ -504,11 +515,16 @@ public final class BoardView extends JComponent {
 
     /** A hit on the board: the camera moves in and anime lines shoot out. */
     void hit(Point2D.Double at, double zoom, double seconds) {
-        damascus.hit(at, zoom, seconds);
+        if (old == null) {
+            damascus.hit(at, zoom, seconds);
+        }
     }
 
     /** The camera moves in on the castle of this player, for example after a six. */
     public void lookAtCastle(PlayerColor color) {
+        if (old != null) {
+            return; // this board has no camera
+        }
         damascus.look(rot(off + 3, off + 3, color.quadrant()), 1.12, 0.35);
     }
 
@@ -543,7 +559,7 @@ public final class BoardView extends JComponent {
 
     /** True when the next move may be filmed: the camera is on and the computer is fast enough for it. */
     boolean films() {
-        return film != null && Quality.particles() && !Quality.roomsStill();
+        return film != null && old == null && Quality.particles() && !Quality.roomsStill();
     }
 
     /** This capture comes at the end of the walk that is shown now or next. */
@@ -737,6 +753,11 @@ public final class BoardView extends JComponent {
         Graphics2D g = Theme.quality(g0);
         AffineTransform flat = g.getTransform();
         layoutBoard();
+        if (old != null) {
+            paintOld(g);
+            g.dispose();
+            return;
+        }
         double shake = effects.shake();
         if (shake > 0) {
             // smooth shake that dies out, not a random jitter
@@ -767,6 +788,38 @@ public final class BoardView extends JComponent {
         effects.paintToast(g);
         hints.paintTip(g);
         g.dispose();
+    }
+
+    /** The board of iteration 3 with the same pieces: no lights, no sparks, no messages over it. */
+    private void paintOld(Graphics2D g) {
+        old.paintBoard(g);
+        hints.paintBlocks(g);
+        hints.paintHighlights(g);
+        old.paintPieces(g, pieces);
+        effects.paintCapture(g);
+        hints.paintTip(g);
+    }
+
+    /** Draws the pictures of the old board for a window of this size, before it is seen. */
+    Runnable oldAhead(int w, int h, double scale) {
+        OldBoard next = new OldBoard(this);
+        next.projection();
+        ready = next;
+        return () -> OldLook.paint(() -> next.ahead(w, h, scale));
+    }
+
+    /** Shows the board of iteration 3 (true) or the one of today. The game on it stays the same. */
+    void setOld(boolean on) {
+        old = on ? ready != null ? ready : new OldBoard(this) : null;
+        ready = null;
+        damascus.quiet();
+        layoutBoard();
+        wake();
+        repaint();
+    }
+
+    boolean isOld() {
+        return old != null;
     }
 
     /** Question squares use the level colors: green easy, yellow medium, red hard (P-QUE-1). */

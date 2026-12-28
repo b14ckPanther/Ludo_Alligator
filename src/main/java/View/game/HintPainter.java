@@ -3,6 +3,7 @@ package View.game;
 import Model.Piece;
 import Model.PlayerColor;
 import Model.Square;
+import View.ui.OldLook;
 import View.ui.Theme;
 import View.ui.Words;
 
@@ -49,7 +50,7 @@ final class HintPainter {
         if (y < 4) {
             y = (int) (below.y + 6);
         }
-        g.setColor(new Color(27, 13, 6, 235));
+        g.setColor(OldLook.or(new Color(6, 23, 27, 235), new Color(27, 13, 6, 235)));
         g.fill(new RoundRectangle2D.Double(x, y, w, h, 12, 12));
         g.setColor(Theme.LINE_STRONG);
         g.setStroke(new BasicStroke(1f));
