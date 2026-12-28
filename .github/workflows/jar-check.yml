@@ -43,6 +43,11 @@ jobs:
           mkdir -p smoke
           cp dist/Ludo_Alligator.jar smoke/
 
+      # so the check below measures the start of the game and not the disk of a new computer
+      - name: Open an empty window first
+        if: runner.os == 'Linux'
+        run: xvfb-run -a -s '-screen 0 1440x900x24' java ci/WindowWarmUp.java
+
       - name: Run the checks against the jar
         shell: bash
         working-directory: smoke
