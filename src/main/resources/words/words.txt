@@ -886,3 +886,11 @@ Thunder | רעמים | رعد
 Snow | שלג | ثلج
 Sand | חול | رمل
 Only for the eyes and ears, from the next game on. The rules stay the same. | רק לעיניים ולאוזניים, מהמשחק הבא. החוקים לא משתנים. | للعين والأذن فقط، ابتداءً من اللعبة القادمة. القوانين لا تتغير.
+# --- a thousand games
+A thousand games at once | אלף משחקים בבת אחת | ألف لعبة دفعة واحدة
+of {n} games finished | מתוך {n} משחקים הסתיימו | من أصل {n} لعبة انتهت
+No crash, no stuck game | בלי קריסה, בלי משחק תקוע | بلا أعطال وبلا لعبة عالقة
+{n} broken, {n} stuck | {n} קרסו, {n} נתקעו | {n} تعطلت، {n} علقت
+The same games again, without drawing: | אותם משחקים שוב, בלי ציור: | الألعاب نفسها مرة أخرى، من دون رسم:
+{t} seconds, the same winners | {t} שניות, אותם מנצחים | {t} ثانية، والفائزون أنفسهم
+{t} seconds, other winners | {t} שניות, מנצחים אחרים | {t} ثانية، وفائزون آخرون
