@@ -23,6 +23,8 @@ import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.awt.event.MouseMotionAdapter;
+import java.awt.Point;
 import java.awt.RenderingHints;
 import java.awt.geom.AffineTransform;
 import java.awt.geom.Ellipse2D;
@@ -37,6 +39,20 @@ import java.util.Random;
  * It can also be clicked to roll.
  */
 public final class DiceView extends JComponent {
+    /** Who holds the dice after they were taken with the mouse. Places are in this component. */
+    interface Hand {
+        void grab(Point at, double size);
+
+        void drag(Point at);
+
+        void release(Point at);
+    }
+
+    /** A hand that moves less than this many pixels only clicked. */
+    private static final int CLICK = 8;
+    private Hand hand;
+    private Point pressed;
+    private boolean held;
     private final Random shuffle = new Random();
     private final Timer glowTimer;
     private int face = 6;
@@ -76,8 +92,39 @@ public final class DiceView extends JComponent {
 
             @Override
             public void mousePressed(MouseEvent e) {
-                if (armed) {
+                if (!armed) {
+                    return;
+                }
+                if (hand == null) {
                     onRoll.run();
+                } else {
+                    pressed = e.getPoint(); // a click rolls, a drag takes the dice
+                }
+            }
+
+            @Override
+            public void mouseReleased(MouseEvent e) {
+                boolean click = pressed != null;
+                pressed = null;
+                if (held) {
+                    held = false;
+                    hand.release(e.getPoint());
+                } else if (click && armed) {
+                    onRoll.run();
+                }
+            }
+        });
+        addMouseMotionListener(new MouseMotionAdapter() {
+            @Override
+            public void mouseDragged(MouseEvent e) {
+                if (held) {
+                    hand.drag(e.getPoint());
+                } else if (pressed != null && armed && pressed.distance(e.getPoint()) > CLICK) {
+                    pressed = null;
+                    held = true;
+                    gone = true;
+                    repaint();
+                    hand.grab(e.getPoint(), dieSize());
                 }
             }
         });
@@ -86,6 +133,36 @@ public final class DiceView extends JComponent {
 
     public void onRoll(Runnable action) {
         this.onRoll = action;
+    }
+
+    /** The dice can be taken with the mouse and thrown. Without a hand a press rolls them. */
+    void canBeThrown(Hand by) {
+        hand = by;
+    }
+
+    /** The dice are back in their place, with the sides they had before. */
+    void putBack() {
+        held = false;
+        pressed = null;
+        gone = false;
+        repaint();
+    }
+
+    /** The dice were thrown on the board: here they show the same roll at once. */
+    void show(DiceRoll roll) {
+        blank = false;
+        gone = false;
+        face = roll.step();
+        if (roll.hasMultiplier()) {
+            multFace = roll.multiplier();
+        }
+        tumble = 0;
+        settle = 1;
+        repaint();
+    }
+
+    private double dieSize() {
+        return Math.min(getHeight() * 0.72, multiplier != MultiplierDie.NONE ? getWidth() * 0.34 : getWidth() * 0.42);
     }
 
     /** When armed the die glows in the player's color and can be clicked. */
@@ -178,7 +255,7 @@ public final class DiceView extends JComponent {
         }
         Graphics2D g = Theme.quality(g0);
         boolean two = multiplier != MultiplierDie.NONE;
-        double size = Math.min(getHeight() * 0.72, two ? getWidth() * 0.34 : getWidth() * 0.42);
+        double size = dieSize();
         double gap = size * 0.32;
         double total = two ? size * 2 + gap : size;
         double x = (getWidth() - total) / 2;
