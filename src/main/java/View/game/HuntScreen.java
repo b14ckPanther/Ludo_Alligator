@@ -497,11 +497,11 @@ public final class HuntScreen extends Screen implements HuntListener, Playable {
     private boolean tour;
 
     /** This is the tour: no tips, no rules to read. */
-    public void asTour() {
+    public void asTour(String again) {
         tour = true;
         tips.silence();
-        pauseMenu.whenQuit("The tour is not kept. Y quits, Esc keeps playing.");
-        endCard.sayAgain("Tour again");
+        pauseMenu.whenQuit("This hunt is not kept. Y quits, Esc keeps playing.");
+        endCard.sayAgain(again);
     }
 
     @Override

@@ -54,6 +54,9 @@ public final class GameController implements GameScreen.Actions, GameListener {
     /** Nothing more is played in this game; what is on the screen may still finish. */
     void stop() {
         stopped = true;
+        if (startRoll != null) {
+            startRoll.stop();
+        }
         game.removeListener(this);
     }
 

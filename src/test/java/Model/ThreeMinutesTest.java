@@ -104,4 +104,49 @@ class ThreeMinutesTest {
         hunt.answer(1);
         assertEquals(HuntStage.FURIOUS, hunt.stage());
     }
+
+    /** The moments of the talk begin with the right player and the same dice as in the tour. */
+    @ParameterizedTest
+    @ValueSource(strings = {"RED", "GREEN", "YELLOW"})
+    void everyMomentBeginsWithItsPlayer(String color) {
+        Game game = ThreeMinutes.game(deck, PlayerColor.valueOf(color));
+        game.addListener(new GameListener() {
+            @Override
+            public void captured(Piece attacker, Piece victim) {
+                seen.add("RED");
+            }
+
+            @Override
+            public void questionAsked(Player player, Piece piece, Question question) {
+                seen.add("GREEN");
+            }
+
+            @Override
+            public void surpriseOpened(Player player, Piece piece, Surprise surprise) {
+                assertEquals(Surprise.TO_FINISH, surprise);
+                seen.add("YELLOW");
+            }
+        });
+        game.goOn();
+        assertEquals(PlayerColor.valueOf(color), game.currentPlayer().color());
+        game.roll();
+        game.play(game.legalMoves().get(0));
+        assertEquals(List.of(color), seen);
+    }
+
+    @Test
+    void theFuryComesAtOnce() {
+        Hunt hunt = ThreeMinutes.fury(deck);
+        hunt.addListener(new HuntListener() {
+            @Override
+            public void stageChanged(HuntStage stage, java.util.Set<Integer> squares) {
+                assertTrue(!squares.isEmpty());
+                seen.add(stage.name());
+            }
+        });
+        hunt.start();
+        assertEquals(List.of("WOUNDED", "FURIOUS"), seen);
+        assertEquals(HuntStage.FURIOUS, hunt.stage());
+        assertTrue(hunt.life() > QuestionLevel.HARD.steps(), "one answer doesn't end it yet");
+    }
 }

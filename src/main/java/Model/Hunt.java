@@ -83,6 +83,14 @@ public final class Hunt {
         return hunt;
     }
 
+    /** A hunt that begins with the fury: one more hit or two and the alligator is beaten. */
+    static Hunt furious(List<GameConfig.Seat> team, QuestionDeck deck, Random random) {
+        Hunt hunt = halfWay(team, deck, random);
+        hunt.life--;
+        hunt.breakSquares();
+        return hunt;
+    }
+
     public void addListener(HuntListener listener) {
         listeners.add(listener);
     }
@@ -204,6 +212,10 @@ public final class Hunt {
             if (!flooded.isEmpty()) {
                 Set<Integer> squares = Set.copyOf(flooded);
                 fire(l -> l.stageChanged(HuntStage.WOUNDED, squares));
+            }
+            if (!broken.isEmpty()) {
+                Set<Integer> squares = Set.copyOf(broken);
+                fire(l -> l.stageChanged(HuntStage.FURIOUS, squares));
             }
             fire(l -> l.turnStarted(currentPlayer()));
             setPhase(HuntPhase.ROLL);

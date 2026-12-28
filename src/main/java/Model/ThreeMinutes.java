@@ -1,6 +1,7 @@
 package Model;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
@@ -24,6 +25,13 @@ public final class ThreeMinutes {
 
     /** A Hard game near its end. Red can hit Blue, Green stands before a question and Yellow before a surprise. */
     public static Game game(QuestionDeck deck) {
+        return game(deck, PlayerColor.RED);
+    }
+
+    /** The same game, but with the turn of Red (the hit), Green (the question) or Yellow (the surprise). */
+    public static Game game(QuestionDeck deck, PlayerColor turn) {
+        int first = team().stream().map(GameConfig.Seat::color).toList().indexOf(turn);
+        int[] dice = Arrays.copyOfRange(DICE, Math.min(2 * first, DICE.length), DICE.length);
         Board board = BoardFactory.create(Difficulty.HARD, new Random(BOARD));
         int home = board.finishIndex();
         int castle = Piece.IN_CASTLE;
@@ -33,13 +41,18 @@ public final class ThreeMinutes {
         for (GameConfig.Seat seat : team()) {
             seats.add(new SavedGame.Seat(seat.name(), seat.color(), false, 0, false, pieces.get(seats.size())));
         }
-        return Game.restore(new SavedGame(Difficulty.HARD, 0, seats, BoardFactory.specials(board), 0, TurnPhase.ROLL,
-                0, 0, false, null, false, 0, -1, Map.of(), List.of()), deck, new Arranged(DICE));
+        return Game.restore(new SavedGame(Difficulty.HARD, 0, seats, BoardFactory.specials(board), first, TurnPhase.ROLL,
+                0, 0, false, null, false, 0, -1, Map.of(), List.of()), deck, new Arranged(dice));
     }
 
     /** The Hunt from the middle: one right answer makes the alligator furious. */
     public static Hunt hunt(QuestionDeck deck) {
         return Hunt.halfWay(team(), deck, new Random(HUNT));
+    }
+
+    /** The Hunt at the moment when the alligator gets furious. */
+    public static Hunt fury(QuestionDeck deck) {
+        return Hunt.furious(team(), deck, new Random(HUNT));
     }
 
     private static List<GameConfig.Seat> team() {
