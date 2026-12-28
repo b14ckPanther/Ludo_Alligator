@@ -27,6 +27,7 @@ import View.ui.Icons.Icon;
 import View.ui.Surface;
 import View.ui.Text;
 import View.ui.Segmented;
+import View.ui.OldLook;
 import View.ui.Quality;
 import View.ui.Settings;
 import View.ui.Sfx;
@@ -120,6 +121,7 @@ public final class GameScreen extends Screen implements GameListener, Playable {
     private static int chosenSpeed = -1;
     private int computerSpeed;
     private final DiceView dice = new DiceView();
+    private final DiceView.Hand hand;
     /** The number of the scene pictures of this game. */
     private final int pictures;
     private final GameButton rollButton = new GameButton("Roll the dice", Icon.DICE, GameButton.Variant.ACCENT);
@@ -160,6 +162,8 @@ public final class GameScreen extends Screen implements GameListener, Playable {
     private final FilmLayer filmLayer;
     /** The dice while they are in the hand of the player or fly over the board. */
     private final ThrowLayer throwLayer;
+    /** The key L: the look of iteration 3, and back. */
+    private final LookSwitch looks = new LookSwitch(this, new OldStage());
     /** The time for each roll and each choice in Blitz, whatever the option says. */
     private static final int BLITZ_SECONDS = 10;
     private final TurnTimer turnTimer;
@@ -283,10 +287,11 @@ public final class GameScreen extends Screen implements GameListener, Playable {
         pauseMenu = new PauseMenu(game::isStarted, actions::resume, actions::quit);
         layers.add(pauseMenu, JLayeredPane.POPUP_LAYER);
         pauseMenu.offerPicture(this::canBePicture, this::savePicture);
+        layers.add(looks, JLayeredPane.DRAG_LAYER);
         add(layers, BorderLayout.CENTER);
 
         dice.onRoll(this::onRollPressed);
-        dice.canBeThrown(new DiceView.Hand() {
+        hand = new DiceView.Hand() {
             @Override
             public void grab(Point at, double size) {
                 tips.close();
@@ -307,7 +312,8 @@ public final class GameScreen extends Screen implements GameListener, Playable {
             private Point over(Point at) {
                 return SwingUtilities.convertPoint(dice, at, throwLayer);
             }
-        });
+        };
+        dice.canBeThrown(hand);
         dice.setMultiplier(game.difficulty().diceStrategy().multiplier());
         boardView.onPick(this::onPiecePicked);
         rollButton.onClick(this::onRollPressed);
@@ -513,12 +519,13 @@ public final class GameScreen extends Screen implements GameListener, Playable {
         bindKey("UP", "pieceBefore", () -> choosePiece(-1));
         bindKey("P", "power", this::onPower);
         bindKey("X", "xray", this::onXray);
+        bindKey("L", "oldLook", this::onOldLook);
         bindKey("ESCAPE", "pause", this::pauseOrGoBack);
     }
 
     /** X: the board turns to glass and shows the classes that run. X again turns it back. */
     private void onXray() {
-        if (isPaused() || flight.isOpen() || startRollCard.isOpen()) {
+        if (isPaused() || flight.isOpen() || startRollCard.isOpen() || looks.isOld()) {
             return;
         }
         if (xray == null) {
@@ -531,6 +538,57 @@ public final class GameScreen extends Screen implements GameListener, Playable {
         infoCards.show(info, xray.isOn() ? "xray" : showingKey ? "key" : "log");
         Sfx.get().play(Sfx.Sound.SAFE, 0.6f, xray.isOn() ? 0.75f : 0.6f);
         boardView.repaint();
+    }
+
+    /** L: the lecturer is coming. The same game with the look of iteration 3, and L again brings today's back. */
+    private void onOldLook() {
+        // powers, teams, the duel and the tour are newer than that, so they have no old look
+        boolean known = powerLayer == null && !game.teams().areOn() && !tour;
+        if (known && game.isStarted() && !isPaused() && !flight.isOpen() && !startRollCard.isOpen()
+                && !recapCard.isOpen() && !duel.isOpen()) {
+            looks.turn();
+        }
+    }
+
+    private final class OldStage implements LookSwitch.Stage {
+        @Override
+        public void look(boolean old) {
+            if (old && xray != null && xray.isOn()) {
+                xray.turn(false);
+                infoCards.show(info, showingKey ? "key" : "log");
+            }
+            if (!throwLayer.isThrown()) {
+                putDiceBack();
+            }
+            dice.canBeThrown(old ? null : hand);
+            tips.rest(old);
+            boardView.hideToast();
+            boardView.setOld(old);
+            OldLook.fonts(GameScreen.this, old);
+        }
+
+        /** A scene is skipped first, and dice in the air land first. */
+        @Override
+        public boolean isFree() {
+            boolean scene = film.isOpen() || cutIn.isOpen() || lineCutIn.isOpen() || guardian.isOpen();
+            if (scene) {
+                rollOrGoOn();
+            }
+            boolean close = filmLayer != null && !boardView.film().atRest();
+            if (close) {
+                boardView.skipFilm();
+            }
+            return !scene && !close && !throwLayer.isThrown() && !throwLayer.isFlying();
+        }
+    }
+
+    @Override
+    public void paint(Graphics g) {
+        if (looks.isOld()) {
+            OldLook.paint(() -> super.paint(g));
+        } else {
+            super.paint(g);
+        }
     }
 
     /** Space or Enter: skips the open scene, closes the open card, or rolls the dice. */
@@ -610,7 +668,9 @@ public final class GameScreen extends Screen implements GameListener, Playable {
         getActionMap().put(name, new AbstractAction() {
             @Override
             public void actionPerformed(ActionEvent e) {
-                action.run();
+                if (!looks.isBusy()) {
+                    action.run();
+                }
             }
         });
     }
@@ -1032,6 +1092,7 @@ public final class GameScreen extends Screen implements GameListener, Playable {
         pauseMenu.close();
         dice.arm(false, Theme.CHALK);
         putDiceBack();
+        looks.close();
         game.removeListener(this);
         sequencer.clear();
         frame.focusBackdrop(null);
@@ -1248,6 +1309,10 @@ public final class GameScreen extends Screen implements GameListener, Playable {
 
     /** The board stands still while the guardian is there. */
     private void showGuardian(PlayerColor color, Runnable done) {
+        if (looks.isOld()) {
+            done.run();
+            return;
+        }
         watch.sceneShown();
         boardView.hideTip();
         boardView.hold(true);
@@ -1319,6 +1384,10 @@ public final class GameScreen extends Screen implements GameListener, Playable {
             boolean slow = CaptureCutIn.isSlow(captureShown);
             captureShown.add(attacker.color());
             sequencer.add(done -> {
+                if (looks.isOld()) {
+                    done.run();
+                    return;
+                }
                 watch.sceneShown();
                 boardView.hideTip();
                 boardView.hold(true);
@@ -1389,7 +1458,7 @@ public final class GameScreen extends Screen implements GameListener, Playable {
 
     /** The player says a line over the board. Computers at Turbo speed don't stop for it. */
     private void speak(Player player, LineCutIn.Line line, Runnable done) {
-        if (silent(player)) {
+        if (silent(player) || looks.isOld()) {
             done.run();
             return;
         }
@@ -1404,12 +1473,19 @@ public final class GameScreen extends Screen implements GameListener, Playable {
 
     /** The four heroes beat the alligator; {@code done} runs after it. */
     public void playFinal(Runnable done) {
-        music.won();
-        playFilm(FilmScene.Film.FINAL, done);
+        // the winners are seen in the look of today
+        looks.today(() -> {
+            music.won();
+            playFilm(FilmScene.Film.FINAL, done);
+        });
     }
 
     /** The board stands still under the film. */
     private void playFilm(FilmScene.Film which, Runnable done) {
+        if (looks.isOld()) {
+            done.run();
+            return;
+        }
         watch.sceneShown();
         boardView.hideTip();
         boardView.hold(true);
@@ -1471,6 +1547,7 @@ public final class GameScreen extends Screen implements GameListener, Playable {
     /** The last duel begins: the board stands still until it is decided. */
     @Override
     public void duelStarted(Player left, Player right, Question question) {
+        sequencer.add(looks::today); // the duel is newer than the old look
         sequencer.add(done -> {
             watch.sceneShown();
             boardView.hideTip();
