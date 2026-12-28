@@ -68,7 +68,7 @@ public final class Game {
         this.dice = difficulty.diceStrategy();
         config.seats().stream()
                 .sorted(Comparator.comparingInt(seat -> seat.color().quadrant()))
-                .forEach(seat -> players.add(new Player(seat.name(), seat.color(), seat.computer())));
+                .forEach(seat -> players.add(new Player(seat.name(), seat.color(), seat.computer(), seat.style())));
     }
 
     public void addListener(GameListener listener) {
@@ -104,6 +104,10 @@ public final class Game {
     /** The players in turn order. */
     public List<Player> players() {
         return Collections.unmodifiableList(players);
+    }
+
+    Player playerOf(PlayerColor color) {
+        return players.stream().filter(p -> p.color() == color).findFirst().orElseThrow();
     }
 
     public Player currentPlayer() {
@@ -611,7 +615,7 @@ public final class Game {
             throw new IllegalStateException("Only a running game can be saved");
         }
         List<SavedGame.Seat> seats = players.stream().map(p -> new SavedGame.Seat(p.name(), p.color(), p.isComputer(),
-                p.rank(), p.skipsTurn(), p.pieces().stream().map(Piece::position).toList())).toList();
+                p.rank(), p.skipsTurn(), p.pieces().stream().map(Piece::position).toList(), p.style())).toList();
         return new SavedGame(difficulty, clock.elapsedMillis(), seats, BoardFactory.specials(board), current, phase, sixesInRow,
                 bonusRolls, extraRoll, lastRoll, lastRollWasBonus, question == null ? 0 : question.id(),
                 questionPiece == null ? -1 : questionPiece.number(), questions == null ? Map.of() : questions.asked(),
@@ -626,7 +630,7 @@ public final class Game {
      */
     public static Game restore(SavedGame saved, QuestionDeck deck, Random random) {
         GameConfig.Builder config = GameConfig.builder().difficulty(saved.difficulty());
-        saved.seats().forEach(s -> config.seat(s.name(), s.color(), s.computer()));
+        saved.seats().forEach(s -> config.seat(s.name(), s.color(), s.computer(), s.style()));
         Game game = new Game(config.build(), BoardFactory.restore(saved.difficulty(), saved.specials()), random);
         game.fill(saved, deck);
         return game;

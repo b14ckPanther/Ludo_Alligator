@@ -377,6 +377,16 @@ The computer is the alligator | המחשב הוא התנין | الكمبيوت�
 1 player | שחקן אחד | لاعب واحد
 One of you is the alligator | אחד מכם הוא התנין | واحد منكم هو التمساح
 One of you is the alligator, against the whole team | אחד מכם הוא התנין, נגד כל הקבוצה | واحد منكم هو التمساح، ضد الفريق كله
+The attacker | התוקף | المهاجم
+The careful one | הזהיר | الحذر
+The runner | הרץ | العدّاء
+The clever one | החכם | الذكي
+Plays a bit of everything | משחק קצת מהכול | يلعب قليلا من كل شيء
+Captures whenever it can, even in danger | תופס בכל הזדמנות, גם כשמסוכן | يأسر كلما استطاع، حتى في الخطر
+Goes to safe squares and away from danger | הולך למשבצות בטוחות ובורח מסכנה | يذهب إلى المربعات الآمنة ويبتعد عن الخطر
+Runs home with the piece in front | רץ הביתה עם החייל הראשון | يركض إلى البيت بالقطعة الأولى
+Thinks one turn ahead and knows more answers | חושב תור אחד קדימה ויודע יותר תשובות | يفكر دورا واحدا إلى الأمام ويعرف إجابات أكثر
+Character of player {n} | האופי של שחקן {n} | شخصية اللاعب {n}
 Nobody was left behind | אף אחד לא נשאר מאחור | لم يُترك أحد
 It ate the whole team | הוא אכל את כל הקבוצה | أكل الفريق كله
 You found the secret ending. From tonight it guards the gate. | מצאתם את הסוף הסודי. מהלילה הוא שומר על השער. | وجدتم النهاية السرية. من الليلة هو حارس البوابة.

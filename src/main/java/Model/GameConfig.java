@@ -18,7 +18,15 @@ public final class GameConfig {
     public static final int MAX_NAME_LENGTH = 16;
 
     /** One player row of the setup screen. {@code computer} is true for a computer player. */
-    public record Seat(String name, PlayerColor color, boolean computer) {
+    public record Seat(String name, PlayerColor color, boolean computer, BotStyle style) {
+        public Seat {
+            style = computer ? style : BotStyle.NORMAL;
+        }
+
+        public Seat(String name, PlayerColor color, boolean computer) {
+            this(name, color, computer, BotStyle.NORMAL);
+        }
+
         public Seat(String name, PlayerColor color) {
             this(name, color, false);
         }
@@ -68,7 +76,12 @@ public final class GameConfig {
 
         /** Adds a player that is played by a person or by the computer. */
         public Builder seat(String name, PlayerColor color, boolean computer) {
-            seats.add(new Seat(name == null ? "" : name.strip(), color, computer));
+            return seat(name, color, computer, BotStyle.NORMAL);
+        }
+
+        /** Adds a computer player with a character; for a person it doesn't matter. */
+        public Builder seat(String name, PlayerColor color, boolean computer, BotStyle style) {
+            seats.add(new Seat(name == null ? "" : name.strip(), color, computer, style));
             return this;
         }
 

@@ -1,5 +1,6 @@
 package View.screens;
 
+import Model.BotStyle;
 import Model.PlayerColor;
 import View.ui.Anim;
 import View.ui.Field;
@@ -40,6 +41,7 @@ final class SetupSeat extends JPanel {
     final JTextField name;
     final SetupSwatches swatches;
     final Segmented<Boolean> who;
+    final SetupStyle style;
     final GameButton remove;
     final SetupJoin join;
     PlayerColor color;
@@ -62,7 +64,7 @@ final class SetupSeat extends JPanel {
     private final Skin badge = new Skin();
     private final SetupMan man = new SetupMan();
 
-    SetupSeat(SetupScreen screen, int index, String initialName, PlayerColor color, boolean computer) {
+    SetupSeat(SetupScreen screen, int index, String initialName, PlayerColor color, boolean computer, BotStyle character) {
         super(null);
         this.screen = screen;
         this.index = index;
@@ -93,7 +95,9 @@ final class SetupSeat extends JPanel {
         who = new Segmented<>(List.of(false, true), c -> c ? "Computer" : "Person", computer)
                 .icons(c -> c ? Icon.BOT : Icon.USER);
         who.getAccessibleContext().setAccessibleName(Words.say("Player " + (index + 1) + " is played by"));
+        style = new SetupStyle(index, character);
         who.onChange(c -> {
+            showStyle();
             hop();
             screen.refreshStatus();
         });
@@ -106,6 +110,7 @@ final class SetupSeat extends JPanel {
         add(name);
         add(swatches);
         add(who);
+        add(style);
         add(remove);
         add(join);
     }
@@ -134,6 +139,8 @@ final class SetupSeat extends JPanel {
         y -= 8 + 42;
         name.setBounds(PAD, y, w - PAD * 2, 42);
         stageBottom = y - 4;
+        // beside the round badge, over the feet of the man
+        style.setBounds(PAD, stageBottom - 46, w - PAD - 62, SetupStyle.HIGH);
         remove.setBounds(w - 10 - 30, 10, 30, 30);
     }
 
@@ -144,7 +151,13 @@ final class SetupSeat extends JPanel {
         name.setVisible(nowTaken);
         swatches.setVisible(nowTaken);
         who.setVisible(nowTaken);
+        showStyle();
         join.setVisible(!nowTaken);
+    }
+
+    /** Only a computer in a normal game has a character. */
+    private void showStyle() {
+        style.setVisible(taken && who.value() && !screen.isHunt());
     }
 
     /** A player sits down: the card comes up and the man steps out of the dark. */

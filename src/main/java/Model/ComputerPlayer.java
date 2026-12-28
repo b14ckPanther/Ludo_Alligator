@@ -35,46 +35,14 @@ public final class ComputerPlayer {
         return moves.stream().max(Comparator.comparingDouble(m -> score(game, m))).orElseThrow();
     }
 
-    /**
-     * Higher is better: reaching the finish, capturing, leaving the castle,
-     * landing on a safe or home square, getting away from danger.
-     * Landing where an opponent can capture next turn counts against it.
-     */
+    /** Higher is better. The character of the player gives the points, and a little luck decides between equals. */
     double score(Game game, Move move) {
-        Board board = game.board();
-        List<Square> route = board.route(move.piece().color());
-        Square target = route.get(move.to());
-        double score = random.nextDouble() * 0.5;
-        if (move.to() == board.finishIndex()) {
-            score += 100;
-        }
-        if (move.isEnter()) {
-            score += 40;
-        }
-        if (target.isProtected()) {
-            score += 15;
-        } else {
-            long victims = game.piecesOn(target).stream()
-                    .filter(p -> p.color() != move.piece().color()).count();
-            score += victims == 1 ? 60 : 0;
-        }
-        if (target.type() == SquareType.HOME) {
-            score += 20;
-        }
-        if (target.type() == SquareType.SURPRISE) {
-            score += 8;
-        }
-        if (inDanger(game, move.piece().color(), target)) {
-            score -= 30;
-        }
-        if (!move.isEnter() && inDanger(game, move.piece().color(), route.get(move.from()))) {
-            score += 20;
-        }
-        return score + move.to() * 0.1;
+        double luck = random.nextDouble() * 0.5;
+        return luck + game.playerOf(move.piece().color()).style().strategy().score(game, move);
     }
 
     /** True if an opponent piece is 1 to 6 squares behind this unprotected square. */
-    boolean inDanger(Game game, PlayerColor me, Square square) {
+    static boolean inDanger(Game game, PlayerColor me, Square square) {
         if (square.isProtected() || !square.isTrack()) {
             return false;
         }
@@ -94,11 +62,12 @@ public final class ComputerPlayer {
 
     /** The answer it gives: right with a chance that drops with the level, otherwise a wrong one. */
     public int answer(Question question) {
-        double knows = switch (question.level()) {
-            case EASY -> KNOWS_EASY;
-            case MEDIUM -> KNOWS_MEDIUM;
-            case HARD -> KNOWS_HARD;
-        };
+        return answer(question, BotStyle.NORMAL);
+    }
+
+    /** The same for a character: the clever one knows more. */
+    public int answer(Question question, BotStyle style) {
+        double knows = style.strategy().knows(question.level());
         if (random.nextDouble() < knows) {
             return question.correctIndex();
         }

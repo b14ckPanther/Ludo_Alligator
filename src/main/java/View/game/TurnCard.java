@@ -1,8 +1,11 @@
 package View.game;
 
+import Model.BotStyle;
 import Model.Player;
 import View.ui.Anim;
+import View.ui.BotLook;
 import View.ui.DamascusCard;
+import View.ui.Icons;
 import View.ui.Text;
 import View.ui.Theme;
 import View.ui.Words;
@@ -43,6 +46,14 @@ final class TurnCard extends JComponent {
     void setAlligator(String name) {
         alligator = name;
         repaint();
+    }
+
+    /** The character of a computer, next to the words "Yellow's turn". */
+    private static void paintStyle(Graphics2D g, BotStyle style, double x, double y, double end) {
+        Icons.draw(g, BotLook.icon(style), x, y - 12, 15, BotLook.color(style));
+        g.setFont(Text.shrink(g, Theme.ui(700, 13.5f), style.displayName(), (float) (end - x - 20)));
+        g.setColor(Theme.mix(BotLook.color(style), Color.WHITE, 0.3f));
+        Words.draw(g, style.displayName(), x + 20, y);
     }
 
     /** Short help text under the name of the player. */
@@ -92,7 +103,11 @@ final class TurnCard extends JComponent {
         float tx = (float) (x + d + 16);
         g.setFont(Theme.ui(600, 12.5f));
         g.setColor(Theme.alpha(Theme.CHALK, 0.75f));
-        Words.draw(g, alligator == null ? p.color().displayName() + "'s turn" : "The alligator's turn", tx, (float) (y + 16));
+        String turn = alligator == null ? p.color().displayName() + "'s turn" : "The alligator's turn";
+        Words.draw(g, turn, tx, (float) (y + 16));
+        if (alligator == null && p.style() != BotStyle.NORMAL) {
+            paintStyle(g, p.style(), tx + Words.width(g.getFontMetrics(), turn) + 12, y + 16, w - (timed ? 66 : 20));
+        }
         g.setFont(Theme.display(900, 21f));
         g.setColor(Theme.CHALK);
         FontMetrics fm = g.getFontMetrics();

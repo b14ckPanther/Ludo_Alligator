@@ -49,7 +49,11 @@ public final class Icons {
         SHIELD(Icons::shield),
         DICE(Icons::dice),
         GEAR(Icons::gear),
-        ALLIGATOR(Icons::alligator);
+        ALLIGATOR(Icons::alligator),
+        BLADES(Icons::blades),
+        GUARD(Icons::guard),
+        RUN(Icons::run),
+        EYE(Icons::eye);
 
         private final Consumer<Graphics2D> painter;
 
@@ -204,6 +208,45 @@ public final class Icons {
     private static void search(Graphics2D g) {
         g.draw(new Ellipse2D.Double(4, 4, 12, 12));
         g.draw(new Line2D.Double(14.5, 14.5, 20, 20));
+    }
+
+    /** Two crossed swords. */
+    private static void blades(Graphics2D g) {
+        g.draw(new Line2D.Double(4, 4, 17, 17));
+        g.draw(new Line2D.Double(20, 4, 7, 17));
+        g.draw(new Line2D.Double(13, 20, 20, 13));
+        g.draw(new Line2D.Double(11, 20, 4, 13));
+    }
+
+    /** The outline of a shield. */
+    private static void guard(Graphics2D g) {
+        Path2D s = new Path2D.Double();
+        s.moveTo(12, 2.5);
+        s.lineTo(20, 5.5);
+        s.curveTo(20, 13, 17, 18.5, 12, 21.5);
+        s.curveTo(7, 18.5, 4, 13, 4, 5.5);
+        s.closePath();
+        g.draw(s);
+        g.draw(new Line2D.Double(12, 8, 12, 15.5));
+    }
+
+    private static void run(Graphics2D g) {
+        for (int i = 0; i < 3; i++) {
+            Path2D p = new Path2D.Double();
+            p.moveTo(3 + i * 6.5, 5);
+            p.lineTo(9 + i * 6.5, 12);
+            p.lineTo(3 + i * 6.5, 19);
+            g.draw(p);
+        }
+    }
+
+    private static void eye(Graphics2D g) {
+        Path2D e = new Path2D.Double();
+        e.moveTo(1.5, 12);
+        e.quadTo(12, 1, 22.5, 12);
+        e.quadTo(12, 23, 1.5, 12);
+        g.draw(e);
+        g.fill(new Ellipse2D.Double(8.3, 8.3, 7.4, 7.4));
     }
 
     /** Its head from the side, with an open mouth. */

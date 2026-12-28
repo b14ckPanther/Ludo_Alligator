@@ -12,6 +12,7 @@ public final class Player {
     private final PlayerColor color;
     private final List<Piece> pieces = new ArrayList<>();
     private final boolean computer;
+    private final BotStyle style;
     private int rank;
     private boolean skipNextTurn;
 
@@ -20,6 +21,11 @@ public final class Player {
     }
 
     public Player(String name, PlayerColor color, boolean computer) {
+        this(name, color, computer, BotStyle.NORMAL);
+    }
+
+    public Player(String name, PlayerColor color, boolean computer, BotStyle style) {
+        this.style = style;
         this.name = name;
         this.color = color;
         this.computer = computer;
@@ -52,6 +58,11 @@ public final class Player {
     /** True if the computer plays this player (DB-2). */
     public boolean isComputer() {
         return computer;
+    }
+
+    /** How the computer plays this player; a person has no character. */
+    public BotStyle style() {
+        return style;
     }
 
     public boolean hasFinished() {
