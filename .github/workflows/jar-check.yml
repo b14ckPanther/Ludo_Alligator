@@ -67,12 +67,12 @@ jobs:
       - name: Start the game with run.sh
         if: runner.os != 'Windows'
         run: |
+          # -a takes a free virtual screen: the one of the step before can still be closing
           if [ "$RUNNER_OS" = "Linux" ]; then
-            Xvfb :99 -screen 0 1440x900x24 &
-            export DISPLAY=:99
-            sleep 2
+            xvfb-run -a -s '-screen 0 1440x900x24' ./run.sh &
+          else
+            ./run.sh &
           fi
-          ./run.sh &
           sleep 12
           if pgrep -f Ludo_Alligator.jar > /dev/null; then
             echo "Game is running"
