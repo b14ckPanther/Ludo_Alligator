@@ -35,6 +35,7 @@ import javax.swing.JLayeredPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.KeyStroke;
+import javax.swing.SwingUtilities;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
@@ -42,6 +43,7 @@ import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.event.ActionEvent;
+import java.awt.geom.Point2D;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;
@@ -49,6 +51,7 @@ import java.util.EnumSet;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Random;
 import java.util.Set;
 
 /**
@@ -82,6 +85,8 @@ public final class HuntScreen extends Screen implements HuntListener, Playable {
         void again();
     }
 
+    /** One of so many rolls flies out of the window: it happens in about one hunt of four. */
+    private static final int ESCAPES = 40;
     private static final double COMPUTER_PACE = 0.6;
     private static final Color WATER = new Color(0x5FC6D8);
 
@@ -107,6 +112,11 @@ public final class HuntScreen extends Screen implements HuntListener, Playable {
     private final BetrayalCutIn push = new BetrayalCutIn();
     private final List<String> traitors = new ArrayList<>();
     private final BreakOut breakOut = new BreakOut();
+    private final DieEscape escape;
+    /** Once in a hunt the die may fly out of the window. This luck has nothing to do with the numbers. */
+    private final Random luck = new Random();
+    private boolean escaped;
+    private boolean escapeNow;
     /** Whose bite and whose hit already had its scene: each player has one of both in a hunt. */
     private final Map<HuntCutIn.Scene, Set<PlayerColor>> scenesShown = new EnumMap<>(HuntCutIn.Scene.class);
     private final int pictures;
@@ -129,6 +139,7 @@ public final class HuntScreen extends Screen implements HuntListener, Playable {
         boardView = new BoardView(new HuntTable());
         layer = new HuntLayer(boardView, hunt);
         boardView.setLayer(layer);
+        escape = new DieEscape(layer.model());
         bar = new HuntBar(hunt);
         turnCard = new TurnCard(() -> shown);
         team = new HuntTeam(hunt, () -> shown, eaten::contains);
@@ -167,6 +178,9 @@ public final class HuntScreen extends Screen implements HuntListener, Playable {
         layers.add(betrayal, JLayeredPane.MODAL_LAYER);
         layers.add(push, JLayeredPane.MODAL_LAYER);
         layers.add(breakOut, JLayeredPane.MODAL_LAYER);
+        layers.add(escape, JLayeredPane.MODAL_LAYER);
+        escape.behind(base::paint);
+        breakOut.behind(base::paint);
         layers.add(film, JLayeredPane.MODAL_LAYER);
         cutIn.behind(base::paint);
         push.behind(base::paint);
@@ -359,6 +373,8 @@ public final class HuntScreen extends Screen implements HuntListener, Playable {
             push.skip();
         } else if (breakOut.isOpen()) {
             breakOut.skip();
+        } else if (escape.isOpen()) {
+            escape.skip();
         } else if (rules.isOpen()) {
             rules.go();
         } else if (questionDialog.isShowingResult()) {
@@ -400,6 +416,8 @@ public final class HuntScreen extends Screen implements HuntListener, Playable {
             push.skip();
         } else if (breakOut.isOpen()) {
             breakOut.skip();
+        } else if (escape.isOpen()) {
+            escape.skip();
         } else if (rules.isOpen()) {
             rules.go();
         } else if (endCard.isOpen()) {
@@ -650,6 +668,7 @@ public final class HuntScreen extends Screen implements HuntListener, Playable {
         boardView.playIntro();
         Sfx.get().loadClips(HuntLayer.SOUNDS);
         Sfx.get().loadClips(BreakOut.CLIPS);
+        Sfx.get().loadClips(DieEscape.CLIPS);
         Sfx.get().score("hunt/calm");
         boardView.setTurn(shown.color());
         boardView.setAmbient(true);
@@ -666,6 +685,7 @@ public final class HuntScreen extends Screen implements HuntListener, Playable {
         betrayal.close();
         push.close();
         breakOut.close();
+        escape.close();
         CaptureCutIn.letGo(pictures);
         endCard.close();
         rules.close();
@@ -706,6 +726,9 @@ public final class HuntScreen extends Screen implements HuntListener, Playable {
 
     @Override
     public void rolled(Player player, int number) {
+        if (escapes(player)) {
+            sequencer.add(this::letDieEscape);
+        }
         sequencer.add(done -> dice.play(new DiceRoll(number), pace, () -> {
             rollResult.setText("Move " + number + (number == 1 ? " square" : " squares"));
             Anim.delay((int) (220 * pace), done);
@@ -855,6 +878,34 @@ public final class HuntScreen extends Screen implements HuntListener, Playable {
                 done.run();
             });
         });
+    }
+
+    /** The next roll flies out of the window. */
+    public void escapeNext() {
+        escapeNow = true;
+    }
+
+    /** Never in the tour, and never for the computer, whose turns are quick. */
+    private boolean escapes(Player player) {
+        boolean now = escapeNow || !tour && !escaped && !player.isComputer() && luck.nextInt(ESCAPES) == 0;
+        escapeNow = false;
+        escaped |= now;
+        return now && DieEscape.isAllowed();
+    }
+
+    private void letDieEscape(Runnable done) {
+        boardView.hideTip();
+        boardView.rest(); // the window may get another size while the board stands still
+        boardView.hold(true);
+        escape.play(() -> {
+            layer.setOutside(true);
+            Point2D lay = dice.takeAway();
+            return SwingUtilities.convertPoint(dice, (int) lay.getX(), (int) lay.getY(), escape);
+        }, () -> {
+            boardView.hold(false);
+            done.run();
+        });
+        layer.setOutside(false); // only the picture under the scene is without it
     }
 
     /** Furious, it breaks out of the game itself. The board stands still under it. */

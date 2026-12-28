@@ -72,12 +72,24 @@ public final class MainFrame extends JFrame implements BoardLight, DesktopWindow
 
     /** macOS tells when the window arrived; if it doesn't, the game goes on after this time. */
     private static final int STEP_MILLIS = 2500;
+    private static final Dimension LEAST = new Dimension(1120, 700);
+    /** The part of the screen that the game takes while a scene plays over the desktop. */
+    private static final double SMALL = 0.64;
+    /** A menu bar this high has the camera of a MacBook in it. */
+    private static final int NOTCH = 30;
+    private static final int GLIDE_MILLIS = 420;
+    private static final int STILL_MILLIS = 120;
+    private static final int STILL_TRIES = 5;
     /** True while a scene plays over the desktop: the option Fullscreen stays, only the window is smaller. */
     private boolean steppedBack;
-    /** Where the window was before it stepped back, or on macOS where it is without the full screen; null before that. */
+    /** Where the window was before it stepped back; null if macOS had it in the full screen. */
     private Rectangle placeBefore;
-    /** Runs once when macOS has taken the window out of the full screen. */
-    private Runnable whenOut;
+    /** Runs once when macOS has brought the window in or out of the full screen. */
+    private Runnable whenThere;
+    private boolean there;
+    /** Under the full screen the window waits in the middle: from there it steps back in one move. */
+    private boolean parked;
+    private final StillPicture still = new StillPicture(getLayeredPane(), stage);
 
     public MainFrame() {
         super("Ludo - Alligator");
@@ -96,11 +108,14 @@ public final class MainFrame extends JFrame implements BoardLight, DesktopWindow
                 }
             }
         });
-        setMinimumSize(new Dimension(1120, 700));
+        setMinimumSize(LEAST);
         Dimension screen = Toolkit.getDefaultToolkit().getScreenSize();
         setSize(Math.min(1400, screen.width - 80), Math.min(900, screen.height - 80));
         setLocationRelativeTo(null);
         windowedBounds = getBounds();
+        if (Settings.window() == Settings.Window.FULLSCREEN && mac != null) {
+            park();
+        }
         setGlassPane(leaveDialog);
 
         // on macOS the content goes under a transparent title bar
@@ -251,6 +266,9 @@ public final class MainFrame extends JFrame implements BoardLight, DesktopWindow
         if (mac != null) {
             fullscreen = on;
             if (isShowing()) {
+                if (on) {
+                    park();
+                }
                 mac.set(on);
             }
             return;
@@ -292,15 +310,37 @@ public final class MainFrame extends JFrame implements BoardLight, DesktopWindow
         stage.repaint();
     }
 
+    private void park() {
+        if (!parked) {
+            parked = true;
+            windowedBounds = getBounds();
+            setMinimumSize(null);
+            Dimension full = getGraphicsConfiguration().getBounds().getSize();
+            int bar = Toolkit.getDefaultToolkit().getScreenInsets(getGraphicsConfiguration()).top;
+            if (bar >= NOTCH) {
+                full.height -= bar; // the full screen begins under the camera
+            }
+            setBounds(middle(full));
+        }
+    }
+
     /** The player went in or out with the green button or a gesture: the option follows. */
     private void macChanged(boolean on) {
-        if (steppedBack) {
-            Runnable next = whenOut;
-            whenOut = null;
-            if (!on && next != null) {
+        if (whenThere != null) {
+            if (on == there) {
+                Runnable next = whenThere;
+                whenThere = null;
                 next.run();
             }
             return;
+        }
+        if (steppedBack) {
+            return;
+        }
+        if (!on && parked) {
+            parked = false;
+            setBounds(windowedBounds);
+            setMinimumSize(LEAST);
         }
         fullscreen = on;
         Settings.Window now = on ? Settings.Window.FULLSCREEN : Settings.Window.WINDOWED;
@@ -318,59 +358,115 @@ public final class MainFrame extends JFrame implements BoardLight, DesktopWindow
 
     @Override
     public void stepBack(Runnable arrived) {
-        if (steppedBack || !fullscreen || !canStepBack()) {
+        if (steppedBack || !canStepBack()) {
             SwingUtilities.invokeLater(arrived);
             return;
         }
         steppedBack = true;
-        Rectangle screen = getGraphicsConfiguration().getBounds();
-        placeBefore = null;
-        Runnable small = () -> {
+        still.cover();
+        setMinimumSize(null); // the scene shows a picture of the game, which can be small
+        Rectangle middle = middle(getSize());
+        Runnable small = () -> glide(middle, () -> still.uncover(arrived));
+        if (mac != null && fullscreen) {
+            placeBefore = null;
+            moveOnMac(false, small);
+        } else {
             placeBefore = getBounds();
-            Dimension least = getMinimumSize();
-            int w = Math.min(screen.width, Math.max(least.width, screen.width * 58 / 100));
-            int h = Math.min(screen.height, Math.max(least.height, screen.height * 66 / 100));
-            setBounds(screen.x + Math.max(0, screen.width - w - screen.width / 40), screen.y + (screen.height - h) / 2,
-                    w, h);
-            validate();
-            arrived.run();
-        };
-        if (mac == null) {
             small.run();
+        }
+    }
+
+    @Override
+    public void comeBack(Runnable inPlace, Runnable arrived) {
+        if (!steppedBack) {
+            inPlace.run();
+            arrived.run();
             return;
         }
-        whenOut = small;
-        mac.set(false);
+        steppedBack = false;
+        still.cover();
+        boolean full = Settings.window() == Settings.Window.FULLSCREEN;
+        Runnable back = () -> {
+            inPlace.run();
+            still.uncover(arrived);
+            if (current != null) {
+                current.requestFocusInWindow();
+            }
+        };
+        if (mac != null && full) {
+            fullscreen = true;
+            moveOnMac(true, back); // it grows out of the middle, without a stop at its old place
+        } else if (full == fullscreen) {
+            glide(placeBefore != null ? placeBefore : windowedBounds, back);
+        } else {
+            setFullscreen(full); // the option was changed meanwhile
+            if (mac != null) {
+                glide(windowedBounds, back);
+            } else {
+                back.run();
+            }
+        }
+    }
+
+    /** Lets macOS move the window in or out of the full screen; {@code then} runs once when it is there. */
+    private void moveOnMac(boolean full, Runnable then) {
+        whenThere = then;
+        there = full;
+        mac.set(full);
         Anim.delay(STEP_MILLIS, () -> {
-            if (whenOut == small) {
-                whenOut = null;
-                small.run();
+            if (whenThere == then) {
+                whenThere = null;
+                then.run();
             }
         });
     }
 
-    @Override
-    public void comeBack() {
-        if (!steppedBack) {
+    /** This size made smaller, in the middle of the screen, with some of the desktop on every side. */
+    private Rectangle middle(Dimension size) {
+        Rectangle screen = getGraphicsConfiguration().getBounds();
+        double k = Math.min(1, Math.min(SMALL * screen.width / size.width, SMALL * screen.height / size.height));
+        int w = (int) Math.round(size.width * k);
+        int h = (int) Math.round(size.height * k);
+        return new Rectangle(screen.x + (screen.width - w) / 2, screen.y + (screen.height - h) / 2, w, h);
+    }
+
+    /** Moves the window there, a little with every frame. */
+    private void glide(Rectangle to, Runnable arrived) {
+        boolean back = steppedBack;
+        Rectangle from = getBounds();
+        if (from.equals(to)) {
+            standStill(to, back, STILL_TRIES, arrived);
             return;
         }
-        steppedBack = false;
-        whenOut = null;
-        if (placeBefore != null) {
-            setBounds(placeBefore);
-        }
-        boolean full = Settings.window() == Settings.Window.FULLSCREEN;
-        if (mac != null) {
-            fullscreen = full;
-            mac.set(full);
-        } else if (!full) {
-            setFullscreen(false);
-        }
-        validate();
-        stage.repaint();
-        if (current != null) {
-            current.requestFocusInWindow();
-        }
+        Anim.run(GLIDE_MILLIS, Anim.Ease.IN_OUT_CUBIC, t -> {
+            if (steppedBack == back) {
+                setBounds(between(from.x, to.x, t), between(from.y, to.y, t), between(from.width, to.width, t),
+                        between(from.height, to.height, t));
+            }
+        }, () -> standStill(to, back, STILL_TRIES, arrived));
+    }
+
+    private static int between(int from, int to, double t) {
+        return (int) Math.round(from + (to - from) * t);
+    }
+
+    /** macOS may still move the window after it left the full screen, so it is put back until it stays. */
+    private void standStill(Rectangle place, boolean back, int tries, Runnable arrived) {
+        Anim.delay(STILL_MILLIS, () -> {
+            if (steppedBack != back) {
+                return; // the scene was skipped
+            }
+            if (tries > 0 && !getBounds().equals(place)) {
+                setBounds(place);
+                standStill(place, back, tries - 1, arrived);
+                return;
+            }
+            if (!steppedBack) {
+                setMinimumSize(LEAST);
+            }
+            validate();
+            arrived.run();
+        });
     }
 
     /** On macOS: the window becomes the screen's fullscreen window (no menu bar, no Dock). */

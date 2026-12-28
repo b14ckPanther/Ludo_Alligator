@@ -53,6 +53,8 @@ final class ShowController {
     private Object waitsFor;
     private long since;
     private int betrayals;
+    /** The moment is over when the die shows its number. */
+    private boolean onlyRoll;
     /** Grows with every jump, so a screen that arrives late knows that it isn't wanted any more. */
     private int jump;
 
@@ -74,6 +76,7 @@ final class ShowController {
             case BREAK_OUT -> hunt(moment, ThreeMinutes.fury(decks.get()));
             case WIN_FILM -> game(moment, PlayerColor.RED);
             case BETRAYAL -> hunt(moment, ThreeMinutes.betrayal(decks.get(), TRAITORS.get(betrayals++ % TRAITORS.size())));
+            case DIE -> hunt(moment, ThreeMinutes.hunt(decks.get()));
         }
     }
 
@@ -82,6 +85,7 @@ final class ShowController {
         leave.run();
         leave = () -> { };
         look.stop();
+        onlyRoll = false;
         screen = null;
         game = null;
         hunt = null;
@@ -111,10 +115,14 @@ final class ShowController {
         controller.attach(huntScreen);
         huntScreen.asTour("Show again");
         leave = controller::leave;
+        onlyRoll = moment == Moment.DIE;
+        if (onlyRoll) {
+            huntScreen.escapeNext();
+        }
         put(moment, huntScreen, () -> {
             hunt = next;
             next.start();
-            watch(huntScreen, moment != Moment.HUNT); // the others begin in the middle of a turn
+            watch(huntScreen, moment != Moment.HUNT && moment != Moment.DIE); // the others begin in the middle of a turn
         });
     }
 
@@ -165,7 +173,7 @@ final class ShowController {
 
     private boolean isOver() {
         Object phase = phase();
-        return phase == HuntPhase.OVER || phase == TurnPhase.GAME_OVER
+        return phase == HuntPhase.OVER || phase == TurnPhase.GAME_OVER || onlyRoll && phase == HuntPhase.MOVE
                 || begun && (phase == HuntPhase.ROLL || phase == TurnPhase.ROLL);
     }
 
