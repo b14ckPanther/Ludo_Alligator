@@ -269,7 +269,7 @@ public final class SplashScreen extends JComponent {
         int y = h - Math.max(46, h / 16);
         float real = loaded ? (builtAt >= 0 ? 1f : 0.95f) : progress * 0.95f;
         shown += (real - shown) * 0.18f;
-        g.setFont(Theme.display(900, 34f));
+        g.setFont(Theme.logo(34f));
         g.setColor(BRASS);
         Words.draw(g, "GROUP ALLIGATOR", x, y - 18);
         g.setColor(Theme.alpha(BRASS, 0.25f));
