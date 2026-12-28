@@ -25,6 +25,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import javax.swing.SwingUtilities;
+import java.awt.Component;
+import java.awt.Container;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
@@ -58,7 +60,7 @@ class ShowControllerTest {
         leave();
         shown = screen;
         screen.setSize(1280, 800);
-        screen.doLayout();
+        layOut(screen);
         screen.onShow();
         there.run();
     }, () -> new QuestionDeck(ShowControllerTest::bank, new Random(1)), () -> {
@@ -74,6 +76,16 @@ class ShowControllerTest {
             }
         }
         return bank;
+    }
+
+    /** There is no window that does it. */
+    private static void layOut(Container part) {
+        part.doLayout();
+        for (Component child : part.getComponents()) {
+            if (child instanceof Container inner) {
+                layOut(inner);
+            }
+        }
     }
 
     private void leave() {
@@ -183,8 +195,10 @@ class ShowControllerTest {
 
     @Test
     void theBoardRestsInTheWeather() throws Exception {
+        long begun = System.nanoTime();
         watch(Extra.WEATHER);
         assertEquals(0, rolls);
+        assertTrue((System.nanoTime() - begun) / 1e6 > 0.04 * GameScreen.WEATHER_MILLIS, "nobody could see it");
     }
 
     @Test

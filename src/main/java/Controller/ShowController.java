@@ -19,7 +19,6 @@ import View.game.HuntScreen;
 import View.game.Playable;
 import View.screens.MangaScreen;
 import View.screens.ThousandScreen;
-import View.ui.Anim;
 
 import javax.swing.Timer;
 import java.util.List;
@@ -156,7 +155,11 @@ final class ShowController {
             case THROW -> {
                 Game next = ThreeMinutes.game(decks.get());
                 play(again, next, s -> {
-                    acts = List.of(new Act(() -> !begun && next.phase() == TurnPhase.ROLL, STEP, s::throwDice));
+                    // once: if the hand misses the board, the dice roll as always
+                    acts = List.of(new Act(() -> !begun && next.phase() == TurnPhase.ROLL, STEP, () -> {
+                        acts = List.of();
+                        s.throwDice();
+                    }));
                     begin(next, s);
                 });
             }
@@ -196,13 +199,16 @@ final class ShowController {
         until = System.nanoTime() + (long) (pace * millis * 1_000_000);
     }
 
+    /** A clock of its own: reduced motion makes the waits of {@code Anim} short, and then nobody would see it. */
     private void goHomeAfter(int millis) {
         int mine = jump;
-        Anim.delay((int) (pace * millis), () -> {
+        Timer wait = new Timer((int) (pace * millis), e -> {
             if (jump == mine) {
                 goHome();
             }
         });
+        wait.setRepeats(false);
+        wait.start();
     }
 
     /** Every wait takes this part of its time; the tests don't have all day. */
