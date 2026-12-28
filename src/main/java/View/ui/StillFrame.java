@@ -20,6 +20,8 @@ public final class StillFrame {
     private int width;
     private int height;
     private double sharp;
+    /** The picture has the {@link OldLook}. */
+    private boolean old;
     /** The same picture kept on the graphics card, for {@link #paintOnCard}. */
     private VolatileImage onCard;
 
@@ -85,7 +87,7 @@ public final class StillFrame {
             return;
         }
         double scale = Math.max(1, Math.min(3, ((Graphics2D) g0).getTransform().getScaleX()));
-        if (picture == null || w != width || h != height || scale != sharp) {
+        if (picture == null || w != width || h != height || scale != sharp || old != OldLook.on()) {
             picture = new BufferedImage((int) Math.ceil(w * scale), (int) Math.ceil(h * scale),
                     BufferedImage.TYPE_INT_ARGB_PRE);
             Graphics2D gi = picture.createGraphics();
@@ -95,6 +97,7 @@ public final class StillFrame {
             width = w;
             height = h;
             sharp = scale;
+            old = OldLook.on();
         }
         Graphics2D g = (Graphics2D) g0.create();
         g.drawImage(picture, AffineTransform.getScaleInstance(1 / scale, 1 / scale), null);

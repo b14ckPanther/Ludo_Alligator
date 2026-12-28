@@ -14,6 +14,10 @@ public final class Anim {
     private static final FrameClock TIMER = new FrameClock(Anim::tick);
     private static boolean reducedMotion = Settings.motion() == Settings.Motion.REDUCED;
 
+    /** When the animations were stopped, or 0; and how long they stood still so far. */
+    private static long heldAt;
+    private static long lost;
+
     private Anim() { }
 
     public static boolean reducedMotion() { return reducedMotion; }
@@ -44,8 +48,29 @@ public final class Anim {
                 false);
     }
 
-    private static void tick() {
+    /** While held, everything that moves by this clock stands still, and then goes on from there. */
+    public static void hold(boolean on) {
+        if (on == (heldAt != 0)) {
+            return;
+        }
         long now = System.nanoTime();
+        if (on) {
+            heldAt = now;
+        } else {
+            lost += now - heldAt;
+            heldAt = 0;
+        }
+    }
+
+    private static long now() {
+        return (heldAt != 0 ? heldAt : System.nanoTime()) - lost;
+    }
+
+    private static void tick() {
+        if (heldAt != 0) {
+            return;
+        }
+        long now = now();
         for (Tween t : new ArrayList<>(ACTIVE)) {
             if (t.cancelled) {
                 ACTIVE.remove(t);
@@ -72,7 +97,7 @@ public final class Anim {
     }
 
     public static final class Tween {
-        private final long start = System.nanoTime();
+        private final long start = now();
         private final int millis;
         private final Ease ease;
         private final DoubleConsumer update;

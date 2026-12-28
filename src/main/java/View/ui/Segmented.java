@@ -137,7 +137,7 @@ public class Segmented<T> extends A11yComponent {
         g.setColor(Theme.alpha(DamascusCard.BRASS, 0.5f));
         g.draw(DamascusCard.plate(0.5, 0.5, w - 1, h - 1, 10));
         Color acc = accent.apply(options.get(selected));
-        if (acc.equals(Theme.CHALK)) {
+        if (acc.equals(Theme.CHALK) && !OldLook.on()) {
             acc = DamascusCard.BRASS; // no color of its own: brass, like the main buttons
         }
         g.setColor(acc);

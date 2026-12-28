@@ -18,7 +18,7 @@ import java.util.Random;
  * the city.
  */
 public final class DamascusCard {
-    public static final Color BRASS = new Color(0xD9A441);
+    public static final Color BRASS = Theme.live(new Color(0xD9A441), new Color(0xD9A441), new Color(0x5C777B));
     private static final Color PEARL = new Color(0xE9DCC3);
     /** How much is cut from the corners of a page. */
     public static final double CUT = 26;
@@ -29,6 +29,9 @@ public final class DamascusCard {
 
     /** A plate with cut corners. */
     public static Shape plate(double x, double y, double w, double h, double cut) {
+        if (OldLook.on()) {
+            return OldLook.plate(x, y, w, h, cut);
+        }
         Path2D.Double p = new Path2D.Double();
         p.moveTo(x + cut, y);
         p.lineTo(x + w - cut, y);
@@ -44,6 +47,9 @@ public final class DamascusCard {
 
     /** A star with eight points round (cx, cy). */
     public static Shape star(double cx, double cy, double r) {
+        if (OldLook.on()) {
+            return OldLook.dot(cx, cy, r);
+        }
         Path2D.Double p = new Path2D.Double();
         for (int i = 0; i < 16; i++) {
             double a = Math.PI * i / 8;
@@ -60,6 +66,10 @@ public final class DamascusCard {
 
     /** The whole card: shadow, wood, frame and the bands of stars at the top and the bottom. */
     public static void paint(Graphics2D g0, double x, double y, double w, double h, Color accent) {
+        if (OldLook.on()) {
+            OldLook.card(g0, x, y, w, h, accent);
+            return;
+        }
         Graphics2D g = (Graphics2D) g0.create();
         for (int i = 6; i >= 1; i--) {
             g.setColor(new Color(0, 0, 0, 22));
@@ -102,6 +112,10 @@ public final class DamascusCard {
      * shines through a little.
      */
     public static void page(Graphics2D g0, double x, double y, double w, double h) {
+        if (OldLook.on()) {
+            OldLook.card(g0, x, y, w, h, Theme.LINE_STRONG);
+            return;
+        }
         Graphics2D g = (Graphics2D) g0.create();
         Shape card = plate(x + 1, y + 1, w - 2, h - 2, CUT);
         g.setPaint(new GradientPaint(0, (float) y, new Color(0x36, 0x1F, 0x11, 226), 0, (float) (y + h), new Color(0x17, 0x0C, 0x06, 238)));
@@ -151,7 +165,7 @@ public final class DamascusCard {
     public static void quiet(Graphics2D g0, double w, double h) {
         Graphics2D g = (Graphics2D) g0.create();
         Shape shape = plate(1, 1, w - 2, h - 2, 12);
-        g.setColor(new Color(27, 13, 6, 178));
+        g.setColor(OldLook.or(new Color(6, 23, 27, 150), new Color(27, 13, 6, 178)));
         g.fill(shape);
         g.setColor(Theme.alpha(BRASS, 0.55f));
         g.setStroke(new BasicStroke(1.2f));
