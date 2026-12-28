@@ -1,5 +1,6 @@
 package View.game;
 
+import View.ui.Turned;
 import View.Screen;
 import View.ui.GameButton;
 import View.ui.Sfx;
@@ -105,6 +106,7 @@ final class PauseMenu extends JComponent {
         }
         addPart(buttons, 0);
         add(card);
+        Turned.round(card);
 
         resume.onClick(onResume);
         quit.onClick(() -> confirm(true));

@@ -5,6 +5,7 @@ import View.ui.Anim;
 import View.ui.DamascusCard;
 import View.ui.Text;
 import View.ui.Theme;
+import View.ui.Words;
 
 import javax.swing.JComponent;
 import java.awt.BasicStroke;
@@ -52,6 +53,7 @@ final class TurnCard extends JComponent {
     @Override
     protected void paintComponent(Graphics g0) {
         Graphics2D g = Theme.quality(g0);
+        Words.turn(g, getWidth());
         Player p = shown.get();
         Color c = Theme.player(p.color());
         boolean timed = timer != null && timer.isShown();
@@ -78,18 +80,18 @@ final class TurnCard extends JComponent {
         float tx = (float) (x + d + 16);
         g.setFont(Theme.ui(600, 12.5f));
         g.setColor(Theme.alpha(Theme.CHALK, 0.75f));
-        g.drawString(p.color().displayName() + "'s turn", tx, (float) (y + 16));
+        Words.draw(g, p.color().displayName() + "'s turn", tx, (float) (y + 16));
         g.setFont(Theme.display(900, 21f));
         g.setColor(Theme.CHALK);
         FontMetrics fm = g.getFontMetrics();
         String name = p.name();
-        while (fm.stringWidth(name) > w - tx - (timed ? 66 : 20) && name.length() > 3) {
+        while (Words.width(fm, name) > w - tx - (timed ? 66 : 20) && name.length() > 3) {
             name = name.substring(0, name.length() - 1);
         }
-        g.drawString(name, tx, (float) (y + 40));
+        Words.drawAsIs(g, name, tx, (float) (y + 40));
         g.setFont(Text.shrink(g, Theme.ui(500, 13.5f), hint, w - tx - 8));
         g.setColor(Theme.CHALK_DIM);
-        g.drawString(hint, tx, (float) (y + 60));
+        Words.draw(g, hint, tx, (float) (y + 60));
         if (timed) {
             timer.paint(g, w - 38, 36, 20);
         }

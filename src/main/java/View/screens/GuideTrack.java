@@ -6,6 +6,7 @@ import View.ui.A11yComponent;
 import View.ui.Anim;
 import View.ui.Icons;
 import View.ui.Theme;
+import View.ui.Words;
 
 import javax.accessibility.AccessibleRole;
 import javax.swing.AbstractAction;
@@ -55,7 +56,7 @@ final class GuideTrack extends A11yComponent {
         MouseAdapter mouse = new MouseAdapter() {
             @Override
             public void mouseMoved(MouseEvent e) {
-                int over = squareAt(e.getX(), e.getY());
+                int over = squareAt(Words.turned(e.getX(), getWidth()), e.getY());
                 if (over != hovered) {
                     hovered = over;
                     setCursor(Cursor.getPredefinedCursor(over >= 0 ? Cursor.HAND_CURSOR : Cursor.DEFAULT_CURSOR));
@@ -71,7 +72,7 @@ final class GuideTrack extends A11yComponent {
 
             @Override
             public void mousePressed(MouseEvent e) {
-                int over = squareAt(e.getX(), e.getY());
+                int over = squareAt(Words.turned(e.getX(), getWidth()), e.getY());
                 if (over >= 0) {
                     requestFocusInWindow();
                     pick(over);
@@ -93,8 +94,8 @@ final class GuideTrack extends A11yComponent {
                 repaint();
             }
         });
-        getInputMap().put(KeyStroke.getKeyStroke("LEFT"), "before");
-        getInputMap().put(KeyStroke.getKeyStroke("RIGHT"), "after");
+        getInputMap().put(KeyStroke.getKeyStroke(Words.rightToLeft() ? "RIGHT" : "LEFT"), "before");
+        getInputMap().put(KeyStroke.getKeyStroke(Words.rightToLeft() ? "LEFT" : "RIGHT"), "after");
         getActionMap().put("before", new AbstractAction() {
             @Override
             public void actionPerformed(ActionEvent e) {
@@ -141,9 +142,9 @@ final class GuideTrack extends A11yComponent {
     }
 
     private void describe() {
-        getAccessibleContext().setAccessibleName("Chapters");
-        getAccessibleContext().setAccessibleDescription("Chapter " + (selected + 1) + " of " + CHAPTERS.length + ": "
-                + CHAPTERS[selected].title() + ". The left and right arrow keys change the chapter.");
+        getAccessibleContext().setAccessibleName(Words.say("Chapters"));
+        getAccessibleContext().setAccessibleDescription(Words.say("Chapter " + (selected + 1) + " of " + CHAPTERS.length + ": "
+                + CHAPTERS[selected].title() + ". The left and right arrow keys change the chapter."));
     }
 
     @Override
@@ -176,6 +177,7 @@ final class GuideTrack extends A11yComponent {
     @Override
     protected void paintComponent(Graphics g0) {
         Graphics2D g = Theme.quality(g0);
+        Words.turn(g, getWidth());
         double top = tileTop();
         double mid = top + TILE / 2;
 
@@ -221,7 +223,7 @@ final class GuideTrack extends A11yComponent {
             }
             g.setColor(here ? Theme.CHALK : i == hovered ? Theme.CHALK : reached ? Theme.CHALK_DIM : Theme.CHALK_FAINT);
             g.setFont(Theme.drawn(here ? 700 : 600, 12f));
-            g.drawString(chapter.shortTitle(), (float) (cx - g.getFontMetrics().stringWidth(chapter.shortTitle()) / 2.0),
+            Words.draw(g, chapter.shortTitle(), (float) (cx - Words.width(g.getFontMetrics(), chapter.shortTitle()) / 2.0),
                     (float) (top + TILE + 8 + fm.getAscent()));
         }
 

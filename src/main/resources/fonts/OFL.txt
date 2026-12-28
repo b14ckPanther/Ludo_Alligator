@@ -6,6 +6,8 @@ Bricolage Grotesque  Copyright 2022 The Bricolage Grotesque Project Authors
 JetBrains Mono       Copyright 2020 The JetBrains Mono Project Authors
 Rakkas               Copyright 2016 Zeynep Akay
 Karantina            Copyright 2020 The Karantina Project Authors
+Rubik                Copyright 2015 The Rubik Project Authors
+Suez One             Copyright 2016 Michal Sahar
 
 Permission is hereby granted, free of charge, to any person obtaining a copy of
 the Font Software, to use, study, copy, merge, embed, modify, redistribute, and

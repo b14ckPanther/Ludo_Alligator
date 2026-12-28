@@ -4,6 +4,7 @@ import Model.PlayerColor;
 import View.ui.A11yComponent;
 import View.ui.Skin;
 import View.ui.Theme;
+import View.ui.Words;
 
 import javax.accessibility.AccessibleRole;
 import javax.swing.AbstractAction;
@@ -38,8 +39,8 @@ final class SetupSwatches extends A11yComponent {
         this.seat = seat;
         setFocusable(true);
         setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        getAccessibleContext().setAccessibleName("Color of player " + (seat.index + 1));
-        setToolTipText("");
+        getAccessibleContext().setAccessibleName(Words.say("Color of player " + (seat.index + 1)));
+        setToolTipText(Words.say(""));
         addMouseListener(new MouseAdapter() {
             @Override
             public void mousePressed(MouseEvent e) {
@@ -113,7 +114,7 @@ final class SetupSwatches extends A11yComponent {
     @Override
     protected void paintComponent(Graphics g0) {
         PlayerColor color = seat.color;
-        getAccessibleContext().setAccessibleDescription(color.displayName());
+        getAccessibleContext().setAccessibleDescription(Words.say(color.displayName()));
         StringBuilder key = new StringBuilder(color + "/" + error + "/" + hasFocus());
         for (PlayerColor c : PlayerColor.values()) {
             key.append('/').append(seat.takenByOther(c));

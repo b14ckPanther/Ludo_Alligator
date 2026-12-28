@@ -7,6 +7,7 @@ import View.ui.Settings;
 import View.ui.Sfx;
 import View.ui.Skin;
 import View.ui.Theme;
+import View.ui.Words;
 
 import javax.accessibility.AccessibleRole;
 import javax.swing.AbstractAction;
@@ -90,9 +91,9 @@ final class SetupBoardPick extends JPanel {
             this.board = board;
             setFocusable(true);
             setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-            getAccessibleContext().setAccessibleName(board.title() + " board");
-            getAccessibleContext().setAccessibleDescription(board.about());
-            setToolTipText(board.about());
+            getAccessibleContext().setAccessibleName(Words.say(board.title() + " board"));
+            getAccessibleContext().setAccessibleDescription(Words.say(board.about()));
+            setToolTipText(Words.say(board.about()));
             addMouseListener(new MouseAdapter() {
                 @Override
                 public void mouseEntered(MouseEvent e) {
@@ -176,7 +177,7 @@ final class SetupBoardPick extends JPanel {
             }
             g.setFont(Theme.ui(700, 13.5f));
             g.setColor(on ? Theme.CHALK : Theme.CHALK_DIM);
-            g.drawString(board.title(), 13, h - 12);
+            Words.draw(g, board.title(), Words.rightToLeft() ? w - 13 - Words.width(g.getFontMetrics(), board.title()) : 13, h - 12);
         }
     }
 }

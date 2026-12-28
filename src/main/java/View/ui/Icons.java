@@ -62,6 +62,11 @@ public final class Icons {
     public static void draw(Graphics2D g0, Icon icon, double x, double y, double size, Color color) {
         Graphics2D g = (Graphics2D) g0.create();
         g.translate(x, y);
+        // in a drawing that is turned round, only signs that point somewhere are turned with it
+        if (Words.isTurned(g) && icon != Icon.BACK && icon != Icon.PLAY && icon != Icon.LOGOUT) {
+            g.translate(size, 0);
+            g.scale(-1, 1);
+        }
         g.scale(size / 24.0, size / 24.0);
         g.setColor(color);
         g.setStroke(new BasicStroke(2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));

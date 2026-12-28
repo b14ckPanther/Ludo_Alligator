@@ -1,5 +1,6 @@
 package View;
 
+import View.ui.Words;
 import javax.swing.JComponent;
 import java.awt.AlphaComposite;
 import java.awt.BasicStroke;
@@ -53,10 +54,13 @@ class SkipHint extends JComponent {
         openedAt = now;
         setFont(font());
         FontMetrics m = getFontMetrics(getFont());
-        setSize(new Dimension(LEFT + DIAL + GAP + m.stringWidth(TEXT) + RIGHT, UP + DIAL + UP));
+        setSize(new Dimension(LEFT + DIAL + GAP + Words.width(m, TEXT) + RIGHT, UP + DIAL + UP));
     }
 
     private static Font font() {
+        if (Words.rightToLeft()) {
+            return View.ui.Theme.ui(700, 13f);
+        }
         try (InputStream in = SkipHint.class.getResourceAsStream("/fonts/Unbounded-700.ttf")) {
             if (in != null) {
                 return Font.createFont(Font.TRUETYPE_FONT, in).deriveFont(12f);
@@ -167,7 +171,7 @@ class SkipHint extends JComponent {
             g.draw(new Arc2D.Double(x, y, 2 * RADIUS, 2 * RADIUS, 90, -360 * shown, Arc2D.OPEN));
         }
         FontMetrics m = g.getFontMetrics();
-        g.drawString(TEXT, LEFT + DIAL + GAP, (getHeight() - m.getHeight()) / 2 + m.getAscent());
+        Words.draw(g, TEXT, LEFT + DIAL + GAP, (getHeight() - m.getHeight()) / 2 + m.getAscent());
         g.dispose();
     }
 }

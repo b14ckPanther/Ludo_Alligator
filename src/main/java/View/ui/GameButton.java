@@ -50,13 +50,13 @@ public class GameButton extends A11yComponent {
 
     public GameButton(String text, Icon icon, Variant variant) {
         super(javax.accessibility.AccessibleRole.PUSH_BUTTON);
-        this.text = text;
+        this.text = Words.say(text);
         this.icon = icon;
         this.variant = variant;
         setOpaque(false);
         setFocusable(true);
         setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        getAccessibleContext().setAccessibleName(text);
+        getAccessibleContext().setAccessibleName(Words.say(text));
         addMouseListener(new MouseAdapter() {
             @Override public void mouseEntered(MouseEvent e) {
                 if (isEnabled()) {
@@ -104,9 +104,10 @@ public class GameButton extends A11yComponent {
         return this;
     }
 
-    public void setText(String text) {
+    public void setText(String english) {
+        String text = Words.say(english);
         this.text = text;
-        getAccessibleContext().setAccessibleName(text);
+        getAccessibleContext().setAccessibleName(Words.say(text));
         revalidate();
         repaint();
     }
@@ -170,7 +171,7 @@ public class GameButton extends A11yComponent {
     @Override
     public Dimension getPreferredSize() {
         FontMetrics fm = getFontMetrics(font);
-        int w = text == null || text.isEmpty() ? 0 : fm.stringWidth(text);
+        int w = text == null || text.isEmpty() ? 0 : Words.width(fm, text);
         int iconW = icon == null ? 0 : (int) (height * 0.42) + (w > 0 ? 10 : 0);
         int pad = w == 0 ? (height - (int) (height * 0.42)) : 26;
         return new Dimension(w + iconW + pad * 2 - (w == 0 ? 0 : 4), height);
@@ -201,6 +202,7 @@ public class GameButton extends A11yComponent {
 
     private void paintButton(Graphics g0) {
         Graphics2D g = Theme.quality(g0);
+        Words.turn(g, getWidth());
         int w = getWidth();
         int h = getHeight();
         if (!isEnabled()) g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.38f));
@@ -259,7 +261,7 @@ public class GameButton extends A11yComponent {
 
         g.setFont(font);
         FontMetrics fm = g.getFontMetrics();
-        int textW = text == null ? 0 : fm.stringWidth(text);
+        int textW = text == null ? 0 : Words.width(fm, text);
         double iconSize = h * 0.42;
         double gap = (icon != null && textW > 0) ? 10 : 0;
         double total = textW + (icon != null ? iconSize + gap : 0);
@@ -270,7 +272,7 @@ public class GameButton extends A11yComponent {
         }
         if (textW > 0) {
             g.setColor(fg);
-            g.drawString(text, (float) x, (float) ((h - fm.getHeight()) / 2.0 + fm.getAscent()));
+            Words.draw(g, text, (float) x, (float) ((h - fm.getHeight()) / 2.0 + fm.getAscent()));
         }
         g.dispose();
     }

@@ -1,5 +1,6 @@
 package View.game;
 
+import View.ui.Turned;
 import Model.DiceRoll;
 import Model.Hunt;
 import Model.HuntListener;
@@ -24,6 +25,7 @@ import View.ui.Sfx;
 import View.ui.Surface;
 import View.ui.Text;
 import View.ui.Theme;
+import View.ui.Words;
 
 import javax.swing.AbstractAction;
 import javax.swing.BorderFactory;
@@ -268,14 +270,14 @@ public final class HuntScreen extends Screen implements HuntListener, Playable {
         JPanel side = new SidePanel();
         side.setOpaque(false);
         side.setLayout(new BoxLayout(side, BoxLayout.Y_AXIS));
-        side.setBorder(BorderFactory.createEmptyBorder(0, 14, 0, 0));
+        side.setBorder(BorderFactory.createEmptyBorder(0, Words.rightToLeft() ? 0 : 14, 0, Words.rightToLeft() ? 14 : 0));
         JPanel top = new JPanel(new BorderLayout());
         top.setOpaque(false);
         top.add(Text.label("The Hunt", Theme.display(900, 24f), Theme.GOLD), BorderLayout.WEST);
         GameButton pauseButton = new GameButton("", Icon.PAUSE, GameButton.Variant.SECONDARY).size(34, 13f);
         pauseButton.setFocusable(false);
-        pauseButton.getAccessibleContext().setAccessibleName("Pause");
-        pauseButton.setToolTipText("Pause (Esc)");
+        pauseButton.getAccessibleContext().setAccessibleName(Words.say("Pause"));
+        pauseButton.setToolTipText(Words.say("Pause (Esc)"));
         pauseButton.onClick(actions::pause);
         top.add(pauseButton, BorderLayout.EAST);
         top.setMaximumSize(new Dimension(Integer.MAX_VALUE, 36));
@@ -286,6 +288,7 @@ public final class HuntScreen extends Screen implements HuntListener, Playable {
         }
         feed.setMaximumSize(new Dimension(Integer.MAX_VALUE, 200));
         side.add(Box.createVerticalGlue());
+        Turned.round(side);
         JScrollPane scroll = Text.scroll(side);
         scroll.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
         scroll.setPreferredSize(new Dimension(398, 10));
@@ -296,7 +299,7 @@ public final class HuntScreen extends Screen implements HuntListener, Playable {
     private JComponent diceTray() {
         Surface tray = new Surface(new BorderLayout(), 24);
         tray.setBorder(BorderFactory.createEmptyBorder(14, 16, 16, 16));
-        tray.add(Text.label("<html><font color='#FF5A4A'>Red side</font>: hard question, 3 hits, it can bite<br>"
+        tray.add(Hint.of("<html><font color='#FF5A4A'>Red side</font>: hard question, 3 hits, it can bite<br>"
                 + "<font color='#F0B84C'>Yellow</font>: medium, 2 hits. "
                 + "<font color='#4FC47A'>Green</font>: easy, 1 hit</html>", Theme.ui(600, 13f), Theme.CHALK_DIM), BorderLayout.NORTH);
         dice.setPreferredSize(new Dimension(300, 100));

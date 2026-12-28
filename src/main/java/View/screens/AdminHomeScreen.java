@@ -11,6 +11,7 @@ import View.ui.Icons.Icon;
 import View.ui.LockEmblem;
 import View.ui.Text;
 import View.ui.Theme;
+import View.ui.Words;
 
 import javax.accessibility.AccessibleRole;
 import javax.swing.AbstractAction;
@@ -100,7 +101,7 @@ public final class AdminHomeScreen extends NightScreen {
 
         ActionCard questions = new ActionCard("Questions", "Add, edit or delete", Icon.QUESTION, true);
         questions.onClick(onQuestions);
-        questions.setToolTipText("Open the question bank (Q)");
+        questions.setToolTipText(Words.say("Open the question bank (Q)"));
         ActionCard password = new ActionCard("Change password", "Choose a new one", Icon.KEY, false);
         password.onClick(onChangePassword);
         JPanel actions = new JPanel(new GridLayout(1, 2, 12, 0));
@@ -194,13 +195,14 @@ public final class AdminHomeScreen extends NightScreen {
             setOpaque(false);
             setFocusable(false);
             int count = bank.count(level);
-            getAccessibleContext().setAccessibleName(level.displayName() + ": " + count
-                    + (count == 1 ? " question. " : " questions. ") + bank.levelNote(level));
+            getAccessibleContext().setAccessibleName(Words.say(level.displayName() + ": " + count
+                    + (count == 1 ? " question. " : " questions. ") + bank.levelNote(level)));
         }
 
         @Override
         protected void paintComponent(Graphics g0) {
             Graphics2D g = Theme.quality(g0);
+            Words.turn(g, getWidth());
             int w = getWidth();
             int h = getHeight();
             Color color = Theme.level(level);
@@ -211,17 +213,17 @@ public final class AdminHomeScreen extends NightScreen {
             g.fill(new Ellipse2D.Double(x, 17, 9, 9));
             g.setFont(Theme.ui(700, 13.5f));
             g.setColor(Theme.CHALK_DIM);
-            g.drawString(level.displayName(), x + 16, 26);
+            Words.draw(g, level.displayName(), x + 16, 26);
 
             int count = bank.count(level);
             String number = String.valueOf(count);
             g.setFont(Theme.display(900, 30f));
             g.setColor(Theme.CHALK);
-            g.drawString(number, x - 1, 66);
-            int numberW = g.getFontMetrics().stringWidth(number);
+            Words.draw(g, number, x - 1, 66);
+            int numberW = Words.width(g.getFontMetrics(), number);
             g.setFont(Theme.ui(500, 13.5f));
             g.setColor(Theme.CHALK_FAINT);
-            g.drawString(count == 1 ? "question" : "questions", x + numberW + 7, 66);
+            Words.draw(g, count == 1 ? "question" : "questions", x + numberW + 7, 66);
 
             double barW = w - 2 * x;
             g.setColor(Theme.alpha(Color.WHITE, 0.10f));
@@ -237,7 +239,7 @@ public final class AdminHomeScreen extends NightScreen {
                 case FINE -> Theme.CHALK_DIM;
             });
             FontMetrics fm = g.getFontMetrics();
-            g.drawString(Text.fit(bank.levelNote(level), (int) barW, fm::stringWidth), x, 104);
+            Words.draw(g, Text.fit(Words.say(bank.levelNote(level)), (int) barW, fm::stringWidth), x, 104);
             g.dispose();
         }
     }
@@ -252,8 +254,8 @@ public final class AdminHomeScreen extends NightScreen {
             super(AccessibleRole.LABEL);
             setOpaque(false);
             setFocusable(false);
-            getAccessibleContext().setAccessibleName("Question bank: " + bank.total() + " questions. "
-                    + bank.totalNote());
+            getAccessibleContext().setAccessibleName(Words.say("Question bank: " + bank.total() + " questions. "
+                    + bank.totalNote()));
         }
 
         @Override
@@ -264,6 +266,7 @@ public final class AdminHomeScreen extends NightScreen {
         @Override
         protected void paintComponent(Graphics g0) {
             Graphics2D g = Theme.quality(g0);
+            Words.turn(g, getWidth());
             int w = getWidth();
             int h = getHeight();
             DamascusCard.tile(g, w, h, Theme.INK, false, false);
@@ -272,20 +275,20 @@ public final class AdminHomeScreen extends NightScreen {
             g.setFont(Theme.ui(700, 13.5f));
             g.setColor(Theme.CHALK_DIM);
             String label = "Question bank";
-            g.drawString(label, x, 26);
-            int labelW = g.getFontMetrics().stringWidth(label);
+            Words.draw(g, label, x, 26);
+            int labelW = Words.width(g.getFontMetrics(), label);
             g.setFont(Theme.ui(700, 14.5f));
             g.setColor(Theme.CHALK);
-            g.drawString(bank.total() + (bank.total() == 1 ? " question" : " questions"), x + labelW + 12, 26);
+            Words.draw(g, bank.total() + (bank.total() == 1 ? " question" : " questions"), x + labelW + 12, 26);
 
             int spare = bank.spare();
             Color mood = spare > 0 ? Theme.SUCCESS : spare == 0 ? Theme.GOLD : Theme.DANGER;
             g.setFont(Theme.ui(600, 13f));
             FontMetrics fm = g.getFontMetrics();
             String note = bank.totalNote();
-            int noteX = w - x - fm.stringWidth(note);
+            int noteX = w - x - Words.width(fm, note);
             g.setColor(mood);
-            g.drawString(note, noteX, 26);
+            Words.draw(g, note, noteX, 26);
             if (spare > 0) {
                 Icons.draw(g, Icon.CHECK, noteX - 20, 13.5, 15, mood);
             } else {
@@ -330,7 +333,7 @@ public final class AdminHomeScreen extends NightScreen {
             this.glyph = glyph;
             this.about = about;
             this.main = main;
-            getAccessibleContext().setAccessibleDescription(about);
+            getAccessibleContext().setAccessibleDescription(Words.say(about));
         }
 
         @Override
@@ -346,6 +349,7 @@ public final class AdminHomeScreen extends NightScreen {
         @Override
         protected void paintComponent(Graphics g0) {
             Graphics2D g = Theme.quality(g0);
+            Words.turn(g, getWidth());
             int w = getWidth();
             int h = getHeight();
             float hover = hoverAmount();
@@ -394,10 +398,10 @@ public final class AdminHomeScreen extends NightScreen {
             double top = (h - big.getHeight() - small.getHeight()) / 2.0;
             g.setFont(Theme.ui(700, 16.5f));
             g.setColor(ink);
-            g.drawString(getText(), (float) tx, (float) (top + big.getAscent()));
+            Words.draw(g, getText(), (float) tx, (float) (top + big.getAscent()));
             g.setFont(Theme.ui(500, 13f));
             g.setColor(quiet);
-            g.drawString(about, (float) tx, (float) (top + big.getHeight() + small.getAscent()));
+            Words.draw(g, about, (float) tx, (float) (top + big.getHeight() + small.getAscent()));
 
             Icons.draw(g, Icon.ARROW, w - 36 + hover * 3, (h - 15) / 2.0, 15,
                     Theme.alpha(ink, 0.45f + hover * 0.45f));

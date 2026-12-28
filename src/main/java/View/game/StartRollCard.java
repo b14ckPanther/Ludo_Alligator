@@ -10,6 +10,7 @@ import View.ui.Quality;
 import View.ui.Sfx;
 import View.ui.StillFrame;
 import View.ui.Theme;
+import View.ui.Words;
 
 import javax.swing.JComponent;
 import javax.swing.Timer;
@@ -196,7 +197,7 @@ final class StartRollCard extends JComponent {
         List<String> names = tied.stream().map(Player::name).toList();
         int last = names.size() - 1;
         return last < 1 ? String.join("", names)
-                : String.join(", ", names.subList(0, last)) + " and " + names.get(last);
+                : String.join(", ", names.subList(0, last)) + (Words.rightToLeft() ? ", " : " and ") + names.get(last);
     }
 
     // ------------------------------------------------------------------ drawing
@@ -255,7 +256,7 @@ final class StartRollCard extends JComponent {
         String title = "Who starts first?";
         Font font = Theme.display(900, 44f);
         centered(g, title, font, y, TITLE);
-        double half = g.getFontMetrics(font).stringWidth(title) / 2.0 + 26;
+        double half = Words.width(g.getFontMetrics(font), title) / 2.0 + 26;
         double mid = getWidth() / 2.0;
         for (int side = -1; side <= 1; side += 2) {
             double from = mid + side * half;
@@ -325,7 +326,7 @@ final class StartRollCard extends JComponent {
         Font font = Theme.display(900, 23f);
         Graphics2D gt = (Graphics2D) g.create();
         gt.translate(w / 2, 0);
-        centered0(gt, fit(gt, p.name(), font, w - 40), font, h * 0.835, Theme.CHALK);
+        centered0(gt, fit(gt, Words.name(p.name()), font, w - 40), font, h * 0.835, Theme.CHALK);
         gt.dispose();
         g.dispose();
         return picture;
@@ -431,11 +432,11 @@ final class StartRollCard extends JComponent {
 
     private static String fit(Graphics2D g, String text, Font font, double width) {
         FontMetrics fm = g.getFontMetrics(font);
-        if (fm.stringWidth(text) <= width) {
+        if (Words.width(fm, text) <= width) {
             return text;
         }
         String cut = text;
-        while (cut.length() > 1 && fm.stringWidth(cut + "…") > width) {
+        while (cut.length() > 1 && Words.width(fm, cut + "…") > width) {
             cut = cut.substring(0, cut.length() - 1);
         }
         return cut + "…";
@@ -451,6 +452,6 @@ final class StartRollCard extends JComponent {
     private static void centered0(Graphics2D g, String text, Font font, double y, Color color) {
         g.setFont(font);
         g.setColor(color);
-        g.drawString(text, -g.getFontMetrics().stringWidth(text) / 2f, (float) y);
+        Words.draw(g, text, -Words.width(g.getFontMetrics(), text) / 2f, (float) y);
     }
 }

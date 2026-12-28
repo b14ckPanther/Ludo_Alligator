@@ -30,10 +30,10 @@ import java.util.function.Consumer;
 final class LineCutIn extends JComponent {
     /** What is said, in one or two parts, how many seconds the scene takes and when the second part lands. */
     enum Line {
-        OPENING(3.0, 1.45, "הקובייה בחרה.", "אני מתחיל."),
-        TURN(2.5, 0.85, "תורי.", "תתכוננו."),
-        SIX(2.7, 0.85, "שש.", "הגורל בחר."),
-        WIN(2.5, 0, "נגמר.");
+        OPENING(3.0, 1.45, "The die has chosen.", "I go first."),
+        TURN(2.5, 0.85, "My turn.", "Get ready."),
+        SIX(2.7, 0.85, "Six.", "Fate has chosen."),
+        WIN(2.5, 0, "It's over.");
 
         private final double seconds;
         private final double second;

@@ -10,6 +10,7 @@ import View.ui.Segmented;
 import View.ui.Sfx;
 import View.ui.Skin;
 import View.ui.Theme;
+import View.ui.Words;
 
 import javax.swing.JPanel;
 import javax.swing.JTextField;
@@ -74,7 +75,7 @@ final class SetupSeat extends JPanel {
         name.setText(initialName);
         name.setFont(Theme.ui(700, 16f));
         name.setHorizontalAlignment(JTextField.CENTER);
-        name.getAccessibleContext().setAccessibleName("Name of player " + (index + 1));
+        name.getAccessibleContext().setAccessibleName(Words.say("Name of player " + (index + 1)));
         name.getDocument().addDocumentListener(new DocumentListener() {
             @Override
             public void insertUpdate(DocumentEvent e) { typed(); }
@@ -91,15 +92,15 @@ final class SetupSeat extends JPanel {
         // US-19: each seat is played by a person or by the computer
         who = new Segmented<>(List.of(false, true), c -> c ? "Computer" : "Person", computer)
                 .icons(c -> c ? Icon.BOT : Icon.USER);
-        who.getAccessibleContext().setAccessibleName("Player " + (index + 1) + " is played by");
+        who.getAccessibleContext().setAccessibleName(Words.say("Player " + (index + 1) + " is played by"));
         who.onChange(c -> {
             hop();
             screen.refreshStatus();
         });
 
         remove = new GameButton("", Icon.CLOSE, GameButton.Variant.GHOST).size(30, 12f);
-        remove.getAccessibleContext().setAccessibleName("Remove player " + (index + 1));
-        remove.setToolTipText("Remove this player");
+        remove.getAccessibleContext().setAccessibleName(Words.say("Remove player " + (index + 1)));
+        remove.setToolTipText(Words.say("Remove this player"));
         remove.onClick(() -> screen.setPlayerCount(index));
 
         add(name);
@@ -344,12 +345,12 @@ final class SetupSeat extends JPanel {
         g.setFont(SetupScreen.spaced(Theme.ui(800, 12f), 0.12));
         g.setColor(Theme.mix(c, Color.WHITE, 0.55f));
         String label = "PLAYER " + (index + 1);
-        g.drawString(label, 18, 29);
+        Words.draw(g, label, Words.rightToLeft() && who.value() ? 18 + Words.width(g.getFontMetrics(), "\u00B7  COMPUTER") + 10 : 18, 29);
         if (who.value()) {
             // a computer seat says so next to its number
-            float x = 18 + g.getFontMetrics().stringWidth(label) + 10;
+            float x = Words.rightToLeft() ? 18 : 18 + Words.width(g.getFontMetrics(), label) + 10;
             g.setColor(Theme.alpha(Theme.CHALK, 0.6f));
-            g.drawString("\u00B7  COMPUTER", x, 29);
+            Words.draw(g, "\u00B7  COMPUTER", x, 29);
         }
 
         g.setColor(flagged ? Theme.DANGER : Theme.alpha(Theme.mix(c, Color.WHITE, 0.15f), 0.75f));

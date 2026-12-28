@@ -8,6 +8,7 @@ import View.ui.Icons.Icon;
 import View.ui.Icons;
 import View.ui.Text;
 import View.ui.Theme;
+import View.ui.Words;
 
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
@@ -26,13 +27,11 @@ import java.awt.event.FocusAdapter;
 import java.awt.event.FocusEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
-import java.awt.font.TextAttribute;
 import java.awt.geom.Ellipse2D;
 import java.awt.geom.Line2D;
 import java.awt.geom.RoundRectangle2D;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 
 /**
  * One question on a strip of glass: the level in its color, the topic,
@@ -57,7 +56,9 @@ final class QuestionRow extends JPanel {
         void stopped(QuestionRow row);
     }
 
-    private static final Font BADGE = Theme.ui(800, 11f).deriveFont(Map.of(TextAttribute.TRACKING, 0.08f));
+    private static Font badge() {
+        return Theme.spaced(Theme.ui(800, 11f), 0.08f);
+    }
     private static final int LEFT = 22;
     private static final int RIGHT = 14;
     private static final int TOP = 10;
@@ -96,7 +97,7 @@ final class QuestionRow extends JPanel {
         this.actions = actions;
         color = Theme.level(q.level());
         setOpaque(false);
-        getAccessibleContext().setAccessibleName(q.level().displayName() + " question: " + q.text());
+        getAccessibleContext().setAccessibleName(Words.say(q.level().displayName() + " question") + ": " + q.text());
         edit.onClick(() -> actions.edit(q));
         remove.onClick(this::askAgain);
         yes.onClick(() -> actions.delete(this, q));
@@ -118,8 +119,8 @@ final class QuestionRow extends JPanel {
     /** A round button with only an icon; its name is for the tooltip and the screen reader. */
     private static GameButton round(Icon icon, String name) {
         GameButton b = new GameButton("", icon, GameButton.Variant.SECONDARY).size(BUTTON, 13f);
-        b.getAccessibleContext().setAccessibleName(name);
-        b.setToolTipText(name);
+        b.getAccessibleContext().setAccessibleName(Words.say(name));
+        b.setToolTipText(Words.say(name));
         return b;
     }
 
@@ -218,11 +219,17 @@ final class QuestionRow extends JPanel {
             c.setBounds(x, TOP, w, BUTTON);
             x -= 8;
         }
+        if (Words.rightToLeft()) {
+            for (Component c : getComponents()) {
+                c.setLocation(getWidth() - c.getX() - c.getWidth(), c.getY());
+            }
+        }
     }
 
     @Override
     protected void paintComponent(Graphics g0) {
         Graphics2D g = Theme.quality(g0);
+        Words.turn(g, getWidth());
         int w = getWidth();
         int h = getHeight();
         wrap(w);
@@ -250,7 +257,7 @@ final class QuestionRow extends JPanel {
         FontMetrics fm = g.getFontMetrics();
         int y = TOP + HEAD;
         for (String line : lines) {
-            g.drawString(line, LEFT, y + (LINE - fm.getHeight()) / 2f + fm.getAscent());
+            Words.drawAsIs(g, line, LEFT, y + (LINE - fm.getHeight()) / 2f + fm.getAscent());
             y += LINE;
         }
         y = TOP + HEAD + Math.max(1, lines.size()) * LINE + 6;
@@ -265,9 +272,9 @@ final class QuestionRow extends JPanel {
     private void paintHead(Graphics2D g, int w) {
         double middle = TOP + BUTTON / 2.0;
         String level = q.level().displayName().toUpperCase(Locale.ROOT);
-        g.setFont(BADGE);
+        g.setFont(badge());
         FontMetrics fm = g.getFontMetrics();
-        double badgeW = fm.stringWidth(level) + 20;
+        double badgeW = Words.width(fm, level) + 20;
         RoundRectangle2D badge = new RoundRectangle2D.Double(LEFT, middle - 11, badgeW, 22, 22, 22);
         g.setColor(Theme.alpha(color, 0.20f));
         g.fill(badge);
@@ -275,32 +282,38 @@ final class QuestionRow extends JPanel {
         g.setStroke(new BasicStroke(1f));
         g.draw(badge);
         g.setColor(Theme.mix(color, Color.WHITE, 0.45f));
-        g.drawString(level, (float) (LEFT + 10), (float) (middle - fm.getHeight() / 2.0 + fm.getAscent()));
+        Words.draw(g, level, (float) (LEFT + 10), (float) (middle - fm.getHeight() / 2.0 + fm.getAscent()));
 
         double x = LEFT + badgeW + 12;
         g.setFont(Theme.mono(700, 12.5f));
         fm = g.getFontMetrics();
         String id = "#" + q.id();
         g.setColor(Theme.CHALK_FAINT);
-        g.drawString(id, (float) x, (float) (middle - fm.getHeight() / 2.0 + fm.getAscent()));
-        x += fm.stringWidth(id) + 10;
+        Words.draw(g, id, (float) x, (float) (middle - fm.getHeight() / 2.0 + fm.getAscent()));
+        x += Words.width(fm, id) + 10;
 
-        int actionsLeft = getComponentCount() == 0 ? w - RIGHT : getComponent(0).getX();
+        int actionsLeft = getComponentCount() == 0 ? w - RIGHT : actionsStart(w);
         if (confirming) {
             g.setFont(Theme.ui(700, 14f));
             fm = g.getFontMetrics();
             String ask = "Delete #" + q.id() + " for good?";
-            actionsLeft -= 14 + fm.stringWidth(ask);
+            actionsLeft -= 14 + Words.width(fm, ask);
             g.setColor(Theme.CHALK);
-            g.drawString(ask, actionsLeft, (float) (middle - fm.getHeight() / 2.0 + fm.getAscent()));
+            Words.draw(g, ask, actionsLeft, (float) (middle - fm.getHeight() / 2.0 + fm.getAscent()));
         }
         if (!q.topic().isBlank()) {
             g.setFont(Theme.ui(600, 13.5f));
             fm = g.getFontMetrics();
             g.setColor(Theme.CHALK_DIM);
             String topic = Text.fit(q.topic(), (int) Math.max(0, actionsLeft - 16 - x), fm::stringWidth);
-            g.drawString(topic, (float) x, (float) (middle - fm.getHeight() / 2.0 + fm.getAscent()));
+            Words.drawAsIs(g, topic, (float) x, (float) (middle - fm.getHeight() / 2.0 + fm.getAscent()));
         }
+    }
+
+    /** Where the first button begins, counted from the side where the row starts. */
+    private int actionsStart(int w) {
+        Component first = getComponent(0);
+        return Words.rightToLeft() ? w - first.getX() - first.getWidth() : first.getX();
     }
 
     /** The right answer: a green tick, its letter and the answer. */
@@ -313,17 +326,17 @@ final class QuestionRow extends JPanel {
         float baseline = y + (20 - fm.getHeight()) / 2f + fm.getAscent();
         String label = "Right answer";
         g.setColor(Theme.CHALK_FAINT);
-        g.drawString(label, LEFT + 24, baseline);
-        int x = LEFT + 24 + fm.stringWidth(label) + 10;
+        Words.draw(g, label, LEFT + 24, baseline);
+        int x = LEFT + 24 + Words.width(fm, label) + 10;
         g.setFont(Theme.ui(800, 13f));
         String letter = String.valueOf(Question.letter(q.correctIndex()));
         g.setColor(Theme.SUCCESS);
-        g.drawString(letter, x, baseline);
-        x += g.getFontMetrics().stringWidth(letter) + 8;
+        Words.draw(g, letter, x, baseline);
+        x += Words.width(g.getFontMetrics(), letter) + 8;
         g.setFont(Theme.ui(500, 13.5f));
         fm = g.getFontMetrics();
         g.setColor(Theme.CHALK_DIM);
-        g.drawString(Text.fit(q.correctAnswer(), Math.max(0, w - RIGHT - x), fm::stringWidth), x, baseline);
+        Words.drawAsIs(g, Text.fit(q.correctAnswer(), Math.max(0, w - RIGHT - x), fm::stringWidth), x, baseline);
     }
 
     /** Why a delete was refused, on its own line so the text is never cut. */
@@ -336,7 +349,7 @@ final class QuestionRow extends JPanel {
         g.fill(new Ellipse2D.Double(LEFT + 7.3, y + 13.1, 2.4, 2.4));
         g.setFont(Theme.ui(600, 13.5f));
         FontMetrics fm = g.getFontMetrics();
-        g.drawString(Text.fit(problem, Math.max(0, w - RIGHT - LEFT - 24), fm::stringWidth), LEFT + 24,
+        Words.draw(g, Text.fit(Words.say(problem), Math.max(0, w - RIGHT - LEFT - 24), fm::stringWidth), LEFT + 24,
                 y + (20 - fm.getHeight()) / 2f + fm.getAscent());
     }
 }

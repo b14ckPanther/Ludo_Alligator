@@ -8,6 +8,7 @@ import View.ui.Anim;
 import View.ui.Icons.Icon;
 import View.ui.Icons;
 import View.ui.Theme;
+import View.ui.Words;
 
 import java.awt.BasicStroke;
 import java.awt.Color;
@@ -171,7 +172,7 @@ final class GuideQuestionsScene extends GuideScene {
 
         g.setFont(Theme.drawn(700, 15.5f));
         g.setColor(Theme.CHALK);
-        g.drawString("How many pieces does each player have?", (float) (CARD_X + 18), (float) (CARD_Y + 72));
+        Words.draw(g, "How many pieces does each player have?", (float) (CARD_X + 18), (float) (CARD_Y + 72));
 
         for (int i = 0; i < ANSWERS.length; i++) {
             double[] box = answerBox(i);
@@ -192,7 +193,7 @@ final class GuideQuestionsScene extends GuideScene {
             GuideSigns.centered(g, String.valueOf((char) ('A' + i)), box[0] + 19, box[1] + 23.5);
             g.setFont(Theme.drawn(600, 14f));
             g.setColor(Theme.CHALK);
-            g.drawString(ANSWERS[i], (float) (box[0] + 40), (float) (box[1] + 24));
+            Words.draw(g, ANSWERS[i], (float) (box[0] + 40), (float) (box[1] + 24));
             if (mark != null) {
                 if (picked && !right) {
                     g.setColor(mark);

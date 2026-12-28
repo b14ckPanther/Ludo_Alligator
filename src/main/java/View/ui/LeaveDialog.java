@@ -111,6 +111,7 @@ public final class LeaveDialog extends JComponent {
         buttons.add(leave);
         add(card, buttons, 0);
         add(card);
+        Turned.round(card);
     }
 
     private static void add(JPanel card, JComponent part, int gapAfter) {
@@ -125,7 +126,7 @@ public final class LeaveDialog extends JComponent {
     public void open(String warning, Runnable leave) {
         onLeave = leave;
         text.setText(message(warning));
-        getAccessibleContext().setAccessibleDescription(message(warning));
+        getAccessibleContext().setAccessibleDescription(Words.say(message(warning)));
         focusBefore = java.awt.KeyboardFocusManager.getCurrentKeyboardFocusManager().getFocusOwner();
         setVisible(true);
         revalidate();
@@ -171,7 +172,7 @@ public final class LeaveDialog extends JComponent {
             accessibleContext = new AccessibleJComponent() {
                 @Override public AccessibleRole getAccessibleRole() { return AccessibleRole.ALERT; }
             };
-            accessibleContext.setAccessibleName(TITLE);
+            accessibleContext.setAccessibleName(Words.say(TITLE));
         }
         return accessibleContext;
     }

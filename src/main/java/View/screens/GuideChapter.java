@@ -1,5 +1,6 @@
 package View.screens;
 
+import View.ui.Words;
 import Model.PlayerColor;
 import View.ui.Icons.Icon;
 import View.ui.Theme;
@@ -134,9 +135,9 @@ enum GuideChapter {
 
     /** Everything the chapter says as one text, for screen readers. */
     String spoken() {
-        StringBuilder all = new StringBuilder(headline).append(". ").append(lead);
+        StringBuilder all = new StringBuilder(Words.say(headline)).append(". ").append(Words.say(lead));
         for (Step step : steps) {
-            all.append(' ').append(step.title()).append(": ").append(step.text());
+            all.append(' ').append(Words.say(step.title())).append(": ").append(Words.say(step.text()));
         }
         return all.toString();
     }

@@ -1,5 +1,6 @@
 package View.game;
 
+import View.ui.Turned;
 import Model.Player;
 import Model.Question;
 import View.ui.DamascusCard;
@@ -10,6 +11,7 @@ import View.ui.Text;
 import View.ui.Sfx;
 import View.ui.StillFrame;
 import View.ui.Theme;
+import View.ui.Words;
 
 import javax.swing.BorderFactory;
 import javax.swing.Box;
@@ -97,7 +99,7 @@ final class QuestionDialog extends JComponent {
     private final JLabel levelLabel = Text.label(" ", Theme.display(700, 15f), Theme.CHALK);
     private final JLabel playerLabel = Text.label(" ", Theme.ui(600, 13f), Theme.CHALK_DIM);
     private final Countdown countdown = new Countdown();
-    private final JTextArea questionText = Text.wrapping(" ", Theme.display(800, 21f), Theme.CHALK, 548);
+    private final JTextArea questionText = Text.typed(Text.wrapping(" ", Theme.display(800, 21f), Theme.CHALK, 548));
     private final List<AnswerRow> rows = new ArrayList<>();
     private final JLabel resultLabel = Text.label(" ", Theme.ui(700, 15f), Theme.CHALK);
     private final JTextArea resultDetail = Text.wrapping(" ", Theme.ui(500, 14f), Theme.CHALK_DIM, 548);
@@ -166,6 +168,7 @@ final class QuestionDialog extends JComponent {
         addPart(buttons, 0);
         add(card);
 
+        Turned.round(card);
         ticker = new Timer(200, e -> tick());
     }
 
@@ -395,7 +398,7 @@ final class QuestionDialog extends JComponent {
             g.setFont(Theme.mono(700, 16f));
             FontMetrics fm = g.getFontMetrics();
             String s = state == State.ASKING ? String.valueOf(left) : "-";
-            g.drawString(s, (float) (getWidth() - fm.stringWidth(s)) / 2f,
+            Words.draw(g, s, (float) (getWidth() - Words.width(fm, s)) / 2f,
                     (float) (getHeight() + fm.getAscent() - fm.getDescent()) / 2f);
             g.dispose();
         }
@@ -404,7 +407,7 @@ final class QuestionDialog extends JComponent {
     /** One answer: the letter in a circle and the text. Click it to answer. */
     private final class AnswerRow extends JPanel {
         final int index;
-        private final JTextArea text = Text.wrapping(" ", Theme.ui(600, 15f), Theme.CHALK, 500);
+        private final JTextArea text = Text.typed(Text.wrapping(" ", Theme.ui(600, 15f), Theme.CHALK, 500));
         private boolean hover;
         private boolean right;
         private boolean picked;
@@ -416,7 +419,8 @@ final class QuestionDialog extends JComponent {
             super(new BorderLayout());
             this.index = index;
             setOpaque(false);
-            setBorder(BorderFactory.createEmptyBorder(10, 54, 10, 14));
+            setBorder(Words.rightToLeft() ? BorderFactory.createEmptyBorder(10, 14, 10, 54)
+                    : BorderFactory.createEmptyBorder(10, 54, 10, 14));
             add(text, BorderLayout.CENTER);
             MouseAdapter mouse = new MouseAdapter() {
                 @Override public void mouseEntered(MouseEvent e) { setHover(true); }
@@ -468,6 +472,7 @@ final class QuestionDialog extends JComponent {
 
         private void paintRow(Graphics2D g0) {
             Graphics2D g = Theme.quality(g0);
+            Words.turn(g, getWidth());
             int w = getWidth();
             int h = getHeight();
             boolean done = state == State.RESULT;
@@ -496,7 +501,7 @@ final class QuestionDialog extends JComponent {
             FontMetrics fm = g.getFontMetrics();
             String letter = String.valueOf(Question.letter(index));
             g.setColor(Theme.INK);
-            g.drawString(letter, (float) (cx + (d - fm.stringWidth(letter)) / 2),
+            Words.draw(g, letter, (float) (cx + (d - Words.width(fm, letter)) / 2),
                     (float) (cy + (d + fm.getAscent() - fm.getDescent()) / 2));
             g.dispose();
         }

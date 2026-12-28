@@ -6,6 +6,7 @@ import View.ui.Icons.Icon;
 import View.ui.Icons;
 import View.ui.Text;
 import View.ui.Theme;
+import View.ui.Words;
 
 import javax.accessibility.AccessibleRole;
 import java.awt.BasicStroke;
@@ -21,8 +22,8 @@ final class HistoryTitle extends A11yComponent {
         super(AccessibleRole.LABEL);
         setOpaque(false);
         setFocusable(false);
-        getAccessibleContext().setAccessibleName("Game history");
-        getAccessibleContext().setAccessibleDescription("Every finished game, newest first.");
+        getAccessibleContext().setAccessibleName(Words.say("Game history"));
+        getAccessibleContext().setAccessibleDescription(Words.say("Every finished game, newest first."));
     }
 
     @Override
@@ -33,6 +34,7 @@ final class HistoryTitle extends A11yComponent {
     @Override
     protected void paintComponent(Graphics g0) {
         Graphics2D g = Theme.quality(g0);
+        Words.turn(g, getWidth());
         int h = getHeight();
         double r = 22;
         double cy = h / 2.0;
@@ -46,11 +48,11 @@ final class HistoryTitle extends A11yComponent {
         double x = r * 2 + 14;
         g.setFont(Theme.display(900, 27f));
         g.setColor(new Color(0xF3D08A));
-        g.drawString("Game history", (float) x, (float) (cy - 3));
+        Words.draw(g, "Game history", (float) x, (float) (cy - 3));
         g.setFont(Theme.ui(500, 13.5f));
         FontMetrics small = g.getFontMetrics();
         g.setColor(Theme.CHALK_DIM);
-        g.drawString(Text.fit("Every finished game, newest first.", (int) (getWidth() - x), small::stringWidth),
+        Words.draw(g, Text.fit(Words.say("Every finished game, newest first."), (int) (getWidth() - x), small::stringWidth),
                 (float) x, (float) (cy + 3 + small.getAscent()));
         g.dispose();
     }

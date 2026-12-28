@@ -7,6 +7,7 @@ import View.ui.Anim;
 import View.ui.Icons.Icon;
 import View.ui.Icons;
 import View.ui.Theme;
+import View.ui.Words;
 
 import java.awt.AlphaComposite;
 import java.awt.BasicStroke;
@@ -147,17 +148,17 @@ final class GuideCaptureScene extends GuideScene {
         g.setFont(Theme.drawn(700, 11.5f));
         String[] names = {"START", "STAR", "HOME COLUMN"};
         double[] widths = new double[3];
-        double total = g.getFontMetrics().stringWidth("SAFE:") + 14;
+        double total = Words.width(g.getFontMetrics(), "SAFE:") + 14;
         for (int i = 0; i < 3; i++) {
-            widths[i] = 34 + g.getFontMetrics().stringWidth(names[i]) + 18;
+            widths[i] = 34 + Words.width(g.getFontMetrics(), names[i]) + 18;
             total += widths[i];
         }
         double x = -total / 2;
         double y = 205;
         GuideSigns.plate(g, x - 16, y, total + 22, 34, 34);
         g.setColor(Theme.CHALK_DIM);
-        g.drawString("SAFE:", (float) x, (float) (y + 21.5));
-        x += g.getFontMetrics().stringWidth("SAFE:") + 14;
+        Words.draw(g, "SAFE:", (float) x, (float) (y + 21.5));
+        x += Words.width(g.getFontMetrics(), "SAFE:") + 14;
         for (int i = 0; i < 3; i++) {
             Graphics2D gt = (Graphics2D) g.create();
             gt.translate(x, y + 5);
@@ -169,7 +170,7 @@ final class GuideCaptureScene extends GuideScene {
             }
             gt.dispose();
             g.setColor(Theme.CHALK);
-            g.drawString(names[i], (float) (x + 30), (float) (y + 21.5));
+            Words.draw(g, names[i], (float) (x + 30), (float) (y + 21.5));
             x += widths[i];
         }
         g.dispose();

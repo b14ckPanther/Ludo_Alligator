@@ -3,6 +3,7 @@ package View.screens;
 import Model.Scar;
 import Model.Wounds;
 import View.ui.Theme;
+import View.ui.Words;
 
 import java.awt.Color;
 import java.awt.FontMetrics;
@@ -59,11 +60,11 @@ final class StoneEye {
         if (awake > 0) {
             g.setFont(Theme.display(900, 19f));
             FontMetrics fm = g.getFontMetrics();
-            float x = (float) (TEXT_X - fm.stringWidth(words) / 2.0);
+            float x = (float) (TEXT_X - Words.width(fm, words) / 2.0);
             g.setColor(new Color(0, 0, 0, (int) (200 * awake)));
-            g.drawString(words, x + 1.5f, (float) TEXT_Y + 1.5f);
+            Words.draw(g, words, x + 1.5f, (float) TEXT_Y + 1.5f);
             g.setColor(Theme.alpha(new Color(0xFFC25A), (float) awake));
-            g.drawString(words, x, (float) TEXT_Y);
+            Words.draw(g, words, x, (float) TEXT_Y);
         }
         g.dispose();
     }

@@ -7,6 +7,7 @@ import View.ui.Icons.Icon;
 import View.ui.Sfx;
 import View.ui.Skin;
 import View.ui.Theme;
+import View.ui.Words;
 
 import javax.accessibility.AccessibleRole;
 import javax.swing.AbstractAction;
@@ -39,7 +40,7 @@ final class SetupJoin extends A11yComponent {
         this.onJoin = onJoin;
         setFocusable(true);
         setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        getAccessibleContext().setAccessibleName("Add player " + (index + 1));
+        getAccessibleContext().setAccessibleName(Words.say("Add player " + (index + 1)));
         addMouseListener(new MouseAdapter() {
             @Override
             public void mouseEntered(MouseEvent e) {
@@ -123,11 +124,11 @@ final class SetupJoin extends A11yComponent {
         FontMetrics fm = g.getFontMetrics();
         String title = "Add player";
         g.setColor(Theme.mix(Theme.CHALK_DIM, Theme.CHALK, 0.5f + 0.5f * glow));
-        g.drawString(title, (float) (cx - fm.stringWidth(title) / 2.0), (float) (cy + 34 + rx * 0.68 + 30));
+        Words.draw(g, title, (float) (cx - Words.width(fm, title) / 2.0), (float) (cy + 34 + rx * 0.68 + 30));
         g.setFont(SetupScreen.spaced(Theme.ui(700, 11.5f), 0.12));
         fm = g.getFontMetrics();
         String seatLabel = "SEAT " + (index + 1) + " IS FREE";
         g.setColor(Theme.CHALK_FAINT);
-        g.drawString(seatLabel, (float) (cx - fm.stringWidth(seatLabel) / 2.0), 29);
+        Words.draw(g, seatLabel, (float) (cx - Words.width(fm, seatLabel) / 2.0), 29);
     }
 }

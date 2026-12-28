@@ -10,6 +10,7 @@ import View.ui.Icons;
 import View.ui.Kept;
 import View.ui.Quality;
 import View.ui.Theme;
+import View.ui.Words;
 
 import javax.swing.JComponent;
 import javax.swing.Timer;
@@ -244,23 +245,23 @@ final class ResultsPodium extends JComponent {
         String rank = String.valueOf(p.rank());
         g.setFont(digit);
         Rectangle2D box = digit.createGlyphVector(g.getFontRenderContext(), rank).getVisualBounds();
-        g.drawString(rank, (float) (w / 2 - box.getCenterX()), (float) (cy - box.getCenterY()));
+        Words.draw(g, rank, (float) (w / 2 - box.getCenterX()), (float) (cy - box.getCenterY()));
 
         float size = 21f;
         Font font = Theme.display(900, size);
         fm = g.getFontMetrics(font);
-        while (fm.stringWidth(p.name()) > w - 66 && size > 11f) {
+        while (Words.width(fm, p.name()) > w - 66 && size > 11f) {
             size -= 0.5f;
             font = Theme.display(900, size);
             fm = g.getFontMetrics(font);
         }
-        double wide = fm.stringWidth(p.name()) + 24;
+        double wide = Words.width(fm, p.name()) + 24;
         double x = (w - wide) / 2;
         double y = 12 + DamascusCard.BAND + room * 0.92;
         Icons.draw(g, p.computer() ? Icon.BOT : Icon.USER, x, y - 14, 16, Theme.mix(c, Color.WHITE, 0.35f));
         g.setFont(font);
         g.setColor(Theme.CHALK);
-        g.drawString(p.name(), (float) (x + 24), (float) y);
+        Words.drawAsIs(g, p.name(), (float) (x + 24), (float) y);
         g.dispose();
         return made;
     }
@@ -426,10 +427,10 @@ final class ResultsPodium extends JComponent {
         Font small = Theme.display(700, 20f);
         FontMetrics fm = g.getFontMetrics(small);
         String kicker = "Winner";
-        double half = fm.stringWidth(kicker) / 2.0;
+        double half = Words.width(fm, kicker) / 2.0;
         g.setFont(small);
         g.setColor(DamascusCard.BRASS);
-        g.drawString(kicker, (float) (w / 2.0 - half), 22);
+        Words.draw(g, kicker, (float) (w / 2.0 - half), 22);
         for (int side = -1; side <= 1; side += 2) {
             g.fill(DamascusCard.star(w / 2.0 + side * (half + 20), 16, 6));
         }
@@ -439,16 +440,16 @@ final class ResultsPodium extends JComponent {
         g.scale(s, s);
         float size = 62f;
         Font font = Theme.display(900, size);
-        while (g.getFontMetrics(font).stringWidth(winner.name()) > w * 0.8 && size > 24f) {
+        while (Words.width(g.getFontMetrics(font), winner.name()) > w * 0.8 && size > 24f) {
             size -= 2f;
             font = Theme.display(900, size);
         }
         g.setFont(font);
-        float x = -g.getFontMetrics().stringWidth(winner.name()) / 2f;
+        float x = -Words.width(g.getFontMetrics(), winner.name()) / 2f;
         g.setColor(new Color(0, 0, 0, 170));
-        g.drawString(winner.name(), x + 2, 24);
+        Words.drawAsIs(g, winner.name(), x + 2, 24);
         g.setPaint(new GradientPaint(0, -26, new Color(0xFFF0C4), 0, 24, new Color(0xD08A2C)));
-        g.drawString(winner.name(), x, 20);
+        Words.drawAsIs(g, winner.name(), x, 20);
         g.dispose();
     }
 }

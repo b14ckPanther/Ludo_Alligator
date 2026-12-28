@@ -9,6 +9,7 @@ import javax.swing.plaf.basic.BasicScrollBarUI;
 import javax.swing.JButton;
 import java.awt.Color;
 import java.awt.Component;
+import java.awt.ComponentOrientation;
 import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.Graphics;
@@ -21,10 +22,28 @@ import java.util.function.ToIntFunction;
 
 /** Helpers for labels and scroll panes in the game style. */
 public final class Text {
+    private static final String AS_TYPED = "as typed";
+
     private Text() { }
 
     public static JLabel label(String text, Font font, Color color) {
-        JLabel l = new JLabel(text);
+        JLabel l = new JLabel() {
+            @Override
+            public void setText(String english) {
+                super.setText(Words.say(english));
+            }
+
+            /** A Hebrew or Arabic name needs a font with its letters. */
+            @Override
+            public Font getFont() {
+                Font font = super.getFont();
+                return font == null || getText() == null ? font : Words.fontFor(font, getText());
+            }
+        };
+        l.setText(text);
+        if (Words.rightToLeft()) {
+            l.setComponentOrientation(ComponentOrientation.RIGHT_TO_LEFT);
+        }
         // a few pixels extra on the right: with antialiased text the last letter can be cut off otherwise
         l.setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 4));
         l.setFont(font);
@@ -34,10 +53,16 @@ public final class Text {
 
     /** A label that wraps its text to the given width (in pixels). */
     public static JLabel paragraph(String text, Font font, Color color, int width) {
-        JLabel l = new JLabel("<html><div style='width:" + width + "px'>" + escape(text) + "</div></html>");
+        JLabel l = new JLabel("<html><div style='width:" + width + "px'>" + escape(Words.say(text)) + "</div></html>");
         l.setFont(font);
         l.setForeground(color);
         return l;
+    }
+
+    /** This area shows what somebody wrote, such as a question: it is never translated. */
+    public static JTextArea typed(JTextArea area) {
+        area.putClientProperty(AS_TYPED, true);
+        return area;
     }
 
     /**
@@ -46,12 +71,32 @@ public final class Text {
      * differently on Windows and macOS.
      */
     public static JTextArea wrapping(String text, Font font, Color color, int maxWidth) {
-        JTextArea area = new JTextArea(text) {
+        JTextArea area = new JTextArea() {
+            private Font own;
+
+            /** The text starts at the side where its own language starts. */
+            @Override
+            public void setText(String next) {
+                String said = getClientProperty(AS_TYPED) == null ? Words.say(next) : next;
+                setComponentOrientation(Words.startsRight(said) ? ComponentOrientation.RIGHT_TO_LEFT
+                        : ComponentOrientation.LEFT_TO_RIGHT);
+                super.setText(said);
+                own = own == null ? getFont() : own;
+                super.setFont(Words.fontFor(own, said));
+            }
+
+            @Override
+            public void setFont(Font font) {
+                own = font;
+                super.setFont(font == null || getDocument() == null ? font : Words.fontFor(font, getText()));
+            }
+
             @Override
             public Dimension getMaximumSize() {
                 return new Dimension(maxWidth, super.getPreferredSize().height);
             }
         };
+        area.setText(text);
         area.setFont(font);
         area.setForeground(color);
         area.setOpaque(false);
@@ -106,7 +151,7 @@ public final class Text {
 
     /** The same font, made smaller only if the text would not fit into the width. */
     public static Font shrink(Graphics g, Font font, String text, double width) {
-        int needed = g.getFontMetrics(font).stringWidth(text);
+        int needed = Words.width(g.getFontMetrics(font), text);
         return needed <= width ? font : font.deriveFont((float) (font.getSize2D() * width / needed * 0.99));
     }
 

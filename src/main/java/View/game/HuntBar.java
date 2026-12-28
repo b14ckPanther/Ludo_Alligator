@@ -5,6 +5,7 @@ import Model.HuntStage;
 import View.ui.Anim;
 import View.ui.DamascusCard;
 import View.ui.Theme;
+import View.ui.Words;
 
 import javax.swing.JComponent;
 import java.awt.Color;
@@ -47,15 +48,16 @@ final class HuntBar extends JComponent {
     @Override
     protected void paintComponent(Graphics g0) {
         Graphics2D g = Theme.quality(g0);
+        Words.turn(g, getWidth());
         int w = getWidth();
         DamascusCard.quiet(g, w, getHeight());
         g.setFont(Theme.display(900, 17f));
         g.setColor(Theme.CHALK);
-        g.drawString("The alligator", 18, 30);
-        String right = life == 0 ? "Beaten" : mood(HuntStage.of(life, full)) + "  " + life + "/" + full;
+        Words.draw(g, "The alligator", 18, 30);
+        String right = life == 0 ? "Beaten" : Words.say(mood(HuntStage.of(life, full))) + "  " + life + "/" + full;
         g.setFont(Theme.ui(700, 14f));
         g.setColor(Theme.GOLD);
-        g.drawString(right, w - 18 - g.getFontMetrics().stringWidth(right), 30);
+        Words.draw(g, right, w - 18 - Words.width(g.getFontMetrics(), right), 30);
         double gap = 4;
         double one = (w - 36 - gap * (full - 1)) / full;
         for (int i = 0; i < full; i++) {

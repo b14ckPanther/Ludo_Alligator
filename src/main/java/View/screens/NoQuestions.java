@@ -4,6 +4,7 @@ import View.ui.GameButton;
 import View.ui.Icons.Icon;
 import View.ui.Icons;
 import View.ui.Theme;
+import View.ui.Words;
 
 import javax.swing.JPanel;
 import java.awt.Color;
@@ -18,7 +19,7 @@ final class NoQuestions extends JPanel {
     NoQuestions(Runnable onClear) {
         super(null);
         setOpaque(false);
-        getAccessibleContext().setAccessibleName("No question matches. Try other words or another level.");
+        getAccessibleContext().setAccessibleName(Words.say("No question matches. Try other words or another level."));
         GameButton clear = new GameButton("Clear the search", Icon.CLOSE, GameButton.Variant.SECONDARY)
                 .size(38, 13.5f).onClick(onClear);
         add(clear);
@@ -47,11 +48,11 @@ final class NoQuestions extends JPanel {
         g.setFont(Theme.ui(700, 17f));
         g.setColor(Theme.CHALK);
         String title = "No question matches";
-        g.drawString(title, (float) (cx - g.getFontMetrics().stringWidth(title) / 2.0), 124f);
+        Words.draw(g, title, (float) (cx - Words.width(g.getFontMetrics(), title) / 2.0), 124f);
         g.setFont(Theme.ui(500, 14.5f));
         g.setColor(Theme.CHALK_DIM);
         String hint = "Try other words or another level.";
-        g.drawString(hint, (float) (cx - g.getFontMetrics().stringWidth(hint) / 2.0), 148f);
+        Words.draw(g, hint, (float) (cx - Words.width(g.getFontMetrics(), hint) / 2.0), 148f);
         g.dispose();
     }
 }

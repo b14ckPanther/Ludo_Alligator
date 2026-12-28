@@ -51,7 +51,7 @@ public class Segmented<T> extends A11yComponent {
         addMouseListener(new MouseAdapter() {
             @Override public void mousePressed(MouseEvent e) {
                 requestFocusInWindow();
-                int i = (int) (e.getX() / (getWidth() / (double) options.size()));
+                int i = (int) (Words.turned(e.getX(), getWidth() - 1) / (getWidth() / (double) options.size()));
                 select(Math.max(0, Math.min(options.size() - 1, i)), true);
             }
         });
@@ -59,8 +59,8 @@ public class Segmented<T> extends A11yComponent {
             @Override public void focusGained(FocusEvent e) { focused = true; repaint(); }
             @Override public void focusLost(FocusEvent e) { focused = false; repaint(); }
         });
-        getInputMap().put(KeyStroke.getKeyStroke("LEFT"), "prev");
-        getInputMap().put(KeyStroke.getKeyStroke("RIGHT"), "next");
+        getInputMap().put(KeyStroke.getKeyStroke(Words.rightToLeft() ? "RIGHT" : "LEFT"), "prev");
+        getInputMap().put(KeyStroke.getKeyStroke(Words.rightToLeft() ? "LEFT" : "RIGHT"), "next");
         getActionMap().put("prev", new AbstractAction() {
             @Override public void actionPerformed(ActionEvent e) { select(Math.max(0, selected - 1), true); }
         });
@@ -107,7 +107,7 @@ public class Segmented<T> extends A11yComponent {
     public Dimension getPreferredSize() {
         FontMetrics fm = getFontMetrics(Theme.ui(600, 14f));
         int w = 0;
-        for (T o : options) w = Math.max(w, fm.stringWidth(label.apply(o)));
+        for (T o : options) w = Math.max(w, Words.width(fm, label.apply(o)));
         return new Dimension((w + 36 + (icons == null ? 0 : ICON + ICON_GAP)) * options.size(), 42);
     }
 
@@ -126,8 +126,10 @@ public class Segmented<T> extends A11yComponent {
         g.dispose();
     }
 
-    private void paintAll(Graphics2D g) {
+    private void paintAll(Graphics2D g0) {
+        Graphics2D g = (Graphics2D) g0.create();
         int w = getWidth();
+        Words.turn(g, w);
         int h = getHeight();
         double seg = w / (double) options.size();
         g.setColor(new Color(0, 0, 0, 70));
@@ -151,13 +153,14 @@ public class Segmented<T> extends A11yComponent {
             String s = label.apply(options.get(i));
             boolean on = i == selected;
             Color ink = on ? (GameButton.luminance(acc) > 0.45 ? Theme.INK : Color.WHITE) : Theme.CHALK_DIM;
-            double x = i * seg + (seg - fm.stringWidth(s)) / 2;
+            double x = i * seg + (seg - Words.width(fm, s)) / 2;
             if (icons != null) {
                 x += (ICON + ICON_GAP) / 2.0;
                 Icons.draw(g, icons.apply(options.get(i)), x - ICON - ICON_GAP, (h - ICON) / 2.0, ICON, ink);
             }
             g.setColor(ink);
-            g.drawString(s, (float) x, (float) ((h - fm.getHeight()) / 2.0 + fm.getAscent()));
+            Words.draw(g, s, (float) x, (float) ((h - fm.getHeight()) / 2.0 + fm.getAscent()));
         }
+        g.dispose();
     }
 }

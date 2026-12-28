@@ -7,6 +7,7 @@ import Model.PlayerColor;
 import View.screens.GuideArt.Plane;
 import View.ui.Anim;
 import View.ui.Theme;
+import View.ui.Words;
 
 import java.awt.BasicStroke;
 import java.awt.Color;
@@ -126,10 +127,10 @@ final class GuideLevelsScene extends GuideScene {
             gl.draw(shape);
             gl.setFont(Theme.display(700, 13f));
             gl.setColor(Theme.mix(color, Color.WHITE, 0.3f + 0.5f * (float) on));
-            gl.drawString(levels[i].displayName(), (float) (x + 16), -222.5f);
+            Words.draw(gl, levels[i].displayName(), (float) (x + 16), -222.5f);
             gl.setFont(Theme.drawn(600, 9.5f));
             gl.setColor(Theme.CHALK_DIM);
-            gl.drawString(BOARD[i], (float) (x + 16), -208.5f);
+            Words.draw(gl, BOARD[i], (float) (x + 16), -208.5f);
             double dice = x + tab - (i == 0 ? 26 : 52);
             GuideArt.die(gl, dice, -220, 22, 5, 0, 0);
             if (i > 0) {
@@ -164,10 +165,10 @@ final class GuideLevelsScene extends GuideScene {
         String result = moves == 0 ? "0, no move" : moves + " squares";
         double die = 46;
         double gap = 14;
-        double width = die + gap + fm.stringWidth("=") + gap + g.getFontMetrics(big).stringWidth(result);
+        double width = die + gap + Words.width(fm, "=") + gap + Words.width(g.getFontMetrics(big), result);
         if (two) {
-            width += gap + fm.stringWidth(times) + gap + fm.stringWidth("(") + 8 + die + 10
-                    + fm.stringWidth(minus + " 1 )") + gap;
+            width += gap + Words.width(fm, times) + gap + Words.width(fm, "(") + 8 + die + 10
+                    + Words.width(fm, minus + " 1 )") + gap;
         }
         double x = -width / 2;
         double y = 166;
@@ -178,26 +179,26 @@ final class GuideLevelsScene extends GuideScene {
         g.setFont(words);
         g.setColor(Theme.CHALK_DIM);
         if (two) {
-            g.drawString(times, (float) x, (float) base);
-            x += fm.stringWidth(times) + gap;
-            g.drawString("(", (float) x, (float) base);
-            x += fm.stringWidth("(") + 8;
+            Words.draw(g, times, (float) x, (float) base);
+            x += Words.width(fm, times) + gap;
+            Words.draw(g, "(", (float) x, (float) base);
+            x += Words.width(fm, "(") + 8;
             GuideArt.numberDie(g, x + die / 2, y, die, String.valueOf(SECOND[k]), rolling);
             label(g, small, SECOND_NAME[k], x + die / 2, y + 44);
             x += die + 10;
             g.setFont(words);
             g.setColor(Theme.CHALK_DIM);
-            g.drawString(minus + " 1 )", (float) x, (float) base);
-            x += fm.stringWidth(minus + " 1 )") + gap;
+            Words.draw(g, minus + " 1 )", (float) x, (float) base);
+            x += Words.width(fm, minus + " 1 )") + gap;
         }
-        g.drawString("=", (float) x, (float) base);
-        x += fm.stringWidth("=") + gap;
+        Words.draw(g, "=", (float) x, (float) base);
+        x += Words.width(fm, "=") + gap;
         double pop = GuideArt.pop(since, 1.05, 0.4);
         if (pop > 0) {
             Graphics2D gr = GuideText.faded(g, pop);
             gr.setFont(big);
             gr.setColor(moves == 0 ? Theme.DANGER : Theme.CHALK);
-            gr.drawString(result, (float) x, (float) (base + 2 + (1 - Math.min(1, pop)) * 8));
+            Words.draw(gr, result, (float) x, (float) (base + 2 + (1 - Math.min(1, pop)) * 8));
             gr.dispose();
         }
     }

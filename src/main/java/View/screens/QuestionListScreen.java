@@ -11,6 +11,7 @@ import View.ui.Segmented;
 import View.ui.SmoothScroll;
 import View.ui.Text;
 import View.ui.Theme;
+import View.ui.Words;
 
 import javax.swing.AbstractAction;
 import javax.swing.BorderFactory;
@@ -125,7 +126,7 @@ public final class QuestionListScreen extends NightScreen {
         search.onChange(this::search);
         tools.add(search, BorderLayout.CENTER);
         filter.setPreferredSize(new Dimension(380, 42));
-        filter.getAccessibleContext().setAccessibleName("Filter by level");
+        filter.getAccessibleContext().setAccessibleName(Words.say("Filter by level"));
         filter.accent(o -> o.map(Theme::level).orElse(Theme.CHALK));
         filter.onChange(o -> search());
         JPanel filterWrap = new JPanel(new GridBagLayout());

@@ -9,6 +9,7 @@ import View.ui.DamascusCard;
 import View.ui.Icons.Icon;
 import View.ui.Icons;
 import View.ui.Theme;
+import View.ui.Words;
 
 import javax.accessibility.Accessible;
 import javax.accessibility.AccessibleContext;
@@ -64,7 +65,7 @@ final class HistoryStrips extends A11yComponent implements Scrollable, Accessibl
         super(AccessibleRole.LIST);
         setOpaque(false);
         setFocusable(true);
-        getAccessibleContext().setAccessibleName("Games");
+        getAccessibleContext().setAccessibleName(Words.say("Games"));
         MouseAdapter mouse = new MouseAdapter() {
             @Override public void mouseMoved(MouseEvent e) { setHover(rowAt(e.getY())); }
             @Override public void mouseExited(MouseEvent e) { setHover(-1); }
@@ -179,8 +180,8 @@ final class HistoryStrips extends A11yComponent implements Scrollable, Accessibl
 
     private void announce() {
         AccessibleContext ac = getAccessibleContext();
-        ac.setAccessibleDescription(current >= 0 && current < shown.size()
-                ? HistoryScreen.describe(shown.get(current)) : summary);
+        ac.setAccessibleDescription(Words.say(current >= 0 && current < shown.size()
+                ? HistoryScreen.describe(shown.get(current)) : summary));
     }
 
     private void repaintRow(int i) {
@@ -270,11 +271,11 @@ final class HistoryStrips extends A11yComponent implements Scrollable, Accessibl
         FontMetrics big = g.getFontMetrics();
         g.setColor(Theme.CHALK);
         double ty = cy + orbit + 40;
-        g.drawString(title, (float) (cx - big.stringWidth(title) / 2.0), (float) ty);
+        Words.draw(g, title, (float) (cx - Words.width(big, title) / 2.0), (float) ty);
         g.setFont(Theme.ui(500, 14.5f));
         FontMetrics small = g.getFontMetrics();
         g.setColor(Theme.CHALK_DIM);
-        g.drawString(hint, (float) (cx - small.stringWidth(hint) / 2.0), (float) (ty + 26));
+        Words.draw(g, hint, (float) (cx - Words.width(small, hint) / 2.0), (float) (ty + 26));
     }
 
     @Override
@@ -297,7 +298,7 @@ final class HistoryStrips extends A11yComponent implements Scrollable, Accessibl
 
         RowAccessible(int index) {
             this.index = index;
-            setAccessibleName(HistoryScreen.describe(shown.get(index)));
+            setAccessibleName(Words.say(HistoryScreen.describe(shown.get(index))));
             setAccessibleParent(HistoryStrips.this);
         }
 

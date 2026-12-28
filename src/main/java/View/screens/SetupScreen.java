@@ -1,5 +1,6 @@
 package View.screens;
 
+import View.ui.Turned;
 import View.ui.Quality;
 import Model.Difficulty;
 import Model.GameConfig;
@@ -15,8 +16,10 @@ import View.ui.Icons.Icon;
 import View.ui.Reveal;
 import View.ui.Segmented;
 import View.ui.Sfx;
+import View.ui.Settings;
 import View.ui.Text;
 import View.ui.Theme;
+import View.ui.Words;
 
 import javax.swing.Box;
 import javax.swing.BoxLayout;
@@ -31,11 +34,9 @@ import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.GridLayout;
-import java.awt.font.TextAttribute;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
 
@@ -94,11 +95,11 @@ public final class SetupScreen extends Screen {
         int initialCount = previous == null ? 4 : previous.seats().size();
         count = new Segmented<>(hunt ? List.of(1, 2, 3, 4) : List.of(2, 3, 4),
                 n -> hunt ? String.valueOf(n) : n + " players", initialCount);
-        count.getAccessibleContext().setAccessibleName("Number of players");
+        count.getAccessibleContext().setAccessibleName(Words.say("Number of players"));
         count.onChange(n -> changeCount());
 
         for (int i = 0; i < GameConfig.MAX_PLAYERS; i++) {
-            String name = "Player " + (i + 1);
+            String name = Words.name("Player " + (i + 1));
             PlayerColor color = PlayerColor.values()[i];
             boolean computer = false;
             if (previous != null && i < previous.seats().size()) {
@@ -178,6 +179,7 @@ public final class SetupScreen extends Screen {
         root.add(seatRow);
         root.add(tileRow);
         root.add(footer);
+        Turned.round(root);
         add(root, BorderLayout.CENTER);
 
         updateSeats();
@@ -291,15 +293,17 @@ public final class SetupScreen extends Screen {
         titleBox.setLayout(new BoxLayout(titleBox, BoxLayout.Y_AXIS));
         titleBox.add(Box.createVerticalGlue());
         titleBox.add(Text.label(hunt ? "The Hunt" : "New game", Theme.display(900, 31f), Theme.CHALK));
-        titleBox.add(Text.label(hunt ? "One team, one to four players, against the alligator."
-                : "Take your seats, then pick a level and a table.", Theme.ui(500, 15f), Theme.CHALK_DIM));
+        if (Settings.language() != Settings.Language.ARABIC) { // its tall letters leave no room for a second line
+            titleBox.add(Text.label(hunt ? "One team, one to four players, against the alligator."
+                    : "Take your seats, then pick a level and a table.", Theme.ui(500, 15f), Theme.CHALK_DIM));
+        }
         titleBox.add(Box.createVerticalGlue());
         header.add(titleBox, BorderLayout.CENTER);
 
         // "All computers": one click to watch a whole game played by the computer (US-19)
         GameButton allComputers = new GameButton("All computers", Icon.BOT, GameButton.Variant.SECONDARY).size(42, 14f);
-        allComputers.setToolTipText(hunt ? "Every player is the computer: watch a whole hunt"
-                : "Every player is the computer: watch a whole game");
+        allComputers.setToolTipText(Words.say(hunt ? "Every player is the computer: watch a whole hunt"
+                : "Every player is the computer: watch a whole game"));
         allComputers.onClick(() -> {
             // the free seats too, so a player added later is a computer as well
             for (SetupSeat seat : seats) {
@@ -420,6 +424,6 @@ public final class SetupScreen extends Screen {
 
     /** Wider letter spacing, for the small labels in capitals. */
     static Font spaced(Font font, double tracking) {
-        return font.deriveFont(Map.of(TextAttribute.TRACKING, (float) tracking));
+        return Theme.spaced(font, (float) tracking);
     }
 }

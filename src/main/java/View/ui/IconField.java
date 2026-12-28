@@ -78,6 +78,12 @@ public final class IconField extends JPanel {
         setCursor(Cursor.getPredefinedCursor(Cursor.TEXT_CURSOR));
 
         input.setOpaque(false);
+        if (!(input instanceof JPasswordField)) {
+            Words.follow(input);
+        } else if (Words.rightToLeft()) {
+            input.setComponentOrientation(java.awt.ComponentOrientation.RIGHT_TO_LEFT);
+        }
+        Turned.round(this);
         input.setBorder(BorderFactory.createEmptyBorder());
         input.setFont(Theme.ui(500, 15.5f));
         input.setForeground(Theme.CHALK);
@@ -118,6 +124,12 @@ public final class IconField extends JPanel {
         });
     }
 
+    /** An empty border with this much room where a line starts and where it ends. */
+    static javax.swing.border.Border sides(int height, int start, int end) {
+        return Words.rightToLeft() ? BorderFactory.createEmptyBorder(height, end, height, start)
+                : BorderFactory.createEmptyBorder(height, start, height, end);
+    }
+
     /** The real text field inside, for the accessible name and for tests. */
     public JTextField input() {
         return input;
@@ -154,7 +166,7 @@ public final class IconField extends JPanel {
 
     /** The name a screen reader says for the field. */
     public IconField named(String name) {
-        input.getAccessibleContext().setAccessibleName(name);
+        input.getAccessibleContext().setAccessibleName(Words.say(name));
         return this;
     }
 
@@ -177,8 +189,8 @@ public final class IconField extends JPanel {
     /** A short green note at the end of the field, or none for null. */
     public void setTag(String tag) {
         this.tag = tag;
-        int room = tag == null ? 0 : getFontMetrics(Theme.ui(800, 10.5f)).stringWidth(tag) + 26;
-        input.setBorder(BorderFactory.createEmptyBorder(0, 0, 0, room));
+        int room = tag == null ? 0 : Words.width(getFontMetrics(Theme.ui(800, 10.5f)), tag) + 26;
+        input.setBorder(sides(0, 0, room));
         repaint();
     }
 
@@ -233,7 +245,7 @@ public final class IconField extends JPanel {
         }
         if (on != capsLock) {
             capsLock = on;
-            input.setBorder(BorderFactory.createEmptyBorder(0, 0, 0, on ? 62 : 0));
+            input.setBorder(sides(0, 0, on ? 62 : 0));
             repaint();
         }
     }
@@ -241,6 +253,7 @@ public final class IconField extends JPanel {
     @Override
     protected void paintComponent(Graphics g0) {
         Graphics2D g = Theme.quality(g0);
+        Words.turn(g, getWidth());
         int w = getWidth();
         int h = getHeight();
         paintBox(g, w, h, focused, error, good);
@@ -252,17 +265,18 @@ public final class IconField extends JPanel {
             g.draw(new Line2D.Double(PAD + 44.5, PAD + 13, PAD + 44.5, h - PAD - 13));
         }
 
+        int start = Words.rightToLeft() ? w - input.getX() - input.getWidth() : input.getX();
         g.setFont(input.getFont());
         FontMetrics fm = g.getFontMetrics();
         float baseline = (float) ((h - fm.getHeight()) / 2.0 + fm.getAscent());
         if (isEmpty()) {
             g.setColor(Theme.CHALK_FAINT);
-            g.drawString(placeholder, input.getX(), baseline);
+            Words.draw(g, placeholder, start, baseline);
         }
         if (capsLock) {
-            paintPill(g, "CAPS", Theme.GOLD, input.getX() + input.getWidth() - 4, h);
+            paintPill(g, "CAPS", Theme.GOLD, start + input.getWidth() - 4, h);
         } else if (tag != null) {
-            paintPill(g, tag, Theme.SUCCESS, input.getX() + input.getWidth() - 4, h);
+            paintPill(g, tag, Theme.SUCCESS, start + input.getWidth() - 4, h);
         }
         g.dispose();
     }
@@ -271,13 +285,13 @@ public final class IconField extends JPanel {
     private static void paintPill(Graphics2D g, String note, Color color, double right, int h) {
         g.setFont(Theme.ui(800, 10.5f));
         FontMetrics small = g.getFontMetrics();
-        double noteW = small.stringWidth(note) + 16;
+        double noteW = Words.width(small, note) + 16;
         double x = right - noteW;
         double y = (h - 20) / 2.0;
         g.setColor(Theme.alpha(color, 0.16f));
         g.fill(new RoundRectangle2D.Double(x, y, noteW, 20, 20, 20));
         g.setColor(color);
-        g.drawString(note, (float) (x + 8), (float) (y + (20 - small.getHeight()) / 2.0 + small.getAscent()));
+        Words.draw(g, note, (float) (x + 8), (float) (y + (20 - small.getHeight()) / 2.0 + small.getAscent()));
     }
 
     /**
@@ -318,8 +332,8 @@ public final class IconField extends JPanel {
             setFocusable(true);
             setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
             setPreferredSize(new Dimension(38, 38));
-            getAccessibleContext().setAccessibleName("Show password");
-            setToolTipText("Show password");
+            getAccessibleContext().setAccessibleName(Words.say("Show password"));
+            setToolTipText(Words.say("Show password"));
             addMouseListener(new MouseAdapter() {
                 @Override public void mouseEntered(MouseEvent e) { hover = true; repaint(); }
                 @Override public void mouseExited(MouseEvent e) { hover = false; repaint(); }
@@ -349,8 +363,8 @@ public final class IconField extends JPanel {
             JPasswordField secret = (JPasswordField) input;
             secret.setEchoChar(showing ? (char) 0 : input.getFont().canDisplay(DOT) ? DOT : '*');
             String name = showing ? "Hide password" : "Show password";
-            getAccessibleContext().setAccessibleName(name);
-            setToolTipText(name);
+            getAccessibleContext().setAccessibleName(Words.say(name));
+            setToolTipText(Words.say(name));
             Sfx.get().play(Sfx.Sound.HOVER);
             checkCapsLock();
             IconField.this.repaint();

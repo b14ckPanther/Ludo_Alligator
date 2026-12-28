@@ -64,11 +64,11 @@ public final class LockEmblem extends A11yComponent {
         this.glyph = glyph;
         setOpaque(false);
         setFocusable(false);
-        getAccessibleContext().setAccessibleName(switch (glyph) {
+        getAccessibleContext().setAccessibleName(Words.say(switch (glyph) {
             case LOCK -> "Locked";
             case SHIELD -> "Password rules";
             case KEY -> "Signed in";
-        });
+        }));
     }
 
     @Override
@@ -122,7 +122,7 @@ public final class LockEmblem extends A11yComponent {
         lockLength = Math.max(seconds, ofSeconds) * 1000L;
         lockedUntil = System.currentTimeMillis() + seconds * 1000L;
         tries = 0;
-        getAccessibleContext().setAccessibleName("Locked for " + seconds + " seconds");
+        getAccessibleContext().setAccessibleName(Words.say("Locked for " + seconds + " seconds"));
         repaint();
     }
 
@@ -130,7 +130,7 @@ public final class LockEmblem extends A11yComponent {
     public void release() {
         lockedUntil = 0;
         tries = 0;
-        getAccessibleContext().setAccessibleName("Locked");
+        getAccessibleContext().setAccessibleName(Words.say("Locked"));
         if (!Anim.reducedMotion()) {
             Anim.run(420, Anim.Ease.OUT_BACK, t -> {
                 pop = 0.8 + 0.2 * t;
@@ -144,7 +144,7 @@ public final class LockEmblem extends A11yComponent {
     public void open() {
         lockedUntil = 0;
         tries = 0;
-        getAccessibleContext().setAccessibleName("Unlocked");
+        getAccessibleContext().setAccessibleName(Words.say("Unlocked"));
         Anim.run(520, Anim.Ease.OUT_BACK, t -> {
             open = t;
             repaint();
@@ -375,12 +375,12 @@ public final class LockEmblem extends A11yComponent {
         g.setFont(big);
         FontMetrics fm = g.getFontMetrics();
         g.setColor(Theme.CHALK);
-        g.drawString(number, (float) (-fm.stringWidth(number) / 2.0), 7f);
+        Words.draw(g, number, (float) (-Words.width(fm, number) / 2.0), 7f);
         g.setFont(Theme.ui(700, 10.5f));
         fm = g.getFontMetrics();
         g.setColor(Theme.CHALK_DIM);
         String unit = "SECONDS";
-        g.drawString(unit, (float) (-fm.stringWidth(unit) / 2.0), 22f);
+        Words.draw(g, unit, (float) (-Words.width(fm, unit) / 2.0), 22f);
     }
 
     /** Short rays that fly out of the ring when the padlock opens. */

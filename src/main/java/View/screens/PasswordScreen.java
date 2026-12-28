@@ -9,6 +9,7 @@ import View.ui.Icons.Icon;
 import View.ui.LockEmblem;
 import View.ui.Sfx;
 import View.ui.Theme;
+import View.ui.Words;
 
 import javax.accessibility.AccessibleRole;
 import java.awt.BasicStroke;
@@ -134,14 +135,14 @@ public final class PasswordScreen extends AuthScreen {
             super(AccessibleRole.PROGRESS_BAR);
             setOpaque(false);
             setFocusable(false);
-            getAccessibleContext().setAccessibleName("Password strength");
+            getAccessibleContext().setAccessibleName(Words.say("Password strength"));
         }
 
         void show(PasswordCheck next) {
             boolean moved = next.strength() != check.strength();
             check = next;
-            getAccessibleContext().setAccessibleName("Password strength: "
-                    + (next.strength() == 0 ? "nothing typed" : next.strengthName()));
+            getAccessibleContext().setAccessibleName(Words.say("Password strength: "
+                    + (next.strength() == 0 ? "nothing typed" : next.strengthName())));
             if (moved) {
                 if (tween != null) {
                     tween.cancel();
@@ -163,6 +164,7 @@ public final class PasswordScreen extends AuthScreen {
         @Override
         protected void paintComponent(Graphics g0) {
             Graphics2D g = Theme.quality(g0);
+            Words.turn(g, getWidth());
             String name = check.strength() == 0 ? "Strength" : check.strengthName();
             g.setFont(Theme.ui(700, 12.5f));
             FontMetrics fm = g.getFontMetrics();
@@ -184,7 +186,7 @@ public final class PasswordScreen extends AuthScreen {
                 }
             }
             g.setColor(check.strength() == 0 ? Theme.CHALK_FAINT : color);
-            g.drawString(name, (float) (getWidth() - 6 - fm.stringWidth(name)),
+            Words.draw(g, name, (float) (getWidth() - 6 - Words.width(fm, name)),
                     (float) ((getHeight() - fm.getHeight()) / 2.0 + fm.getAscent()));
             g.dispose();
         }
@@ -226,7 +228,7 @@ public final class PasswordScreen extends AuthScreen {
             for (int i = 0; i < TEXTS.length; i++) {
                 all.append(TEXTS[i]).append(met[i] ? ": met. " : ": not met yet. ");
             }
-            getAccessibleContext().setAccessibleName(all.toString().trim());
+            getAccessibleContext().setAccessibleName(Words.say(all.toString().trim()));
         }
 
         @Override
@@ -237,6 +239,7 @@ public final class PasswordScreen extends AuthScreen {
         @Override
         protected void paintComponent(Graphics g0) {
             Graphics2D g = Theme.quality(g0);
+            Words.turn(g, getWidth());
             g.setFont(Theme.ui(500, 13.5f));
             FontMetrics fm = g.getFontMetrics();
             double columnW = getWidth() / 2.0;
@@ -260,7 +263,7 @@ public final class PasswordScreen extends AuthScreen {
                     Icons.draw(g, Icon.CHECK, x + 2.5, cy - 5.5, 11, Theme.alpha(Theme.INK, (float) t));
                 }
                 g.setColor(Theme.mix(Theme.CHALK_DIM, Theme.CHALK, (float) t));
-                g.drawString(TEXTS[i], (float) (x + side + 9), (float) (y + (LINE - fm.getHeight()) / 2.0 + fm.getAscent()));
+                Words.draw(g, TEXTS[i], (float) (x + side + 9), (float) (y + (LINE - fm.getHeight()) / 2.0 + fm.getAscent()));
             }
             g.dispose();
         }

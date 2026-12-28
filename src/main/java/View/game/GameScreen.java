@@ -1,5 +1,6 @@
 package View.game;
 
+import View.ui.Turned;
 import Model.DiceRoll;
 import Model.Game;
 import Model.GameListener;
@@ -24,6 +25,7 @@ import View.ui.Quality;
 import View.ui.Settings;
 import View.ui.Sfx;
 import View.ui.Theme;
+import View.ui.Words;
 
 import javax.swing.AbstractAction;
 import javax.swing.BorderFactory;
@@ -206,7 +208,7 @@ public final class GameScreen extends Screen implements GameListener, Playable {
     private JComponent buildSide() {
         side.setOpaque(false);
         side.setLayout(new BoxLayout(side, BoxLayout.Y_AXIS));
-        side.setBorder(BorderFactory.createEmptyBorder(0, 14, 0, 0));
+        side.setBorder(BorderFactory.createEmptyBorder(0, Words.rightToLeft() ? 0 : 14, 0, Words.rightToLeft() ? 14 : 0));
 
         // top row: game time on the left, a button on the right that swaps the log and the board key
         JPanel top = new JPanel(new BorderLayout());
@@ -218,7 +220,7 @@ public final class GameScreen extends Screen implements GameListener, Playable {
         top.add(clockBox, BorderLayout.WEST);
         GameButton keyButton = new GameButton("Board key", Icon.QUESTION, GameButton.Variant.SECONDARY).size(34, 13f);
         keyButton.setFocusable(false); // Space must roll the dice, not press this button
-        keyButton.setToolTipText("Board key or game log (K)");
+        keyButton.setToolTipText(Words.say("Board key or game log (K)"));
         bindKey("K", "boardKey", keyButton::press);
         keyButton.onClick(() -> {
             showingKey = !showingKey;
@@ -227,8 +229,8 @@ public final class GameScreen extends Screen implements GameListener, Playable {
         });
         GameButton pauseButton = new GameButton("", Icon.PAUSE, GameButton.Variant.SECONDARY).size(34, 13f);
         pauseButton.setFocusable(false);
-        pauseButton.getAccessibleContext().setAccessibleName("Pause");
-        pauseButton.setToolTipText("Pause (Esc)");
+        pauseButton.getAccessibleContext().setAccessibleName(Words.say("Pause"));
+        pauseButton.setToolTipText(Words.say("Pause (Esc)"));
         pauseButton.onClick(actions::pause);
         JPanel keyBox = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         keyBox.setOpaque(false);
@@ -257,6 +259,7 @@ public final class GameScreen extends Screen implements GameListener, Playable {
         side.add(Box.createVerticalGlue());
 
         // on small windows the side panel can scroll
+        Turned.round(side);
         JScrollPane scroll = Text.scroll(side);
         scroll.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
         scroll.setPreferredSize(new Dimension(398, 10));
@@ -273,7 +276,7 @@ public final class GameScreen extends Screen implements GameListener, Playable {
             case HARD -> "<html>Hard: you move the step die times (UltraBoost die - 1).<br>"
                     + "An UltraBoost of 1 means no move. Home column: step die only.</html>";
         };
-        tray.add(Text.label(rule, Theme.ui(600, 12.5f), Theme.CHALK_FAINT), BorderLayout.NORTH);
+        tray.add(Hint.of(rule, Theme.ui(600, 12.5f), Theme.CHALK_FAINT), BorderLayout.NORTH);
         dice.setPreferredSize(new Dimension(300, 100));
         tray.add(dice, BorderLayout.CENTER);
         JPanel under = new JPanel();
@@ -953,8 +956,8 @@ public final class GameScreen extends Screen implements GameListener, Playable {
     private JComponent speedRow() {
         Segmented<Integer> speed = new Segmented<>(List.of(0, 1, 2), i -> SPEED_NAMES[i], computerSpeed);
         speed.setFocusable(false); // Space must roll the dice
-        speed.getAccessibleContext().setAccessibleName("Computer speed");
-        speed.setToolTipText("Computer speed (S)");
+        speed.getAccessibleContext().setAccessibleName(Words.say("Computer speed"));
+        speed.setToolTipText(Words.say("Computer speed (S)"));
         bindKey("S", "computerSpeed", () -> speed.choose((speed.value() + 1) % SPEED_NAMES.length));
         speed.onChange(i -> {
             computerSpeed = i;

@@ -74,6 +74,24 @@ public final class Settings {
         public float scale() { return scale; }
     }
 
+    /** The language of the game. The names are written the way their readers write them. */
+    public enum Language {
+        ENGLISH("English", java.util.Locale.ENGLISH), HEBREW("\u05e2\u05d1\u05e8\u05d9\u05ea", java.util.Locale.forLanguageTag("he")),
+        ARABIC("\u0627\u0644\u0639\u0631\u0628\u064a\u0629", java.util.Locale.forLanguageTag("ar"));
+
+        private final String title;
+        private final java.util.Locale locale;
+
+        Language(String title, java.util.Locale locale) {
+            this.title = title;
+            this.locale = locale;
+        }
+
+        public String title() { return title; }
+
+        public java.util.Locale locale() { return locale; }
+    }
+
     /** Options that are only on or off. */
     public enum Flag {
         /** The anime scenes and films during a game. */
@@ -108,6 +126,7 @@ public final class Settings {
     private static Board board;
     private static TurnTime turnTime;
     private static TextSize textSize;
+    private static volatile Language language;
 
     private Settings() { }
 
@@ -177,6 +196,26 @@ public final class Settings {
             textSize = value;
         }
         write("textSize", value);
+        changed();
+    }
+
+    /** English until the player chooses another one. Asked while drawing, so it is read only once. */
+    public static Language language() {
+        Language now = language;
+        if (now == null) {
+            now = read("language", Language.ENGLISH);
+            language = now;
+        }
+        return now;
+    }
+
+    public static void setLanguage(Language value) {
+        if (value == language()) {
+            return;
+        }
+        language = value;
+        Words.forget();
+        write("language", value);
         changed();
     }
 
@@ -260,6 +299,8 @@ public final class Settings {
         board = null;
         turnTime = null;
         textSize = null;
+        language = null;
+        Words.forget();
         for (Flag flag : Flag.values()) {
             flag.on = null;
         }

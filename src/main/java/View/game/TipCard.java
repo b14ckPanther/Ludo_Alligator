@@ -6,6 +6,7 @@ import View.ui.DamascusCard;
 import View.ui.Settings;
 import View.ui.StillFrame;
 import View.ui.Theme;
+import View.ui.Words;
 
 import javax.accessibility.AccessibleRole;
 import java.awt.AlphaComposite;
@@ -92,9 +93,9 @@ public final class TipCard extends A11yComponent {
             return;
         }
         tip = next;
-        lines = wrap(next.text(), getFontMetrics(Theme.ui(600, 15f)), WIDTH - PAD * 2 - 40);
+        lines = wrap(Words.say(next.text()), getFontMetrics(Theme.ui(600, 15f)), WIDTH - PAD * 2 - (Words.rightToLeft() ? 58 : 40));
         still.clear();
-        getAccessibleContext().setAccessibleName("Tip: " + next.text());
+        getAccessibleContext().setAccessibleName(Words.say("Tip: " + next.text()));
         int mine = ++turn;
         in = 0;
         setVisible(true);
@@ -123,7 +124,7 @@ public final class TipCard extends A11yComponent {
         String line = "";
         for (String word : text.split(" ")) {
             String longer = line.isEmpty() ? word : line + " " + word;
-            if (!line.isEmpty() && fm.stringWidth(longer) > width) {
+            if (!line.isEmpty() && Words.width(fm, longer) > width) {
                 lines.add(line);
                 line = word;
             } else {
@@ -153,7 +154,7 @@ public final class TipCard extends A11yComponent {
     /** Only the cross takes the mouse, so a tip is never in the way of a click on the board. */
     @Override
     public boolean contains(int x, int y) {
-        int right = left() + WIDTH;
+        int right = Words.rightToLeft() ? left() + 44 : left() + WIDTH;
         return x >= right - 44 && x < right && y >= top() && y < top() + 44;
     }
 
@@ -168,6 +169,7 @@ public final class TipCard extends A11yComponent {
 
     private void paintCard(Graphics2D g0) {
         Graphics2D g = Theme.quality(g0);
+        Words.turn(g, WIDTH);
         Shape plate = DamascusCard.plate(1, 1, WIDTH - 2, height() - 2, 14);
         g.setColor(new Color(24, 12, 6, 236));
         g.fill(plate);
@@ -179,7 +181,7 @@ public final class TipCard extends A11yComponent {
         g.setColor(Theme.CHALK);
         FontMetrics fm = g.getFontMetrics();
         for (int i = 0; i < lines.size(); i++) {
-            g.drawString(lines.get(i), PAD + 28, PAD + fm.getAscent() + i * lineHeight());
+            Words.draw(g, lines.get(i), PAD + 28, PAD + fm.getAscent() + i * lineHeight());
         }
         g.setColor(Theme.CHALK_DIM);
         g.setStroke(new BasicStroke(2.2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));

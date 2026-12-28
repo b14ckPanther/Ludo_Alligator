@@ -1,5 +1,6 @@
 package View.game;
 
+import View.ui.Words;
 import Model.PlayerColor;
 import View.ui.Anim;
 import View.ui.Memory;
@@ -62,20 +63,20 @@ final class CaptureCutIn extends JComponent {
     /** What a player says when they capture, in two parts. */
     private static String[] taunt(PlayerColor color) {
         return switch (color) {
-            case RED -> new String[]{"חלש...", "לוזר!"};
-            case GREEN -> new String[]{"ילד...", "לך הביתה."};
-            case YELLOW -> new String[]{"זוז...", "לוזר."};
-            case BLUE -> new String[]{"חבל...", "הפסדת."};
+            case RED -> new String[]{"Weak...", "Loser!"};
+            case GREEN -> new String[]{"Kid...", "Go home."};
+            case YELLOW -> new String[]{"Move...", "Loser."};
+            case BLUE -> new String[]{"Pity...", "You lose."};
         };
     }
 
     /** What a player says when their piece is captured. */
     static String shock(PlayerColor color) {
         return switch (color) {
-            case RED -> "לא יכול להיות!";
-            case GREEN -> "בלתי אפשרי!";
-            case YELLOW -> "לא ייתכן!";
-            case BLUE -> "אין מצב!";
+            case RED -> "This can't be!";
+            case GREEN -> "Impossible!";
+            case YELLOW -> "Not possible!";
+            case BLUE -> "No way!";
         };
     }
 
@@ -640,8 +641,9 @@ final class CaptureCutIn extends JComponent {
         });
     }
 
-    /** A Hebrew word in manga letters: white, with a thick black edge, leaning into the action. */
-    static BufferedImage word(String text) {
+    /** Words in manga letters, in the language of the player: white, with a thick black edge, leaning into the action. */
+    static BufferedImage word(String english) {
+        String text = Words.plain(english);
         return PICTURES.computeIfAbsent("word " + text, key -> {
             Font font = Theme.manga(WORD_SIZE).deriveFont(AffineTransform.getShearInstance(-0.16, 0));
             TextLayout layout = new TextLayout(text, font, new FontRenderContext(null, true, true));

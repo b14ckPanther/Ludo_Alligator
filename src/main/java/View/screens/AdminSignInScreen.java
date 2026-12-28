@@ -10,6 +10,7 @@ import View.ui.LockEmblem;
 import View.ui.Sfx;
 import View.ui.Text;
 import View.ui.Theme;
+import View.ui.Words;
 
 import javax.accessibility.AccessibleRole;
 import javax.swing.Timer;
@@ -173,7 +174,7 @@ public final class AdminSignInScreen extends AuthScreen {
             super(AccessibleRole.LABEL);
             setOpaque(false);
             setFocusable(false);
-            getAccessibleContext().setAccessibleName(label());
+            getAccessibleContext().setAccessibleName(Words.say(label()));
         }
 
         void show(int triesLeft) {
@@ -197,7 +198,7 @@ public final class AdminSignInScreen extends AuthScreen {
         }
 
         private void changed() {
-            getAccessibleContext().setAccessibleName(label());
+            getAccessibleContext().setAccessibleName(Words.say(label()));
             repaint();
         }
 
@@ -220,6 +221,7 @@ public final class AdminSignInScreen extends AuthScreen {
         @Override
         protected void paintComponent(Graphics g0) {
             Graphics2D g = Theme.quality(g0);
+            Words.turn(g, getWidth());
             int dots = AdminAuth.MAX_ATTEMPTS;
             String label = label();
             g.setFont(Theme.ui(left >= 0 || left == -2 ? 700 : 500, 13f));
@@ -227,7 +229,7 @@ public final class AdminSignInScreen extends AuthScreen {
             int dotsW = dots * DOT + (dots - 1) * GAP;
             g.setFont(Text.shrink(g, g.getFont(), label, getWidth() - dotsW - 12));
             fm = g.getFontMetrics();
-            double x = (getWidth() - dotsW - 12 - fm.stringWidth(label)) / 2.0;
+            double x = (getWidth() - dotsW - 12 - Words.width(fm, label)) / 2.0;
             double y = (getHeight() - DOT) / 2.0;
             Color text = left == -2 || left == 1 ? Theme.DANGER : left == 2 ? Theme.GOLD
                     : left >= 0 ? Theme.CHALK : Theme.CHALK_FAINT;
@@ -253,7 +255,7 @@ public final class AdminSignInScreen extends AuthScreen {
                 }
             }
             g.setColor(text);
-            g.drawString(label, (float) (x + dotsW + 12), (float) ((getHeight() - fm.getHeight()) / 2.0 + fm.getAscent()));
+            Words.draw(g, label, (float) (x + dotsW + 12), (float) ((getHeight() - fm.getHeight()) / 2.0 + fm.getAscent()));
             g.dispose();
         }
     }
