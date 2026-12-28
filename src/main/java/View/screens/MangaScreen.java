@@ -5,6 +5,7 @@ import View.Screen;
 import View.ui.Anim;
 import View.ui.GameButton;
 import View.ui.Icons.Icon;
+import View.ui.Sfx;
 import View.ui.Theme;
 import View.ui.Words;
 
@@ -94,6 +95,7 @@ public final class MangaScreen extends Screen {
     @Override
     public void onShow() {
         save.requestFocusInWindow();
+        Sfx.get().score(Sfx.PODIUM);
         side("manga-page", () -> {
             BufferedImage drawn = page.draw(ON_SCREEN);
             SwingUtilities.invokeLater(() -> {
@@ -110,6 +112,7 @@ public final class MangaScreen extends Screen {
     public void onHide() {
         seen = null; // a big picture
         shown = 0;
+        Sfx.get().score(null);
     }
 
     private static void side(String name, Runnable work) {

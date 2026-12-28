@@ -79,6 +79,7 @@ public final class ResultsScreen extends Screen {
     @Override
     public void onShow() {
         podium.play();
+        Sfx.get().score(Sfx.PODIUM);
         Sfx.get().play(Sfx.Sound.WIN, 0.7f, 1f);
         // the line under the podium is typed, then the buttons come up
         message.type(0);
@@ -90,6 +91,7 @@ public final class ResultsScreen extends Screen {
     @Override
     public void onHide() {
         podium.stop();
+        Sfx.get().score(null);
     }
 
     /** The gate fills the window, nothing behind it is seen. */

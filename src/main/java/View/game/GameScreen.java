@@ -159,6 +159,7 @@ public final class GameScreen extends Screen implements GameListener, Playable {
     private boolean aiming;
     /** The piece the phoenix or the shark throws; its next move is one high jump. */
     private Piece thrown;
+    private final GameMusic music;
     private boolean showingKey;
     /** The player shown on the turn card. It changes only after the animations before it are done. */
     private Player shown;
@@ -182,6 +183,7 @@ public final class GameScreen extends Screen implements GameListener, Playable {
         }
         this.players = new PlayerList(game, () -> shown);
         this.shown = game.currentPlayer();
+        this.music = new GameMusic(game);
         game.addListener(this);
 
         JPanel base = new JPanel(new BorderLayout()) {
@@ -857,12 +859,14 @@ public final class GameScreen extends Screen implements GameListener, Playable {
         boardView.setTurn(game.currentPlayer().color());
         boardView.setAmbient(!game.isPaused());
         clockTimer.start();
+        music.begin();
         frame.focusBackdrop(game.currentPlayer().color());
     }
 
     @Override
     public void onHide() {
         clockTimer.stop();
+        Sfx.get().score(null);
         turnTimer.renew();
         boardView.setAmbient(false);
         questionDialog.close();
@@ -974,6 +978,7 @@ public final class GameScreen extends Screen implements GameListener, Playable {
             players.repaint();
             if (to == game.board().finishIndex()) {
                 boardView.toast(nameOf(piece.color()) + " brought a piece home", Theme.player(piece.color()));
+                music.pieceHome();
             }
             if (safe && Guardian.on()) {
                 boardView.guard(piece, to);
@@ -1167,6 +1172,7 @@ public final class GameScreen extends Screen implements GameListener, Playable {
             });
         }
         sequencer.add(done -> {
+            music.captured();
             boardView.toast(nameOf(attacker.color()) + " captured " + nameOf(victim.color()) + "!",
                     Theme.player(attacker.color()));
             boardView.animateCapture(attacker, victim, done);
@@ -1239,6 +1245,7 @@ public final class GameScreen extends Screen implements GameListener, Playable {
 
     /** The four heroes beat the alligator; {@code done} runs after it. */
     public void playFinal(Runnable done) {
+        music.won();
         playFilm(FilmScene.Film.FINAL, done);
     }
 
