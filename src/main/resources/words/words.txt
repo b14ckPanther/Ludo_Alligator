@@ -81,6 +81,45 @@ The alligator breaks out | התנין פורץ החוצה | التمساح يخ�
 The last film | הסרט האחרון | الفيلم الأخير
 Betray a friend | לבגוד בחבר | خيانة صديق
 The die escapes | הקובייה בורחת | النرد يهرب
+The last duel | הדו-קרב האחרון | المبارزة الأخيرة
+The power of a guardian | הכוח של שומר | قوة أحد الحراس
+Two against two | שניים נגד שניים | اثنان ضد اثنين
+Turn back time | להחזיר את הזמן | إعادة الزمن
+The opening flight | טיסת הפתיחה | رحلة البداية
+The weather | מזג האוויר | الطقس
+X-ray of the code | צילום רנטגן של הקוד | أشعة سينية للكود
+The look of iteration 3 | המראה של איטרציה 3 | مظهر المرحلة 3
+Throw the dice | לזרוק את הקוביות | ارمِ النرد بيدك
+The manga page | עמוד המנגה | صفحة المانغا
+H: controls | H: מקשים ועכבר | H: المفاتيح والفأرة
+
+# --- controls
+Controls | מקשים ועכבר | المفاتيح والفأرة
+Mouse | עכבר | الفأرة
+Keys in a game | מקשים במשחק | المفاتيح أثناء اللعب
+Anywhere | בכל מקום | في كل مكان
+Click | לחיצה | نقرة
+Drag | גרירה | سحب
+Point | מעבר | مرور
+Space | רווח | المسافة
+A glowing piece moves | חייל זוהר זז | القطعة المضيئة تتحرك
+The dice roll | הקוביות נזרקות | يُرمى النرد
+Throw the dice by hand | לזרוק את הקוביות ביד | ارمِ النرد بيدك
+On a piece: where it will land | על חייל: לאן הוא יגיע | على قطعة: أين ستصل
+On a square: what it does | על משבצת: מה היא עושה | على مربع: ماذا يفعل
+Roll the dice, go on, skip a film | לזרוק, להמשיך, לדלג על סרט | ارمِ النرد، تابع، تخطَّ الفيلم
+Pick a piece or an answer | לבחור חייל או תשובה | اختر قطعة أو إجابة
+Answer a question | לענות על שאלה | أجب عن سؤال
+The right player in the last duel | השחקן הימני בדו-קרב האחרון | اللاعب الأيمن في المبارزة الأخيرة
+Use the power of the guardian | להשתמש בכוח של השומר | استخدم قوة الحارس
+Turn back time in the Hunt | להחזיר את הזמן במצוד | أعد الزمن في الصيد
+Board key or game log | מקרא הלוח או יומן המשחק | دليل اللوح أو سجل اللعب
+Speed of the computer | מהירות המחשב | سرعة الكمبيوتر
+Pause and go on | הפסקה והמשך | إيقاف مؤقت ومتابعة
+This card | הכרטיס הזה | هذه البطاقة
+Fullscreen or window | מסך מלא או חלון | ملء الشاشة أو نافذة
+Main menu: open a saved picture | בתפריט הראשי: לפתוח תמונה שמורה | في القائمة الرئيسية: فتح صورة محفوظة
+H or Esc closes | H או Esc סוגרים | H أو Esc للإغلاق
 
 # --- new game
 New game | משחק חדש | لعبة جديدة

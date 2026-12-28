@@ -1,29 +1,22 @@
 package View;
 
-import View.ui.A11yComponent;
-import View.ui.DamascusCard;
 import View.ui.Theme;
 import View.ui.Words;
 
 import javax.accessibility.AccessibleRole;
 import java.awt.Color;
 import java.awt.Cursor;
-import java.awt.FontMetrics;
-import java.awt.Graphics;
 import java.awt.Graphics2D;
-import java.awt.KeyEventDispatcher;
-import java.awt.KeyboardFocusManager;
-import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.function.Consumer;
 
 /**
- * The list for whoever presents the game: a number jumps to that moment. It lies over any screen, and while it is
- * open the keys go to it and not to the game.
+ * The list for whoever presents the game: a number or a letter jumps to that moment. The moments of the game itself
+ * are on the first side, and what can be turned on in it on the other one.
  */
-public final class ShowMenu extends A11yComponent implements KeyEventDispatcher {
+public final class ShowMenu extends KeyCard {
     /** What can be shown, in the order of the numbers. */
     public enum Moment {
         CAPTURE("A capture"), QUESTION("A hard question"), SURPRISE("A surprise"),
@@ -39,22 +32,46 @@ public final class ShowMenu extends A11yComponent implements KeyEventDispatcher 
         }
     }
 
-    private static final int W = 460;
+    /** What can be turned on or done in a game, each with its own letter. H is the key of the controls. */
+    public enum Extra {
+        DUEL('A', "The last duel"), POWERS('B', "The power of a guardian"), TEAMS('C', "Two against two"),
+        TURN_BACK('D', "Turn back time"), FLIGHT('E', "The opening flight"), WEATHER('F', "The weather"),
+        XRAY('G', "X-ray of the code"), OLD_LOOK('I', "The look of iteration 3"), THROW('J', "Throw the dice"),
+        MANGA('K', "The manga page");
+
+        private final char key;
+        private final String title;
+
+        Extra(char key, String title) {
+            this.key = key;
+            this.title = title;
+        }
+    }
+
+    private static final int W = 860;
     private static final int ROW = 46;
     private static final int HEAD = 92;
-    private static final int H = HEAD + ROW * Moment.values().length + 74;
+    private static final int ROWS = Math.max(Moment.values().length, Extra.values().length);
+    private static final int H = HEAD + ROW * ROWS + 92;
+    private static final int SIDE = 34;
+    private static final int COLUMN = (W - 2 * SIDE) / 2;
     /** There are more moments than numbers, so the last one has a letter. */
     private static final int LETTER = KeyEvent.VK_T;
-    private static final int KEYS = InputEvent.META_DOWN_MASK | InputEvent.CTRL_DOWN_MASK | InputEvent.ALT_DOWN_MASK;
 
     private final Consumer<Moment> onPick;
+    private final Consumer<Extra> onExtra;
+    private Runnable onControls = () -> { };
+    /** The row under the mouse, counted down the first side and then the other one; -1 for none. */
     private int over = -1;
 
     ShowMenu(Consumer<Moment> onPick) {
-        super(AccessibleRole.POPUP_MENU);
+        this(onPick, extra -> { });
+    }
+
+    ShowMenu(Consumer<Moment> onPick, Consumer<Extra> onExtra) {
+        super(AccessibleRole.POPUP_MENU, "Show a moment", W, H);
         this.onPick = onPick;
-        setVisible(false);
-        getAccessibleContext().setAccessibleName(Words.say("Show a moment"));
+        this.onExtra = onExtra;
         MouseAdapter mouse = new MouseAdapter() {
             @Override
             public void mouseMoved(MouseEvent e) {
@@ -66,10 +83,10 @@ public final class ShowMenu extends A11yComponent implements KeyEventDispatcher 
             @Override
             public void mousePressed(MouseEvent e) {
                 int row = rowAt(e.getX(), e.getY());
-                if (row >= 0) {
-                    pick(row);
-                } else if (!onCard(e.getX(), e.getY())) {
-                    close();
+                if (row >= ROWS) {
+                    pick(Extra.values()[row - ROWS]);
+                } else if (row >= 0) {
+                    pick(Moment.values()[row]);
                 }
             }
         };
@@ -77,88 +94,80 @@ public final class ShowMenu extends A11yComponent implements KeyEventDispatcher 
         addMouseMotionListener(mouse);
     }
 
+    /** What H does: it opens the card with the controls. */
+    void onControls(Runnable action) {
+        onControls = action;
+    }
+
+    @Override
     void open() {
-        if (!isVisible()) {
-            over = -1;
-            setVisible(true);
-            KeyboardFocusManager.getCurrentKeyboardFocusManager().addKeyEventDispatcher(this);
-        }
+        over = -1;
+        super.open();
     }
 
-    void close() {
-        KeyboardFocusManager.getCurrentKeyboardFocusManager().removeKeyEventDispatcher(this);
-        setVisible(false);
-    }
-
-    private void pick(int row) {
+    private void pick(Moment moment) {
         close();
-        onPick.accept(Moment.values()[row]);
+        onPick.accept(moment);
+    }
+
+    private void pick(Extra extra) {
+        close();
+        onExtra.accept(extra);
     }
 
     @Override
-    public boolean dispatchKeyEvent(KeyEvent e) {
-        if ((e.getModifiersEx() & KEYS) != 0) {
-            return false; // the shortcuts of the window still work
-        }
-        if (e.getID() == KeyEvent.KEY_PRESSED) {
-            int code = e.getKeyCode();
-            int row = code >= KeyEvent.VK_NUMPAD1 ? code - KeyEvent.VK_NUMPAD1 : code - KeyEvent.VK_1;
-            if (code == KeyEvent.VK_ESCAPE) {
-                close();
-            } else if (code == LETTER) {
-                pick(Moment.THOUSAND.ordinal());
-            } else if (row >= 0 && row < Moment.values().length) {
-                pick(row);
+    void pressed(int code) {
+        int row = code >= KeyEvent.VK_NUMPAD1 ? code - KeyEvent.VK_NUMPAD1 : code - KeyEvent.VK_1;
+        if (code == LETTER) {
+            pick(Moment.THOUSAND);
+        } else if (code == KeyEvent.VK_H) {
+            close();
+            onControls.run();
+        } else if (row >= 0 && row < Moment.values().length) {
+            pick(Moment.values()[row]);
+        } else {
+            for (Extra extra : Extra.values()) {
+                if (code == extra.key) { // the code of a letter key is the capital letter
+                    pick(extra);
+                    return;
+                }
             }
         }
-        return true;
     }
 
-    private int left() {
-        return (getWidth() - W) / 2;
-    }
-
-    private int top() {
-        return (getHeight() - H) / 2;
-    }
-
-    private boolean onCard(int x, int y) {
-        return x >= left() && x < left() + W && y >= top() && y < top() + H;
-    }
-
-    private int rowAt(int x, int y) {
+    int rowAt(int x, int y) {
+        int across = Words.turned(x, getWidth()) - left() - SIDE;
         int down = y - top() - HEAD;
-        return onCard(x, y) && down >= 0 && down < ROW * Moment.values().length ? down / ROW : -1;
+        if (across < 0 || across >= 2 * COLUMN || down < 0 || down >= ROW * ROWS) {
+            return -1;
+        }
+        return down / ROW + across / COLUMN * ROWS;
     }
 
     @Override
-    protected void paintComponent(Graphics g0) {
-        Graphics2D g = Theme.quality(g0);
-        Words.turn(g, getWidth());
-        g.setColor(new Color(8, 4, 2, 150));
-        g.fillRect(0, 0, getWidth(), getHeight());
-        DamascusCard.paint(g, left(), top(), W, H, Theme.GOLD);
-        g.setFont(Theme.display(900, 26f));
-        g.setColor(Theme.GOLD);
-        FontMetrics fm = g.getFontMetrics();
-        Words.draw(g, "Show a moment", (getWidth() - Words.width(fm, "Show a moment")) / 2, top() + 68);
+    void paintRows(Graphics2D g) {
         for (Moment moment : Moment.values()) {
-            int y = top() + HEAD + ROW * moment.ordinal();
-            if (over == moment.ordinal()) {
-                g.setColor(new Color(255, 220, 150, 34));
-                g.fillRoundRect(left() + 34, y + 2, W - 68, ROW - 4, 12, 12);
-            }
-            g.setFont(Theme.display(900, 19f));
-            g.setColor(Theme.GOLD);
-            Words.draw(g, moment == Moment.THOUSAND ? "T" : String.valueOf(moment.ordinal() + 1), left() + 56, y + 30);
-            g.setFont(Theme.ui(600, 17f));
-            g.setColor(Theme.CHALK);
-            Words.draw(g, moment.title, left() + 92, y + 30);
+            row(g, moment.ordinal(), moment == Moment.THOUSAND ? "T" : String.valueOf(moment.ordinal() + 1), moment.title);
         }
-        String hint = "It goes back to the main menu by itself. Esc closes";
-        g.setFont(Theme.ui(600, 13f));
-        g.setColor(Theme.CHALK_DIM);
-        Words.draw(g, hint, (getWidth() - Words.width(g.getFontMetrics(), hint)) / 2, top() + H - 42);
-        g.dispose();
+        for (Extra extra : Extra.values()) {
+            row(g, ROWS + extra.ordinal(), String.valueOf(extra.key), extra.title);
+        }
+        g.setColor(new Color(255, 220, 150, 40));
+        g.fillRect(left() + W / 2, top() + HEAD + 8, 1, ROW * ROWS - 16);
+        middle(g, "It goes back to the main menu by itself. Esc closes", Theme.ui(600, 13f), Theme.CHALK_DIM, top() + H - 60);
+        middle(g, "H: controls", Theme.ui(600, 13f), Theme.GOLD, top() + H - 40);
+    }
+
+    private void row(Graphics2D g, int row, String key, String title) {
+        int x = left() + SIDE + row / ROWS * COLUMN;
+        int y = top() + HEAD + ROW * (row % ROWS);
+        if (over == row) {
+            g.setColor(new Color(255, 220, 150, 34));
+            g.fillRoundRect(x + 6, y + 2, COLUMN - 12, ROW - 4, 12, 12);
+        }
+        g.setFont(Theme.display(900, 19f));
+        g.setColor(Theme.GOLD);
+        Words.drawAsIs(g, key, x + 24, y + 30);
+        fit(g, title, Theme.ui(600, 17f), Theme.CHALK, x + 60, y + 30, COLUMN - 78);
     }
 }

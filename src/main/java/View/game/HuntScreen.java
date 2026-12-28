@@ -793,6 +793,27 @@ public final class HuntScreen extends Screen implements HuntListener, Playable {
         endCard.sayAgain(again);
     }
 
+    /** Turns back time, like T. */
+    public void pressClock() {
+        onTurnBack();
+    }
+
+    /** Somebody reads the controls: like the pause, but a film that runs goes on. */
+    @Override
+    public Runnable takeBreak() {
+        boolean scene = film.isOpen() || cutIn.isOpen() || push.isOpen() || jaws.isOpen() || breakOut.isOpen()
+                || clock.isOpen() || escape.isOpen() || rules.isOpen() || endCard.isOpen();
+        if (paused || scene) {
+            return () -> { };
+        }
+        actions.pause();
+        return () -> {
+            if (paused) {
+                actions.resume();
+            }
+        };
+    }
+
     @Override
     public boolean isResting() {
         return !paused && sequencer.isIdle();

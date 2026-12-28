@@ -30,6 +30,9 @@ final class WeatherLayer {
     static final List<Weather> ROUND = java.util.Arrays.asList(Weather.RAIN, Weather.THUNDER, Weather.RAIN, null,
             Weather.SNOW, null, Weather.SAND, null);
     static final double STAYS = 60;
+    /** In the show every weather comes once, and quickly. */
+    private static final List<Weather> SHOWN = List.of(Weather.RAIN, Weather.THUNDER, Weather.SNOW, Weather.SAND);
+    private static final double SHOWN_FOR = 9;
     static final double FADES = 4;
     /** The game is seen as it is for a moment before the first weather comes. */
     static final double FIRST = 2;
@@ -38,6 +41,8 @@ final class WeatherLayer {
     private static final double FLASH = 0.9;
     private static final double[][] BOLT_WALK = {{0.70, 0.02, 21}, {0.52, 0.02, 34}, {0.80, 0.02, 55}};
 
+    private final List<Weather> round;
+    private final double stays;
     private final boolean changing;
     private final boolean inside;
     private final Settings.Board room;
@@ -51,7 +56,7 @@ final class WeatherLayer {
     /** Nothing falls before the room has its new colors. */
     private boolean waiting = true;
     private double time;
-    private double until = STAYS;
+    private double until;
     private double nextSound;
     private double startsIn = FIRST;
     /** The first sound of a weather is softer, so it comes slowly. */
@@ -71,13 +76,30 @@ final class WeatherLayer {
     private volatile BufferedImage[] bolts = {};
 
     WeatherLayer(Weather chosen, Settings.Board room) {
-        changing = chosen == Weather.CHANGING;
-        now = changing ? ROUND.get(0) : chosen;
+        this(chosen == Weather.CHANGING ? ROUND : List.of(chosen), STAYS, room);
+    }
+
+    private WeatherLayer(List<Weather> round, double stays, Settings.Board room) {
+        this.round = round;
+        this.stays = stays;
+        changing = round.size() > 1;
+        now = round.get(0);
+        until = stays;
         inside = room == Settings.Board.COFFEEHOUSE;
         this.room = room;
         for (int i = 0; i < drops.length; i++) {
             drops[i] = new double[]{random.nextDouble(), random.nextDouble(), random.nextDouble(), random.nextDouble() * 7};
         }
+    }
+
+    /** Rain, thunder, snow and sand, one after the other. */
+    static WeatherLayer show(Settings.Board room) {
+        return new WeatherLayer(SHOWN, SHOWN_FOR, room);
+    }
+
+    /** How long the whole round of the show takes, in seconds. */
+    static double showSeconds() {
+        return FIRST + SHOWN.size() * SHOWN_FOR;
     }
 
     /** True once the first weather may come. While {@code busy}, for example in the opening flight, it waits. */
@@ -125,11 +147,11 @@ final class WeatherLayer {
             flashes++;
         }
         if (changing && time > until) {
-            turn = (turn + 1) % ROUND.size();
-            until = time + STAYS;
+            turn = (turn + 1) % round.size();
+            until = time + stays;
             fadeSounds();
             before = now;
-            now = ROUND.get(turn);
+            now = round.get(turn);
             there = 0;
             waiting = true;
             nextSound = time + 0.5;

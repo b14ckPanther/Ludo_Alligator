@@ -220,7 +220,7 @@ final class TeamScene extends JComponent {
         Manga.picture(g, place, CaptureCutIn.face(player.color(), "attack"), eyes[0], eyes[1], w * x, h * 0.378, 1,
                 i == 2, Theme.player(player.color()), 0, w, h);
         Manga.shade(g, place, h * 0.6, h);
-        Manga.ink(g, Manga.letters(player.name(), h * 0.1, w * nameX, h * 0.945, side, w * (i == 0 ? 0.2 : 0.17)), h * 0.013,
+        Manga.ink(g, Manga.letters(player.name(), h * 0.1, w * nameX, h * 0.945, side, w * (i == 0 ? 0.2 : i == 1 ? 0.145 : 0.17)), h * 0.013,
                 Manga.bright(player));
     }
 

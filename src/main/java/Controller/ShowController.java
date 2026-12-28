@@ -5,21 +5,27 @@ import Model.Game;
 import Model.Hunt;
 import Model.HuntPhase;
 import Model.PlayerColor;
+import Model.Power;
+import Model.Question;
 import Model.QuestionDeck;
 import Model.ThreeMinutes;
 import Model.TurnPhase;
 import View.Screen;
+import View.ShowMenu.Extra;
 import View.ShowMenu.Moment;
 import View.game.BoardLight;
 import View.game.GameScreen;
 import View.game.HuntScreen;
 import View.game.Playable;
+import View.screens.MangaScreen;
 import View.screens.ThousandScreen;
 
 import javax.swing.Timer;
 import java.util.List;
 import java.util.Random;
 import java.util.function.BiConsumer;
+import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
@@ -34,9 +40,15 @@ final class ShowController {
     private static final int CARD = 3200;
     private static final int BETRAY = 3500;
     private static final int LAST_LOOK = 1500;
+    /** A power, the clock and the old look wait this long, so that whoever presents can say what comes. */
+    private static final int ACT = 2200;
+    /** This long the game goes on by itself under the x-ray. */
+    private static final int XRAY = 20_000;
     /** Every time the betrayal is shown it is the next one of them. */
     private static final List<PlayerColor> TRAITORS = List.of(PlayerColor.YELLOW, PlayerColor.BLUE, PlayerColor.RED,
             PlayerColor.GREEN);
+    /** And every time the powers are shown it is another guardian. */
+    private static final List<Power> POWERS = List.of(Power.BITE, Power.REBIRTH, Power.TRICK, Power.SHIELD);
 
     private final BoardLight window;
     private final BiConsumer<Screen, Runnable> show;
@@ -54,10 +66,19 @@ final class ShowController {
     private Object waitsFor;
     private long since;
     private int betrayals;
+    private int powers;
+    /** What else this moment does, besides playing one turn. */
+    private List<Act> acts = List.of();
+    /** Before this time the game goes on also after the first turn. */
+    private long until;
+    private double pace = 1;
     /** The moment is over when the die shows its number. */
     private boolean onlyRoll;
     /** Grows with every jump, so a screen that arrives late knows that it isn't wanted any more. */
     private int jump;
+
+    /** Something the show does when the screen rests: as soon as it is {@code due}, and nobody else did it for a while. */
+    private record Act(BooleanSupplier due, int after, Runnable action) { }
 
     /** @param show puts a screen in the window and runs the second part once it is there */
     ShowController(BoardLight window, BiConsumer<Screen, Runnable> show, Supplier<QuestionDeck> decks, Runnable home) {
@@ -79,8 +100,129 @@ final class ShowController {
             case BETRAYAL -> hunt(moment, ThreeMinutes.betrayal(decks.get(), TRAITORS.get(betrayals++ % TRAITORS.size())));
             case GUARDIANS -> game(moment, PlayerColor.RED);
             case DIE -> hunt(moment, ThreeMinutes.hunt(decks.get()));
-            case THOUSAND -> put(moment, new ThousandScreen(this::goHome), () -> { });
+            case THOUSAND -> put(() -> open(moment), new ThousandScreen(this::goHome), () -> { });
         }
+    }
+
+    void open(Extra extra) {
+        stop();
+        Runnable again = () -> open(extra);
+        switch (extra) {
+            case DUEL -> {
+                Game next = ThreeMinutes.duel(decks.get());
+                play(again, next, s -> {
+                    acts = List.of(new Act(next::inDuel, QUESTION, this::winDuel));
+                    begin(next, s);
+                });
+            }
+            case POWERS -> {
+                Game next = ThreeMinutes.power(decks.get(), POWERS.get(powers++ % POWERS.size()));
+                play(again, next, s -> {
+                    acts = List.of(new Act(() -> !next.powerUses().isEmpty(), ACT, s::pressPower));
+                    begin(next, s);
+                });
+            }
+            case TEAMS -> {
+                Game next = ThreeMinutes.teams(decks.get());
+                play(again, next, s -> s.presentTeams(() -> begin(next, s)));
+            }
+            case TURN_BACK -> turnBack(again);
+            case FLIGHT -> play(again, ThreeMinutes.game(decks.get()), s -> s.playFlight(() -> goHomeAfter(LAST_LOOK)));
+            case WEATHER -> {
+                Game next = ThreeMinutes.game(decks.get());
+                play(again, next, s -> {
+                    s.showWeather();
+                    next.goOn();
+                    goHomeAfter(GameScreen.WEATHER_MILLIS); // nobody plays, so nothing lies over the sky
+                });
+            }
+            case XRAY -> {
+                Game next = ThreeMinutes.game(decks.get());
+                play(again, next, s -> {
+                    begin(next, s);
+                    s.pressXray();
+                    goOnFor(XRAY);
+                });
+            }
+            case OLD_LOOK -> {
+                Game next = ThreeMinutes.game(decks.get());
+                play(again, next, s -> {
+                    acts = List.of(new Act(() -> !begun && !s.isOldLook(), ACT, s::pressOldLook),
+                            new Act(() -> begun && next.phase() == TurnPhase.ROLL && s.isOldLook(), ACT, s::pressOldLook));
+                    begin(next, s);
+                });
+            }
+            case THROW -> {
+                Game next = ThreeMinutes.game(decks.get());
+                play(again, next, s -> {
+                    // once: if the hand misses the board, the dice roll as always
+                    acts = List.of(new Act(() -> !begun && next.phase() == TurnPhase.ROLL, STEP, () -> {
+                        acts = List.of();
+                        s.throwDice();
+                    }));
+                    begin(next, s);
+                });
+            }
+            case MANGA -> {
+                ThreeMinutes.Played played = ThreeMinutes.played(decks.get());
+                put(again, new MangaScreen(played.story(), AppController.places(played.game()), played.seconds(), false,
+                        again, this::goHome), () -> { });
+            }
+        }
+    }
+
+    /** A wrong answer brings the bite, and then the team takes it back. */
+    private void turnBack(Runnable again) {
+        Hunt next = ThreeMinutes.turningBack(decks.get());
+        HuntController controller = new HuntController(next, computer, this::goHome, again);
+        HuntScreen huntScreen = new HuntScreen(next, window, controller);
+        controller.attach(huntScreen);
+        huntScreen.asTour("Show again");
+        leave = controller::leave;
+        put(again, huntScreen, () -> {
+            acts = List.of(new Act(next::canTurnBack, ACT, huntScreen::pressClock),
+                    new Act(() -> next.hasClock() && next.phase() == HuntPhase.ANSWER, QUESTION,
+                            () -> huntScreen.pressAnswer((next.question().correctIndex() + 1) % Question.ANSWERS)));
+            hunt = next;
+            next.start();
+            watch(huntScreen, false);
+        });
+    }
+
+    /** The left player of the duel knows it, if nobody at the keyboard was faster. */
+    private void winDuel() {
+        game.duel().players().stream().filter(game.duel()::canAnswer).findFirst()
+                .ifPresent(p -> game.answerDuel(p, game.duel().question().correctIndex()));
+    }
+
+    private void goOnFor(int millis) {
+        until = System.nanoTime() + (long) (pace * millis * 1_000_000);
+    }
+
+    /** A clock of its own: reduced motion makes the waits of {@code Anim} short, and then nobody would see it. */
+    private void goHomeAfter(int millis) {
+        int mine = jump;
+        Timer wait = new Timer((int) (pace * millis), e -> {
+            if (jump == mine) {
+                goHome();
+            }
+        });
+        wait.setRepeats(false);
+        wait.start();
+    }
+
+    /** Every wait takes this part of its time; the tests don't have all day. */
+    void hurry(double part) {
+        pace = part;
+    }
+
+    /** The game that is shown now, or null. */
+    Game game() {
+        return game;
+    }
+
+    Hunt hunt() {
+        return hunt;
     }
 
     void stop() {
@@ -89,6 +231,8 @@ final class ShowController {
         leave = () -> { };
         look.stop();
         onlyRoll = false;
+        acts = List.of();
+        until = System.nanoTime();
         screen = null;
         game = null;
         hunt = null;
@@ -96,24 +240,29 @@ final class ShowController {
 
     private void game(Moment moment, PlayerColor turn) {
         Game next = ThreeMinutes.game(decks.get(), turn);
+        play(() -> open(moment), next, s -> {
+            switch (moment) {
+                case WIN_FILM -> s.playFinal(this::goHome);
+                case GUARDIANS -> s.playGuardians(this::goHome);
+                default -> begin(next, s);
+            }
+        });
+    }
+
+    /** Puts this prepared game in the window. {@code arrived} runs once it is there. */
+    private void play(Runnable again, Game next, Consumer<GameScreen> arrived) {
         GameController controller = new GameController(next, computer, this::goHome, g -> goHome());
         GameScreen gameScreen = new GameScreen(next, window, controller);
         controller.attach(gameScreen);
         gameScreen.asMoment();
         leave = controller::stop;
-        put(moment, gameScreen, () -> {
-            if (moment == Moment.WIN_FILM) {
-                gameScreen.playFinal(this::goHome);
-                return;
-            }
-            if (moment == Moment.GUARDIANS) {
-                gameScreen.playGuardians(this::goHome);
-                return;
-            }
-            game = next;
-            next.goOn();
-            watch(gameScreen, false);
-        });
+        put(again, gameScreen, () -> arrived.accept(gameScreen));
+    }
+
+    private void begin(Game next, GameScreen gameScreen) {
+        game = next;
+        next.goOn();
+        watch(gameScreen, false);
     }
 
     private void hunt(Moment moment, Hunt next) {
@@ -126,16 +275,16 @@ final class ShowController {
         if (onlyRoll) {
             huntScreen.escapeNext();
         }
-        put(moment, huntScreen, () -> {
+        put(() -> open(moment), huntScreen, () -> {
             hunt = next;
             next.start();
             watch(huntScreen, moment != Moment.HUNT && moment != Moment.DIE); // the others begin in the middle of a turn
         });
     }
 
-    private void put(Moment moment, Screen next, Runnable arrived) {
+    private void put(Runnable again, Screen next, Runnable arrived) {
         int mine = jump;
-        next.whenReset(() -> open(moment));
+        next.whenReset(again);
         show.accept(next, () -> {
             if (jump == mine) {
                 arrived.run();
@@ -153,18 +302,25 @@ final class ShowController {
     /** Does the next step when the screen has shown the one before and nobody else did it. */
     private void look() {
         boolean card = screen.cardWaits();
-        Object now = card ? "card" : screen.isResting() ? phase() : null;
+        boolean rests = !card && screen.isResting();
+        if (rests && phase() != TurnPhase.ROLL && phase() != HuntPhase.ROLL && (game == null || !game.inDuel())) {
+            begun = true; // also when somebody at the keyboard rolled; after a duel its extra roll still comes
+        }
+        Act act = rests ? acts.stream().filter(a -> a.due().getAsBoolean()).findFirst().orElse(null) : null;
+        Object now = card ? "card" : act != null ? act : rests ? phase() : null;
         if (now == null || !now.equals(waitsFor)) {
             waitsFor = now;
             since = System.nanoTime();
             return;
         }
-        if ((System.nanoTime() - since) / 1_000_000 < (card ? CARD : patience())) {
+        if ((System.nanoTime() - since) / 1_000_000.0 < pace * (card ? CARD : act != null ? act.after() : patience())) {
             return;
         }
         waitsFor = null;
         if (card) {
             screen.closeCard();
+        } else if (act != null) {
+            act.action().run();
         } else if (isOver()) {
             goHome();
         } else if (hunt != null) {
@@ -181,7 +337,7 @@ final class ShowController {
     private boolean isOver() {
         Object phase = phase();
         return phase == HuntPhase.OVER || phase == TurnPhase.GAME_OVER || onlyRoll && phase == HuntPhase.MOVE
-                || begun && (phase == HuntPhase.ROLL || phase == TurnPhase.ROLL);
+                || begun && System.nanoTime() >= until && (phase == HuntPhase.ROLL || phase == TurnPhase.ROLL);
     }
 
     private int patience() {
