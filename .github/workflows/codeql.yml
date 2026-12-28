@@ -2,8 +2,6 @@
 name: Security scan
 
 on:
-  push:
-    branches: [main]
   pull_request:
   workflow_dispatch:
 
@@ -13,6 +11,8 @@ permissions:
 
 jobs:
   codeql:
+    # GitHub gives this scan for free only to public repositories.
+    if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

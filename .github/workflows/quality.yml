@@ -2,8 +2,6 @@
 name: Quality
 
 on:
-  push:
-    branches: [main]
   pull_request:
   workflow_dispatch:
 
@@ -60,6 +58,8 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Build the jar
+        run: ./build.sh
       - name: Play four games and watch the memory
         run: |
           mkdir -p play && cp dist/Ludo_Alligator.jar play/ && cd play
@@ -75,6 +75,8 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Build the jar
+        run: ./build.sh
       - name: Count the frames of the main menu, drawn without a graphics card
         run: |
           mkdir -p speed && cp dist/Ludo_Alligator.jar speed/ && cd speed
@@ -90,6 +92,8 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Build the jar
+        run: ./build.sh
       - name: Click through every screen and time the answers
         run: |
           mkdir -p mouse && cp dist/Ludo_Alligator.jar mouse/ && cd mouse

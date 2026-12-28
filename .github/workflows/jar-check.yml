@@ -1,12 +1,11 @@
 # T1.14: run the jar on Windows and macOS (risk R4 in the SDP).
 # T3.15: also on Linux (POR-1), where the window runs on a virtual screen (Xvfb).
-# Tests the jar that is committed in dist/ (the one we hand in), then checks
-# that the build scripts still make a working jar on each system.
+# Builds the jar with the build scripts on each system and runs the checks on it.
+# The jar isn't in git: the finished one is on the Releases page.
 name: Jar check
 
+# Runs on every pull request. macOS runs when we start it by hand.
 on:
-  push:
-    branches: [main, T1.14-jar-windows-macos]
   pull_request:
   workflow_dispatch:
 
@@ -15,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest, ubuntu-latest]
+        os: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '["windows-latest", "macos-latest", "ubuntu-latest"]' || '["windows-latest", "ubuntu-latest"]') }}
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -29,21 +28,6 @@ jobs:
         shell: bash
         run: mvn -B -q test
 
-      - name: Copy the committed jar
-        shell: bash
-        run: |
-          mkdir -p smoke
-          cp dist/Ludo_Alligator.jar smoke/
-
-      - name: Run the checks against the committed jar
-        shell: bash
-        working-directory: smoke
-        run: |
-          javac -cp Ludo_Alligator.jar -d classes ../ci/JarSmokeTest.java
-          CMD='java -cp "Ludo_Alligator.jar${{ runner.os == 'Windows' && ';' || ':' }}classes" JarSmokeTest'
-          if [ "$RUNNER_OS" = "Linux" ]; then CMD="xvfb-run -a -s '-screen 0 1440x900x24' $CMD"; fi
-          eval "$CMD"
-
       - name: Build with build.bat
         if: runner.os == 'Windows'
         shell: cmd
@@ -52,6 +36,21 @@ jobs:
       - name: Build with build.sh
         if: runner.os != 'Windows'
         run: ./build.sh
+
+      - name: Copy the jar
+        shell: bash
+        run: |
+          mkdir -p smoke
+          cp dist/Ludo_Alligator.jar smoke/
+
+      - name: Run the checks against the jar
+        shell: bash
+        working-directory: smoke
+        run: |
+          javac -cp Ludo_Alligator.jar -d classes ../ci/JarSmokeTest.java
+          CMD='java -cp "Ludo_Alligator.jar${{ runner.os == 'Windows' && ';' || ':' }}classes" JarSmokeTest'
+          if [ "$RUNNER_OS" = "Linux" ]; then CMD="xvfb-run -a -s '-screen 0 1440x900x24' $CMD"; fi
+          eval "$CMD"
 
       - name: Start the game with run.bat
         if: runner.os == 'Windows'
@@ -67,12 +66,12 @@ jobs:
       - name: Start the game with run.sh
         if: runner.os != 'Windows'
         run: |
+          # -a takes a free virtual screen: the one of the step before can still be closing
           if [ "$RUNNER_OS" = "Linux" ]; then
-            Xvfb :99 -screen 0 1440x900x24 &
-            export DISPLAY=:99
-            sleep 2
+            xvfb-run -a -s '-screen 0 1440x900x24' ./run.sh &
+          else
+            ./run.sh &
           fi
-          ./run.sh &
           sleep 12
           if pgrep -f Ludo_Alligator.jar > /dev/null; then
             echo "Game is running"
