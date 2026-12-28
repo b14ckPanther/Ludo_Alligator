@@ -144,17 +144,28 @@ public final class Theme {
 
     /** Rakkas is narrow and low for its size, so titles are set a little bigger. */
     private static final float DISPLAY_SCALE = 1.24f;
+    /** Marhey is wide: where the sizes were made for narrow letters, it is set smaller. */
+    private static final float ARABIC_SCENES = 0.8f;
     private static final float BIG_TEXT = 22f;
 
     /**
      * Rakkas, used for titles and buttons: heavy letters after old Arabic film
-     * posters. It has one weight, so every weight looks the same.
+     * posters. It has one weight, so every weight looks the same. Hebrew and
+     * Arabic have letters of their own.
      */
     public static Font display(int weight, float size) {
         if (Settings.language() == Settings.Language.HEBREW) {
             return font("SuezOne-400", size, Font.SERIF, Font.BOLD); // Rakkas has no Hebrew letters
         }
-        return OldLook.on() && !Words.rightToLeft() ? unbounded(size) : rakkas(size);
+        if (Settings.language() == Settings.Language.ARABIC) {
+            return arabic(size);
+        }
+        return OldLook.on() ? unbounded(size) : rakkas(size);
+    }
+
+    /** The name of the game and of our group: in Arabic they keep the letters they have in English. */
+    public static Font logo(float size) {
+        return Settings.language() == Settings.Language.ARABIC ? rakkas(size) : display(900, size);
     }
 
     private static Font unbounded(float size) {
@@ -169,6 +180,11 @@ public final class Theme {
     /** The font this title had in the {@link OldLook}. */
     static Font oldTitle(Font today) {
         return unbounded(today.getSize2D() / DISPLAY_SCALE);
+    }
+
+    /** Marhey: round, open letters that are easy to read when they are small too. One weight for the whole game. */
+    private static Font arabic(float size) {
+        return font("Marhey-600", size, Font.SANS_SERIF, Font.BOLD);
     }
 
     private static Font rakkas(float size) {
@@ -209,14 +225,14 @@ public final class Theme {
     /** Manga letters for the anime scenes. */
     public static Font manga(float size) {
         if (Settings.language() == Settings.Language.ARABIC) {
-            return font("Rakkas-400", size, Font.SERIF, Font.BOLD);
+            return arabic(size * ARABIC_SCENES);
         }
         return font("Karantina-700", size, Font.SANS_SERIF, Font.BOLD);
     }
 
     /** The letters of the drawn page at the end of a game. */
     public static Font page(float size) {
-        return Settings.language() == Settings.Language.ARABIC ? font("Rakkas-400", size, Font.SERIF, Font.BOLD)
+        return Settings.language() == Settings.Language.ARABIC ? arabic(size * ARABIC_SCENES)
                 : font("SuezOne-400", size, Font.SERIF, Font.BOLD);
     }
 

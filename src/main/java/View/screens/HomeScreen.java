@@ -425,7 +425,7 @@ public final class HomeScreen extends Screen {
         }
 
         private void paintGroup(Graphics2D g, double wide) {
-            g.setFont(Theme.display(700, 20f));
+            g.setFont(Theme.logo(20f));
             FontMetrics small = g.getFontMetrics();
             double gap = (wide - Words.width(small, GROUP)) / (GROUP.length() - 1);
             double x = 7;
@@ -443,7 +443,7 @@ public final class HomeScreen extends Screen {
         @Override
         protected void paintComponent(Graphics g0) {
             Graphics2D g = Theme.quality(g0);
-            Font f = Theme.display(900, 124f);
+            Font f = Theme.logo(124f);
             g.setFont(f);
             FontMetrics fm = g.getFontMetrics();
             String word = "LUDO";
