@@ -31,7 +31,13 @@ class TrackTest {
     void theNewMusicGoesRoundWithoutAClick() {
         for (String name : new String[]{"music", "score/begin", "score/battle", "score/podium"}) {
             Track track = Track.read(name, 1);
-            assertTrue(Math.abs(track.at(0) - track.at(track.length() - 1)) < 0.05, name);
+            int second = (int) track.rate();
+            double steepest = 0;
+            for (int i = 1; i < second; i++) {
+                steepest = Math.max(steepest, Math.abs(track.at(i) - track.at(i - 1)));
+            }
+            // a click is a jump that is bigger than the steps inside of the music next to it
+            assertTrue(Math.abs(track.at(0) - track.at(track.length() - 1)) <= steepest, name);
         }
     }
 

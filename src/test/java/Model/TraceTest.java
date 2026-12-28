@@ -98,4 +98,41 @@ class TraceTest {
         assertEquals("rolled", Trace.method("lambda$rolled$12"));
         assertEquals("roll", Trace.method("roll"));
     }
+
+    private void assertRan(String type, String method) {
+        assertEquals(method, step(type).call().method());
+    }
+
+    @Test
+    void everyDiceAndEveryCharacterIsSeen() {
+        Trace.watch(watcher);
+        for (Difficulty difficulty : Difficulty.values()) {
+            difficulty.diceStrategy().roll(new Random(1));
+        }
+        assertRan("StandardDiceStrategy", "roll");
+        assertRan("BoostDiceStrategy", "roll");
+        assertRan("UltraBoostDiceStrategy", "roll");
+        Game game = game(1);
+        game.start();
+        Piece piece = game.currentPlayer().pieces().get(0);
+        for (BotStyle style : BotStyle.values()) {
+            style.strategy().score(game, new Move(piece, 2, 5));
+        }
+        for (String type : List.of("NormalStrategy", "AttackerStrategy", "CarefulStrategy", "RunnerStrategy", "CleverStrategy")) {
+            assertRan(type, "score");
+            assertTrue(step(type).strategy(), type);
+        }
+    }
+
+    @Test
+    void theChoiceTheStepTheQuestionAndTheSurpriseAreSeen() {
+        Trace.watch(watcher);
+        play(3);
+        assertRan("ComputerPlayer", "chooseMove");
+        assertRan("Piece", "moveTo");
+        new QuestionDeck(List::of, new Random(1)).draw(QuestionLevel.EASY);
+        assertRan("QuestionDeck", "draw");
+        Surprise.draw(new Random(1));
+        assertRan("Surprise", "draw");
+    }
 }
