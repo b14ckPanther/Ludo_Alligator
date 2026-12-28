@@ -168,6 +168,7 @@ public final class GameScreen extends Screen implements GameListener, Playable {
         this.frame = frame;
         this.actions = actions;
         this.boardView = new BoardView(game);
+        boardView.setWeather(Settings.weather());
         this.turnTimer = new TurnTimer(game.isBlitz() ? BLITZ_SECONDS : Settings.turnTime().seconds(),
                 () -> System.nanoTime() / 1_000_000, this::timePassed, this::timeUp);
         this.countdown = new Countdown(boardView::wallIn);
@@ -235,6 +236,7 @@ public final class GameScreen extends Screen implements GameListener, Playable {
         layers.add(duel, JLayeredPane.MODAL_LAYER);
         layers.add(teamScene, JLayeredPane.MODAL_LAYER);
         flight = new Flight(boardView::pictureIn);
+        boardView.weatherWaitsFor(flight::isOpen);
         layers.add(flight, JLayeredPane.MODAL_LAYER);
         pictures = CaptureCutIn.prepare(game.players().stream().map(Player::color).toList());
         startRollCard.onRoll(actions::rollForStart);
