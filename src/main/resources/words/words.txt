@@ -936,3 +936,18 @@ X-ray: the computer's turn | רנטגן: תור המחשב | الأشعة: دو�
 a call | קריאה למתודה | استدعاء
 an event (Observer) | אירוע (Observer) | حدث (Observer)
 What just ran | מה רץ עכשיו | ما الذي نفذ الآن
+
+# the picture that is a saved game
+This picture is a saved game. Drop it on Ludo and keep playing. | התמונה הזאת היא משחק שמור. גוררים אותה ל-Ludo וממשיכים לשחק. | هذه الصورة لعبة محفوظة. اسحبوها إلى Ludo وتابعوا اللعب.
+Drop the picture here | שחררו את התמונה כאן | أفلتوا الصورة هنا
+The game inside it goes on | המשחק שבתוכה ממשיך | اللعبة التي بداخلها تستمر
+Open a game from a picture | פתיחת משחק מתמונה | فتح لعبة من صورة
+The picture is saved. Drop it on Home, here or on another computer, and the game goes on. | התמונה נשמרה. גוררים אותה למסך הבית, כאן או במחשב אחר, והמשחק ממשיך. | تم حفظ الصورة. اسحبوها إلى الشاشة الرئيسية، هنا أو على كمبيوتر آخر، وستستمر اللعبة.
+There is a game in it | יש בה משחק | فيها لعبة
+Everything is where it was. | הכל נשאר במקום. | كل شيء في مكانه.
+The game you left in the middle | המשחק שעזבתם באמצע | اللعبة التي تركتموها في المنتصف
+goes away when you open this one. | יימחק כשתפתחו את זה. | ستختفي عندما تفتحون هذه.
+No game in it | אין בה משחק | لا توجد فيها لعبة
+Some apps make pictures smaller, | יש אפליקציות שמקטינות תמונות, | بعض التطبيقات تصغر الصور،
+and then the game is lost. | ואז המשחק נמחק. | وعندها تضيع اللعبة.
+Ask for the picture as a file. | בקשו את התמונה כקובץ. | اطلبوا الصورة كملف.

@@ -21,6 +21,7 @@ import Model.SavedGameStore;
 import Model.Scar;
 import Model.ScarStore;
 import Model.Wounds;
+import View.GamePicture;
 import View.MainFrame;
 import View.ShowMenu;
 import View.game.GameScreen;
@@ -29,10 +30,15 @@ import View.screens.HistoryScreen;
 import View.screens.HomeScreen;
 import View.screens.HowToPlayScreen;
 import View.screens.MangaScreen;
+import View.screens.PictureScreen;
 import View.screens.ResultsScreen;
 import View.screens.SetupScreen;
 
+import javax.swing.SwingUtilities;
 import javax.swing.Timer;
+import java.awt.image.BufferedImage;
+import java.io.File;
+import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -78,6 +84,7 @@ public final class AppController {
         frame.offerMoments(this::showMoment);
         // Leave in "Leave Ludo?" (Exit, the close button, Cmd+Q) closes the game
         frame.setExitAction(this::exit);
+        frame.takePictures(() -> frame.screen() instanceof HomeScreen, this::openPicture);
         Timer later = new Timer(DATA_DELAY_MS, e -> makeDataFiles());
         later.setRepeats(false);
         later.start();
@@ -131,17 +138,62 @@ public final class AppController {
     private void continueGame(SavedGame saved) {
         Game game;
         try {
-            game = Game.restore(saved, saved.difficulty() == Difficulty.EASY && saved.duel() == null ? null : deck(), random);
+            game = restored(saved);
         } catch (RuntimeException e) {
             savedGames.delete();
             showHome();
             return;
         }
+        goOn(saved, game);
+    }
+
+    private void goOn(SavedGame saved, Game game) {
         GameConfig.Builder again = GameConfig.builder().difficulty(saved.difficulty()).powers(saved.powers() != null)
                 .blitz(saved.isBlitz()).teams(saved.teams());
         saved.seats().forEach(s -> again.seat(s.name(), s.color(), s.computer(), s.style()));
         lastConfig = again.build();
         open(game, false, GameController::goOn);
+    }
+
+    /** A picture was dropped on Home. It is read on a side thread, because it can be big. */
+    void openPicture(File file) {
+        Thread reader = new Thread(() -> {
+            BufferedImage picture;
+            try {
+                picture = GamePicture.read(file);
+            } catch (IOException | RuntimeException e) {
+                picture = null; // not a picture, or a damaged one
+            }
+            BufferedImage found = picture;
+            SavedGame inside = picture == null ? null : GamePicture.gameIn(picture).orElse(null);
+            SwingUtilities.invokeLater(() -> {
+                if (frame.screen() instanceof HomeScreen) {
+                    frame.showScreen(pictureScreen(found, inside));
+                }
+            });
+        }, "open-picture");
+        reader.setDaemon(true);
+        reader.start();
+    }
+
+    private PictureScreen pictureScreen(BufferedImage picture, SavedGame inside) {
+        Game game = null;
+        if (inside != null) {
+            try {
+                game = restored(inside);
+            } catch (RuntimeException e) {
+                // the values don't fit together: like a picture without a game
+            }
+        }
+        if (game == null) {
+            return PictureScreen.withoutGame(picture, this::showHome);
+        }
+        Game ready = game;
+        return PictureScreen.of(picture, inside, savedGames.load().isPresent(), () -> goOn(inside, ready), this::showHome);
+    }
+
+    private Game restored(SavedGame saved) {
+        return Game.restore(saved, saved.difficulty() == Difficulty.EASY && saved.duel() == null ? null : deck(), random);
     }
 
     /** The deck reads the bank on every draw, so admin changes count in the next question. */

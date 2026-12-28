@@ -14,9 +14,11 @@ import Model.PowerUse;
 import Model.Powers;
 import Model.Question;
 import Model.Surprise;
+import Model.SavedGame;
 import Model.StartRoll;
 import Model.Trace;
 import Model.TurnPhase;
+import View.GamePicture;
 import View.MainFrame;
 import View.Screen;
 import View.ui.Anim;
@@ -31,6 +33,7 @@ import View.ui.Sfx;
 import View.ui.Theme;
 import View.ui.Words;
 
+import javax.imageio.ImageIO;
 import javax.swing.AbstractAction;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
@@ -50,9 +53,16 @@ import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.FileDialog;
+import java.awt.Frame;
 import java.awt.event.ActionEvent;
+import java.awt.image.BufferedImage;
+import java.io.File;
+import java.io.IOException;
+import java.time.LocalDate;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 /**
@@ -267,6 +277,7 @@ public final class GameScreen extends Screen implements GameListener, Playable {
         // the pause menu lies over everything, the question card included
         pauseMenu = new PauseMenu(game::isStarted, actions::resume, actions::quit);
         layers.add(pauseMenu, JLayeredPane.POPUP_LAYER);
+        pauseMenu.offerPicture(this::canBePicture, this::savePicture);
         add(layers, BorderLayout.CENTER);
 
         dice.onRoll(this::onRollPressed);
@@ -275,6 +286,64 @@ public final class GameScreen extends Screen implements GameListener, Playable {
         rollButton.onClick(this::onRollPressed);
         clockTimer = new Timer(250, e -> clockLabel.setText(Theme.formatDuration(game.clock().elapsedMillis() / 1000)));
         bindKeys();
+    }
+
+    /** An open question stays in the bank of this computer, so the picture waits until it is answered. */
+    private boolean canBePicture() {
+        return game.isStarted() && game.phase() != TurnPhase.GAME_OVER && game.phase() != TurnPhase.ANSWER_QUESTION;
+    }
+
+    /** The board as it is seen now, without the side panel. */
+    BufferedImage boardPicture() {
+        double k = 1520.0 / Math.max(1, boardView.getWidth());
+        BufferedImage out = new BufferedImage(1520, Math.max(1, (int) Math.round(boardView.getHeight() * k)),
+                BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = out.createGraphics();
+        g.scale(k, k);
+        g.translate(-boardView.getX(), 0);
+        boardView.paintRoom(g, getWidth(), getHeight());
+        g.translate(boardView.getX(), 0);
+        boardView.paintAll(g);
+        g.dispose();
+        return out;
+    }
+
+    private void savePicture() {
+        FileDialog dialog = new FileDialog((Frame) SwingUtilities.getWindowAncestor(this),
+                Words.say("Save as a picture"), FileDialog.SAVE);
+        dialog.setFile("Ludo game " + LocalDate.now() + ".png");
+        dialog.setVisible(true);
+        if (dialog.getFile() != null) {
+            savePicture(new File(dialog.getDirectory(), dialog.getFile()), boardPicture());
+        }
+    }
+
+    /** Puts the game into a picture. The file is written on a side thread, the window doesn't wait for it. */
+    void savePicture(File chosen, BufferedImage board) {
+        File file = chosen.getName().toLowerCase(Locale.ROOT).endsWith(".png") ? chosen
+                : new File(chosen.getParentFile(), chosen.getName() + ".png");
+        SavedGame now = game.snapshot();
+        pauseMenu.pictureButton().setEnabled(false);
+        Thread writer = new Thread(() -> {
+            boolean done;
+            try {
+                done = ImageIO.write(GamePicture.draw(board, now), "png", file);
+            } catch (IOException e) {
+                done = false; // a full disk or a folder that can't be written
+            }
+            boolean good = done;
+            SwingUtilities.invokeLater(() -> {
+                pauseMenu.pictureButton().setEnabled(true);
+                pauseMenu.say(good ? "The picture is saved. Drop it on Home, here or on another computer, and the game goes on."
+                        : "The picture couldn't be saved. Try another folder.");
+            });
+        }, "game-picture");
+        writer.setDaemon(true);
+        writer.start();
+    }
+
+    PauseMenu pauseMenu() {
+        return pauseMenu;
     }
 
     public BoardView boardView() {

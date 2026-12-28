@@ -10,6 +10,7 @@ import View.ui.Memory;
 import View.ui.Quality;
 import View.ui.Settings;
 import View.ui.Theme;
+import View.ui.Words;
 
 import javax.swing.JFrame;
 import javax.swing.JPanel;
@@ -23,6 +24,9 @@ import java.awt.Dimension;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Desktop;
+import java.awt.FileDialog;
+import java.awt.dnd.DnDConstants;
+import java.awt.dnd.DropTarget;
 import java.awt.GraphicsDevice;
 import java.awt.RadialGradientPaint;
 import java.awt.Rectangle;
@@ -46,7 +50,9 @@ import java.util.concurrent.Future;
 import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
 import javax.swing.JLayeredPane;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
+import java.io.File;
 import java.util.List;
 
 /**
@@ -192,6 +198,46 @@ public final class MainFrame extends JFrame implements BoardLight, DesktopWindow
                 showMenu.setSize(layers.getSize());
             }
         });
+    }
+
+    /**
+     * A picture with a game in it can be dropped on Home; Cmd/Ctrl+O chooses one without the mouse.
+     *
+     * @param wanted true while the screen shown can take one
+     */
+    public void takePictures(BooleanSupplier wanted, Consumer<File> onFile) {
+        BooleanSupplier free = () -> wanted.getAsBoolean() && !leaveDialog.isOpen() && getContentPane().isVisible()
+                && (showMenu == null || !showMenu.isVisible());
+        PictureDrop drop = new PictureDrop(free, onFile);
+        JLayeredPane layers = getLayeredPane();
+        layers.add(drop.sign(), JLayeredPane.DRAG_LAYER);
+        layers.addComponentListener(new ComponentAdapter() {
+            @Override
+            public void componentResized(ComponentEvent e) {
+                drop.sign().setSize(layers.getSize());
+            }
+        });
+        new DropTarget(getRootPane(), DnDConstants.ACTION_COPY, drop);
+        getRootPane().registerKeyboardAction(e -> {
+            if (free.getAsBoolean()) {
+                choosePicture(onFile);
+            }
+        }, KeyStroke.getKeyStroke(KeyEvent.VK_O, MAC ? InputEvent.META_DOWN_MASK : InputEvent.CTRL_DOWN_MASK),
+                JComponent.WHEN_IN_FOCUSED_WINDOW);
+    }
+
+    private void choosePicture(Consumer<File> onFile) {
+        FileDialog dialog = new FileDialog(this, Words.say("Open a game from a picture"), FileDialog.LOAD);
+        dialog.setFile("*.png");
+        dialog.setVisible(true);
+        if (dialog.getFile() != null) {
+            onFile.accept(new File(dialog.getDirectory(), dialog.getFile()));
+        }
+    }
+
+    /** The screen in the window now. */
+    public Screen screen() {
+        return current;
     }
 
     private void toggleShowMenu() {

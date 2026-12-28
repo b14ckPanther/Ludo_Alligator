@@ -58,7 +58,10 @@ final class PauseMenu extends JComponent {
     });
     private final VolumeSlider musicVolume = new VolumeSlider(Icon.MUSIC, "Music", Sfx.get().musicVolume(),
             v -> Sfx.get().setMusicVolume(v));
+    private final GameButton picture = new GameButton("Save as a picture", Icon.CHECK, GameButton.Variant.SECONDARY);
     private final JPanel buttons = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+    /** True while the game can be put into a picture. */
+    private BooleanSupplier canKeep = () -> false;
     private boolean confirming;
     private final BooleanSupplier kept;
     private String quitWords;
@@ -99,7 +102,8 @@ final class PauseMenu extends JComponent {
         showSoundState();
         addPart(sounds, 12);
         addPart(effectsVolume, 4);
-        addPart(musicVolume, 20);
+        addPart(musicVolume, 14);
+        addPart(picture.size(40, 14f), 16);
         buttons.setOpaque(false);
         for (GameButton b : new GameButton[]{resume, quit, quitYes, quitNo}) {
             b.size(44, 15f);
@@ -162,6 +166,23 @@ final class PauseMenu extends JComponent {
         return confirming;
     }
 
+    /** Offers to save the game as a picture, whenever {@code can} says so. */
+    void offerPicture(BooleanSupplier can, Runnable save) {
+        canKeep = can;
+        picture.onClick(save);
+    }
+
+    /** What became of the picture; it stands there until the menu changes. */
+    void say(String words) {
+        text.setText(words);
+        revalidate();
+        repaint();
+    }
+
+    GameButton pictureButton() {
+        return picture;
+    }
+
     /** What the menu says about quitting, in a mode that is never saved. */
     void whenQuit(String words) {
         quitWords = words;
@@ -186,6 +207,7 @@ final class PauseMenu extends JComponent {
         sounds.setVisible(!on);
         effectsVolume.setVisible(!on);
         musicVolume.setVisible(!on);
+        picture.setVisible(!on && quitWords == null && canKeep.getAsBoolean());
         buttons.removeAll();
         buttons.add(on ? quitYes : resume);
         buttons.add(Box.createHorizontalStrut(10));
