@@ -193,6 +193,17 @@ public final class Theme {
         return font("Karantina-700", size, Font.SANS_SERIF, Font.BOLD);
     }
 
+    /** The letters of the drawn page at the end of a game. */
+    public static Font page(float size) {
+        return Settings.language() == Settings.Language.ARABIC ? font("Rakkas-400", size, Font.SERIF, Font.BOLD)
+                : font("SuezOne-400", size, Font.SERIF, Font.BOLD);
+    }
+
+    /** Names on the drawn page: these letters are there in every language. */
+    public static Font pageName(float size) {
+        return font("Rubik-600", size, Font.SANS_SERIF, Font.BOLD);
+    }
+
     private static String uiFile(int weight) {
         return "Bricolage-" + weight;
     }

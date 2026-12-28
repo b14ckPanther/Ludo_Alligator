@@ -10,6 +10,7 @@ import Model.SqliteQuestionRepository;
 import Model.Game;
 import Model.GameConfig;
 import Model.GameRecord;
+import Model.GameStory;
 import Model.HistoryRepository;
 import Model.Alligator;
 import Model.Hunt;
@@ -27,6 +28,7 @@ import View.game.HuntScreen;
 import View.screens.HistoryScreen;
 import View.screens.HomeScreen;
 import View.screens.HowToPlayScreen;
+import View.screens.MangaScreen;
 import View.screens.ResultsScreen;
 import View.screens.SetupScreen;
 
@@ -61,6 +63,8 @@ public final class AppController {
     private final ShowController show;
     /** Leaves the game that is played now, when the talk jumps to another moment. */
     private Runnable leaveGame = () -> { };
+    /** The best moments of the game that is played now, for the page at its end. */
+    private GameStory story;
     private GameConfig lastConfig;
     private GameConfig lastTeam;
     private Alligator lastAlligator;
@@ -137,7 +141,7 @@ public final class AppController {
                 .blitz(saved.isBlitz()).teams(saved.teams());
         saved.seats().forEach(s -> again.seat(s.name(), s.color(), s.computer(), s.style()));
         lastConfig = again.build();
-        open(game, GameController::goOn);
+        open(game, false, GameController::goOn);
     }
 
     /** The deck reads the bank on every draw, so admin changes count in the next question. */
@@ -216,12 +220,13 @@ public final class AppController {
         if (config.blitz() || config.powers()) {
             game.allowDuel(deck);
         }
-        open(game, c -> c.start(random));
+        open(game, true, c -> c.start(random));
     }
 
     /** Shows the game screen and saves the game from now on; {@code begin} runs once the screen is there. */
-    private void open(Game game, Consumer<GameController> begin) {
+    private void open(Game game, boolean fromTheStart, Consumer<GameController> begin) {
         autoSave.follow(game);
+        story = new GameStory(game, fromTheStart);
         GameController controller = new GameController(game, new ComputerPlayer(random),
                 this::showHome, this::showResults);
         GameScreen screen = new GameScreen(game, frame, controller);
@@ -236,14 +241,15 @@ public final class AppController {
      * under them (P-END-5).
      */
     public void showResults(Game game) {
-        frame.showScreen(results(game, history, this::playAgain, this::showHome));
+        ResultsScreen results = results(game, history, this::playAgain, this::showHome);
+        GameStory told = story;
+        results.offerPage(() -> frame.showScreen(new MangaScreen(told, places(game), game.clock().elapsedMillis() / 1000,
+                game.teams().areOn(), this::playAgain, () -> frame.showScreen(results))));
+        frame.showScreen(results);
     }
 
     static ResultsScreen results(Game game, HistoryRepository history, Runnable playAgain, Runnable showHome) {
-        List<ResultsScreen.Place> places = new ArrayList<>();
-        for (Player p : game.ranking()) {
-            places.add(new ResultsScreen.Place(p.rank(), p.name(), p.color(), p.isComputer()));
-        }
+        List<ResultsScreen.Place> places = places(game);
         long seconds = game.clock().elapsedMillis() / 1000;
         ResultsScreen screen = new ResultsScreen(places, seconds, playAgain, showHome);
         try {
@@ -254,6 +260,14 @@ public final class AppController {
             screen.setMessage("The game couldn't be saved to the history. " + e.getMessage(), true);
         }
         return screen;
+    }
+
+    private static List<ResultsScreen.Place> places(Game game) {
+        List<ResultsScreen.Place> places = new ArrayList<>();
+        for (Player p : game.ranking()) {
+            places.add(new ResultsScreen.Place(p.rank(), p.name(), p.color(), p.isComputer()));
+        }
+        return places;
     }
 
     /** Opens the list of saved games (P-HIS-1). */
