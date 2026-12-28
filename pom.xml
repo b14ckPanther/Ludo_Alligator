@@ -235,6 +235,7 @@
             <param>Model.HuntTeamTest</param>
             <param>Model.AlligatorPlayerTest</param>
             <param>Model.TraceTest</param>
+            <param>Model.HiddenGameTest</param>
           </targetTests>
           <threads>4</threads>
           <timeoutConstant>2000</timeoutConstant>
