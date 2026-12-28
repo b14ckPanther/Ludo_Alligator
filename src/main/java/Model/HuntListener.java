@@ -18,7 +18,16 @@ public interface HuntListener {
     /** A right answer hurt the alligator. */
     default void wounded(Player player, int hits, int lifeLeft) { }
 
-    /** It walked round the board, clockwise, from this side on. */
+    /** The round is over and the player of the alligator has so many choices. */
+    default void alligatorTurn(Alligator alligator, int choices) { }
+
+    /** It went under water: nobody sees on which side it is. */
+    default void dived() { }
+
+    /** It came up again on this side. */
+    default void surfaced(int side) { }
+
+    /** It walked round the board from this side on: so many sides clockwise, or -1 for one side back. */
     default void walked(int from, int sides) { }
 
     /** A player pushed a friend into the bite: the two pieces changed places. The bite comes after it. */

@@ -2,6 +2,7 @@ package Model;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.EnumSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
@@ -23,6 +24,10 @@ import java.util.function.Consumer;
  * <p>If {@link #allowBetrayal()} was called, a person whose piece is about to be bitten may push a friend's piece into
  * the bite instead, once in a hunt.
  *
+ * <p>With {@link #playedBy} a player is the alligator. Then it does nothing by itself: after every round it has one
+ * choice, and one more for every wrong answer of the round. It bites, walks one side, or dives. Under water nobody knows
+ * where it is, so all questions are easy.
+ *
  * <p>This is a mode of its own. The rules in {@link Game} know nothing about it. Squares are numbers on the
  * ring, clockwise, and a piece that was eaten is at {@link Piece#IN_CASTLE}.
  */
@@ -33,6 +38,8 @@ public final class Hunt {
     public static final int SIDES = 4;
     private static final int SECOND_PIECE = 4;
     private static final int BROKEN = 6;
+    /** The life when a player is the alligator, for teams of one to four. Measured, so that both sides can win. */
+    static final int[] LIFE_OF_A_PLAYER = {5, 12, 22, 30};
 
     private final Board board;
     private final List<Square> ring;
@@ -43,7 +50,7 @@ public final class Hunt {
     private final List<Piece> eaten = new ArrayList<>();
     private final Set<Integer> flooded = new TreeSet<>();
     private final Set<Integer> broken = new TreeSet<>();
-    private final int fullLife;
+    private int fullLife;
     private int life;
     private int side;
     private int turn;
@@ -57,6 +64,13 @@ public final class Hunt {
     private final List<Piece> doomed = new ArrayList<>();
     private Piece threatened;
     private final List<Player> traitors = new ArrayList<>();
+    /** The player of the alligator, or null when it plays by itself. */
+    private Alligator alligator;
+    private boolean alligatorsTurn;
+    private int choices;
+    private int wrongAnswers;
+    private boolean under;
+    private boolean cameUp;
 
     public Hunt(List<GameConfig.Seat> team, QuestionDeck deck, Random random) {
         if (team.isEmpty() || team.size() > MAX_PLAYERS
@@ -122,6 +136,16 @@ public final class Hunt {
         return betrayalAllowed;
     }
 
+    /** This player is the alligator in the whole hunt. */
+    public void playedBy(Alligator player) {
+        if (started) {
+            throw new IllegalStateException("The hunt has begun");
+        }
+        alligator = player;
+        fullLife = LIFE_OF_A_PLAYER[players.size() - 1];
+        life = fullLife;
+    }
+
     public void addListener(HuntListener listener) {
         listeners.add(listener);
     }
@@ -173,6 +197,50 @@ public final class Hunt {
     /** The side of the board where the alligator lies: 0 is the top, then clockwise. */
     public int side() {
         return side;
+    }
+
+    /** The player of the alligator, or null when it plays by itself. */
+    public Alligator alligator() {
+        return alligator;
+    }
+
+    public boolean isAlligatorsTurn() {
+        return alligatorsTurn;
+    }
+
+    /** How often the alligator can still choose in this turn. */
+    public int choices() {
+        return choices;
+    }
+
+    /** True while it is under water and nobody knows its side. */
+    public boolean isUnder() {
+        return under;
+    }
+
+    /** The pieces it can bite now. */
+    public List<Piece> biteable() {
+        return under ? List.of() : prey(side);
+    }
+
+    /** How many pieces it could bite on this side. */
+    public int preyOn(int where) {
+        return prey(where).size();
+    }
+
+    /** What the alligator can do now. Under water it can only come up. It can't dive twice in a row. */
+    public Set<AlligatorMove> alligatorMoves() {
+        Set<AlligatorMove> moves = EnumSet.noneOf(AlligatorMove.class);
+        if (phase == HuntPhase.ALLIGATOR && !under) {
+            moves.addAll(EnumSet.of(AlligatorMove.WALK_ON, AlligatorMove.WALK_BACK, AlligatorMove.STAY));
+            if (!biteable().isEmpty()) {
+                moves.add(AlligatorMove.BITE);
+            }
+            if (!cameUp) {
+                moves.add(AlligatorMove.DIVE);
+            }
+        }
+        return moves;
     }
 
     /** The side of the board this square of the ring belongs to. */
@@ -229,6 +297,9 @@ public final class Hunt {
 
     /** The level of the question for a piece on this square. */
     public QuestionLevel levelAt(int square) {
+        if (under) {
+            return QuestionLevel.EASY;
+        }
         return switch (Math.floorMod(sideOf(square) - side, SIDES)) {
             case 0 -> QuestionLevel.HARD;
             case 2 -> QuestionLevel.EASY;
@@ -307,8 +378,73 @@ public final class Hunt {
         if (correct) {
             wound(player, asked.level().steps());
             goOn();
+        } else if (alligator != null) {
+            wrongAnswers++;
+            goOn();
         } else {
             attack();
+        }
+    }
+
+    /** The alligator bites this piece. Furious, it takes a second one from the same side. */
+    public void bitePiece(Piece piece) {
+        requireMove(AlligatorMove.BITE);
+        if (!biteable().contains(piece)) {
+            throw new IllegalArgumentException("Can't be bitten: " + piece);
+        }
+        choices--;
+        doomed.add(piece);
+        if (stage() == HuntStage.FURIOUS) {
+            List<Piece> others = new ArrayList<>(prey(side));
+            others.remove(piece);
+            if (!others.isEmpty()) {
+                doomed.add(others.get(random.nextInt(others.size())));
+            }
+        }
+        biteOn();
+    }
+
+    /** The alligator walks one side, on or back. */
+    public void walkOneSide(boolean on) {
+        requireMove(on ? AlligatorMove.WALK_ON : AlligatorMove.WALK_BACK);
+        choices--;
+        walk(on ? 1 : -1);
+        goOn();
+    }
+
+    /** The alligator goes under water until its next turn. */
+    public void dive() {
+        requireMove(AlligatorMove.DIVE);
+        choices = 0;
+        under = true;
+        fire(HuntListener::dived);
+        goOn();
+    }
+
+    /** The alligator comes up on this side, and still has all its choices. */
+    public void comeUp(int where) {
+        require(HuntPhase.ALLIGATOR);
+        if (!under || where < 0 || where >= SIDES) {
+            throw new IllegalArgumentException("It can't come up on side " + where);
+        }
+        under = false;
+        cameUp = true;
+        side = where;
+        fire(l -> l.surfaced(where));
+        setPhase(HuntPhase.ALLIGATOR);
+    }
+
+    /** The alligator does nothing more in this turn. */
+    public void stay() {
+        requireMove(AlligatorMove.STAY);
+        choices = 0;
+        goOn();
+    }
+
+    private void requireMove(AlligatorMove move) {
+        require(HuntPhase.ALLIGATOR);
+        if (!alligatorMoves().contains(move)) {
+            throw new IllegalStateException("It can't do that now: " + move);
         }
     }
 
@@ -343,6 +479,8 @@ public final class Hunt {
             end(true);
         } else if (players.stream().allMatch(p -> alive(p).isEmpty())) {
             end(false);
+        } else if (alligatorsTurn && choices > 0) {
+            setPhase(HuntPhase.ALLIGATOR);
         } else {
             nextTurn();
         }
@@ -377,7 +515,9 @@ public final class Hunt {
         if (stage() != before) {
             changeBoard(before);
         }
-        walk(1);
+        if (alligator == null) {
+            walk(1);
+        }
     }
 
     private void rescue(Player player) {
@@ -498,6 +638,16 @@ public final class Hunt {
     }
 
     private void nextTurn() {
+        if (alligator != null && !alligatorsTurn && turn == players.size() - 1) {
+            alligatorsTurn = true;
+            choices = 1 + wrongAnswers;
+            wrongAnswers = 0;
+            cameUp = false;
+            fire(l -> l.alligatorTurn(alligator, choices));
+            setPhase(HuntPhase.ALLIGATOR);
+            return;
+        }
+        alligatorsTurn = false;
         turn = (turn + 1) % players.size();
         fire(l -> l.turnStarted(currentPlayer()));
         setPhase(HuntPhase.ROLL);

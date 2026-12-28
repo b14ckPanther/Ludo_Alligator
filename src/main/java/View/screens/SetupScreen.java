@@ -2,6 +2,7 @@ package View.screens;
 
 import View.ui.Turned;
 import View.ui.Quality;
+import Model.Alligator;
 import Model.Difficulty;
 import Model.GameConfig;
 import Model.PlayerColor;
@@ -38,6 +39,7 @@ import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
 /**
@@ -54,6 +56,8 @@ import java.util.function.Consumer;
  */
 public final class SetupScreen extends Screen {
 
+    private static final String GROWL = "hunt/growl";
+
     private final Segmented<Integer> count;
     /** True when the seats are for The Hunt: one team, no levels to choose. */
     private final boolean hunt;
@@ -61,7 +65,12 @@ public final class SetupScreen extends Screen {
     private final List<SetupLevelTile> tiles = new ArrayList<>();
     private final List<SetupSeat> seats = new ArrayList<>();
     private final SetupStatus status = new SetupStatus(this);
-    private final Consumer<GameConfig> onStart;
+    private final BiConsumer<GameConfig, Alligator> onStart;
+    /** The Hunt with a player as the alligator: another picture in the place of the seats. */
+    private final SetupDuel duel;
+    private final GameButton alligator = new GameButton("The alligator", Icon.ALLIGATOR, GameButton.Variant.SECONDARY).size(42, 14f);
+    private final JPanel seatRow;
+    private final JPanel tileRow;
     private Difficulty difficulty = Difficulty.EASY;
     private final GameButton start;
     private final Reveal startReveal;
@@ -78,15 +87,26 @@ public final class SetupScreen extends Screen {
      * @param onBack   called when the player goes back to Home
      */
     public SetupScreen(GameConfig previous, Consumer<GameConfig> onStart, Runnable onBack) {
-        this(previous, onStart, onBack, false);
+        this(previous, null, (config, nobody) -> onStart.accept(config), onBack, false);
     }
 
-    /** The seats for The Hunt: a team of one to four. */
-    public static SetupScreen forHunt(GameConfig previous, Consumer<GameConfig> onStart, Runnable onBack) {
-        return new SetupScreen(previous, onStart, onBack, true);
+    /**
+     * The seats for The Hunt: a team of one to four.
+     *
+     * @param before  who was the alligator in the last hunt, or null
+     * @param onStart gets the team and the player who is the alligator, or null
+     */
+    public static SetupScreen forHunt(GameConfig previous, Alligator before, BiConsumer<GameConfig, Alligator> onStart,
+                                      Runnable onBack) {
+        SetupScreen screen = new SetupScreen(previous, before, onStart, onBack, true);
+        if (before != null) {
+            screen.showDuel(true);
+        }
+        return screen;
     }
 
-    private SetupScreen(GameConfig previous, Consumer<GameConfig> onStart, Runnable onBack, boolean hunt) {
+    private SetupScreen(GameConfig previous, Alligator before, BiConsumer<GameConfig, Alligator> onStart, Runnable onBack,
+                        boolean hunt) {
         this.onStart = onStart;
         this.hunt = hunt;
         if (previous != null) {
@@ -114,13 +134,13 @@ public final class SetupScreen extends Screen {
             seats.get(i).place(i < initialCount);
         }
 
-        JPanel seatRow = new JPanel(new GridLayout(1, GameConfig.MAX_PLAYERS, 16, 0));
+        seatRow = new JPanel(new GridLayout(1, GameConfig.MAX_PLAYERS, 16, 0));
         seatRow.setOpaque(false);
         for (SetupSeat seat : seats) {
             seatRow.add(seat);
         }
 
-        JPanel tileRow = new JPanel(new GridLayout(1, hunt ? 1 : Difficulty.values().length, 16, 0));
+        tileRow = new JPanel(new GridLayout(1, hunt ? 1 : Difficulty.values().length, 16, 0));
         tileRow.setOpaque(false);
         if (hunt) {
             tileRow.add(new HuntBanner());
@@ -145,6 +165,7 @@ public final class SetupScreen extends Screen {
         choices.add(startReveal, BorderLayout.EAST);
         footer.add(choices, BorderLayout.EAST);
 
+        duel = new SetupDuel(this, before);
         headerReveal = new Reveal(header(onBack), 0, -8);
         JComponent header = headerReveal;
 
@@ -171,12 +192,14 @@ public final class SetupScreen extends Screen {
                 header.setBounds(x, top, wide, headerH);
                 seatRow.setBounds(x, top + headerH + gap, wide, seatsH);
                 tileRow.setBounds(x, top + headerH + gap + seatsH + gap, wide, tilesH);
+                duel.setBounds(x, top + headerH + gap, wide, seatsH + gap + tilesH);
                 footer.setBounds(x, top + headerH + gap + seatsH + gap + tilesH + gap, wide, footerH);
             }
         };
         root.setOpaque(false);
         root.add(header);
         root.add(seatRow);
+        root.add(duel);
         root.add(tileRow);
         root.add(footer);
         Turned.round(root);
@@ -223,12 +246,40 @@ public final class SetupScreen extends Screen {
 
     /** What is played, for the line left of Start. */
     String modeName() {
-        return hunt ? "The Hunt" : difficulty.displayName() + " board";
+        return hunt ? duel.isVisible() ? duel.line() : "The Hunt" : difficulty.displayName() + " board";
     }
 
     /** The line left of Start shows who plays, so it is drawn again after a change. */
     void refreshStatus() {
         status.repaint();
+        if (duel.isVisible()) {
+            repaint();
+        }
+    }
+
+    /** The team in front of the alligator, or the seats again. The picture stands still, so the clocks can rest. */
+    private void showDuel(boolean on) {
+        seatRow.setVisible(!on);
+        tileRow.setVisible(!on);
+        alligator.setVariant(on ? GameButton.Variant.DANGER : GameButton.Variant.SECONDARY);
+        if (on) {
+            life.stop();
+            room.stop();
+            duel.open();
+        } else {
+            duel.close();
+            startMoving();
+        }
+        clearErrors();
+        repaint();
+    }
+
+    private void startMoving() {
+        room.start();
+        if (!Quality.roomsStill()) {
+            lastShine = time() - 2.2;
+            life.start();
+        }
     }
 
     private void tick() {
@@ -250,7 +301,12 @@ public final class SetupScreen extends Screen {
 
     @Override
     public void onShow() {
-        room.start();
+        if (hunt) {
+            Sfx.get().loadClips(List.of(GROWL));
+        }
+        if (!duel.isVisible()) {
+            startMoving();
+        }
         // the title first, then the seats one after the other, then the boards and Start
         headerReveal.play(0);
         for (int i = 0; i < seats.size(); i++) {
@@ -260,10 +316,6 @@ public final class SetupScreen extends Screen {
             tiles.get(i).enter(400 + i * 70);
         }
         startReveal.play(620);
-        if (!Quality.roomsStill()) {
-            lastShine = time() - 2.2;
-            life.start();
-        }
         // Start has the focus, so Enter starts a game with the players as they are
         SwingUtilities.invokeLater(start::requestFocusInWindow);
     }
@@ -276,7 +328,11 @@ public final class SetupScreen extends Screen {
 
     @Override
     protected void paintComponent(Graphics g) {
-        room.paint((Graphics2D) g, getWidth(), getHeight(), life.isRunning() ? time() : -1);
+        if (duel.isVisible()) {
+            duel.paintRoom((Graphics2D) g, getWidth(), getHeight());
+        } else {
+            room.paint((Graphics2D) g, getWidth(), getHeight(), life.isRunning() ? time() : -1);
+        }
     }
 
     private JPanel header(Runnable onBack) {
@@ -312,11 +368,21 @@ public final class SetupScreen extends Screen {
                 }
             }
         });
-        count.setPreferredSize(new Dimension(318, 42));
+        count.setPreferredSize(new Dimension(hunt ? 190 : 318, 42));
         JPanel tools = new JPanel(new FlowLayout(FlowLayout.RIGHT, 12, 9));
         tools.setOpaque(false);
         tools.add(count);
         tools.add(allComputers);
+        if (hunt) {
+            alligator.setToolTipText(Words.say("One of you is the alligator, against the whole team"));
+            alligator.onClick(() -> {
+                if (!duel.isVisible()) {
+                    Sfx.get().playClip(GROWL, 1f);
+                }
+                showDuel(!duel.isVisible());
+            });
+            tools.add(alligator);
+        }
         header.add(tools, BorderLayout.EAST);
         return header;
     }
@@ -333,7 +399,7 @@ public final class SetupScreen extends Screen {
             builder.seat(seat.name.getText(), seat.color, seat.who.value());
         }
         try {
-            onStart.accept(builder.build());
+            onStart.accept(builder.build(), duel.isVisible() ? duel.alligator() : null);
         } catch (SetupException e) {
             status.fail(e.getMessage());
             Sfx.get().play(Sfx.Sound.BLOCKED);
@@ -402,6 +468,7 @@ public final class SetupScreen extends Screen {
             seat.remove.setVisible(seat.taken && i == now - 1 && now > (hunt ? 1 : GameConfig.MIN_PLAYERS));
         }
         status.repaint();
+        duel.repaint();
         repaint();
     }
 

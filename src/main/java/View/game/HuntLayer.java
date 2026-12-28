@@ -123,13 +123,26 @@ final class HuntLayer implements BoardLayer {
         double from = place;
         double to = from + sides * HuntPath.SIDE;
         Sfx.get().playClip(STEPS, 0.8f);
-        animate((int) ((900 + 1000 * sides) * pace), Anim.Ease.IN_OUT_CUBIC, t -> {
+        animate((int) ((900 + 1000 * Math.abs(sides)) * pace), Anim.Ease.IN_OUT_CUBIC, t -> {
             place = from + (to - from) * t;
             speed = Math.sin(Math.PI * t);
         }, () -> {
             speed = 0;
             done.run();
         });
+    }
+
+    /** It goes under water next to the board, and nobody sees it any more. */
+    void dive(Runnable done) {
+        Sfx.get().playClip(STEPS, 0.6f);
+        animate(900, Anim.Ease.IN_OUT_CUBIC, t -> up = 1 - t, done);
+    }
+
+    /** It comes up at this side. */
+    void surface(int side, Runnable done) {
+        place = side * HuntPath.SIDE;
+        Sfx.get().playClip(GROWL, 1f);
+        animate(900, Anim.Ease.IN_OUT_CUBIC, t -> up = t, done);
     }
 
     /** Marks the square of the next bite, or none. */
@@ -213,8 +226,9 @@ final class HuntLayer implements BoardLayer {
     /** It is beaten: it sinks for good, and the light comes back. */
     void sink(Runnable done) {
         double wasDark = dark;
+        double wasUp = up;
         animate(1300, Anim.Ease.IN_OUT_CUBIC, t -> {
-            up = 1 - t;
+            up = wasUp * (1 - t);
             dark = wasDark * (1 - t);
         }, () -> {
             gone = true;
@@ -523,7 +537,7 @@ final class HuntLayer implements BoardLayer {
             }
         }
         lights.add(headPoint());
-        String now = w + "/" + h + "/" + dark + "/" + view.at(0, 0) + lights;
+        String now = w + "/" + h + "/" + dark + "/" + (up > 0.5) + "/" + view.at(0, 0) + lights;
         if (now.equals(nightOf)) {
             return false;
         }
@@ -539,7 +553,9 @@ final class HuntLayer implements BoardLayer {
         for (Point2D.Double p : lights.subList(0, lights.size() - 1)) {
             light(g, p, 2.3, 0.95f);
         }
-        light(g, lights.get(lights.size() - 1), 1.7, 0.6f);
+        if (up > 0.5) { // under water it gives no light
+            light(g, lights.get(lights.size() - 1), 1.7, 0.6f);
+        }
         g.dispose();
         return true;
     }

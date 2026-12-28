@@ -3,6 +3,8 @@ package Model;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Random;
+import java.util.Set;
+import java.util.stream.IntStream;
 
 /**
  * What a computer player decides (US-19). Every legal move gets a score
@@ -111,6 +113,32 @@ public final class ComputerPlayer {
             int to = path.get(path.size() - 1);
             return (hunt.isSafe(to) ? 3 : 0) + hunt.levelAt(to).steps();
         })).orElseThrow();
+    }
+
+    /** What it does as the alligator: bite if it can, else go where the pieces are. Hurt, it dives now and then. */
+    public AlligatorMove chooseAlligatorMove(Hunt hunt) {
+        Set<AlligatorMove> moves = hunt.alligatorMoves();
+        if (moves.contains(AlligatorMove.BITE)) {
+            return AlligatorMove.BITE;
+        }
+        int on = hunt.preyOn(Math.floorMod(hunt.side() + 1, Hunt.SIDES));
+        int back = hunt.preyOn(Math.floorMod(hunt.side() - 1, Hunt.SIDES));
+        if (hunt.choices() == 1 && hunt.stage() != HuntStage.CALM && moves.contains(AlligatorMove.DIVE)
+                && random.nextInt(3) == 0) {
+            return AlligatorMove.DIVE;
+        }
+        return on >= back ? AlligatorMove.WALK_ON : AlligatorMove.WALK_BACK;
+    }
+
+    /** The piece it bites as the alligator: from the player who has the most left. */
+    public Piece chooseBite(Hunt hunt) {
+        return hunt.biteable().stream().max(Comparator.comparingLong(piece ->
+                Hunt.pieces(hunt.ownerOf(piece)).stream().filter(hunt::isAlive).count())).orElseThrow();
+    }
+
+    /** Where it comes up as the alligator: where the most pieces are. */
+    public int chooseSide(Hunt hunt) {
+        return IntStream.range(0, Hunt.SIDES).boxed().max(Comparator.comparingInt(hunt::preyOn)).orElseThrow();
     }
 
     /** For a push-back surprise: the opponent piece closest to its finish. */

@@ -55,7 +55,7 @@ final class SetupStatus extends A11yComponent {
             }
         }
         int people = players - computers;
-        String who = computers == 0 ? players + " players"
+        String who = computers == 0 ? players == 1 ? "1 player" : players + " players"
                 : people == 0 ? players + " computers, you watch"
                 : people + (people == 1 ? " person" : " people") + " and " + computers
                     + (computers == 1 ? " computer" : " computers");

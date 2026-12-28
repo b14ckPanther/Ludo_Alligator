@@ -48,7 +48,8 @@ public final class Icons {
         FLAG(Icons::flag),
         SHIELD(Icons::shield),
         DICE(Icons::dice),
-        GEAR(Icons::gear);
+        GEAR(Icons::gear),
+        ALLIGATOR(Icons::alligator);
 
         private final Consumer<Graphics2D> painter;
 
@@ -203,6 +204,12 @@ public final class Icons {
     private static void search(Graphics2D g) {
         g.draw(new Ellipse2D.Double(4, 4, 12, 12));
         g.draw(new Line2D.Double(14.5, 14.5, 20, 20));
+    }
+
+    /** Its head from the side, with an open mouth. */
+    private static void alligator(Graphics2D g) {
+        g.fill(poly(1, 9, 4, 7, 12, 7, 15, 4, 18, 5, 23, 9, 23, 19, 4, 19, 3, 17, 15, 14, 14, 11, 12.5, 13.5, 11, 11,
+                9.5, 13.5, 8, 11, 6.5, 13.5, 5, 11, 2, 11));
     }
 
     private static void crown(Graphics2D g) {

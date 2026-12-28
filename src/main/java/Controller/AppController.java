@@ -11,6 +11,7 @@ import Model.Game;
 import Model.GameConfig;
 import Model.GameRecord;
 import Model.HistoryRepository;
+import Model.Alligator;
 import Model.Hunt;
 import Model.Player;
 import Model.QuestionDeck;
@@ -62,6 +63,7 @@ public final class AppController {
     private Runnable leaveGame = () -> { };
     private GameConfig lastConfig;
     private GameConfig lastTeam;
+    private Alligator lastAlligator;
 
     public AppController(MainFrame frame) {
         this.frame = frame;
@@ -153,20 +155,29 @@ public final class AppController {
     }
 
     public void showHuntSetup() {
-        frame.showScreen(SetupScreen.forHunt(lastTeam, this::startHunt, this::showHome));
+        frame.showScreen(SetupScreen.forHunt(lastTeam, lastAlligator, this::startHunt, this::showHome));
     }
 
     /** The Hunt is a mode of its own: it is not saved and doesn't go to the game history. */
     void startHunt(GameConfig team) {
+        startHunt(team, null);
+    }
+
+    /** @param alligator the player who is the alligator, or null */
+    void startHunt(GameConfig team, Alligator alligator) {
         lastTeam = team;
+        lastAlligator = alligator;
         keepScars();
         Hunt hunt = new Hunt(team.seats(), deck(), random);
         hunt.allowBetrayal();
+        if (alligator != null) {
+            hunt.playedBy(alligator);
+        }
         wounds = new Wounds();
         hunt.addListener(wounds);
         List<Scar> before = scars.load();
         HuntController controller = new HuntController(hunt, new ComputerPlayer(random), this::showHome,
-                () -> startHunt(team));
+                () -> startHunt(team, alligator));
         HuntScreen screen = new HuntScreen(hunt, frame, controller);
         controller.attach(screen);
         leaveGame = controller::leave;

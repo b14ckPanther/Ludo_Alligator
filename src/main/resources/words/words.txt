@@ -339,6 +339,44 @@ green side | צד ירוק | الجهة الخضراء
 Hunt again | מצוד נוסף | صيد آخر
 Traitor: {t} | בוגד: {t} | الخائن: {t}
 Traitors: {t} | בוגדים: {t} | الخونة: {t}
+The alligator's turn | תור התנין | دور التمساح
+The alligator's turn: 1 choice | תור התנין: בחירה אחת | دور التمساح: خيار واحد
+The alligator's turn: {k} choices | תור התנין: {k} בחירות | دور التمساح: {k} خيارات
+The alligator's turn: {n} choices | תור התנין: {n} בחירות | دور التمساح: {n} خيارات
+1 choice left | נשארה בחירה אחת | بقي خيار واحد
+{k} choices left | נשארו {k} בחירות | بقيت {k} خيارات
+{n} choices left | נשארו {n} בחירות | بقي {n} خيارات
+Bite (1) | לנשוך (1) | عضّ (1)
+Walk on (2) | להמשיך הלאה (2) | تقدّم (2)
+Walk back (3) | לחזור אחורה (3) | ارجع (3)
+Dive (4) | לצלול (4) | اغطس (4)
+Stay here (0) | להישאר כאן (0) | ابق هنا (0)
+Top (1) | למעלה (1) | فوق (1)
+Right (2) | ימין (2) | يمين (2)
+Bottom (3) | למטה (3) | تحت (3)
+Left (4) | שמאל (4) | يسار (4)
+Where do you come up? | איפה עולים? | أين تصعد؟
+Bite, walk or dive (1-4) | לנשוך, ללכת או לצלול (1-4) | عضّ أو امش أو اغطس (1-4)
+Come up on any side (1-4) | לעלות בכל צד (1-4) | اصعد في أي جهة (1-4)
+Which piece do you bite? Click it | את מי נושכים? ללחוץ על החייל | أي قطعة تعض؟ انقر عليها
+Pick a glowing piece (arrows, Space) | לבחור חייל זוהר (חצים, רווח) | اختر قطعة مضيئة (الأسهم، المسافة)
+Space: bite | רווח: לנשוך | المسافة: عضّ
+It dives. Nobody knows where it is | הוא צולל. אף אחד לא יודע איפה הוא | يغطس. لا أحد يعرف أين هو
+It comes up | הוא עולה | إنه يصعد
+The alligator gets one more choice. | התנין מקבל עוד בחירה. | يحصل التمساح على خيار إضافي.
+The alligator gets one more choice | התנין מקבל עוד בחירה | يحصل التمساح على خيار إضافي
+You wound it | פוצעים אותו | تجرحونه
+After every round: bite, walk one side, or dive | אחרי כל סיבוב: לנשוך, ללכת צד אחד או לצלול | بعد كل جولة: يعض أو يمشي جهة واحدة أو يغطس
+{t} ate the whole team | {t} אכל את כל הקבוצה | {t} أكل الفريق كله
+The alligator wins. Change sides and play again. | התנין ניצח. להחליף צדדים ולשחק שוב. | فاز التمساح. بدّلوا الأدوار والعبوا ثانية.
+Alligator | תנין | تمساح
+Name of the alligator | השם של התנין | اسم التمساح
+The alligator is played by | מי משחק את התנין | من يلعب التمساح
+Alone against the team. After every round: bite, walk or dive. | לבד נגד הקבוצה. אחרי כל סיבוב: לנשוך, ללכת או לצלול. | وحده ضد الفريق. بعد كل جولة: يعض أو يمشي أو يغطس.
+The computer is the alligator | המחשב הוא התנין | الكمبيوتر هو التمساح
+1 player | שחקן אחד | لاعب واحد
+One of you is the alligator | אחד מכם הוא התנין | واحد منكم هو التمساح
+One of you is the alligator, against the whole team | אחד מכם הוא התנין, נגד כל הקבוצה | واحد منكم هو التمساح، ضد الفريق كله
 Nobody was left behind | אף אחד לא נשאר מאחור | لم يُترك أحد
 It ate the whole team | הוא אכל את כל הקבוצה | أكل الفريق كله
 You found the secret ending. From tonight it guards the gate. | מצאתם את הסוף הסודי. מהלילה הוא שומר על השער. | وجدتم النهاية السرية. من الليلة هو حارس البوابة.

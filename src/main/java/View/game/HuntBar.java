@@ -17,6 +17,7 @@ import java.awt.geom.RoundRectangle2D;
 /** The life of the alligator: one part of the bar for every hit it can still take. */
 final class HuntBar extends JComponent {
     private final int full;
+    private final String name;
     private int life;
     private int lost;
     private double fading;
@@ -24,6 +25,7 @@ final class HuntBar extends JComponent {
     HuntBar(Hunt hunt) {
         full = hunt.fullLife();
         life = hunt.life();
+        name = hunt.alligator() == null ? null : hunt.alligator().name();
         setPreferredSize(new Dimension(360, 82));
         setMaximumSize(new Dimension(Integer.MAX_VALUE, 82));
     }
@@ -53,7 +55,11 @@ final class HuntBar extends JComponent {
         DamascusCard.quiet(g, w, getHeight());
         g.setFont(Theme.display(900, 17f));
         g.setColor(Theme.CHALK);
-        Words.draw(g, "The alligator", 18, 30);
+        if (name == null) {
+            Words.draw(g, "The alligator", 18, 30);
+        } else {
+            Words.drawAsIs(g, name, 18, 30);
+        }
         String right = life == 0 ? "Beaten" : Words.say(mood(HuntStage.of(life, full))) + "  " + life + "/" + full;
         g.setFont(Theme.ui(700, 14f));
         g.setColor(Theme.GOLD);

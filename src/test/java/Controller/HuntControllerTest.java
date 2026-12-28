@@ -60,4 +60,26 @@ class HuntControllerTest {
         assertEquals(1, left[0]);
         assertEquals(1, left[1]);
     }
+
+    @Test
+    void theAlligatorOnlyPlaysInItsTurn() {
+        hunt.playedBy(new Model.Alligator("Sleeman", false));
+        hunt.start();
+        int side = hunt.side();
+        controller.alligator(Model.AlligatorMove.WALK_ON);
+        controller.comeUp(3);
+        controller.bite(Hunt.pieces(hunt.players().get(0)).get(0));
+        assertEquals(side, hunt.side());
+        for (int player = 0; player < 2; player++) {
+            controller.roll();
+            controller.pick(hunt.movable().get(0));
+            controller.answer(2);
+        }
+        assertEquals(HuntPhase.ALLIGATOR, hunt.phase());
+        controller.comeUp(3);
+        assertEquals(side, hunt.side(), "it is not under water");
+        controller.alligator(Model.AlligatorMove.WALK_BACK);
+        assertEquals(Math.floorMod(side - 1, Hunt.SIDES), hunt.side());
+        assertEquals("Aya", hunt.currentPlayer().name());
+    }
 }

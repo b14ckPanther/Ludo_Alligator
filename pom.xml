@@ -194,6 +194,7 @@
             <param>Model.Question</param>
             <param>Model.QuestionSearch</param>
             <param>Model.Hunt</param>
+            <param>Model.Alligator</param>
             <param>Model.HuntStage</param>
           </targetClasses>
           <targetTests>
@@ -221,6 +222,7 @@
             <param>Model.BetrayalTest</param>
             <param>Model.HuntEventsTest</param>
             <param>Model.HuntTeamTest</param>
+            <param>Model.AlligatorPlayerTest</param>
           </targetTests>
           <threads>4</threads>
           <timeoutConstant>2000</timeoutConstant>
