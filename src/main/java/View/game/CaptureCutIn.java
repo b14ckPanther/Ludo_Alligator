@@ -88,6 +88,10 @@ final class CaptureCutIn extends JComponent {
     private Runnable after;
     private Anim.Tween running;
     private int soundsPlayed;
+    /** The slow moment before the hit, or null when this capture has none. */
+    private BulletTime slow;
+    /** How long the slow moment is on, or -1 before and after it. */
+    private double slowFor = -1;
 
     /** Paints the game under the scene. */
     private Consumer<Graphics2D> under;
@@ -200,9 +204,21 @@ final class CaptureCutIn extends JComponent {
         return after != null;
     }
 
+    /** Only the first capture of a game has the slow moment. */
+    static boolean isSlow(Set<PlayerColor> shown) {
+        return shown.isEmpty() && Settings.on(Settings.Flag.BULLET_TIME);
+    }
+
     /** Shows the scene, then calls done. */
     void play(PlayerColor attacker, PlayerColor victim, Runnable done) {
+        play(attacker, victim, false, done);
+    }
+
+    /** The same, and with bullet time the camera swings round both pieces before the hit. */
+    void play(PlayerColor attacker, PlayerColor victim, boolean bulletTime, Runnable done) {
         close();
+        slow = bulletTime ? new BulletTime(attacker, victim) : null;
+        double seconds = bulletTime ? END - (BREAKS - SMASH) + BulletTime.SECONDS : END;
         this.attacker = attacker;
         this.victim = victim;
         after = done;
@@ -211,11 +227,27 @@ final class CaptureCutIn extends JComponent {
         prepareBreak(victim);
         keepBehind();
         setVisible(true);
-        running = Anim.run((int) (END * 1000), Anim.Ease.LINEAR, t -> {
-            time = t * END;
+        running = Anim.run((int) (seconds * 1000), Anim.Ease.LINEAR, t -> {
+            tell(t * seconds);
             sounds();
             repaintBand(this);
         }, this::skip);
+    }
+
+    /** Finds the place in the scene. While the moment is slow the scene itself stands still. */
+    private void tell(double seconds) {
+        if (slow == null || seconds < SMASH) {
+            time = seconds;
+        } else if (seconds < SMASH + BulletTime.SECONDS) {
+            if (slowFor < 0) {
+                Sfx.get().playClip("cutin/slow", 1.2f);
+            }
+            time = SMASH;
+            slowFor = seconds - SMASH;
+        } else {
+            slowFor = -1;
+            time = BREAKS + seconds - SMASH - BulletTime.SECONDS;
+        }
     }
 
     /** Ends the scene now and goes on with the game. */
@@ -237,6 +269,11 @@ final class CaptureCutIn extends JComponent {
             running.cancel();
             running = null;
         }
+        if (slow != null) {
+            slow.close();
+            slow = null;
+        }
+        slowFor = -1;
         Sfx.get().stopClips();
         setVisible(false);
         behind = null;
@@ -344,7 +381,9 @@ final class CaptureCutIn extends JComponent {
     private void paintFaces(Graphics2D g, double w, double h, double half) {
         boolean shocked = time >= SHOCK;
         boolean smashing = time >= SMASH && !shocked;
-        if (smashing) {
+        if (smashing && slowFor >= 0) {
+            paintSlow(g, w, h);
+        } else if (smashing) {
             paintSmash(g, w, h);
         }
         // the attacker comes from the left, and makes room when the victim comes in from the right
@@ -453,18 +492,36 @@ final class CaptureCutIn extends JComponent {
         g.fill(shape(w * 1.02, top, w * (1 - k), top + half * 2.6 * k - thick, w * (1 - k), top + half * 2.6 * k + thick));
     }
 
+    /** Both pieces almost stand still and the camera swings round them. It ends where {@link #paintSmash} goes on. */
+    private void paintSlow(Graphics2D g, double w, double h) {
+        BulletTime.Shot shot = slow.at(slowFor);
+        if (shot == null) {
+            return;
+        }
+        AffineTransform still = g.getTransform();
+        toScene(g, w, h, 1.03 + 0.05 * Math.min(1, slowFor / BulletTime.SECONDS));
+        g.drawImage(shot.back(), 0, 0, null);
+        g.drawImage(shot.whole().image(), shot.whole().x(), shot.whole().y(), null);
+        g.drawImage(shot.hit().image(), shot.hit().x(), shot.hit().y(), null);
+        g.setTransform(still);
+    }
+
+    /** Draws in the pixels of the smash pictures. The place of the hit stays where it is while the picture grows. */
+    private static void toScene(Graphics2D g, double w, double h, double zoom) {
+        double s = Math.max(w * 1.04 / SMASH_WIDTH, h * (BAND + LEAN) * 1.12 / SMASH_HEIGHT) * zoom;
+        g.translate(w * 0.56, h * 0.5);
+        g.scale(s, s);
+        g.translate(-SMASH_WIDTH * 0.55, -SMASH_HEIGHT * 0.52);
+    }
+
     /** The piece of the attacker comes down on the other one, and it breaks. */
     private void paintSmash(Graphics2D g, double w, double h) {
         double after = time - BREAKS;
         double come = Anim.clamp01((time - SMASH) / (BREAKS - SMASH));
         double zoom = 1.03 + 0.05 * Math.max(0, after) + 0.05 * Math.max(0, 1 - Math.abs(after) / 0.2);
         Picture back = smash("back");
-        double s = Math.max(w * 1.04 / SMASH_WIDTH, h * (BAND + LEAN) * 1.12 / SMASH_HEIGHT) * zoom;
         AffineTransform still = g.getTransform();
-        // the place of the hit stays where it is while the picture grows
-        g.translate(w * 0.56, h * 0.5);
-        g.scale(s, s);
-        g.translate(-SMASH_WIDTH * 0.55, -SMASH_HEIGHT * 0.52);
+        toScene(g, w, h, zoom);
         g.drawImage(back.image, back.at(), null);
         String to = victim.name().toLowerCase(Locale.ROOT);
         Picture other = smash("whole-" + to);
@@ -707,7 +764,7 @@ final class CaptureCutIn extends JComponent {
 
     /** The names of all the sounds the scene can play, for the test that looks for them. */
     static List<String> clips() {
-        List<String> names = new ArrayList<>(List.of("cutin/slam", "cutin/slash", "cutin/shatter"));
+        List<String> names = new ArrayList<>(List.of("cutin/slam", "cutin/slash", "cutin/shatter", "cutin/slow"));
         for (PlayerColor color : PlayerColor.values()) {
             names.add("cutin/" + color.name().toLowerCase(Locale.ROOT) + "-taunt");
             names.add("cutin/" + color.name().toLowerCase(Locale.ROOT) + "-no");

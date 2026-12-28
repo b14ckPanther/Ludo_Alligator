@@ -775,11 +775,12 @@ public final class GameScreen extends Screen implements GameListener, Playable {
     @Override
     public void captured(Piece attacker, Piece victim) {
         if (Quality.scenes() && CaptureCutIn.hasScene(captureShown, attacker.color())) {
+            boolean slow = CaptureCutIn.isSlow(captureShown);
             captureShown.add(attacker.color());
             sequencer.add(done -> {
                 boardView.hideTip();
                 boardView.hold(true);
-                cutIn.play(attacker.color(), victim.color(), () -> {
+                cutIn.play(attacker.color(), victim.color(), slow, () -> {
                     boardView.hold(false);
                     done.run();
                 });

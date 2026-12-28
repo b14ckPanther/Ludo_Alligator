@@ -695,6 +695,8 @@ Reduced | מצומצמות | مخففة
 Reduced makes every movement very short. | מצומצמות הופכות כל תנועה לקצרה מאוד. | المخففة تجعل كل حركة قصيرة جدا.
 Anime scenes | סצנות אנימה | مشاهد الأنمي
 Off: the game goes on without scenes and films. | כבוי: המשחק ממשיך בלי סצנות וסרטים. | إيقاف: تستمر اللعبة بلا مشاهد وأفلام.
+Bullet time | הילוך אטי | حركة بطيئة
+The first capture of a game in slow motion. | האכילה הראשונה במשחק בהילוך אטי. | أول أسر في اللعبة بالحركة البطيئة.
 Out of the window | מחוץ לחלון | خارج النافذة
 The alligator and the die may leave the game. | התנין והקובייה יכולים לצאת מהמשחק. | قد يخرج التمساح والنرد من اللعبة.
 Subtitles | כתוביות | الترجمة
