@@ -4,7 +4,7 @@ import javax.swing.JFrame;
 import javax.swing.SwingUtilities;
 
 /**
- * Opens a small empty window before the checks on Linux. The first window on a new computer waits until the system
+ * Opens a small empty window before the checks. The first window on a new computer waits until the system
  * has read its window libraries from the disk, and that can take longer than the whole start of the game.
  */
 public class WindowWarmUp {

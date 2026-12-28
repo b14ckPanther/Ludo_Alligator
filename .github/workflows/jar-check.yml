@@ -45,8 +45,13 @@ jobs:
 
       # so the check below measures the start of the game and not the disk of a new computer
       - name: Open an empty window first
-        if: runner.os == 'Linux'
-        run: xvfb-run -a -s '-screen 0 1440x900x24' java ci/WindowWarmUp.java
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = "Linux" ]; then
+            xvfb-run -a -s '-screen 0 1440x900x24' java ci/WindowWarmUp.java
+          else
+            java ci/WindowWarmUp.java
+          fi
 
       - name: Run the checks against the jar
         shell: bash
