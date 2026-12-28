@@ -24,6 +24,9 @@ import java.util.function.Consumer;
  * <p>If {@link #allowBetrayal()} was called, a person whose piece is about to be bitten may push a friend's piece into
  * the bite instead, once in a hunt.
  *
+ * <p>If {@link #allowTurningBack()} was called, the team can undo one turn with a bite: until the next roll, or when the
+ * bite took the last piece. Everything is as before that turn, and the same player rolls again.
+ *
  * <p>With {@link #playedBy} a player is the alligator. Then it does nothing by itself: after every round it has one
  * choice, and one more for every wrong answer of the round. It bites, walks one side, or dives. Under water nobody knows
  * where it is, so all questions are easy.
@@ -71,6 +74,15 @@ public final class Hunt {
     private int wrongAnswers;
     private boolean under;
     private boolean cameUp;
+    /** The team still has its clock. */
+    private boolean clock;
+    /** How it was when this turn began. */
+    private Moment turnBegan;
+    /** Where the clock would turn back to, or null when there is nothing to undo. */
+    private Moment undo;
+
+    /** What a turn with a wrong answer can change. The life and the squares change only after a right one. */
+    private record Moment(List<Integer> places, List<Piece> eaten, List<Player> traitors, int side, int turn, boolean lostOne) { }
 
     public Hunt(List<GameConfig.Seat> team, QuestionDeck deck, Random random) {
         if (team.isEmpty() || team.size() > MAX_PLAYERS
@@ -134,6 +146,21 @@ public final class Hunt {
 
     public boolean isBetrayalAllowed() {
         return betrayalAllowed;
+    }
+
+    /** From now on the team can turn back time, once in the hunt. Not when a player is the alligator. */
+    public void allowTurningBack() {
+        clock = true;
+    }
+
+    /** The clock was not used yet. */
+    public boolean hasClock() {
+        return clock && alligator == null;
+    }
+
+    /** Somebody was bitten in the last turn, and nobody rolled after it. */
+    public boolean canTurnBack() {
+        return started && undo != null && (phase == HuntPhase.ROLL || phase == HuntPhase.LAST_CHANCE);
     }
 
     /** This player is the alligator in the whole hunt. */
@@ -278,6 +305,11 @@ public final class Hunt {
         return players.stream().filter(p -> p.color() == piece.color()).findFirst().orElseThrow();
     }
 
+    /** Who pushed a friend into the bite, in this order. */
+    public List<Player> traitors() {
+        return List.copyOf(traitors);
+    }
+
     public Set<Integer> flooded() {
         return Collections.unmodifiableSet(flooded);
     }
@@ -333,6 +365,7 @@ public final class Hunt {
                 Set<Integer> squares = Set.copyOf(broken);
                 fire(l -> l.stageChanged(HuntStage.FURIOUS, squares));
             }
+            turnBegan = now();
             fire(l -> l.turnStarted(currentPlayer()));
             setPhase(threatened == null ? HuntPhase.ROLL : HuntPhase.BETRAY);
         }
@@ -345,6 +378,7 @@ public final class Hunt {
     /** Rolls the die. A player whose pieces were both eaten has nothing to move and still answers. */
     public void roll() {
         require(HuntPhase.ROLL);
+        undo = null;
         Player player = currentPlayer();
         if (alive(player).isEmpty()) {
             ask(QuestionLevel.EASY);
@@ -474,11 +508,55 @@ public final class Hunt {
         biteOn();
     }
 
+    /** The last turn never happened: its player rolls again, and gets another question. */
+    public void turnBack() {
+        if (!canTurnBack()) {
+            throw new IllegalStateException("There is no bite to undo");
+        }
+        Moment then = undo;
+        undo = null;
+        clock = false;
+        List<Piece> all = allPieces();
+        for (int i = 0; i < all.size(); i++) {
+            all.get(i).moveTo(then.places().get(i));
+        }
+        eaten.clear();
+        eaten.addAll(then.eaten());
+        traitors.clear();
+        traitors.addAll(then.traitors());
+        side = then.side();
+        turn = then.turn();
+        lostOne = then.lostOne();
+        fire(HuntListener::turnedBack);
+        fire(l -> l.turnStarted(currentPlayer()));
+        setPhase(HuntPhase.ROLL);
+    }
+
+    /** The team doesn't turn back time after the last bite: the hunt is lost. */
+    public void acceptLoss() {
+        require(HuntPhase.LAST_CHANCE);
+        undo = null;
+        end(false);
+    }
+
+    private Moment now() {
+        return new Moment(allPieces().stream().map(Piece::position).toList(), List.copyOf(eaten), List.copyOf(traitors),
+                side, turn, lostOne);
+    }
+
+    private List<Piece> allPieces() {
+        return players.stream().flatMap(p -> pieces(p).stream()).toList();
+    }
+
     private void goOn() {
         if (life == 0) {
             end(true);
         } else if (players.stream().allMatch(p -> alive(p).isEmpty())) {
-            end(false);
+            if (undo == null) {
+                end(false);
+            } else {
+                setPhase(HuntPhase.LAST_CHANCE);
+            }
         } else if (alligatorsTurn && choices > 0) {
             setPhase(HuntPhase.ALLIGATOR);
         } else {
@@ -586,6 +664,9 @@ public final class Hunt {
     }
 
     private void bite(Piece piece) {
+        if (hasClock()) {
+            undo = turnBegan;
+        }
         int square = piece.position();
         piece.moveTo(Piece.IN_CASTLE);
         eaten.add(piece);
@@ -649,6 +730,7 @@ public final class Hunt {
         }
         alligatorsTurn = false;
         turn = (turn + 1) % players.size();
+        turnBegan = now();
         fire(l -> l.turnStarted(currentPlayer()));
         setPhase(HuntPhase.ROLL);
     }

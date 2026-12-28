@@ -226,6 +226,7 @@
             <param>Model.BlitzTest</param>
             <param>Model.HuntTest</param>
             <param>Model.BetrayalTest</param>
+            <param>Model.TurnBackTest</param>
             <param>Model.HuntEventsTest</param>
             <param>Model.HuntTeamTest</param>
             <param>Model.AlligatorPlayerTest</param>

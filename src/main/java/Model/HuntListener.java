@@ -36,6 +36,9 @@ public interface HuntListener {
     /** It bit this piece, which stood on this square. */
     default void eaten(Piece piece, int square) { }
 
+    /** Time was turned back: the pieces and the alligator are where they were before the last turn. */
+    default void turnedBack() { }
+
     /** It spat this piece out, back onto its start square. */
     default void rescued(Piece piece, int square) { }
 

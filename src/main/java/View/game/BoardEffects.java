@@ -88,6 +88,10 @@ final class BoardEffects {
         toastLow = true;
     }
 
+    void hideToast() {
+        toastText = null;
+    }
+
     void clearTrail() {
         trail.clear();
     }

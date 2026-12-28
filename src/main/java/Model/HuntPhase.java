@@ -9,5 +9,7 @@ public enum HuntPhase {
     BETRAY,
     /** A player is the alligator, and chooses what it does. */
     ALLIGATOR,
+    /** The last piece was eaten, and the team can still turn back time. */
+    LAST_CHANCE,
     OVER
 }

@@ -6,6 +6,7 @@ import Model.Hunt;
 import Model.HuntListener;
 import Model.HuntPhase;
 import Model.Piece;
+import Model.Player;
 import View.game.HuntScreen;
 import View.ui.Anim;
 
@@ -13,6 +14,9 @@ import javax.swing.SwingUtilities;
 
 /** Connects The Hunt with its screen, and plays the turns of the computer players. */
 public final class HuntController implements HuntScreen.Actions, HuntListener {
+    /** So long a computer waits with its roll after a bite, so that the team can turn back time. */
+    private static final int TIME_TO_TURN_BACK = 4000;
+
     private final Hunt hunt;
     private final ComputerPlayer computer;
     private final Runnable home;
@@ -79,6 +83,20 @@ public final class HuntController implements HuntScreen.Actions, HuntListener {
     public void takeBite() {
         if (canPlay(HuntPhase.BETRAY)) {
             hunt.takeBite();
+        }
+    }
+
+    @Override
+    public void turnBack() {
+        if (!paused && hunt.canTurnBack()) {
+            hunt.turnBack();
+        }
+    }
+
+    @Override
+    public void acceptLoss() {
+        if (canPlay(HuntPhase.LAST_CHANCE)) {
+            hunt.acceptLoss();
         }
     }
 
@@ -173,14 +191,16 @@ public final class HuntController implements HuntScreen.Actions, HuntListener {
 
     private void playComputerTurn() {
         HuntPhase phase = hunt.phase();
-        if (computerBusy || paused || phase == HuntPhase.OVER || phase == HuntPhase.BETRAY
+        if (computerBusy || paused || phase == HuntPhase.OVER || phase == HuntPhase.BETRAY || phase == HuntPhase.LAST_CHANCE
                 || !computerPlays(phase)) {
             return;
         }
         computerBusy = true;
-        Anim.delay((int) ((phase == HuntPhase.ANSWER ? 1500 : phase == HuntPhase.ALLIGATOR ? 800 : 450) * screen.pace()), () -> {
+        Player player = hunt.currentPlayer();
+        int time = phase == HuntPhase.ANSWER ? 1500 : phase == HuntPhase.ALLIGATOR ? 800 : 450;
+        Anim.delay(hunt.canTurnBack() ? TIME_TO_TURN_BACK : (int) (time * screen.pace()), () -> {
             computerBusy = false;
-            if (paused || hunt.phase() != phase || !screen.sequencer().isIdle()) {
+            if (paused || hunt.phase() != phase || hunt.currentPlayer() != player || !screen.sequencer().isIdle()) {
                 scheduleShow();
                 return;
             }
@@ -195,7 +215,7 @@ public final class HuntController implements HuntScreen.Actions, HuntListener {
                         play(computer.chooseAlligatorMove(hunt));
                     }
                 }
-                case BETRAY, OVER -> { }
+                case BETRAY, LAST_CHANCE, OVER -> { }
             }
         });
     }

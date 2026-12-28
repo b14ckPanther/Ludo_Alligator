@@ -28,6 +28,8 @@ final class HuntRules extends JComponent {
 
     private static final Rule BETRAYAL = new Rule(new Color(0xB9A3C9), "Betrayal",
             "Once in a hunt, push a friend into the bite instead of you");
+    private static final Rule CLOCK = new Rule(new Color(0xFFC85A), "The clock",
+            "Once in a hunt, turn back time after a bite (T)");
     private static final List<Rule> RULES = List.of(
         new Rule(RED, "Red side", "The alligator lies here. Hard question, 3 hits"),
         new Rule(new Color(0xF0B84C), "Yellow sides", "Next to it. Medium question, 2 hits"),
@@ -79,6 +81,11 @@ final class HuntRules extends JComponent {
     /** One line more: in this hunt friends can be betrayed. */
     void withBetrayal() {
         rules.add(BETRAYAL);
+    }
+
+    /** One line more: in this hunt a turn can be undone. */
+    void withClock() {
+        rules.add(CLOCK);
     }
 
     /** A player is the alligator: a wrong answer gives it a choice, and it does nothing by itself. */

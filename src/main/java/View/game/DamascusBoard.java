@@ -252,6 +252,11 @@ final class DamascusBoard {
         return new Rectangle2D.Double(left, 0, right - left, picture.y + DamascusArt.CORNERS[1] * picture.height);
     }
 
+    /** Moves the graphics as the camera moves the room, for something that hangs on the wall. */
+    void followCamera(Graphics2D g) {
+        camera.apply(g, 0, 0);
+    }
+
     void paintRoom(Graphics2D g, int w, int h) {
         if (w <= 0 || h <= 0) {
             return;
