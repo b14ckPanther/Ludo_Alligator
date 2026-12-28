@@ -55,6 +55,7 @@ final class Guardian extends JComponent {
     private Anim.Tween running;
     private Consumer<Graphics2D> under;
     private BufferedImage behind;
+    private final CardPicture onCard = new CardPicture();
 
     Guardian() {
         setVisible(false);
@@ -152,6 +153,7 @@ final class Guardian extends JComponent {
         Sfx.get().stopClips();
         setVisible(false);
         behind = null;
+        onCard.letGo();
         Memory.tidy(1000);
     }
 
@@ -229,7 +231,7 @@ final class Guardian extends JComponent {
             int h = (int) Math.ceil(picture.getHeight() * s);
             g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
             g.setComposite(AlphaComposite.SrcOver.derive((float) fade));
-            g.drawImage(picture, (getWidth() - w) / 2, (int) ((getHeight() - h) * CUT_ABOVE), w, h, null);
+            onCard.stretch(g, picture, (getWidth() - w) / 2, (int) ((getHeight() - h) * CUT_ABOVE), w, h);
             if (power != null) {
                 paintGift(g);
             }

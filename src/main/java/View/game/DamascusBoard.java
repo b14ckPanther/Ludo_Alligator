@@ -110,6 +110,7 @@ final class DamascusBoard {
     private final Map<Color, BufferedImage> glows = new HashMap<>();
     private final Map<PlayerColor, BufferedImage> scaled = new HashMap<>();
     private int scaledFor;
+    private final EdgeLight[] edges = {new EdgeLight(), new EdgeLight(), new EdgeLight()};
     private BufferedImage shadow;
     /** The last hit: place on the board and time. Anime lines shoot out from it. */
     private Point2D.Double hitAt;
@@ -615,11 +616,21 @@ final class DamascusBoard {
         Point2D.Double mid = projection.at(x + 3, y + 3);
         double cell = projection.cell(x + 3, y + 3);
         glow(g, c, mid.x, mid.y, cell * 5.2, cell * 3.6, 0.20 + 0.16 * beat);
+        AffineTransform now = g.getTransform();
+        boolean still = now.getShearX() == 0 && now.getShearY() == 0 && now.getScaleX() == now.getScaleY()
+                && now.getScaleX() == roomScale;
         for (int i = 0; i < 3; i++) {
             double grow = 0.02 + i * 0.09;
-            g.setColor(Theme.alpha(c, (float) ((0.95 - i * 0.32) * (0.45 + 0.55 * beat))));
-            g.setStroke(new BasicStroke((float) (cell * (0.05 + i * 0.05))));
-            g.draw(projection.lay(new RoundRectangle2D.Double(x - grow, y - grow, 6 + grow * 2, 6 + grow * 2, 0.3, 0.3)));
+            float seen = (float) ((0.95 - i * 0.32) * (0.45 + 0.55 * beat));
+            Shape line = projection.lay(new RoundRectangle2D.Double(x - grow, y - grow, 6 + grow * 2, 6 + grow * 2, 0.3, 0.3));
+            BasicStroke wide = new BasicStroke((float) (cell * (0.05 + i * 0.05)));
+            if (still) {
+                edges[i].paint(g, line, wide, c, seen);
+            } else { // the camera moves, so the line is another one in every frame
+                g.setColor(Theme.alpha(c, seen));
+                g.setStroke(wide);
+                g.draw(line);
+            }
         }
     }
 
