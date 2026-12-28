@@ -1,5 +1,6 @@
 package View.game;
 
+import Model.Scar;
 import Model.Hunt;
 import Model.Piece;
 import Model.QuestionLevel;
@@ -55,6 +56,7 @@ final class HuntLayer implements BoardLayer {
     private final BoardView view;
     private final Hunt hunt;
     private final List<Square> ring;
+    private final AlligatorModel model = AlligatorModel.load();
     private final AlligatorPainter alligator;
     private final CardPicture bodyOnCard = new CardPicture();
     private final CardPicture shadowOnCard = new CardPicture();
@@ -99,7 +101,13 @@ final class HuntLayer implements BoardLayer {
         this.hunt = hunt;
         ring = hunt.ring();
         place = hunt.side() * HuntPath.SIDE;
-        alligator = new AlligatorPainter(AlligatorModel.load());
+        alligator = new AlligatorPainter(model);
+    }
+
+    /** It comes with the scars of the last hunt. */
+    void remember(List<Scar> scars) {
+        model.cut(scars);
+        Sfx.get().playClip(GROWL, 0.8f);
     }
 
     // ------------------------------------------------------------------ what happens

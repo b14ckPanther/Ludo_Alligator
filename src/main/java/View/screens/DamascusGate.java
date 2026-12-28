@@ -1,6 +1,7 @@
 package View.screens;
 
 import Model.PlayerColor;
+import Model.Scar;
 import View.ui.Anim;
 import View.ui.AutoGraphics;
 import View.ui.FrameClock;
@@ -54,6 +55,8 @@ final class DamascusGate extends JComponent {
     private static final int FLAME = 0xFFA040;
     private static final int SMOKE = 0xD8924A;
     private static final int SPARK = 0xFFD08A;
+    /** The eye over the gate opens after the menu has come in. */
+    private static final int EYE_MS = 1700;
     /** The picture is a little bigger than the window, so it can move. */
     private static final double ZOOM = 1.06;
 
@@ -80,6 +83,10 @@ final class DamascusGate extends JComponent {
     /** How far the scene has come out of the dark, 0 to 1. */
     private double shown;
     private boolean asked;
+    /** The carved alligator after a hunt; null as long as it has nothing to remember. */
+    private StoneEye stone;
+    /** How far its eye is open, 0 to 1. */
+    private double awake;
     /** One picture of the whole scene, for when it stands still. */
     private final StillFrame still = new StillFrame();
 
@@ -111,7 +118,24 @@ final class DamascusGate extends JComponent {
         });
     }
 
+    void remember(List<Scar> scars) {
+        stone = scars.isEmpty() ? null : new StoneEye(scars);
+    }
+
+    private void wakeStone() {
+        awake = Quality.roomsStill() ? 1 : 0;
+        if (stone != null && awake == 0) {
+            StoneEye mine = stone;
+            Anim.delay(EYE_MS, () -> Anim.run(1100, Anim.Ease.IN_OUT_CUBIC, t -> {
+                if (stone == mine) {
+                    awake = t;
+                }
+            }));
+        }
+    }
+
     void start() {
+        wakeStone();
         entering = 0;
         still.clear();
         last = System.nanoTime();
@@ -236,6 +260,7 @@ final class DamascusGate extends JComponent {
         double y = (sh - ih) / 2 + driftY;
         g.drawImage(gate, AffineTransform.getTranslateInstance(x, y), null);
         paintLights(g, x, y, iw, ih);
+        paintStone(g, x, y, iw);
         paintSmoke(g, x, y, iw, ih, 0, puffs.length / 2);
         for (PlayerColor man : PlayerColor.values()) {
             paintMan(g, man, x, y, iw, ih, driftX, driftY);
@@ -253,6 +278,22 @@ final class DamascusGate extends JComponent {
             top.fillRect(0, 0, w, h);
         }
         top.dispose();
+    }
+
+    private void paintStone(Graphics2D g, double x, double y, double iw) {
+        if (stone == null) {
+            return;
+        }
+        double k = iw / read("gate.jpg").getWidth();
+        // now and then it blinks
+        double blink = time % 5.3 < 0.16 ? Math.abs(time % 5.3 / 0.08 - 1) : 1;
+        double open = awake * (awake < 1 ? 1 : 0.08 + 0.92 * blink);
+        Graphics2D s = (Graphics2D) g.create();
+        s.translate(x, y);
+        s.scale(k, k);
+        stone.paint(s, awake, open, mouseX);
+        s.dispose();
+        light(g, FLAME, x + StoneEye.X * k, y + StoneEye.Y * k, 46 * k, 38 * k, 0.5 * open);
     }
 
     /** The men breathe and sway very little, and the one that is called comes a step forward. */

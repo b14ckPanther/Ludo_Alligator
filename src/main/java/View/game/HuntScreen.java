@@ -9,6 +9,8 @@ import Model.Piece;
 import Model.Player;
 import Model.PlayerColor;
 import Model.Question;
+import Model.Scar;
+import Model.Wounds;
 import Model.QuestionLevel;
 import Model.Square;
 import Model.Board;
@@ -413,6 +415,17 @@ public final class HuntScreen extends Screen implements HuntListener, Playable {
     }
 
     // ------------------------------------------------------------------ called by the controller
+
+    /** The alligator still has the scars of the last hunt, and says so when it comes. */
+    public void remember(List<Scar> scars) {
+        layer.remember(scars);
+        Scar deepest = Wounds.deepest(scars);
+        sequencer.add(done -> {
+            say("It remembers " + deepest.name() + ": " + deepest.hits() + (deepest.hits() == 1 ? " hit" : " hits")
+                    + " last time", Theme.player(deepest.color()));
+            Anim.delay(1500, done);
+        });
+    }
 
     /** The alligator comes over the city, then the rules; the hunt begins after them. */
     public void playOpening(Runnable done) {
