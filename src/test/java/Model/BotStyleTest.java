@@ -1,6 +1,7 @@
 package Model;
 
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -211,6 +212,7 @@ class BotStyleTest {
     }
 
     @Test
+    @Tag("many-games")
     void everyCharacterWinsItsShare() {
         BotStyle[] four = {BotStyle.ATTACKER, BotStyle.CAREFUL, BotStyle.RUNNER, BotStyle.CLEVER};
         Map<BotStyle, Integer> won = new EnumMap<>(BotStyle.class);
