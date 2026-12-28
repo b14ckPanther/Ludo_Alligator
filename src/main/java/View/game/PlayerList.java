@@ -15,7 +15,9 @@ import java.awt.Dimension;
 import java.awt.GradientPaint;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.geom.Line2D;
 import java.awt.geom.RoundRectangle2D;
+import java.util.List;
 import java.util.function.Supplier;
 
 /** List of the players in turn order. The current one is highlighted. */
@@ -33,6 +35,26 @@ final class PlayerList extends JComponent {
         setMaximumSize(new Dimension(Integer.MAX_VALUE, d.height));
     }
 
+    /** In turn order, and with teams the partners stand together. */
+    private List<Player> inOrder() {
+        List<Player> all = game.players();
+        return game.teams().areOn() ? List.of(all.get(0), all.get(2), all.get(1), all.get(3)) : all;
+    }
+
+    /** A golden bond from one partner to the other, and a thin line between the teams. */
+    private static void paintTeam(Graphics2D g, int y, int w, int row) {
+        if (row % 2 == 0) {
+            g.setColor(Manga.GOLD);
+            g.setStroke(new BasicStroke(3f));
+            g.draw(new Line2D.Double(28, y + 34, 28, y + 46));
+        }
+        if (row == 2) {
+            g.setColor(Theme.alpha(DamascusCard.BRASS, 0.5f));
+            g.setStroke(new BasicStroke(1f));
+            g.draw(new Line2D.Double(16, y - 0.5, w - 16, y - 0.5));
+        }
+    }
+
     @Override
     protected void paintComponent(Graphics g0) {
         Graphics2D g = Theme.quality(g0);
@@ -47,8 +69,11 @@ final class PlayerList extends JComponent {
         Words.draw(g, right, w - 18 - Words.width(g.getFontMetrics(), right), 26);
 
         int y = 40;
-        for (Player p : game.players()) {
+        for (Player p : inOrder()) {
             boolean current = p == shown.get();
+            if (game.teams().areOn()) {
+                paintTeam(g, y, w, (y - 40) / 40);
+            }
             if (current) {
                 g.setColor(Theme.alpha(Theme.player(p.color()), 0.14f));
                 g.fill(DamascusCard.plate(8, y + 1, w - 16, 37, 8));

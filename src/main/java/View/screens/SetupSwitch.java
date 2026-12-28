@@ -92,6 +92,17 @@ final class SetupSwitch extends A11yComponent {
         return on;
     }
 
+    /** Turns it off without a sound, because something else was chosen that doesn't go with it. */
+    void off() {
+        if (on) {
+            on = false;
+            slide = 0;
+            name();
+            repaint();
+            onChange.run();
+        }
+    }
+
     void turn() {
         on = !on;
         name();

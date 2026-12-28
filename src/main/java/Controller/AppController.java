@@ -134,7 +134,7 @@ public final class AppController {
             return;
         }
         GameConfig.Builder again = GameConfig.builder().difficulty(saved.difficulty()).powers(saved.powers() != null)
-                .blitz(saved.isBlitz());
+                .blitz(saved.isBlitz()).teams(saved.teams());
         saved.seats().forEach(s -> again.seat(s.name(), s.color(), s.computer(), s.style()));
         lastConfig = again.build();
         open(game, GameController::goOn);

@@ -11,11 +11,13 @@ import java.util.List;
 final class MoveRules {
     private final Board board;
     private final List<Player> players;
+    private final Teams teams;
 
     /** @param players the players of the running game; their pieces are read at every call */
-    MoveRules(Board board, List<Player> players) {
+    MoveRules(Board board, List<Player> players, Teams teams) {
         this.board = board;
         this.players = players;
+        this.teams = teams;
     }
 
     /** The square a piece stands on, or null while it is in the castle. */
@@ -45,13 +47,14 @@ final class MoveRules {
         return result;
     }
 
-    /** True if two or more pieces of one other color stand on this square (a block, P-MOV-6). */
+    /** True if two or more pieces of one other color, or of the other team, stand on this square (a block, P-MOV-6). */
     boolean hasOpponentBlock(Square square, PlayerColor mine) {
         if (square.type() == SquareType.FINISH) {
             return false;
         }
         for (Player p : players) {
-            if (p.color() != mine && piecesOn(square).stream().filter(x -> x.color() == p.color()).count() >= 2) {
+            if (!teams.together(p.color(), mine)
+                    && piecesOn(square).stream().filter(x -> teams.together(x.color(), p.color())).count() >= 2) {
                 return true;
             }
         }
@@ -152,23 +155,28 @@ final class MoveRules {
 
     /** Why this roll moves nothing, in words for the log (P-DIC-7). */
     String noMoveReason(Player player, DiceRoll roll) {
+        return noMoveReason(player.name(), player, roll);
+    }
+
+    /** @param name who rolled: with teams it can be the partner of the player with these pieces */
+    String noMoveReason(String name, Player player, DiceRoll roll) {
         boolean noneOnBoard = player.pieces().stream().allMatch(p -> p.inCastle() || isFinished(p));
         if (noneOnBoard && !roll.isSix()) {
-            return player.name() + " needs a six to leave the castle";
+            return name + " needs a six to leave the castle";
         }
         if (roll.hasMultiplier() && roll.moveSteps() == 0 && !roll.isSix()
                 && player.pieces().stream().noneMatch(this::inHomeColumn)) {
-            return player.name() + " rolled a 1 on the " + roll.kind().label() + " die, so nothing moves (x0)";
+            return name + " rolled a 1 on the " + roll.kind().label() + " die, so nothing moves (x0)";
         }
         boolean startBlocked = hasOpponentBlock(board.route(player.color()).get(0), player.color());
         if (noneOnBoard && startBlocked) {
-            return player.name() + " can't come out, a Double Block stands on the start square";
+            return name + " can't come out, a Double Block stands on the start square";
         }
         if (player.pieces().stream().anyMatch(p -> !p.inCastle() && !isFinished(p)
                 && stepsFor(p, roll) > 0 && lastFreeIndex(p, 1) == p.position())) {
-            return player.name() + " can't move, a Double Block is right in front";
+            return name + " can't move, a Double Block is right in front";
         }
         // the pieces that are out would all go past the finish
-        return player.name() + " can't move with " + roll + ", it would go past the finish";
+        return name + " can't move with " + roll + ", it would go past the finish";
     }
 }

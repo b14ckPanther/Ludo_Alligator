@@ -86,7 +86,23 @@ final class HintPainter {
                             1 - pad * 2, 1 - pad * 2, 0.3, 0.3)));
                 }
             }
+            if (here.size() == 2 && view.table.arePartners(here.get(0).color(), here.get(1).color())) {
+                paintTeamBlock(g, square.col() + 0.5, square.row() + 0.5);
+            }
         }
+    }
+
+    /** One piece of each partner is a Double Block of the team: a golden ring goes round both. */
+    private void paintTeamBlock(Graphics2D g, double x, double y) {
+        double cell = view.cellAt(x, y);
+        g.setColor(Theme.alpha(Manga.GOLD, 0.25f));
+        g.fill(view.disc(x, y, 0.64));
+        g.setColor(Theme.alpha(Manga.GOLD, 0.4f));
+        g.setStroke(new BasicStroke((float) (cell * 0.16)));
+        g.draw(view.disc(x, y, 0.62));
+        g.setColor(new Color(0xFFE9B0));
+        g.setStroke(new BasicStroke((float) (cell * 0.055)));
+        g.draw(view.disc(x, y, 0.62));
     }
 
     /**

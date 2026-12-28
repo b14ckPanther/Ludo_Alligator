@@ -11,6 +11,8 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** The switches for the powers and for Blitz. */
@@ -43,6 +45,42 @@ class SetupSwitchTest {
             assertTrue(started.get(1).blitz());
             assertFalse(started.get(1).powers());
             assertTrue(new SetupScreen(started.get(1), started::add, () -> { }).blitz().isOn(), "kept from the last game");
+        });
+    }
+
+    @Test
+    void teamsBringFourPlayers() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            GameConfig two = GameConfig.builder().difficulty(Difficulty.EASY).seat("A", PlayerColor.RED)
+                    .seat("B", PlayerColor.BLUE).build();
+            List<GameConfig> started = new ArrayList<>();
+            SetupScreen screen = new SetupScreen(two, started::add, () -> { });
+            screen.tryStart();
+            assertFalse(started.get(0).teams());
+            assertNull(screen.partnerOf(screen.seats().get(0)));
+            screen.teams().turn();
+            assertEquals(4, screen.playerCount());
+            SetupSeat first = screen.seats().get(0);
+            assertEquals(PlayerColor.YELLOW, screen.partnerOf(first).color);
+            assertSame(first, screen.partnerOf(screen.partnerOf(first)));
+            screen.tryStart();
+            assertTrue(started.get(1).teams());
+            assertTrue(new SetupScreen(started.get(1), started::add, () -> { }).teams().isOn(), "kept from the last game");
+        });
+    }
+
+    @Test
+    void fewerPlayersEndTheTeams() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            List<GameConfig> started = new ArrayList<>();
+            SetupScreen screen = new SetupScreen(null, started::add, () -> { });
+            screen.teams().turn();
+            screen.setPlayerCount(3);
+            assertFalse(screen.teams().isOn());
+            screen.setPlayerCount(4);
+            assertFalse(screen.teams().isOn(), "only a click turns it on again");
+            screen.tryStart();
+            assertFalse(started.get(0).teams());
         });
     }
 

@@ -865,3 +865,15 @@ A wrong answer, and only the other one can still answer | אחרי תשובה ש
 Nobody rolls again | אין עוד הטלה | لا رمية أخرى
 {t} wins the last duel and gets an extra roll | {t}: ניצחון בדו-קרב האחרון ועוד הטלה | {t}: فوز بالمبارزة الأخيرة ورمية أخرى
 Nobody was right in the last duel | אף אחד לא צדק בדו-קרב האחרון | لم يجب أحد إجابة صحيحة في المبارزة الأخيرة
+Teams | קבוצות | فرق
+On: two against two, Red with Yellow and Green with Blue. Off: the normal game | פועל: שניים נגד שניים, אדום עם צהוב וירוק עם כחול. כבוי: המשחק הרגיל | تشغيل: اثنان ضد اثنين، الأحمر مع الأصفر والأخضر مع الأزرق. إيقاف: اللعبة العادية
+Teams need 4 players | לקבוצות צריך 4 שחקנים | الفرق تحتاج 4 لاعبين
+with {t} | עם {t} | مع {t}
+TWO AGAINST TWO | שניים נגד שניים | اثنان ضد اثنين
+WIN TOGETHER | מנצחים יחד | فوز مشترك
+{t} plays for {t} now | {t}: עכשיו התור הוא בשביל {t} | {t}: الدور الآن لأجل {t}
+Roll for {t} (Space) | לזרוק בשביל {t} (רווח) | ارم النرد لأجل {t} (مسافة)
+Pick a glowing piece of {t} | לבחור חייל זוהר של {t} | اختر قطعة مضيئة من قطع {t}
+{t} brought all four pieces home and now plays for {t} | {t}: כל הארבעה בבית, ועכשיו עוזרים ל{t} | {t}: القطع الأربع في البيت، والآن مساعدة {t}
+{t} brought both pieces home and now plays for {t} | {t}: שני החיילים בבית, ועכשיו עוזרים ל{t} | {t}: القطعتان في البيت، والآن مساعدة {t}
+{t} and {t} brought all their pieces home and win together | {t} ו{t} הביאו את כל החיילים הביתה ומנצחים יחד | {t} و{t}: كل القطع في البيت، فوز مشترك

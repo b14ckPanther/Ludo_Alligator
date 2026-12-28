@@ -36,11 +36,13 @@ public final class GameConfig {
     private final List<Seat> seats;
     private final boolean powers;
     private final boolean blitz;
+    private final boolean teams;
 
-    private GameConfig(Difficulty difficulty, List<Seat> seats, boolean powers, boolean blitz) {
+    private GameConfig(Difficulty difficulty, List<Seat> seats, boolean powers, boolean blitz, boolean teams) {
         this.difficulty = difficulty;
         this.powers = powers;
         this.blitz = blitz;
+        this.teams = teams;
         this.seats = Collections.unmodifiableList(seats);
     }
 
@@ -62,6 +64,11 @@ public final class GameConfig {
         return blitz;
     }
 
+    /** True for two against two, see {@link Teams}. In a normal game everybody plays alone. */
+    public boolean teams() {
+        return teams;
+    }
+
     public static Builder builder() {
         return new Builder();
     }
@@ -72,6 +79,7 @@ public final class GameConfig {
         private int fewest = MIN_PLAYERS;
         private boolean powers;
         private boolean blitz;
+        private boolean teams;
         private final List<Seat> seats = new ArrayList<>();
 
         public Builder difficulty(Difficulty difficulty) {
@@ -88,6 +96,12 @@ public final class GameConfig {
         /** Plays the short game with two pieces each, or the normal one with four. */
         public Builder blitz(boolean on) {
             blitz = on;
+            return this;
+        }
+
+        /** Plays two against two, or everybody alone, which is the normal game. */
+        public Builder teams(boolean on) {
+            teams = on;
             return this;
         }
 
@@ -122,6 +136,9 @@ public final class GameConfig {
             if (seats.size() < fewest || seats.size() > MAX_PLAYERS) {
                 throw new SetupException("A game needs 2 to 4 players", SetupException.Field.PLAYER_COUNT);
             }
+            if (teams && seats.size() != Teams.PLAYERS) {
+                throw new SetupException("Teams need 4 players", SetupException.Field.PLAYER_COUNT);
+            }
             if (difficulty == null) {
                 throw new SetupException("Choose a difficulty", SetupException.Field.DIFFICULTY);
             }
@@ -151,7 +168,7 @@ public final class GameConfig {
                     throw new SetupException("Each color can be taken only once", SetupException.Field.COLOR, i);
                 }
             }
-            return new GameConfig(difficulty, new ArrayList<>(seats), powers, blitz);
+            return new GameConfig(difficulty, new ArrayList<>(seats), powers, blitz, teams);
         }
     }
 }

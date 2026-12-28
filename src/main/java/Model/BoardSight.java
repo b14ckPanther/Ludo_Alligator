@@ -18,6 +18,11 @@ final class BoardSight {
         this.route = game.board().route(me.color());
     }
 
+    /** My own color, or the color of my partner. */
+    private boolean isFriend(PlayerColor color) {
+        return game.teams().together(color, me.color());
+    }
+
     List<Piece> mine() {
         return me.pieces();
     }
@@ -40,7 +45,7 @@ final class BoardSight {
         if (target().isProtected()) {
             return null;
         }
-        List<Piece> others = game.piecesOn(target()).stream().filter(p -> p.color() != me.color()).toList();
+        List<Piece> others = game.piecesOn(target()).stream().filter(p -> !isFriend(p.color())).toList();
         return others.size() == 1 && !game.powers().protects(others.get(0)) ? others.get(0) : null;
     }
 
@@ -76,14 +81,24 @@ final class BoardSight {
         return !square.isTrack() || square.isProtected() || friendsAt(position) > 0;
     }
 
-    /** My other pieces on this place, without the one that moves. */
+    /** My other pieces on this place, without the one that moves, and those of my partner. */
     private long friendsAt(int position) {
-        return me.pieces().stream().filter(p -> p != move.piece() && p.position() == position).count();
+        return me.pieces().stream().filter(p -> p != move.piece() && p.position() == position).count() + partnersAt(position);
+    }
+
+    /** The pieces of my partner on this place of my way; none in a normal game. */
+    private long partnersAt(int position) {
+        if (!game.teams().areOn() || position < 0) {
+            return 0;
+        }
+        return game.piecesOn(route.get(position)).stream()
+                .filter(p -> p.color() != me.color() && isFriend(p.color())).count();
     }
 
     /** The chance that somebody captures this piece of mine with one roll, before the move. */
     double riskBefore(Piece piece) {
-        long together = me.pieces().stream().filter(p -> p.position() == piece.position()).count();
+        long together = me.pieces().stream().filter(p -> p.position() == piece.position()).count()
+                + partnersAt(piece.position());
         return piece.inCastle() || together > 1 || game.powers().protects(piece) ? 0 : risk(piece.position());
     }
 
@@ -102,7 +117,7 @@ final class BoardSight {
         double free = 1;
         Piece captured = victim();
         for (Player other : game.players()) {
-            int at = other == me ? -1 : game.board().route(other.color()).indexOf(square);
+            int at = isFriend(other.color()) ? -1 : game.board().route(other.color()).indexOf(square);
             for (Piece piece : other.pieces()) {
                 if (at >= 0 && piece != captured && !piece.inCastle()) {
                     free *= 1 - chanceOf(at - piece.position());
@@ -117,7 +132,7 @@ final class BoardSight {
         double best = 0;
         for (Player other : game.players()) {
             for (Piece piece : other.pieces()) {
-                if (other == me || piece.inCastle() || game.isFinished(piece) || piece == victim()) {
+                if (isFriend(other.color()) || piece.inCastle() || game.isFinished(piece) || piece == victim()) {
                     continue;
                 }
                 Square square = game.squareOf(piece);

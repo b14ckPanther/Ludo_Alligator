@@ -4,6 +4,7 @@ import Model.BotStyle;
 import Model.PlayerColor;
 import Model.Power;
 import View.ui.Anim;
+import View.ui.DamascusCard;
 import View.ui.Field;
 import View.ui.GameButton;
 import View.ui.Icons;
@@ -12,6 +13,7 @@ import View.ui.PowerArt;
 import View.ui.Segmented;
 import View.ui.Sfx;
 import View.ui.Skin;
+import View.ui.Text;
 import View.ui.Theme;
 import View.ui.Words;
 
@@ -118,6 +120,7 @@ final class SetupSeat extends JPanel {
     }
 
     private void typed() {
+        screen.seats().forEach(SetupSeat::repaint); // the partner shows this name
         Field.flagError(name, false);
         flag(false);
     }
@@ -336,8 +339,16 @@ final class SetupSeat extends JPanel {
         Graphics2D g = Theme.quality(g0);
         Color c = Theme.player(color);
         // the card and the wall behind the man stay the same from frame to frame, so they are kept as a picture
-        skin.paint(g, getWidth(), getHeight(), color + "/" + flagged + "/" + who.value() + "/" + screen.withPowers(), gs -> paintCard(gs, c));
+        skin.paint(g, getWidth(), getHeight(), color + "/" + flagged + "/" + who.value(), gs -> paintCard(gs, c));
         paintLive(g, c);
+        // over the man: in a small window he reaches these words
+        if (screen.withPowers() && stageBottom > 130) {
+            paintPower(g);
+        }
+        SetupSeat partner = screen.partnerOf(this);
+        if (partner != null && stageBottom > 130) {
+            paintPartner(g, partner, screen.withPowers() ? 80 : 46);
+        }
         g.dispose();
     }
 
@@ -368,13 +379,28 @@ final class SetupSeat extends JPanel {
             Words.draw(g, "\u00B7  COMPUTER", x, 29);
         }
 
-        if (screen.withPowers() && stageBottom > 130) {
-            paintPower(g);
-        }
 
         g.setColor(flagged ? Theme.DANGER : Theme.alpha(Theme.mix(c, Color.WHITE, 0.15f), 0.75f));
         g.setStroke(new BasicStroke(flagged ? 2.2f : 1.5f));
         g.draw(card);
+    }
+
+    /** "with Lama", and the color of the partner. */
+    private void paintPartner(Graphics2D g, SetupSeat partner, double y) {
+        String text = Words.say("with " + partner.name.getText().strip());
+        g.setFont(Text.shrink(g, Theme.ui(600, 15f), text, getWidth() - 80));
+        double w = Words.width(g.getFontMetrics(), text) + 40;
+        boolean turned = Words.rightToLeft();
+        double x = turned ? getWidth() - 16 - w : 16;
+        g.setColor(new Color(16, 9, 5, 215));
+        g.fill(DamascusCard.plate(x, y, w, 28, 7));
+        g.setColor(Theme.alpha(DamascusCard.BRASS, 0.7f));
+        g.setStroke(new BasicStroke(1.2f));
+        g.draw(DamascusCard.plate(x, y, w, 28, 7));
+        g.setColor(Theme.player(partner.color));
+        g.fill(new Ellipse2D.Double(turned ? x + w - 21 : x + 10, y + 8.5, 11, 11));
+        g.setColor(Theme.CHALK);
+        Words.draw(g, text, turned ? x + 11 : x + 28, y + 19.5);
     }
 
     /** What the guardian of this color gives, under the number of the player. */

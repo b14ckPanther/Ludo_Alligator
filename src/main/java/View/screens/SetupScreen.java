@@ -8,6 +8,7 @@ import Model.Difficulty;
 import Model.GameConfig;
 import Model.PlayerColor;
 import Model.SetupException;
+import Model.Teams;
 import View.MainFrame;
 import View.Screen;
 import View.ui.Anim;
@@ -58,6 +59,8 @@ import java.util.function.Consumer;
 public final class SetupScreen extends Screen {
 
     private static final String GROWL = "hunt/growl";
+    private static final int COUNT_WIDTH = 318;
+    private static final int SHORT_COUNT_WIDTH = 150;
 
     private final Segmented<Integer> count;
     /** True when the seats are for The Hunt: one team, no levels to choose. */
@@ -77,7 +80,16 @@ public final class SetupScreen extends Screen {
     private final Reveal startReveal;
     private final SetupSwitch powers;
     private final SetupSwitch blitz;
+    private final SetupSwitch teams;
     private final Reveal headerReveal;
+    private final GameButton allComputers = new GameButton("All computers", Icon.BOT, GameButton.Variant.SECONDARY).size(42, 14f);
+    private JPanel tools;
+    /** What the tools at the top must leave free: Back and the title. */
+    private int titleWidth;
+    private int computersWidth;
+    /** In a small window the choice of players shows only the numbers. */
+    private boolean shortCount;
+    private boolean shortComputers;
     private final SetupRoom room = new SetupRoom(this::repaint);
     /** Keeps the room, the men and the dice alive and shines the Start button. Runs only while the screen is shown. */
     private final FrameClock life = new FrameClock(this::tick);
@@ -117,13 +129,15 @@ public final class SetupScreen extends Screen {
         }
         int initialCount = previous == null ? 4 : previous.seats().size();
         count = new Segmented<>(hunt ? List.of(1, 2, 3, 4) : List.of(2, 3, 4),
-                n -> hunt ? String.valueOf(n) : n + " players", initialCount);
+                n -> hunt || shortCount ? String.valueOf(n) : n + " players", initialCount);
         count.getAccessibleContext().setAccessibleName(Words.say("Number of players"));
         count.onChange(n -> changeCount());
         powers = new SetupSwitch("Powers", "On: every player gets one power, once in the game. Off: the normal game",
                 !hunt && previous != null && previous.powers(), () -> seats().forEach(SetupSeat::repaint));
         blitz = new SetupSwitch("Blitz", "On: a short game, two pieces each and 10 seconds for a turn. Off: the normal game",
                 !hunt && previous != null && previous.blitz(), () -> { });
+        teams = new SetupSwitch("Teams", "On: two against two, Red with Yellow and Green with Blue. Off: the normal game",
+                !hunt && previous != null && previous.teams(), this::teamsChanged);
 
         for (int i = 0; i < GameConfig.MAX_PLAYERS; i++) {
             String name = Words.name("Player " + (i + 1));
@@ -198,6 +212,7 @@ public final class SetupScreen extends Screen {
                 int seatsH = Math.max(120, Math.min(560, free - tilesH));
                 // a very tall window: what is left goes above and below
                 top += Math.max(0, free - tilesH - seatsH) / 2;
+                fitTools(wide);
                 header.setBounds(x, top, wide, headerH);
                 seatRow.setBounds(x, top + headerH + gap, wide, seatsH);
                 tileRow.setBounds(x, top + headerH + gap + seatsH + gap, wide, tilesH);
@@ -238,6 +253,24 @@ public final class SetupScreen extends Screen {
 
     SetupSwitch blitz() {
         return blitz;
+    }
+
+    SetupSwitch teams() {
+        return teams;
+    }
+
+    /** Teams need four players, so the free seats are taken. */
+    private void teamsChanged() {
+        if (teams.isOn() && count.value() < Teams.PLAYERS) {
+            setPlayerCount(Teams.PLAYERS);
+        }
+        seats.forEach(SetupSeat::repaint);
+    }
+
+    /** The seat of the partner, or null when everybody plays alone. */
+    SetupSeat partnerOf(SetupSeat seat) {
+        return !teams.isOn() ? null : seats.stream().filter(s -> s.taken && s.color == Teams.opposite(seat.color))
+                .findFirst().orElse(null);
     }
 
     boolean withPowers() {
@@ -369,7 +402,9 @@ public final class SetupScreen extends Screen {
         titleBox.setOpaque(false);
         titleBox.setLayout(new BoxLayout(titleBox, BoxLayout.Y_AXIS));
         titleBox.add(Box.createVerticalGlue());
-        titleBox.add(Text.label(hunt ? "The Hunt" : "New game", Theme.display(900, 31f), Theme.CHALK));
+        JComponent title = Text.label(hunt ? "The Hunt" : "New game", Theme.display(900, 31f), Theme.CHALK);
+        titleWidth = backWrap.getPreferredSize().width + title.getPreferredSize().width + 32;
+        titleBox.add(title);
         if (Settings.language() != Settings.Language.ARABIC) { // its tall letters leave no room for a second line
             titleBox.add(Text.label(hunt ? "One team, one to four players, against the alligator."
                     : "Take your seats, then pick a level and a table.", Theme.ui(500, 15f), Theme.CHALK_DIM));
@@ -378,7 +413,7 @@ public final class SetupScreen extends Screen {
         header.add(titleBox, BorderLayout.CENTER);
 
         // "All computers": one click to watch a whole game played by the computer (US-19)
-        GameButton allComputers = new GameButton("All computers", Icon.BOT, GameButton.Variant.SECONDARY).size(42, 14f);
+        computersWidth = allComputers.getPreferredSize().width;
         allComputers.setToolTipText(Words.say(hunt ? "Every player is the computer: watch a whole hunt"
                 : "Every player is the computer: watch a whole game"));
         allComputers.onClick(() -> {
@@ -389,10 +424,11 @@ public final class SetupScreen extends Screen {
                 }
             }
         });
-        count.setPreferredSize(new Dimension(hunt ? 190 : 318, 42));
-        JPanel tools = new JPanel(new FlowLayout(FlowLayout.RIGHT, 12, 9));
+        count.setPreferredSize(new Dimension(hunt ? 190 : COUNT_WIDTH, 42));
+        tools = new JPanel(new FlowLayout(FlowLayout.RIGHT, 12, 9));
         tools.setOpaque(false);
         if (!hunt) {
+            tools.add(teams);
             tools.add(blitz);
             tools.add(powers);
         }
@@ -412,11 +448,34 @@ public final class SetupScreen extends Screen {
         return header;
     }
 
+    /** The tools never run into the title: first the numbers of players lose their word, then "All computers". */
+    private void fitTools(int wide) {
+        if (hunt) {
+            return;
+        }
+        int all = tools.getPreferredSize().width - count.getPreferredSize().width - allComputers.getPreferredSize().width
+                + COUNT_WIDTH + computersWidth;
+        int free = wide - titleWidth;
+        boolean numbers = all > free;
+        boolean icon = numbers && all - COUNT_WIDTH + SHORT_COUNT_WIDTH > free;
+        // only a change makes a new layout
+        if (shortCount != numbers) {
+            shortCount = numbers;
+            count.setPreferredSize(new Dimension(numbers ? SHORT_COUNT_WIDTH : COUNT_WIDTH, 42));
+            count.icons(null); // draws its labels again
+        }
+        if (shortComputers != icon) {
+            shortComputers = icon;
+            allComputers.setText(icon ? "" : "All computers");
+            allComputers.getAccessibleContext().setAccessibleName(Words.say("All computers"));
+        }
+    }
+
     /** Sends the values to the model. If something is wrong, shows the message and marks the seat. */
     void tryStart() {
         clearErrors();
         GameConfig.Builder builder = GameConfig.builder().difficulty(difficulty).powers(powers.isOn())
-                .blitz(blitz.isOn());
+                .blitz(blitz.isOn()).teams(teams.isOn());
         if (hunt) {
             builder.team();
         }
@@ -454,6 +513,9 @@ public final class SetupScreen extends Screen {
 
     /** The seats up to the chosen number are taken, the others are free. */
     private void changeCount() {
+        if (count.value() < Teams.PLAYERS) {
+            teams.off();
+        }
         freeColors();
         updateSeats();
         clearErrors();

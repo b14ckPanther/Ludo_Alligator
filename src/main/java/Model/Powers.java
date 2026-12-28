@@ -99,7 +99,7 @@ public final class Powers {
         List<Piece> prey = new ArrayList<>();
         for (Player other : game.players()) {
             for (Piece piece : other.pieces()) {
-                if (other == player || piece.position() <= 0 || protects(piece)
+                if (game.teams().together(other.color(), player.color()) || piece.position() <= 0 || protects(piece)
                         || game.rules().shiftTarget(piece, back(piece)) == piece.position()) {
                     continue;
                 }
