@@ -158,6 +158,11 @@ public final class Movie {
         return Math.min(1, (System.nanoTime() - startedAt) / 1e9 * fps / count);
     }
 
+    /** How long the film has been running, in seconds. */
+    public double seconds() {
+        return startedAt < 0 ? 0 : (System.nanoTime() - startedAt) / 1e9;
+    }
+
     public boolean isOver() {
         return broken || position() >= 1;
     }
