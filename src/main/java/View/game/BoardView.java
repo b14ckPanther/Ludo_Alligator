@@ -581,6 +581,16 @@ public final class BoardView extends JComponent {
         return projection.at(gx, gy);
     }
 
+    /** The place on the board under this pixel, in squares. */
+    Point2D.Double toBoard(double x, double y) {
+        return projection.toBoard(x, y);
+    }
+
+    /** Squares on one side of the board. */
+    int boardSize() {
+        return n;
+    }
+
     /** How big a square is on the screen at this place. */
     double cellAt(double gx, double gy) {
         return projection.cell(gx, gy);

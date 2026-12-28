@@ -53,6 +53,7 @@ import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.Point;
 import java.awt.FileDialog;
 import java.awt.Frame;
 import java.awt.event.ActionEvent;
@@ -157,6 +158,8 @@ public final class GameScreen extends Screen implements GameListener, Playable {
     private final PauseMenu pauseMenu;
     /** The close pictures of the film camera; null when it is turned off. */
     private final FilmLayer filmLayer;
+    /** The dice while they are in the hand of the player or fly over the board. */
+    private final ThrowLayer throwLayer;
     /** The time for each roll and each choice in Blitz, whatever the option says. */
     private static final int BLITZ_SECONDS = 10;
     private final TurnTimer turnTimer;
@@ -272,6 +275,8 @@ public final class GameScreen extends Screen implements GameListener, Playable {
         guardian.behind(base::paint);
         duel.behind(base::paint);
         teamScene.behind(base::paint);
+        throwLayer = new ThrowLayer(boardView);
+        layers.add(throwLayer, Integer.valueOf(JLayeredPane.DEFAULT_LAYER + 2));
         layers.add(countdown, Integer.valueOf(JLayeredPane.DEFAULT_LAYER + 1));
         layers.add(tips, Integer.valueOf(JLayeredPane.MODAL_LAYER + 1));
         // the pause menu lies over everything, the question card included
@@ -281,6 +286,28 @@ public final class GameScreen extends Screen implements GameListener, Playable {
         add(layers, BorderLayout.CENTER);
 
         dice.onRoll(this::onRollPressed);
+        dice.canBeThrown(new DiceView.Hand() {
+            @Override
+            public void grab(Point at, double size) {
+                tips.close();
+                throwLayer.take(over(at), size, game.nextRollIsBonus() ? MultiplierDie.ULTRA_BOOST
+                        : game.difficulty().diceStrategy().multiplier());
+            }
+
+            @Override
+            public void drag(Point at) {
+                throwLayer.move(over(at));
+            }
+
+            @Override
+            public void release(Point at) {
+                letGo(over(at));
+            }
+
+            private Point over(Point at) {
+                return SwingUtilities.convertPoint(dice, at, throwLayer);
+            }
+        });
         dice.setMultiplier(game.difficulty().diceStrategy().multiplier());
         boardView.onPick(this::onPiecePicked);
         rollButton.onClick(this::onRollPressed);
@@ -666,6 +693,25 @@ public final class GameScreen extends Screen implements GameListener, Playable {
         }
     }
 
+    /** The hand let go of the dice: over the side panel they go back to their place, else it is a roll. */
+    private void letGo(Point at) {
+        if (!throwLayer.isHolding()) {
+            return;
+        }
+        if (at.x >= boardView.getX() && at.x < boardView.getX() + boardView.getWidth()) {
+            throwLayer.letGo(at);
+            onRollPressed();
+        }
+        if (!throwLayer.isFlying()) {
+            putDiceBack(); // nobody can roll now
+        }
+    }
+
+    private void putDiceBack() {
+        throwLayer.drop();
+        dice.putBack();
+    }
+
     /** A saved game goes on: first what happened last. Nobody starts now, so the opening line stays out. */
     public void showRecap() {
         said.add(LineCutIn.Line.OPENING);
@@ -771,6 +817,9 @@ public final class GameScreen extends Screen implements GameListener, Playable {
     }
 
     private void setRollEnabled(boolean enabled) {
+        if (!enabled && throwLayer.isHolding()) {
+            putDiceBack(); // the time is up, or somebody paused
+        }
         rollButton.setEnabled(enabled);
         rollButton.accent(Theme.player(shown.color()));
         dice.arm(enabled, Theme.player(shown.color()));
@@ -982,6 +1031,7 @@ public final class GameScreen extends Screen implements GameListener, Playable {
         }
         pauseMenu.close();
         dice.arm(false, Theme.CHALK);
+        putDiceBack();
         game.removeListener(this);
         sequencer.clear();
         frame.focusBackdrop(null);
@@ -1029,7 +1079,7 @@ public final class GameScreen extends Screen implements GameListener, Playable {
             setRollEnabled(false);
             rollResult.setText(" ");
             dice.setMultiplier(roll.kind());
-            dice.play(roll, pace, () -> {
+            Runnable rolled = () -> {
                 rollResult.setText(describe(roll));
                 rollResult.setForeground(roll.isSix() ? Theme.GOLD : Theme.CHALK);
                 if (roll.isSix()) {
@@ -1044,7 +1094,15 @@ public final class GameScreen extends Screen implements GameListener, Playable {
                         && watch.comesForSix(player.color());
                 Anim.delay((int) ((roll.isSix() ? 380 : 220) * pace), firstSix ? () -> speak(player, LineCutIn.Line.SIX, done)
                         : guarded ? () -> showGuardian(player.color(), done) : done);
-            });
+            };
+            if (throwLayer.isThrown()) {
+                throwLayer.fly(roll, () -> {
+                    dice.show(roll);
+                    rolled.run();
+                });
+            } else {
+                dice.play(roll, pace, rolled);
+            }
         });
     }
 
