@@ -16,16 +16,26 @@ import View.game.HuntScreen;
 import View.game.Playable;
 
 import javax.swing.Timer;
+import java.util.List;
 import java.util.Random;
 import java.util.function.BiConsumer;
 import java.util.function.Supplier;
 
 /**
- * Jumps to one moment of the game during the talk. The roll and the move before it are played by themselves; after
- * that the players go on as they like. Nothing of it is saved.
+ * Shows one moment of the game during the talk and then goes back to Home by itself. Whoever presents can answer or
+ * pick a piece; when nobody does, the show goes on alone. Nothing of it is saved.
  */
 final class ShowController {
-    private static final int STEP_MS = 450;
+    private static final int LOOK_MS = 100;
+    /** How long it waits, in milliseconds, before it does the next thing itself. */
+    private static final int STEP = 400;
+    private static final int QUESTION = 7000;
+    private static final int CARD = 3200;
+    private static final int BETRAY = 3500;
+    private static final int LAST_LOOK = 1500;
+    /** Every time the betrayal is shown it is the next one of them. */
+    private static final List<PlayerColor> TRAITORS = List.of(PlayerColor.YELLOW, PlayerColor.BLUE, PlayerColor.RED,
+            PlayerColor.GREEN);
 
     private final BoardLight window;
     private final BiConsumer<Screen, Runnable> show;
@@ -33,7 +43,16 @@ final class ShowController {
     private final Runnable home;
     private final ComputerPlayer computer = new ComputerPlayer(new Random());
     private Runnable leave = () -> { };
-    private Timer steps;
+    private final Timer look = new Timer(LOOK_MS, e -> look());
+    private Playable screen;
+    private Game game;
+    private Hunt hunt;
+    /** The turn that is shown has begun. When the next roll is due, the moment is over. */
+    private boolean begun;
+    /** What the show waits for, and since when. */
+    private Object waitsFor;
+    private long since;
+    private int betrayals;
     /** Grows with every jump, so a screen that arrives late knows that it isn't wanted any more. */
     private int jump;
 
@@ -54,6 +73,7 @@ final class ShowController {
             case HUNT -> hunt(moment, ThreeMinutes.hunt(decks.get()));
             case BREAK_OUT -> hunt(moment, ThreeMinutes.fury(decks.get()));
             case WIN_FILM -> game(moment, PlayerColor.RED);
+            case BETRAYAL -> hunt(moment, ThreeMinutes.betrayal(decks.get(), TRAITORS.get(betrayals++ % TRAITORS.size())));
         }
     }
 
@@ -61,75 +81,129 @@ final class ShowController {
         jump++;
         leave.run();
         leave = () -> { };
-        if (steps != null) {
-            steps.stop();
-        }
+        look.stop();
+        screen = null;
+        game = null;
+        hunt = null;
     }
 
     private void game(Moment moment, PlayerColor turn) {
-        Game game = ThreeMinutes.game(decks.get(), turn);
-        GameController controller = new GameController(game, computer, this::goHome, g -> open(moment));
-        GameScreen screen = new GameScreen(game, window, controller);
-        controller.attach(screen);
-        screen.asMoment();
+        Game next = ThreeMinutes.game(decks.get(), turn);
+        GameController controller = new GameController(next, computer, this::goHome, g -> goHome());
+        GameScreen gameScreen = new GameScreen(next, window, controller);
+        controller.attach(gameScreen);
+        gameScreen.asMoment();
         leave = controller::stop;
-        put(moment, screen, () -> {
+        put(moment, gameScreen, () -> {
             if (moment == Moment.WIN_FILM) {
-                screen.playFinal(game::goOn);
+                gameScreen.playFinal(this::goHome);
                 return;
             }
-            game.goOn();
-            play(screen, () -> {
-                if (game.phase() == TurnPhase.ROLL) {
-                    screen.pressRoll();
-                } else if (game.phase() == TurnPhase.CHOOSE_MOVE) {
-                    screen.pressPiece(computer.chooseMove(game, game.legalMoves()).piece());
-                    steps.stop();
-                }
-            });
+            game = next;
+            next.goOn();
+            watch(gameScreen, false);
         });
     }
 
-    private void hunt(Moment moment, Hunt hunt) {
-        HuntController controller = new HuntController(hunt, computer, this::goHome, () -> open(moment));
-        HuntScreen screen = new HuntScreen(hunt, window, controller);
-        controller.attach(screen);
-        screen.asTour("Show again");
+    private void hunt(Moment moment, Hunt next) {
+        HuntController controller = new HuntController(next, computer, this::goHome, () -> open(moment));
+        HuntScreen huntScreen = new HuntScreen(next, window, controller);
+        controller.attach(huntScreen);
+        huntScreen.asTour("Show again");
         leave = controller::leave;
-        put(moment, screen, () -> {
-            hunt.start();
-            if (moment == Moment.BREAK_OUT) {
-                return; // it comes by itself
-            }
-            play(screen, () -> {
-                if (hunt.phase() == HuntPhase.ROLL) {
-                    screen.pressRoll();
-                } else if (hunt.phase() == HuntPhase.MOVE) {
-                    screen.pressPiece(computer.choosePiece(hunt));
-                    steps.stop();
-                }
-            });
+        put(moment, huntScreen, () -> {
+            hunt = next;
+            next.start();
+            watch(huntScreen, moment != Moment.HUNT); // the others begin in the middle of a turn
         });
     }
 
-    private void put(Moment moment, Screen screen, Runnable arrived) {
+    private void put(Moment moment, Screen next, Runnable arrived) {
         int mine = jump;
-        screen.whenReset(() -> open(moment));
-        show.accept(screen, () -> {
+        next.whenReset(() -> open(moment));
+        show.accept(next, () -> {
             if (jump == mine) {
                 arrived.run();
             }
         });
     }
 
-    /** Does the next step whenever the screen has shown the one before. */
-    private void play(Playable screen, Runnable step) {
-        steps = new Timer(STEP_MS, e -> {
-            if (screen.isResting()) {
-                step.run();
+    private void watch(Playable next, boolean inTheMiddle) {
+        screen = next;
+        begun = inTheMiddle;
+        waitsFor = null;
+        look.start();
+    }
+
+    /** Does the next step when the screen has shown the one before and nobody else did it. */
+    private void look() {
+        boolean card = screen.cardWaits();
+        Object now = card ? "card" : screen.isResting() ? phase() : null;
+        if (now == null || !now.equals(waitsFor)) {
+            waitsFor = now;
+            since = System.nanoTime();
+            return;
+        }
+        if ((System.nanoTime() - since) / 1_000_000 < (card ? CARD : patience())) {
+            return;
+        }
+        waitsFor = null;
+        if (card) {
+            screen.closeCard();
+        } else if (isOver()) {
+            goHome();
+        } else if (hunt != null) {
+            playHunt();
+        } else {
+            playGame();
+        }
+    }
+
+    private Object phase() {
+        return hunt != null ? hunt.phase() : game.phase();
+    }
+
+    private boolean isOver() {
+        Object phase = phase();
+        return phase == HuntPhase.OVER || phase == TurnPhase.GAME_OVER
+                || begun && (phase == HuntPhase.ROLL || phase == TurnPhase.ROLL);
+    }
+
+    private int patience() {
+        Object phase = phase();
+        if (isOver()) {
+            return LAST_LOOK;
+        }
+        if (phase == HuntPhase.BETRAY) {
+            return BETRAY;
+        }
+        return phase == HuntPhase.ANSWER || phase == TurnPhase.ANSWER_QUESTION ? QUESTION : STEP;
+    }
+
+    private void playGame() {
+        switch (game.phase()) {
+            case ROLL -> {
+                screen.pressRoll();
+                begun = game.phase() != TurnPhase.ROLL;
             }
-        });
-        steps.start();
+            case CHOOSE_MOVE -> screen.pressPiece(computer.chooseMove(game, game.legalMoves()).piece());
+            case CHOOSE_PUSH_TARGET -> screen.pressPiece(computer.choosePushTarget(game.pushTargets()));
+            case ANSWER_QUESTION -> screen.pressAnswer(game.currentQuestion().correctIndex());
+            default -> { }
+        }
+    }
+
+    private void playHunt() {
+        switch (hunt.phase()) {
+            case ROLL -> {
+                screen.pressRoll();
+                begun = hunt.phase() != HuntPhase.ROLL;
+            }
+            case MOVE -> screen.pressPiece(computer.choosePiece(hunt));
+            case ANSWER -> screen.pressAnswer(hunt.question().correctIndex());
+            case BETRAY -> screen.pressPiece(hunt.betrayable().get(0));
+            case OVER -> { }
+        }
     }
 
     private void goHome() {

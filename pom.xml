@@ -218,6 +218,7 @@
             <param>Model.TurnRulesTest</param>
             <param>Model.ComputerPlayerTest</param>
             <param>Model.HuntTest</param>
+            <param>Model.BetrayalTest</param>
             <param>Model.HuntEventsTest</param>
             <param>Model.HuntTeamTest</param>
           </targetTests>

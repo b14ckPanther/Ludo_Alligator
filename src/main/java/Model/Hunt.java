@@ -20,6 +20,9 @@ import java.util.function.Consumer;
  * on a safe square, and if there is none it walks on; when it is furious it walks until it finds somebody, and bites
  * two. The team wins when its life is over and loses when all pieces are eaten.
  *
+ * <p>If {@link #allowBetrayal()} was called, a person whose piece is about to be bitten may push a friend's piece into
+ * the bite instead, once in a hunt.
+ *
  * <p>This is a mode of its own. The rules in {@link Game} know nothing about it. Squares are numbers on the
  * ring, clockwise, and a piece that was eaten is at {@link Piece#IN_CASTLE}.
  */
@@ -49,6 +52,11 @@ public final class Hunt {
     private HuntPhase phase = HuntPhase.ROLL;
     private boolean started;
     private boolean lostOne;
+    private boolean betrayalAllowed;
+    /** The pieces that are bitten next, in this order. */
+    private final List<Piece> doomed = new ArrayList<>();
+    private Piece threatened;
+    private final List<Player> traitors = new ArrayList<>();
 
     public Hunt(List<GameConfig.Seat> team, QuestionDeck deck, Random random) {
         if (team.isEmpty() || team.size() > MAX_PLAYERS
@@ -89,6 +97,29 @@ public final class Hunt {
         hunt.life--;
         hunt.breakSquares();
         return hunt;
+    }
+
+    /** A hunt that begins with a bite: the second piece of this player is in danger, and a friend can be pushed. */
+    static Hunt biting(List<GameConfig.Seat> team, PlayerColor color, QuestionDeck deck, Random random) {
+        Hunt hunt = new Hunt(team, deck, random);
+        hunt.allowBetrayal();
+        Player player = hunt.players.stream().filter(p -> p.color() == color).findFirst().orElseThrow();
+        hunt.threatened = pieces(player).get(1);
+        while (hunt.isSafe(hunt.threatened.position())) {
+            hunt.threatened.moveTo(hunt.wrap(hunt.threatened.position() + 1));
+        }
+        hunt.side = hunt.sideOf(hunt.threatened.position());
+        hunt.turn = hunt.players.indexOf(player);
+        return hunt;
+    }
+
+    /** From now on a person may push a friend into the bite, once each. */
+    public void allowBetrayal() {
+        betrayalAllowed = true;
+    }
+
+    public boolean isBetrayalAllowed() {
+        return betrayalAllowed;
     }
 
     public void addListener(HuntListener listener) {
@@ -165,6 +196,20 @@ public final class Hunt {
         return question;
     }
 
+    /** The piece that is bitten if its owner betrays nobody, or null when no bite is waiting. */
+    public Piece threatened() {
+        return threatened;
+    }
+
+    /** The friends' pieces that can be pushed into the bite: not on a safe square, and not bitten anyway. */
+    public List<Piece> betrayable() {
+        return threatened == null ? List.of() : friendsOf(threatened);
+    }
+
+    public Player ownerOf(Piece piece) {
+        return players.stream().filter(p -> p.color() == piece.color()).findFirst().orElseThrow();
+    }
+
     public Set<Integer> flooded() {
         return Collections.unmodifiableSet(flooded);
     }
@@ -218,7 +263,7 @@ public final class Hunt {
                 fire(l -> l.stageChanged(HuntStage.FURIOUS, squares));
             }
             fire(l -> l.turnStarted(currentPlayer()));
-            setPhase(HuntPhase.ROLL);
+            setPhase(threatened == null ? HuntPhase.ROLL : HuntPhase.BETRAY);
         }
     }
 
@@ -261,9 +306,39 @@ public final class Hunt {
         fire(l -> l.answered(player, asked, chosen, correct));
         if (correct) {
             wound(player, asked.level().steps());
+            goOn();
         } else {
             attack();
         }
+    }
+
+    /** Pushes this piece of a friend into the bite. The two pieces change places. */
+    public void betray(Piece friend) {
+        require(HuntPhase.BETRAY);
+        if (!betrayable().contains(friend)) {
+            throw new IllegalArgumentException("Can't be pushed: " + friend);
+        }
+        Piece saved = threatened;
+        threatened = null;
+        traitors.add(ownerOf(saved));
+        int danger = saved.position();
+        saved.moveTo(friend.position());
+        friend.moveTo(danger);
+        fire(l -> l.betrayed(saved, friend));
+        bite(friend);
+        biteOn();
+    }
+
+    /** Betrays nobody: the piece is bitten. */
+    public void takeBite() {
+        require(HuntPhase.BETRAY);
+        Piece piece = threatened;
+        threatened = null;
+        bite(piece);
+        biteOn();
+    }
+
+    private void goOn() {
         if (life == 0) {
             end(true);
         } else if (players.stream().allMatch(p -> alive(p).isEmpty())) {
@@ -323,13 +398,39 @@ public final class Hunt {
             }
             walk(sides % SIDES == 0 ? 1 : sides);
             if (stage() != HuntStage.FURIOUS) {
+                goOn();
                 return;
             }
             prey = prey(side);
         }
         List<Piece> bitten = new ArrayList<>(prey);
         Collections.shuffle(bitten, random);
-        bitten.stream().limit(stage() == HuntStage.FURIOUS ? 2 : 1).forEach(this::bite);
+        bitten.stream().limit(stage() == HuntStage.FURIOUS ? 2 : 1).forEach(doomed::add);
+        biteOn();
+    }
+
+    /** Bites one after the other, and stops to ask when the owner of the next piece can still betray somebody. */
+    private void biteOn() {
+        while (!doomed.isEmpty()) {
+            Piece next = doomed.remove(0);
+            if (canBetray(next)) {
+                threatened = next;
+                setPhase(HuntPhase.BETRAY);
+                return;
+            }
+            bite(next);
+        }
+        goOn();
+    }
+
+    private boolean canBetray(Piece piece) {
+        Player owner = ownerOf(piece);
+        return betrayalAllowed && !owner.isComputer() && !traitors.contains(owner) && !friendsOf(piece).isEmpty();
+    }
+
+    private List<Piece> friendsOf(Piece piece) {
+        return players.stream().filter(p -> p.color() != piece.color()).flatMap(p -> alive(p).stream())
+                .filter(p -> !isSafe(p.position()) && !doomed.contains(p)).toList();
     }
 
     /** The pieces on this side that are not safe. */

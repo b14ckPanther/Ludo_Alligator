@@ -42,6 +42,7 @@ import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.event.ActionEvent;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.EnumSet;
@@ -64,6 +65,12 @@ public final class HuntScreen extends Screen implements HuntListener, Playable {
 
         /** 0-3 for A-D, -1 if the time ran out. */
         void answer(int chosen);
+
+        /** Pushes this friend's piece into the bite. */
+        default void betray(Piece friend) { }
+
+        /** Betrays nobody. */
+        default void takeBite() { }
 
         void pause();
 
@@ -96,6 +103,9 @@ public final class HuntScreen extends Screen implements HuntListener, Playable {
     private final QuestionDialog questionDialog;
     private final FilmScene film = new FilmScene();
     private final HuntCutIn cutIn = new HuntCutIn();
+    private final BetrayalCard betrayal;
+    private final BetrayalCutIn push = new BetrayalCutIn();
+    private final List<String> traitors = new ArrayList<>();
     private final BreakOut breakOut = new BreakOut();
     /** Whose bite and whose hit already had its scene: each player has one of both in a hunt. */
     private final Map<HuntCutIn.Scene, Set<PlayerColor>> scenesShown = new EnumMap<>(HuntCutIn.Scene.class);
@@ -126,6 +136,10 @@ public final class HuntScreen extends Screen implements HuntListener, Playable {
         pauseMenu = new PauseMenu(() -> false, actions::resume, actions::quit);
         pauseMenu.whenQuit("A hunt is not kept. Y quits, Esc keeps playing.");
         endCard = new HuntEndCard(actions::again, actions::quit);
+        betrayal = new BetrayalCard(this::onPiecePicked, this::onTakeBite);
+        if (hunt.isBetrayalAllowed() && hunt.players().size() > 1) {
+            rules.withBetrayal();
+        }
         hunt.addListener(this);
 
         JPanel base = new JPanel(new BorderLayout()) {
@@ -150,9 +164,12 @@ public final class HuntScreen extends Screen implements HuntListener, Playable {
         layers.add(base, JLayeredPane.DEFAULT_LAYER);
         layers.add(questionDialog, JLayeredPane.MODAL_LAYER);
         layers.add(cutIn, JLayeredPane.MODAL_LAYER);
+        layers.add(betrayal, JLayeredPane.MODAL_LAYER);
+        layers.add(push, JLayeredPane.MODAL_LAYER);
         layers.add(breakOut, JLayeredPane.MODAL_LAYER);
         layers.add(film, JLayeredPane.MODAL_LAYER);
         cutIn.behind(base::paint);
+        push.behind(base::paint);
         pictures = CaptureCutIn.prepare(hunt.players().stream().map(Player::color).toList());
         Thread maker = new Thread(HuntCutIn::prepare, "hunt-cut-in-words");
         maker.setDaemon(true);
@@ -302,6 +319,11 @@ public final class HuntScreen extends Screen implements HuntListener, Playable {
                 }
             });
         }
+        for (int i = Question.ANSWERS; i < BetrayalCard.MOST; i++) {
+            int number = i;
+            bindKey(String.valueOf(i + 1), "number" + i, () -> pickOrAnswer(number));
+        }
+        bindKey("0", "takeBite", this::onTakeBite);
         bindKey("RIGHT", "nextPiece", () -> choosePiece(1));
         bindKey("DOWN", "nextPiece", () -> choosePiece(1));
         bindKey("LEFT", "pieceBefore", () -> choosePiece(-1));
@@ -333,6 +355,8 @@ public final class HuntScreen extends Screen implements HuntListener, Playable {
             film.skip();
         } else if (cutIn.isOpen()) {
             cutIn.skip();
+        } else if (push.isOpen()) {
+            push.skip();
         } else if (breakOut.isOpen()) {
             breakOut.skip();
         } else if (rules.isOpen()) {
@@ -347,7 +371,7 @@ public final class HuntScreen extends Screen implements HuntListener, Playable {
     }
 
     private void choosePiece(int step) {
-        if (canAct(HuntPhase.MOVE)) {
+        if (canAct(HuntPhase.MOVE) || canBetray()) {
             boardView.chooseNext(step);
         }
     }
@@ -358,6 +382,10 @@ public final class HuntScreen extends Screen implements HuntListener, Playable {
         }
         if (questionDialog.isAsking()) {
             questionDialog.choose(number);
+        } else if (canBetray()) {
+            if (number < hunt.betrayable().size()) {
+                onPiecePicked(hunt.betrayable().get(number));
+            }
         } else if (number < Hunt.PIECES_EACH) {
             onPiecePicked(Hunt.pieces(hunt.currentPlayer()).get(number));
         }
@@ -368,6 +396,8 @@ public final class HuntScreen extends Screen implements HuntListener, Playable {
             film.skip();
         } else if (cutIn.isOpen()) {
             cutIn.skip();
+        } else if (push.isOpen()) {
+            push.skip();
         } else if (breakOut.isOpen()) {
             breakOut.skip();
         } else if (rules.isOpen()) {
@@ -396,7 +426,31 @@ public final class HuntScreen extends Screen implements HuntListener, Playable {
         }
     }
 
+    /** The owner of the bitten piece decides, whoever's turn it is. */
+    private boolean canBetray() {
+        return !paused && hunt.phase() == HuntPhase.BETRAY && sequencer.isIdle() && betrayal.isOpen();
+    }
+
+    private void onTakeBite() {
+        if (canBetray()) {
+            closeBetrayal();
+            actions.takeBite();
+        }
+    }
+
+    private void closeBetrayal() {
+        betrayal.close();
+        layer.aim(null);
+        turnCard.setHint("");
+        boardView.clearMovable();
+    }
+
     private void onPiecePicked(Piece piece) {
+        if (canBetray() && boardView.isMovable(piece)) {
+            closeBetrayal();
+            actions.betray(piece);
+            return;
+        }
         if (!canAct(HuntPhase.MOVE)) {
             return;
         }
@@ -457,6 +511,11 @@ public final class HuntScreen extends Screen implements HuntListener, Playable {
             layer.showLevels(false);
             return;
         }
+        if (phase == HuntPhase.BETRAY) {
+            setRollEnabled(false);
+            offerBetrayal();
+            return;
+        }
         layer.showLevels(phase == HuntPhase.ROLL || phase == HuntPhase.MOVE);
         setRollEnabled(person && phase == HuntPhase.ROLL);
         if (person && phase == HuntPhase.MOVE) {
@@ -474,11 +533,27 @@ public final class HuntScreen extends Screen implements HuntListener, Playable {
             case ROLL -> nothingLeft ? "Both eaten: Space for a question" : "Roll the dice (Space)";
             case MOVE -> "Pick a glowing piece (1-2 or arrows)";
             case ANSWER -> "Answer the question (1-4 or A-D)";
-            case OVER -> "";
+            case BETRAY, OVER -> "";
         });
         if (person && phase == HuntPhase.MOVE) {
             tips.first(TipCard.Tip.HUNT);
         }
+        team.repaint();
+    }
+
+    /** Everything stands still until a friend was picked or the time is over. */
+    private void offerBetrayal() {
+        if (betrayal.isOpen()) {
+            betrayal.goOn();
+        } else {
+            betrayal.open(hunt, boardView);
+        }
+        int danger = hunt.threatened().position();
+        layer.aim(danger);
+        Map<Piece, List<Integer>> ways = new IdentityHashMap<>();
+        hunt.betrayable().forEach(p -> ways.put(p, List.of(danger)));
+        boardView.setWays(ways);
+        turnCard.setHint(hunt.ownerOf(hunt.threatened()).name() + ": betray a friend?");
         team.repaint();
     }
 
@@ -495,6 +570,7 @@ public final class HuntScreen extends Screen implements HuntListener, Playable {
         boardView.setAmbient(!on);
         if (on) {
             questionDialog.pause();
+            betrayal.hold();
             pauseMenu.open();
             setRollEnabled(false);
             boardView.clearMovable();
@@ -587,6 +663,8 @@ public final class HuntScreen extends Screen implements HuntListener, Playable {
         tips.close();
         film.close();
         cutIn.close();
+        betrayal.close();
+        push.close();
         breakOut.close();
         CaptureCutIn.letGo(pictures);
         endCard.close();
@@ -688,6 +766,26 @@ public final class HuntScreen extends Screen implements HuntListener, Playable {
     }
 
     @Override
+    public void betrayed(Piece saved, Piece pushed) {
+        traitors.add(nameOf(saved));
+        int danger = pushed.position();
+        int safe = saved.position();
+        sequencer.add(done -> {
+            boardView.hideTip();
+            boardView.hold(true);
+            push.play(saved.color(), () -> {
+                boardView.hold(false);
+                done.run();
+            });
+        });
+        sequencer.add(done -> {
+            say(nameOf(saved) + " betrayed " + nameOf(pushed), Theme.DANGER);
+            boardView.animateJump(pushed, layer.point(safe), danger,
+                    () -> boardView.animateJump(saved, layer.point(danger), safe, done));
+        });
+    }
+
+    @Override
     public void eaten(Piece piece, int square) {
         scene(HuntCutIn.Scene.BITE, piece.color());
         sequencer.add(done -> layer.attack(square, () -> {
@@ -730,7 +828,7 @@ public final class HuntScreen extends Screen implements HuntListener, Playable {
         sequencer.add(done -> {
             Sfx.get().score(null);
             Runnable card = () -> {
-                endCard.open(won, perfect, asked, right);
+                endCard.open(won, perfect, asked, right, traitors);
                 done.run();
             };
             if (won) {

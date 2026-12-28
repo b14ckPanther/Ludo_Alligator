@@ -26,7 +26,8 @@ public final class ShowMenu extends A11yComponent implements KeyEventDispatcher 
     /** What can be shown, in the order of the numbers. */
     public enum Moment {
         CAPTURE("A capture"), QUESTION("A hard question"), SURPRISE("A surprise"),
-        HUNT("The Hunt, before the fury"), BREAK_OUT("The alligator breaks out"), WIN_FILM("The last film");
+        HUNT("The Hunt, before the fury"), BREAK_OUT("The alligator breaks out"), WIN_FILM("The last film"),
+        BETRAYAL("Betray a friend");
 
         private final String title;
 
@@ -146,7 +147,7 @@ public final class ShowMenu extends A11yComponent implements KeyEventDispatcher 
             g.setColor(Theme.CHALK);
             g.drawString(moment.title, left() + 92, y + 30);
         }
-        String hint = MainFrame.commandKey() + "+R shows it again, Esc closes";
+        String hint = "It goes back to the main menu by itself. Esc closes";
         g.setFont(Theme.ui(600, 13f));
         g.setColor(Theme.CHALK_DIM);
         g.drawString(hint, (getWidth() - g.getFontMetrics().stringWidth(hint)) / 2, top() + H - 42);

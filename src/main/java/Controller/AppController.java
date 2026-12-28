@@ -161,6 +161,7 @@ public final class AppController {
         lastTeam = team;
         keepScars();
         Hunt hunt = new Hunt(team.seats(), deck(), random);
+        hunt.allowBetrayal();
         wounds = new Wounds();
         hunt.addListener(wounds);
         List<Scar> before = scars.load();

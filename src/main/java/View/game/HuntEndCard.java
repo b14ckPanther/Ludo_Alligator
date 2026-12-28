@@ -16,6 +16,7 @@ import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.event.MouseAdapter;
 import java.awt.image.BufferedImage;
+import java.util.List;
 
 /** The end of a hunt: won, lost, or the ending that is only shown when nobody was eaten. */
 final class HuntEndCard extends JComponent {
@@ -27,6 +28,7 @@ final class HuntEndCard extends JComponent {
     private String title = "";
     private String text = "";
     private String numbers = "";
+    private String traitors = "";
     private Color edge = Theme.GOLD;
     private double shown;
 
@@ -40,7 +42,9 @@ final class HuntEndCard extends JComponent {
         add(home);
     }
 
-    void open(boolean won, boolean perfect, int asked, int right) {
+    /** @param names the players who pushed a friend into a bite, in the order they did it */
+    void open(boolean won, boolean perfect, int asked, int right, List<String> names) {
+        traitors = names.isEmpty() ? "" : (names.size() == 1 ? "Traitor: " : "Traitors: ") + String.join(", ", names);
         picture = perfect ? HuntArt.secretEnding() : null;
         edge = won ? Theme.GOLD : Theme.DANGER;
         title = perfect ? "Nobody was left behind" : won ? "The alligator is beaten" : "It ate the whole team";
@@ -110,12 +114,14 @@ final class HuntEndCard extends JComponent {
         }
         centered(g, title, Theme.display(900, 34f), edge, 92);
         centered(g, text, Theme.ui(600, 16f), Theme.CHALK, 134);
-        centered(g, numbers, Theme.ui(600, 15f), Theme.CHALK_DIM, 172);
+        centered(g, numbers, Theme.ui(600, 15f), Theme.CHALK_DIM, traitors.isEmpty() ? 172 : 163);
+        centered(g, traitors, Theme.display(800, 19f), Theme.DANGER, 197);
         g.dispose();
     }
 
     private void centered(Graphics2D g, String line, java.awt.Font font, Color color, int y) {
-        g.setFont(font);
+        int wide = g.getFontMetrics(font).stringWidth(line);
+        g.setFont(wide > W - 60 ? font.deriveFont(font.getSize2D() * (W - 60) / wide) : font); // four long names
         FontMetrics fm = g.getFontMetrics();
         g.setColor(color);
         g.drawString(line, (getWidth() - fm.stringWidth(line)) / 2f, top() + y);

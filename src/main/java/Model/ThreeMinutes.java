@@ -55,6 +55,11 @@ public final class ThreeMinutes {
         return Hunt.furious(team(), deck, new Random(HUNT));
     }
 
+    /** The Hunt at the moment when this player can betray a friend. */
+    public static Hunt betrayal(QuestionDeck deck, PlayerColor traitor) {
+        return Hunt.biting(team(), traitor, deck, new Random(HUNT));
+    }
+
     private static List<GameConfig.Seat> team() {
         List<GameConfig.Seat> team = new ArrayList<>();
         for (PlayerColor color : PlayerColor.values()) {

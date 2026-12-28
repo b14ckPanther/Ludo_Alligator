@@ -21,6 +21,9 @@ public interface HuntListener {
     /** It walked round the board, clockwise, from this side on. */
     default void walked(int from, int sides) { }
 
+    /** A player pushed a friend into the bite: the two pieces changed places. The bite comes after it. */
+    default void betrayed(Piece saved, Piece pushed) { }
+
     /** It bit this piece, which stood on this square. */
     default void eaten(Piece piece, int square) { }
 
