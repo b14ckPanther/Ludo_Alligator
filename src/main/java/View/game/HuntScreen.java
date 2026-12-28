@@ -1111,8 +1111,8 @@ public final class HuntScreen extends Screen implements HuntListener, Playable {
     @Override
     public void ended(boolean won, boolean perfect) {
         sequencer.add(done -> {
-            Sfx.get().score(null);
             Runnable card = () -> {
+                Sfx.get().score(null); // not before the film: the normal music would start under it
                 endCard.open(won, perfect, asked, right, traitors);
                 done.run();
             };

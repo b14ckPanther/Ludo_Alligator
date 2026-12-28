@@ -54,7 +54,7 @@ public final class Sfx {
     private float musicGain;
     private volatile boolean effectsOn = !"off".equalsIgnoreCase(System.getProperty("sound"));
     private volatile boolean musicOn = effectsOn;
-    /** True while the intro and the loading screen are up: the music waits for the main menu. */
+    /** True while the intro, the loading screen or a film is up: the music waits. */
     private volatile boolean musicHeld;
     /** Volume of the sound effects and of the music, 0 to 1. Half by default, kept between runs. */
     private volatile float effectsVolume = saved("effectsVolume");
@@ -83,6 +83,11 @@ public final class Sfx {
     /** Holds the music back (true) or lets it fade in (false). */
     public void holdMusic(boolean held) {
         musicHeld = held;
+    }
+
+    /** True while the music waits, for example for the end of a film. */
+    public boolean musicHeld() {
+        return musicHeld;
     }
 
     /** Fades over to the music in /sounds/name.wav, or back to the normal music with null. */
