@@ -180,6 +180,11 @@ public final class Theme {
         return size >= BIG_TEXT ? size : Math.min(BIG_TEXT, size * Settings.textSize().scale());
     }
 
+    /** The sign on a key of the keyboard: the same letters in every language, so a 0 is never taken for an o. */
+    public static Font keyboard(float size) {
+        return font("JetBrainsMono-700", size, Font.MONOSPACED, Font.BOLD);
+    }
+
     /** Manga letters for the anime scenes. */
     public static Font manga(float size) {
         if (Settings.language() == Settings.Language.ARABIC) {

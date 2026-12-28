@@ -127,7 +127,7 @@ public final class AppController {
     private void continueGame(SavedGame saved) {
         Game game;
         try {
-            game = Game.restore(saved, saved.difficulty() == Difficulty.EASY ? null : deck(), random);
+            game = Game.restore(saved, saved.difficulty() == Difficulty.EASY && saved.duel() == null ? null : deck(), random);
         } catch (RuntimeException e) {
             savedGames.delete();
             showHome();
@@ -209,8 +209,12 @@ public final class AppController {
     public void startGame(GameConfig config) {
         lastConfig = config;
         Game game = new Game(config, BoardFactory.create(config.difficulty(), random), random);
+        QuestionDeck deck = deck();
         if (config.difficulty() != Difficulty.EASY) {
-            game.useQuestions(deck());
+            game.useQuestions(deck);
+        }
+        if (config.blitz() || config.powers()) {
+            game.allowDuel(deck);
         }
         open(game, c -> c.start(random));
     }

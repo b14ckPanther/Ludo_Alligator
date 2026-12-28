@@ -114,8 +114,23 @@ public final class GameController implements GameScreen.Actions, GameListener {
     /** The player answered the question on screen, or the time ran out (-1). */
     @Override
     public void answer(int chosen) {
-        if (game.phase() == TurnPhase.ANSWER_QUESTION) {
+        if (game.phase() == TurnPhase.ANSWER_QUESTION && !game.inDuel()) {
             game.answer(chosen);
+        }
+    }
+
+    /** One of the two players of the last duel answered. The faster one was first, so the other one may be too late. */
+    @Override
+    public void answerDuel(Player player, int chosen) {
+        if (!stopped && !game.isPaused() && game.inDuel() && game.duel().canAnswer(player)) {
+            game.answerDuel(player, chosen);
+        }
+    }
+
+    @Override
+    public void duelTimeUp() {
+        if (!stopped && !game.isPaused() && game.inDuel()) {
+            game.duelTimeUp();
         }
     }
 
@@ -200,6 +215,10 @@ public final class GameController implements GameScreen.Actions, GameListener {
      * Game methods as a person's, so the same rules apply.
      */
     private void playComputerTurn() {
+        if (game.inDuel()) {
+            playComputersInDuel();
+            return;
+        }
         if (computerBusy || game.isPaused() || game.phase() == TurnPhase.GAME_OVER
                 || !game.currentPlayer().isComputer()) {
             return;
@@ -210,7 +229,7 @@ public final class GameController implements GameScreen.Actions, GameListener {
         int wait = (int) ((phase == TurnPhase.ANSWER_QUESTION ? 1500 : 450) * screen.pace());
         Anim.delay(wait, () -> {
             computerBusy = false;
-            if (game.isPaused() || game.phase() != phase || !game.currentPlayer().isComputer()
+            if (game.isPaused() || game.phase() != phase || game.inDuel() || !game.currentPlayer().isComputer()
                     || !screen.sequencer().isIdle()) {
                 scheduleShow();
                 return;
@@ -221,6 +240,19 @@ public final class GameController implements GameScreen.Actions, GameListener {
                 computer.choosePower(game).ifPresentOrElse(game::usePower, this::rollOrChoose);
             }
         });
+    }
+
+    /** The computers in the last duel think for some seconds. They can be wrong, like on a question square. */
+    private void playComputersInDuel() {
+        List<Player> both = game.duel().players();
+        boolean againstPerson = both.stream().anyMatch(p -> !p.isComputer());
+        for (Player player : both) {
+            if (player.isComputer() && game.duel().canAnswer(player)) {
+                int millis = computer.duelMillis(againstPerson);
+                screen.computerInDuel(player, againstPerson ? millis : (int) (millis * screen.pace()),
+                        computer.answer(game.duel().question(), player.style()));
+            }
+        }
     }
 
     /** The computer's roll or choice, on its own turn or for a person whose time ran out. */

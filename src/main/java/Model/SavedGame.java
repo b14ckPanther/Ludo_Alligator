@@ -18,19 +18,20 @@ import java.util.Set;
  * @param asked      the questions this game already asked, by level
  * @param log        the last lines of the game log
  * @param powers     the powers of the guardians, or null in a normal game
+ * @param duel       what is with the last duel, or null in a normal game
  */
 public record SavedGame(Difficulty difficulty, long playedMillis, List<Seat> seats, List<Special> specials,
                         int current, TurnPhase phase, int sixesInRow, int bonusRolls, boolean extraRoll,
                         DiceRoll lastRoll, boolean lastRollWasBonus, int question, int questionBy,
-                        Map<QuestionLevel, Set<Integer>> asked, List<String> log, Powers powers) {
+                        Map<QuestionLevel, Set<Integer>> asked, List<String> log, Powers powers, Duel duel) {
 
-    /** A normal game, without powers. */
+    /** A normal game, without powers and without a duel. */
     public SavedGame(Difficulty difficulty, long playedMillis, List<Seat> seats, List<Special> specials,
                      int current, TurnPhase phase, int sixesInRow, int bonusRolls, boolean extraRoll,
                      DiceRoll lastRoll, boolean lastRollWasBonus, int question, int questionBy,
                      Map<QuestionLevel, Set<Integer>> asked, List<String> log) {
         this(difficulty, playedMillis, seats, specials, current, phase, sixesInRow, bonusRolls, extraRoll, lastRoll,
-                lastRollWasBonus, question, questionBy, asked, log, null);
+                lastRollWasBonus, question, questionBy, asked, log, null, null);
     }
 
     /** A Blitz game has two pieces each, so nothing more has to be written down for it. */
@@ -40,6 +41,9 @@ public record SavedGame(Difficulty difficulty, long playedMillis, List<Seat> sea
 
     /** Who still has a power; {@code shielded} is the number (0-3) of the piece with the shield, or -1. */
     public record Powers(Map<PlayerColor, Model.Powers.State> states, int shielded) { }
+
+    /** The last duel: {@code out} answered wrong in it, {@code goesOn} has the turn after the extra roll (or -1). */
+    public record Duel(boolean on, boolean over, Set<PlayerColor> out, int goesOn) { }
 
     /** One player: {@code pieces} are the positions on the route (four, or two in Blitz), {@code rank} is 0 while still playing,
      * and {@code style} is the character of a computer. */
