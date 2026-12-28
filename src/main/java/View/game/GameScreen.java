@@ -116,6 +116,8 @@ public final class GameScreen extends Screen implements GameListener, Playable {
     private final CaptureCutIn cutIn = new CaptureCutIn();
     private final FilmScene film = new FilmScene();
     private final LineCutIn lineCutIn = new LineCutIn();
+    private final Guardian guardian = new Guardian();
+    private final GuardianWatch watch = new GuardianWatch();
     /** The lines said in this game: opening, turn and six are said once, by one player. */
     private final Set<LineCutIn.Line> said = EnumSet.noneOf(LineCutIn.Line.class);
     /** Whose capture scene was shown in this game. */
@@ -176,6 +178,7 @@ public final class GameScreen extends Screen implements GameListener, Playable {
         layers.add(recapCard, JLayeredPane.MODAL_LAYER);
         layers.add(cutIn, JLayeredPane.MODAL_LAYER);
         layers.add(lineCutIn, JLayeredPane.MODAL_LAYER);
+        layers.add(guardian, JLayeredPane.MODAL_LAYER);
         layers.add(film, JLayeredPane.MODAL_LAYER);
         pictures = CaptureCutIn.prepare(game.players().stream().map(Player::color).toList());
         startRollCard.onRoll(actions::rollForStart);
@@ -183,6 +186,7 @@ public final class GameScreen extends Screen implements GameListener, Playable {
         startRollCard.behind(base::paint);
         cutIn.behind(base::paint);
         lineCutIn.behind(base::paint);
+        guardian.behind(base::paint);
         layers.add(tips, Integer.valueOf(JLayeredPane.MODAL_LAYER + 1));
         // the pause menu lies over everything, the question card included
         pauseMenu = new PauseMenu(game::isStarted, actions::resume, actions::quit);
@@ -338,6 +342,8 @@ public final class GameScreen extends Screen implements GameListener, Playable {
             cutIn.skip();
         } else if (lineCutIn.isOpen()) {
             lineCutIn.skip();
+        } else if (guardian.isOpen()) {
+            guardian.skip();
         } else if (startRollCard.isOpen()) {
             startRollCard.roll();
         } else if (recapCard.isOpen()) {
@@ -599,6 +605,7 @@ public final class GameScreen extends Screen implements GameListener, Playable {
         asTour();
         said.add(LineCutIn.Line.OPENING);
         said.add(LineCutIn.Line.TURN);
+        watch.silence();
     }
 
     @Override
@@ -677,6 +684,7 @@ public final class GameScreen extends Screen implements GameListener, Playable {
         tips.close();
         cutIn.close();
         lineCutIn.close();
+        guardian.close();
         film.close();
         CaptureCutIn.letGo(pictures);
         boardView.hold(false);
@@ -694,6 +702,7 @@ public final class GameScreen extends Screen implements GameListener, Playable {
     public void turnStarted(Player player) {
         sequencer.add(done -> {
             shown = player;
+            watch.turnStarted();
             // a computer's turn is shown faster, so people don't wait long (US-19)
             pace = player.isComputer() ? COMPUTER_PACE[computerSpeed] : 1;
             boardView.setPace(pace);
@@ -732,8 +741,11 @@ public final class GameScreen extends Screen implements GameListener, Playable {
                 if (firstSix) {
                     said.add(LineCutIn.Line.SIX);
                 }
-                Anim.delay((int) ((roll.isSix() ? 380 : 220) * pace),
-                        firstSix ? () -> speak(player, LineCutIn.Line.SIX, done) : done);
+                // one scene is enough for one six
+                boolean guarded = roll.isSix() && !firstSix && Guardian.on() && !silent(player)
+                        && watch.comesForSix(player.color());
+                Anim.delay((int) ((roll.isSix() ? 380 : 220) * pace), firstSix ? () -> speak(player, LineCutIn.Line.SIX, done)
+                        : guarded ? () -> showGuardian(player.color(), done) : done);
             });
         });
     }
@@ -752,13 +764,42 @@ public final class GameScreen extends Screen implements GameListener, Playable {
 
     @Override
     public void pieceMoved(Piece piece, int from, int to) {
+        boolean safe = to >= 0 && to < game.board().finishIndex() && game.squareOf(piece).isProtected();
         sequencer.add(done -> boardView.animateMove(piece, from, to, () -> {
             players.repaint();
             if (to == game.board().finishIndex()) {
                 boardView.toast(nameOf(piece.color()) + " brought a piece home", Theme.player(piece.color()));
             }
+            if (safe && Guardian.on()) {
+                boardView.guard(piece, to);
+            }
             done.run();
         }));
+    }
+
+    /** The board stands still while the guardian is there. */
+    private void showGuardian(PlayerColor color, Runnable done) {
+        watch.sceneShown();
+        boardView.hideTip();
+        boardView.hold(true);
+        guardian.play(color, () -> {
+            boardView.hold(false);
+            done.run();
+        });
+    }
+
+    /** All four guardians, one after the other, for the show; {@code done} runs after them. */
+    public void playGuardians(Runnable done) {
+        guardians(0, done);
+    }
+
+    private void guardians(int from, Runnable done) {
+        PlayerColor[] colors = PlayerColor.values();
+        if (from == colors.length) {
+            done.run();
+        } else {
+            showGuardian(colors[from], () -> guardians(from + 1, done));
+        }
     }
 
     @Override
@@ -778,6 +819,7 @@ public final class GameScreen extends Screen implements GameListener, Playable {
             boolean slow = CaptureCutIn.isSlow(captureShown);
             captureShown.add(attacker.color());
             sequencer.add(done -> {
+                watch.sceneShown();
                 boardView.hideTip();
                 boardView.hold(true);
                 cutIn.play(attacker.color(), victim.color(), slow, () -> {
@@ -848,6 +890,7 @@ public final class GameScreen extends Screen implements GameListener, Playable {
             done.run();
             return;
         }
+        watch.sceneShown();
         boardView.hideTip();
         boardView.hold(true);
         lineCutIn.play(player.color(), line, () -> {
@@ -863,6 +906,7 @@ public final class GameScreen extends Screen implements GameListener, Playable {
 
     /** The board stands still under the film. */
     private void playFilm(FilmScene.Film which, Runnable done) {
+        watch.sceneShown();
         boardView.hideTip();
         boardView.hold(true);
         film.play(which, () -> {

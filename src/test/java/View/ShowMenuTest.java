@@ -46,7 +46,7 @@ class ShowMenuTest {
     void otherKeysStayAwayFromTheGame() {
         menu.open();
         assertTrue(press(KeyEvent.VK_SPACE, 0));
-        assertTrue(press(KeyEvent.VK_9, 0));
+        assertTrue(press(KeyEvent.VK_0, 0));
         assertFalse(press(KeyEvent.VK_1, InputEvent.META_DOWN_MASK));
         assertTrue(menu.isVisible());
         assertTrue(press(KeyEvent.VK_ESCAPE, 0));

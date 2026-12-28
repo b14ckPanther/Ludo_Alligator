@@ -127,6 +127,16 @@ final class BoardEffects {
         }
     }
 
+    /** A soft ring of light round a piece that is safe now. */
+    void guardRing(Point2D.Double at, Color c) {
+        for (int i = 0; i < 2; i++) {
+            Spark ring = new Spark(Spark.RING, at.x, at.y, Theme.mix(c, Color.WHITE, 0.35f + 0.3f * i));
+            ring.life = 0.75 + 0.2 * i;
+            ring.size = 1.0 + 0.25 * i;
+            sparks.add(ring);
+        }
+    }
+
     /** The captured piece breaks into bits of its own color, with a ring in the attacker's color. */
     void captureBurst(Point2D.Double at, Color own, Color attacker) {
         for (int i = 0; i < 22; i++) {

@@ -98,6 +98,8 @@ public final class Settings {
         SCENES(true),
         /** The camera swings round the first capture of a game in slow motion. */
         BULLET_TIME(true),
+        /** The guardian of a color comes once in a game, on a six. */
+        GUARDIANS(true),
         /** The alligator may come out of the window onto the desktop. */
         DESKTOP(true),
         /** The trailer when the game is opened. */

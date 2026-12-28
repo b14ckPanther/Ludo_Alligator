@@ -29,7 +29,7 @@ public final class ShowMenu extends A11yComponent implements KeyEventDispatcher 
         CAPTURE("A capture"), QUESTION("A hard question"), SURPRISE("A surprise"),
         HUNT("The Hunt, before the fury"), BREAK_OUT("The alligator breaks out"), WIN_FILM("The last film"),
         BETRAYAL("Betray a friend"),
-        DIE("The die escapes");
+        DIE("The die escapes"), GUARDIANS("The four guardians");
 
         private final String title;
 
