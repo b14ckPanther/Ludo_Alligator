@@ -5,6 +5,7 @@ import Model.PlayerColor;
 import Model.Square;
 import View.ui.DamascusCard;
 import View.ui.Kept;
+import View.ui.OldLook;
 import View.ui.Settings;
 import View.ui.Theme;
 
@@ -115,6 +116,10 @@ public final class DamascusArt {
 
     /** The face in a ring of brass, on the color of the player. */
     public static void medallion(Graphics2D g0, PlayerColor color, double cx, double cy, double r) {
+        if (OldLook.on()) {
+            OldLook.face(g0, color, cx, cy, r);
+            return;
+        }
         double sharp = Math.max(1, g0.getTransform().getScaleX());
         int size = (int) Math.ceil(r); // kept for whole sizes; between two sizes the picture is stretched a little
         int box = size * 2 + 4;
