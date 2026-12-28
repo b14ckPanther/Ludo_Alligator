@@ -227,19 +227,20 @@
             <param>Model.PowersTest</param>
             <param>Model.BlitzTest</param>
             <param>Model.LastDuelTest</param>
-                        <param>Model.TeamsTest</param>
+            <param>Model.TeamsTest</param>
             <param>Model.HuntTest</param>
             <param>Model.BetrayalTest</param>
             <param>Model.TurnBackTest</param>
             <param>Model.HuntEventsTest</param>
             <param>Model.HuntTeamTest</param>
             <param>Model.AlligatorPlayerTest</param>
+            <param>Model.TraceTest</param>
           </targetTests>
           <!-- they play hundreds of games, too slow to repeat for every change; the normal tests run them -->
           <excludedGroups><param>many-games</param></excludedGroups>
           <threads>4</threads>
           <timeoutConstant>2000</timeoutConstant>
-          <mutationThreshold>95</mutationThreshold><!-- it is 97 or more; less means a rule lost its test -->
+          <mutationThreshold>95</mutationThreshold><!-- less means a rule lost its test -->
           <timestampedReports>false</timestampedReports>
           <outputFormats><param>HTML</param><param>CSV</param></outputFormats>
         </configuration>

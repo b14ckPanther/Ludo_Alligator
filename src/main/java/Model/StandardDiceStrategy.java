@@ -7,6 +7,7 @@ public final class StandardDiceStrategy implements DiceStrategy {
 
     @Override
     public DiceRoll roll(Random random) {
+        Trace.here();
         return new DiceRoll(DiceStrategy.stepDie(random));
     }
 

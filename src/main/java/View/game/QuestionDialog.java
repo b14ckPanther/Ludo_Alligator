@@ -3,6 +3,7 @@ package View.game;
 import View.ui.Turned;
 import Model.Player;
 import Model.Question;
+import Model.Trace;
 import View.ui.DamascusCard;
 import View.ui.Anim;
 import View.ui.GameButton;
@@ -190,6 +191,7 @@ final class QuestionDialog extends JComponent {
 
     /** Shows the question and starts the countdown. */
     void ask(Player player, Question q) {
+        Trace.here();
         question = q;
         state = State.ASKING;
         computerAnswers = player.isComputer();

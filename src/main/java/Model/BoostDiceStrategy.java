@@ -14,6 +14,7 @@ public final class BoostDiceStrategy implements DiceStrategy {
 
     @Override
     public DiceRoll roll(Random random) {
+        Trace.here();
         int step = DiceStrategy.stepDie(random);
         int boost = random.nextInt(MultiplierDie.BOOST.faces()) + 1;
         return new DiceRoll(step, boost, MultiplierDie.BOOST);

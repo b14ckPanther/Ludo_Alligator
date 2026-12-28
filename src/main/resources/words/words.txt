@@ -924,3 +924,15 @@ Save as a picture | לשמור כתמונה | احفظ كصورة
 The picture is saved. | התמונה נשמרה. | تم حفظ الصورة.
 The picture couldn't be saved. Try another folder. | אי אפשר לשמור את התמונה. נסו תיקייה אחרת. | تعذر حفظ الصورة. جربوا مجلدا آخر.
 Results | תוצאות | النتائج
+
+# --- the X-ray
+X-ray | רנטגן | الأشعة
+X-ray: a roll | רנטגן: הטלה | الأشعة: رمية
+X-ray: a move | רנטגן: מהלך | الأشعة: نقلة
+X-ray: a capture | רנטגן: תפיסה | الأشعة: أسر
+X-ray: an answer | רנטגן: תשובה | الأشعة: إجابة
+X-ray: a power | רנטגן: כוח | الأشعة: قوة
+X-ray: the computer's turn | רנטגן: תור המחשב | الأشعة: دور الكمبيوتر
+a call | קריאה למתודה | استدعاء
+an event (Observer) | אירוע (Observer) | حدث (Observer)
+What just ran | מה רץ עכשיו | ما الذي نفذ الآن

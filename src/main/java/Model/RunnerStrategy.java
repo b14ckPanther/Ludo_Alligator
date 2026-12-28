@@ -6,6 +6,7 @@ final class RunnerStrategy implements MoveStrategy {
 
     @Override
     public double score(Game game, Move move) {
+        Trace.here();
         if (move.isEnter()) {
             return new BoardSight(game, move).running() < RUNNERS ? 1000 : 0;
         }

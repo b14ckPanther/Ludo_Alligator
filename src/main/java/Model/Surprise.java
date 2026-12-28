@@ -43,6 +43,7 @@ public enum Surprise {
 
     /** Draws one outcome with the odds above. */
     public static Surprise draw(Random random) {
+        Trace.here();
         int ticket = random.nextInt(100);
         for (Surprise surprise : values()) {
             ticket -= surprise.percent;

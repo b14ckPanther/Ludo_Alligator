@@ -14,6 +14,7 @@ public final class UltraBoostDiceStrategy implements DiceStrategy {
 
     @Override
     public DiceRoll roll(Random random) {
+        Trace.here();
         int step = DiceStrategy.stepDie(random);
         int ultra = random.nextInt(MultiplierDie.ULTRA_BOOST.faces()) + 1;
         return new DiceRoll(step, ultra, MultiplierDie.ULTRA_BOOST);

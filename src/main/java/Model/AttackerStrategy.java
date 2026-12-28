@@ -4,6 +4,7 @@ package Model;
 final class AttackerStrategy implements MoveStrategy {
     @Override
     public double score(Game game, Move move) {
+        Trace.here();
         BoardSight sight = new BoardSight(game, move);
         if (sight.victim() != null) {
             return 200 + sight.progressOf(sight.victim()) * 100;

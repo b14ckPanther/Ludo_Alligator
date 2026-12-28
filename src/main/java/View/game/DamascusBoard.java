@@ -18,6 +18,7 @@ import java.awt.Component;
 import java.awt.Composite;
 import java.awt.Graphics2D;
 import java.awt.Point;
+import java.awt.Polygon;
 import java.awt.RadialGradientPaint;
 import java.awt.RenderingHints;
 import java.awt.Shape;
@@ -34,6 +35,7 @@ import java.util.Map;
 import java.util.Random;
 import java.util.stream.Collectors;
 import java.util.function.BooleanSupplier;
+import java.util.stream.IntStream;
 
 /**
  * The Damascus night: the board on a table in an old courtyard, seen at an
@@ -75,6 +77,12 @@ final class DamascusBoard {
     /** The room in more detail, for the film camera; null when the window shows every detail anyway. */
     private BufferedImage sharp;
     private FilmCamera film;
+    /** While it is seen, the room and the pieces are glass; null in a normal game. */
+    private Xray xray;
+    private BufferedImage glass;
+    /** The room this glass was made from. */
+    private BufferedImage glassOf;
+    private final Map<PlayerColor, BufferedImage> glassPieces = new HashMap<>();
     /** What falls over the board; null in a normal game. */
     private WeatherLayer weather;
     /** True while something else is shown first and the weather must wait. */
@@ -316,8 +324,69 @@ final class DamascusBoard {
         g.scale(1 / scale, 1 / scale);
         g.drawImage(room, 0, 0, null);
         fadeIn(g, coming == null ? null : coming.room);
+        paintGlass(g, w, h, scale);
         g.scale(scale, scale);
         paintLight(g, w, h);
+    }
+
+    // ------------------------------------------------------------------ X-ray
+
+    void setXray(Xray xray) {
+        this.xray = xray;
+    }
+
+    /** The glass over the room, up to the line that goes over it. It is made beside the game and comes when it is ready. */
+    private void paintGlass(Graphics2D g, int w, int h, double scale) {
+        if (xray == null || !xray.isOn() && !xray.isSeen()) {
+            glass = null;
+            glassOf = null;
+            return;
+        }
+        if (glassOf != room) {
+            glassOf = room;
+            BufferedImage from = room;
+            Polygon corners = new Polygon();
+            for (int i = 0; i < 8; i += 2) {
+                corners.addPoint((int) ((left + DamascusArt.CORNERS[i] * wide) * scale),
+                        (int) ((top + DamascusArt.CORNERS[i + 1] * wide / 1.6) * scale));
+            }
+            Polygon frame = wider(corners, 0.07);
+            Thread painter = new Thread(() -> {
+                BufferedImage made = GlassLook.room(from, frame, (int) ((w - SIDE - 30) * scale), (int) ((w - SIDE + 60) * scale));
+                SwingUtilities.invokeLater(() -> {
+                    if (glassOf == from) {
+                        glass = made;
+                        stage().repaint();
+                    }
+                });
+            }, "xray-glass");
+            painter.setDaemon(true);
+            painter.start();
+        }
+        if (glass != null) {
+            Shape old = g.getClip();
+            if (!xray.isWhole()) {
+                g.clip(AffineTransform.getScaleInstance(scale, scale).createTransformedShape(
+                        xray.half(view.getWidth(), view.getHeight(), true)));
+            }
+            g.drawImage(glass, 0, 0, null);
+            g.setClip(old);
+        }
+    }
+
+    /** The same shape, bigger around its middle: the frame of the board lies outside of the squares. */
+    private static Polygon wider(Polygon from, double by) {
+        double x = IntStream.of(from.xpoints).limit(4).average().orElse(0);
+        double y = IntStream.of(from.ypoints).limit(4).average().orElse(0);
+        Polygon to = new Polygon();
+        for (int i = 0; i < 4; i++) {
+            to.addPoint((int) (from.xpoints[i] + (from.xpoints[i] - x) * by * 2), (int) (from.ypoints[i] + (from.ypoints[i] - y) * by * 2));
+        }
+        return to;
+    }
+
+    private boolean isGlass() {
+        return xray != null && glass != null && xray.isWhole();
     }
 
     // ------------------------------------------------------------------ weather
@@ -486,7 +555,7 @@ final class DamascusBoard {
         camera.apply(g, o.x, o.y);
         double t = view.time();
         boolean live = view.lively();
-        if (live) {
+        if (live && !isGlass()) {
             for (int i = 0; i < flames.length; i++) {
                 if (i == 0 && look == Settings.Board.SUNSET && worn != null && worn != Settings.Weather.SAND) {
                     continue; // no sun behind these clouds
@@ -552,6 +621,19 @@ final class DamascusBoard {
     }
 
     void paintPieces(Graphics2D g, PiecePainter pieces) {
+        if (glass == null || xray == null || !xray.isSeen() || xray.isWhole()) {
+            paintPieces(g, pieces, isGlass());
+            return;
+        }
+        for (boolean asGlass : new boolean[]{false, true}) {
+            Graphics2D side = (Graphics2D) g.create();
+            side.clip(xray.half(view.getWidth(), view.getHeight(), asGlass));
+            paintPieces(side, pieces, asGlass);
+            side.dispose();
+        }
+    }
+
+    private void paintPieces(Graphics2D g, PiecePainter pieces, boolean asGlass) {
         double scale = g.getTransform().getScaleX();
         pieces.paint(g, (gp, piece, x, y, d, alpha, lift) -> {
             if (alpha <= 0) {
@@ -571,7 +653,8 @@ final class DamascusBoard {
             boolean thrown = piece == view.walking() && view.spin() != 0;
             // a thrown piece flies towards the camera
             double w = cell * SPRITE * (thrown ? 1 + Math.min(1.1, lift / d * 0.28) : 1);
-            BufferedImage picture = isNear() ? DamascusArt.piece(piece.color()) : sprite(piece.color(), scale);
+            BufferedImage picture = asGlass ? glassPieces.computeIfAbsent(piece.color(), c -> GlassLook.piece(sprite(c, scale)))
+                    : isNear() ? DamascusArt.piece(piece.color()) : sprite(piece.color(), scale);
             AffineTransform at = new AffineTransform();
             if (thrown) {
                 // a thrown piece turns round its own middle
@@ -590,6 +673,7 @@ final class DamascusBoard {
                 .getDefaultTransform().getScaleX());
         if (size != scaledFor) {
             scaled.clear();
+            glassPieces.clear();
             scaledFor = size;
         }
         return scaled.computeIfAbsent(color, c -> smaller(DamascusArt.piece(c), size));

@@ -7,6 +7,7 @@ import Model.Move;
 import Model.Piece;
 import Model.Player;
 import Model.PowerUse;
+import Model.Trace;
 import Model.TurnPhase;
 import View.game.GameScreen;
 import View.ui.Anim;
@@ -82,6 +83,7 @@ public final class GameController implements GameScreen.Actions, GameListener {
     public void roll() {
         // the model checks the phase too, this just avoids the exception
         if (!stopped && game.isStarted() && game.phase() == TurnPhase.ROLL && !isRollingForStart()) {
+            Trace.begin();
             game.roll();
         }
     }
@@ -97,6 +99,7 @@ public final class GameController implements GameScreen.Actions, GameListener {
             return; // the screen still slides in
         }
         if (game.phase() == TurnPhase.CHOOSE_PUSH_TARGET && game.pushTargets().contains(piece)) {
+            Trace.begin();
             game.pushBack(piece);
             return;
         }
@@ -105,6 +108,7 @@ public final class GameController implements GameScreen.Actions, GameListener {
         }
         for (Move move : game.legalMoves()) {
             if (move.piece() == piece) {
+                Trace.begin();
                 game.play(move);
                 return;
             }
@@ -115,6 +119,7 @@ public final class GameController implements GameScreen.Actions, GameListener {
     @Override
     public void answer(int chosen) {
         if (game.phase() == TurnPhase.ANSWER_QUESTION && !game.inDuel()) {
+            Trace.begin();
             game.answer(chosen);
         }
     }
@@ -138,6 +143,7 @@ public final class GameController implements GameScreen.Actions, GameListener {
     @Override
     public void usePower(PowerUse use) {
         if (!stopped && game.powerUses().contains(use)) {
+            Trace.begin();
             game.usePower(use);
         }
     }
@@ -257,6 +263,7 @@ public final class GameController implements GameScreen.Actions, GameListener {
 
     /** The computer's roll or choice, on its own turn or for a person whose time ran out. */
     private void rollOrChoose() {
+        Trace.begin();
         switch (game.phase()) {
             case ROLL -> game.roll();
             case CHOOSE_MOVE -> game.play(computer.chooseMove(game, game.legalMoves()));

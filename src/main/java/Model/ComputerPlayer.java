@@ -30,6 +30,7 @@ public final class ComputerPlayer {
 
     /** The best of the legal moves. */
     public Move chooseMove(Game game, List<Move> moves) {
+        Trace.here();
         if (moves.isEmpty()) {
             throw new IllegalArgumentException("There is no move to choose");
         }
