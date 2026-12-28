@@ -121,6 +121,20 @@ class WeatherTest {
     }
 
     @Test
+    void theFirstWeatherWaitsForTheFlightAndTwoSecondsMore() {
+        WeatherLayer layer = new WeatherLayer(Weather.RAIN, Board.COURTYARD);
+        for (int i = 0; i < 100; i++) {
+            assertFalse(layer.mayStart(0.1, true), "the flight is on");
+        }
+        double waited = 0;
+        while (!layer.mayStart(0.1, false)) {
+            waited += 0.1;
+        }
+        assertEquals(WeatherLayer.FIRST, waited, 0.15);
+        assertTrue(layer.mayStart(0.1, true), "it doesn't stop again");
+    }
+
+    @Test
     void oneWeatherStays() {
         WeatherLayer layer = new WeatherLayer(Weather.SNOW, Board.SUNSET);
         layer.begin();
@@ -205,7 +219,7 @@ class WeatherTest {
     @Test
     void aRealBoardTurnsBlueInTheRainAndStaysAsItIsWithout() throws Exception {
         int plain = wallAfter(Weather.OFF, 0.5);
-        int rain = wallAfter(Weather.RAIN, 5);
+        int rain = wallAfter(Weather.RAIN, 8);
         assertTrue(plain < 0, "the courtyard is warm");
         assertTrue(rain > plain / 4, "and blue in the rain: " + plain + " " + rain);
     }

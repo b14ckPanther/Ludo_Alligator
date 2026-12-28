@@ -512,6 +512,11 @@ public final class BoardView extends JComponent {
         damascus.setWeather(weather == Settings.Weather.OFF ? null : new WeatherLayer(weather, Settings.board()));
     }
 
+    /** The weather comes a moment after this is over. */
+    void weatherWaitsFor(java.util.function.BooleanSupplier other) {
+        damascus.weatherWaitsFor(other);
+    }
+
     /** The film camera, or null. */
     FilmCamera film() {
         return film;

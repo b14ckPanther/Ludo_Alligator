@@ -30,7 +30,9 @@ final class WeatherLayer {
     static final List<Weather> ROUND = java.util.Arrays.asList(Weather.RAIN, Weather.THUNDER, Weather.RAIN, null,
             Weather.SNOW, null, Weather.SAND, null);
     static final double STAYS = 60;
-    static final double FADES = 3;
+    static final double FADES = 4;
+    /** The game is seen as it is for a moment before the first weather comes. */
+    static final double FIRST = 2;
     /** A sound of nine seconds begins again before it ends, so there is never a gap. */
     private static final double SOUND_EVERY = 7.4;
     private static final double FLASH = 0.9;
@@ -51,6 +53,9 @@ final class WeatherLayer {
     private double time;
     private double until = STAYS;
     private double nextSound;
+    private double startsIn = FIRST;
+    /** The first sound of a weather is softer, so it comes slowly. */
+    private boolean soft = true;
     private double flashAt = -9;
     private double nextFlash = 5;
     private double thunderAt = Double.MAX_VALUE;
@@ -73,6 +78,14 @@ final class WeatherLayer {
         for (int i = 0; i < drops.length; i++) {
             drops[i] = new double[]{random.nextDouble(), random.nextDouble(), random.nextDouble(), random.nextDouble() * 7};
         }
+    }
+
+    /** True once the first weather may come. While {@code busy}, for example in the opening flight, it waits. */
+    boolean mayStart(double dt, boolean busy) {
+        if (startsIn > 0) {
+            startsIn = busy ? FIRST : startsIn - dt;
+        }
+        return startsIn <= 0;
     }
 
     boolean isChanging() {
@@ -138,13 +151,14 @@ final class WeatherLayer {
 
     private void sound() {
         double far = inside ? 0.45 : 1;
-        if (now != null && time >= nextSound) {
+        if (now != null && !waiting && time >= nextSound) {
             nextSound = time + SOUND_EVERY;
-            Sfx.get().playClip(soundOf(now), (float) ((now == Weather.SNOW ? 0.30 : 0.38) * far));
+            Sfx.get().playClip(soundOf(now), (float) ((now == Weather.SNOW ? 0.14 : 0.16) * far * (soft ? 0.5 : 1)));
+            soft = false;
         }
         if (time >= thunderAt) {
             thunderAt = Double.MAX_VALUE;
-            Sfx.get().playClip("weather/thunder-" + flashes % 2, (float) (0.75 * far));
+            Sfx.get().playClip("weather/thunder-" + flashes % 2, (float) (0.4 * far));
         }
     }
 
@@ -154,6 +168,7 @@ final class WeatherLayer {
             Sfx.get().fadeClip(name);
         }
         nextSound = 0;
+        soft = true;
         thunderAt = Double.MAX_VALUE;
     }
 

@@ -33,6 +33,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.stream.Collectors;
+import java.util.function.BooleanSupplier;
 
 /**
  * The Damascus night: the board on a table in an old courtyard, seen at an
@@ -76,6 +77,8 @@ final class DamascusBoard {
     private FilmCamera film;
     /** What falls over the board; null in a normal game. */
     private WeatherLayer weather;
+    /** True while something else is shown first and the weather must wait. */
+    private BooleanSupplier weatherWaits = () -> false;
     /** The room without weather, while it may be needed for the next one. */
     private Still plain;
     /** The room in the colors of the weather that comes, or null. */
@@ -323,6 +326,10 @@ final class DamascusBoard {
         this.weather = weather;
     }
 
+    void weatherWaitsFor(BooleanSupplier other) {
+        weatherWaits = other;
+    }
+
     /** The sounds of the weather die away while the board rests. */
     void quiet() {
         if (weather != null) {
@@ -365,7 +372,8 @@ final class DamascusBoard {
     }
 
     private void updateWeather(double dt) {
-        if (weather == null || plain == null && worn == null) {
+        if (weather == null || plain == null && worn == null
+                || !weather.mayStart(dt, weatherWaits.getAsBoolean())) {
             return;
         }
         boolean next = weather.update(dt);
