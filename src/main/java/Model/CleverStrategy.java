@@ -13,6 +13,7 @@ final class CleverStrategy implements MoveStrategy {
 
     @Override
     public double score(Game game, Move move) {
+        Trace.here();
         BoardSight sight = new BoardSight(game, move);
         double score = sight.steps();
         if (sight.finishes()) {

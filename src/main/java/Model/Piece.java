@@ -31,6 +31,7 @@ public final class Piece {
     }
 
     void moveTo(int position) {
+        Trace.here();
         this.position = position;
     }
 

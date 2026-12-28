@@ -5,6 +5,7 @@ import Model.GameListener;
 import Model.Player;
 import Model.SavedGame;
 import Model.SavedGameStore;
+import Model.Trace;
 import Model.TurnPhase;
 
 import java.util.List;
@@ -62,6 +63,7 @@ final class AutoSave implements GameListener {
 
     @Override
     public void phaseChanged(TurnPhase phase) {
+        Trace.here();
         if (phase != TurnPhase.GAME_OVER) {
             save();
         }

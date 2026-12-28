@@ -37,6 +37,7 @@ public final class QuestionDeck {
 
     /** A random question of this level, or empty if the bank has none of it. */
     public Optional<Question> draw(QuestionLevel level) {
+        Trace.here();
         List<Question> ofLevel = new ArrayList<>();
         for (Question q : bank.get()) {
             if (q.level() == level) {

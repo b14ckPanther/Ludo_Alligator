@@ -4,6 +4,7 @@ package Model;
 final class CarefulStrategy implements MoveStrategy {
     @Override
     public double score(Game game, Move move) {
+        Trace.here();
         BoardSight sight = new BoardSight(game, move);
         double score = sight.finishes() ? 120 : 0;
         if (sight.isSafeAfter()) {

@@ -76,6 +76,7 @@ final class MoveRules {
      * </ul>
      */
     List<Move> findLegalMoves(Player player, DiceRoll roll) {
+        Trace.here();
         List<Move> moves = new ArrayList<>();
         boolean startBlocked = hasOpponentBlock(board.route(player.color()).get(0), player.color());
         for (Piece piece : player.pieces()) {
