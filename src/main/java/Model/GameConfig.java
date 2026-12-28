@@ -35,10 +35,12 @@ public final class GameConfig {
     private final Difficulty difficulty;
     private final List<Seat> seats;
     private final boolean powers;
+    private final boolean blitz;
 
-    private GameConfig(Difficulty difficulty, List<Seat> seats, boolean powers) {
+    private GameConfig(Difficulty difficulty, List<Seat> seats, boolean powers, boolean blitz) {
         this.difficulty = difficulty;
         this.powers = powers;
+        this.blitz = blitz;
         this.seats = Collections.unmodifiableList(seats);
     }
 
@@ -55,6 +57,11 @@ public final class GameConfig {
         return powers;
     }
 
+    /** True for the short game: two pieces each and little time for a turn. A normal game is not. */
+    public boolean blitz() {
+        return blitz;
+    }
+
     public static Builder builder() {
         return new Builder();
     }
@@ -64,6 +71,7 @@ public final class GameConfig {
         private Difficulty difficulty;
         private int fewest = MIN_PLAYERS;
         private boolean powers;
+        private boolean blitz;
         private final List<Seat> seats = new ArrayList<>();
 
         public Builder difficulty(Difficulty difficulty) {
@@ -74,6 +82,12 @@ public final class GameConfig {
         /** Plays with the powers of the guardians, or without them, which is the normal game. */
         public Builder powers(boolean on) {
             powers = on;
+            return this;
+        }
+
+        /** Plays the short game with two pieces each, or the normal one with four. */
+        public Builder blitz(boolean on) {
+            blitz = on;
             return this;
         }
 
@@ -137,7 +151,7 @@ public final class GameConfig {
                     throw new SetupException("Each color can be taken only once", SetupException.Field.COLOR, i);
                 }
             }
-            return new GameConfig(difficulty, new ArrayList<>(seats), powers);
+            return new GameConfig(difficulty, new ArrayList<>(seats), powers, blitz);
         }
     }
 }

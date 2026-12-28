@@ -67,7 +67,7 @@ final class PlayerList extends JComponent {
             if (done > 0) {
                 g.setPaint(new GradientPaint(52, 0, Theme.playerDeep(p.color()), (float) (52 + barW), 0,
                         Theme.mix(Theme.player(p.color()), Color.WHITE, 0.3f)));
-                g.fill(new RoundRectangle2D.Double(52, y + 31, barW * done / 4.0, 3, 3, 3));
+                g.fill(new RoundRectangle2D.Double(52, y + 31, barW * done / game.piecesEach(), 3, 3, 3));
             }
             g.setFont(Theme.ui(current ? 700 : 600, 15f));
             g.setColor(p.hasFinished() ? Theme.CHALK_DIM : Theme.CHALK);
@@ -83,8 +83,8 @@ final class PlayerList extends JComponent {
                 Words.draw(g, "#" + p.rank(), w - 120, y + 24);
             }
             long home = game.finishedCount(p);
-            for (int i = 0; i < 4; i++) {
-                double dotX = w - 26 - (3 - i) * 17;
+            for (int i = 0; i < game.piecesEach(); i++) {
+                double dotX = w - 26 - (game.piecesEach() - 1 - i) * 17;
                 if (i < home) {
                     g.setColor(Theme.player(p.color()));
                     g.fill(DamascusCard.star(dotX, y + 18, 8));

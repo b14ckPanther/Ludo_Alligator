@@ -4,9 +4,10 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-/** A player in the game: name, color and four pieces that start in the castle. */
+/** A player in the game: name, color and the pieces that start in the castle: four, or two in Blitz. */
 public final class Player {
     public static final int PIECES = 4;
+    public static final int BLITZ_PIECES = 2;
 
     private final String name;
     private final PlayerColor color;
@@ -25,11 +26,15 @@ public final class Player {
     }
 
     public Player(String name, PlayerColor color, boolean computer, BotStyle style) {
+        this(name, color, computer, style, PIECES);
+    }
+
+    Player(String name, PlayerColor color, boolean computer, BotStyle style, int count) {
         this.style = style;
         this.name = name;
         this.color = color;
         this.computer = computer;
-        for (int i = 0; i < PIECES; i++) {
+        for (int i = 0; i < count; i++) {
             pieces.add(new Piece(color, i));
         }
     }

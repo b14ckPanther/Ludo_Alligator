@@ -13,8 +13,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** The switch for the powers. */
-class SetupPowersTest {
+/** The switches for the powers and for Blitz. */
+class SetupSwitchTest {
     @Test
     void thePowersAreOffUntilSomebodyTurnsThemOn() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
@@ -32,10 +32,25 @@ class SetupPowersTest {
     }
 
     @Test
+    void blitzIsOffUntilSomebodyTurnsItOn() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            List<GameConfig> started = new ArrayList<>();
+            SetupScreen screen = new SetupScreen(null, started::add, () -> { });
+            screen.tryStart();
+            assertFalse(started.get(0).blitz());
+            screen.blitz().turn();
+            screen.tryStart();
+            assertTrue(started.get(1).blitz());
+            assertFalse(started.get(1).powers());
+            assertTrue(new SetupScreen(started.get(1), started::add, () -> { }).blitz().isOn(), "kept from the last game");
+        });
+    }
+
+    @Test
     void itSaysWhetherItIsOn() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
             List<String> changes = new ArrayList<>();
-            SetupPowers powers = new SetupPowers(false, () -> changes.add("changed"));
+            SetupSwitch powers = new SetupSwitch("Powers", "What it does", false, () -> changes.add("changed"));
             assertEquals("Powers: Off", powers.getAccessibleContext().getAccessibleName());
             powers.turn();
             assertTrue(powers.isOn());

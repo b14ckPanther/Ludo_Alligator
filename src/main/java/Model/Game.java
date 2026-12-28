@@ -69,7 +69,8 @@ public final class Game {
         this.dice = difficulty.diceStrategy();
         config.seats().stream()
                 .sorted(Comparator.comparingInt(seat -> seat.color().quadrant()))
-                .forEach(seat -> players.add(new Player(seat.name(), seat.color(), seat.computer(), seat.style())));
+                .forEach(seat -> players.add(new Player(seat.name(), seat.color(), seat.computer(), seat.style(),
+                        config.blitz() ? Player.BLITZ_PIECES : Player.PIECES)));
         this.powers = new Powers(config.powers() ? players.stream().map(Player::color).toList() : List.of());
     }
 
@@ -101,6 +102,16 @@ public final class Game {
 
     public GameClock clock() {
         return clock;
+    }
+
+    /** How many pieces every player has: four, or two in Blitz. */
+    public int piecesEach() {
+        return players.get(0).pieces().size();
+    }
+
+    /** The short game: two pieces each and little time for a turn. */
+    public boolean isBlitz() {
+        return piecesEach() == Player.BLITZ_PIECES;
     }
 
     /** The players in turn order. */
@@ -313,7 +324,7 @@ public final class Game {
                 return;    // the turn goes on after the answer or the chosen piece
             }
         } else {
-            log(piece + " reached the finish (" + finishedCount(player) + "/" + Player.PIECES + ")");
+            log(piece + " reached the finish (" + finishedCount(player) + "/" + piecesEach() + ")");
             checkPlayerDone(player);
         }
         endAction();
@@ -389,7 +400,7 @@ public final class Game {
                 int from = piece.position();
                 piece.moveTo(board.finishIndex());
                 fire(l -> l.pieceMoved(piece, from, board.finishIndex()));
-                log(piece + " reached the finish (" + finishedCount(player) + "/" + Player.PIECES + ")");
+                log(piece + " reached the finish (" + finishedCount(player) + "/" + piecesEach() + ")");
                 checkPlayerDone(player);
             }
             case PUSH_BACK -> {
@@ -452,7 +463,7 @@ public final class Game {
         fire(l -> l.pieceMoved(piece, from, to));
         if (isFinished(piece)) {
             Player owner = players.stream().filter(p -> p.color() == piece.color()).findFirst().orElseThrow();
-            log(piece + " reached the finish (" + finishedCount(owner) + "/" + Player.PIECES + ")");
+            log(piece + " reached the finish (" + finishedCount(owner) + "/" + piecesEach() + ")");
             checkPlayerDone(owner);
         } else {
             captureAt(piece);
@@ -491,7 +502,7 @@ public final class Game {
                     + Math.abs(to - from));
             // P-QUE-7: this move may capture, but it doesn't ask another question
             if (isFinished(piece)) {
-                log(piece + " reached the finish (" + finishedCount(player) + "/" + Player.PIECES + ")");
+                log(piece + " reached the finish (" + finishedCount(player) + "/" + piecesEach() + ")");
                 checkPlayerDone(player);
             } else {
                 captureAt(piece);
@@ -551,18 +562,18 @@ public final class Game {
     }
 
     /**
-     * P-END-1: a player with all four pieces home takes the next place.
+     * P-END-1: a player with all pieces home takes the next place.
      * P-END-2: when only one player still has pieces on the board the game
      * ends, and that player is last.
      */
     private void checkPlayerDone(Player player) {
-        if (player.hasFinished() || finishedCount(player) < Player.PIECES) {
+        if (player.hasFinished() || finishedCount(player) < piecesEach()) {
             return;
         }
         ranking.add(player);
         player.setRank(ranking.size());
         fire(l -> l.playerFinished(player, player.rank()));
-        log(player.name() + " brought all four pieces home and is #" + player.rank());
+        log(player.name() + " brought " + (isBlitz() ? "both" : "all four") + " pieces home and is #" + player.rank());
 
         List<Player> stillPlaying = players.stream().filter(p -> !p.hasFinished()).toList();
         if (stillPlaying.size() == 1) {
@@ -668,7 +679,8 @@ public final class Game {
      * @throws IllegalArgumentException if the saved values don't fit together
      */
     public static Game restore(SavedGame saved, QuestionDeck deck, Random random) {
-        GameConfig.Builder config = GameConfig.builder().difficulty(saved.difficulty()).powers(saved.powers() != null);
+        GameConfig.Builder config = GameConfig.builder().difficulty(saved.difficulty()).powers(saved.powers() != null)
+                .blitz(saved.isBlitz());
         saved.seats().forEach(s -> config.seat(s.name(), s.color(), s.computer(), s.style()));
         Game game = new Game(config.build(), BoardFactory.restore(saved.difficulty(), saved.specials()), random);
         game.fill(saved, deck);
@@ -707,13 +719,13 @@ public final class Game {
     }
 
     private void fillPlayer(Player player, SavedGame.Seat seat) {
-        check(player.color() == seat.color() && seat.pieces().size() == Player.PIECES, "The players are mixed up");
-        for (int i = 0; i < Player.PIECES; i++) {
+        check(player.color() == seat.color() && seat.pieces().size() == piecesEach(), "The players are mixed up");
+        for (int i = 0; i < piecesEach(); i++) {
             int position = seat.pieces().get(i);
             check(position >= Piece.IN_CASTLE && position <= board.finishIndex(), "A piece is off the board");
             player.pieces().get(i).moveTo(position);
         }
-        check(seat.rank() >= 0 && (seat.rank() > 0) == (finishedCount(player) == Player.PIECES),
+        check(seat.rank() >= 0 && (seat.rank() > 0) == (finishedCount(player) == piecesEach()),
                 "A place doesn't fit the pieces");
         player.setRank(seat.rank());
         if (seat.skipsTurn()) {
@@ -735,7 +747,7 @@ public final class Game {
                 check(!pushTargets.isEmpty(), "There is no piece to push back");
             }
             case ANSWER_QUESTION -> {
-                check(questions != null && saved.questionBy() >= 0 && saved.questionBy() < Player.PIECES,
+                check(questions != null && saved.questionBy() >= 0 && saved.questionBy() < piecesEach(),
                         "The question is missing");
                 questionPiece = currentPlayer().pieces().get(saved.questionBy());
                 Square square = squareOf(questionPiece);

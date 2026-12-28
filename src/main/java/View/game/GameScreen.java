@@ -134,7 +134,11 @@ public final class GameScreen extends Screen implements GameListener, Playable {
     /** True while "Who starts first" is paused; the game itself has not started yet then. */
     private boolean startRollPaused;
     private final PauseMenu pauseMenu;
+    /** The time for each roll and each choice in Blitz, whatever the option says. */
+    private static final int BLITZ_SECONDS = 10;
     private final TurnTimer turnTimer;
+    /** The last seconds of a turn in Blitz. */
+    private final Countdown countdown;
     private final TipCard tips = new TipCard();
     /** Only in a game with powers; null in a normal game. */
     private final PowerLayer powerLayer;
@@ -152,8 +156,9 @@ public final class GameScreen extends Screen implements GameListener, Playable {
         this.frame = frame;
         this.actions = actions;
         this.boardView = new BoardView(game);
-        this.turnTimer = new TurnTimer(Settings.turnTime().seconds(), () -> System.nanoTime() / 1_000_000,
-                this::repaintTurnCard, this::timeUp);
+        this.turnTimer = new TurnTimer(game.isBlitz() ? BLITZ_SECONDS : Settings.turnTime().seconds(),
+                () -> System.nanoTime() / 1_000_000, this::timePassed, this::timeUp);
+        this.countdown = new Countdown(boardView::wallIn);
         this.turnCard = new TurnCard(() -> shown);
         turnCard.setTimer(turnTimer);
         powerLayer = game.powers().areOn() ? new PowerLayer(boardView) : null;
@@ -209,6 +214,7 @@ public final class GameScreen extends Screen implements GameListener, Playable {
         cutIn.behind(base::paint);
         lineCutIn.behind(base::paint);
         guardian.behind(base::paint);
+        layers.add(countdown, Integer.valueOf(JLayeredPane.DEFAULT_LAYER + 1));
         layers.add(tips, Integer.valueOf(JLayeredPane.MODAL_LAYER + 1));
         // the pause menu lies over everything, the question card included
         pauseMenu = new PauseMenu(game::isStarted, actions::resume, actions::quit);
@@ -396,7 +402,7 @@ public final class GameScreen extends Screen implements GameListener, Playable {
         }
         if (questionDialog.isAsking()) {
             questionDialog.choose(number);
-        } else {
+        } else if (number < game.piecesEach()) {
             onPiecePicked(game.currentPlayer().pieces().get(number));
         }
     }
@@ -558,7 +564,7 @@ public final class GameScreen extends Screen implements GameListener, Playable {
         }
         setHint(switch (game.phase()) {
             case ROLL -> game.nextRollIsBonus() ? "Surprise: roll the UltraBoost dice (Space)" : "Roll the dice (Space)";
-            case CHOOSE_MOVE -> "Pick a glowing piece (1-4 or arrows)";
+            case CHOOSE_MOVE -> game.isBlitz() ? "Pick a glowing piece (1-2 or arrows)" : "Pick a glowing piece (1-4 or arrows)";
             case ANSWER_QUESTION -> "Answer the question (1-4 or A-D)";
             case CHOOSE_PUSH_TARGET -> "Pick a piece to push back (arrows, Enter)";
             case GAME_OVER -> "Game over";
@@ -581,12 +587,13 @@ public final class GameScreen extends Screen implements GameListener, Playable {
     @Override
     public void phaseChanged(TurnPhase phase) {
         turnTimer.renew();
-        turnCard.repaint();
+        timePassed();
         tips.close();
     }
 
-    private void repaintTurnCard() {
+    private void timePassed() {
         turnCard.repaint();
+        countdown.show(game.isBlitz() && turnTimer.isRunning() ? (int) turnTimer.secondsLeft() : 0);
     }
 
     private void timeUp() {
@@ -1123,6 +1130,7 @@ public final class GameScreen extends Screen implements GameListener, Playable {
         boardView.setAmbient(!paused);
         if (paused) {
             turnTimer.hold();
+            countdown.show(0);
             questionDialog.pause();
             pauseMenu.open();
             setRollEnabled(false);

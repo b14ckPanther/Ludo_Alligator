@@ -33,10 +33,15 @@ public record SavedGame(Difficulty difficulty, long playedMillis, List<Seat> sea
                 lastRollWasBonus, question, questionBy, asked, log, null);
     }
 
+    /** A Blitz game has two pieces each, so nothing more has to be written down for it. */
+    public boolean isBlitz() {
+        return !seats.isEmpty() && seats.get(0).pieces().size() == Player.BLITZ_PIECES;
+    }
+
     /** Who still has a power; {@code shielded} is the number (0-3) of the piece with the shield, or -1. */
     public record Powers(Map<PlayerColor, Model.Powers.State> states, int shielded) { }
 
-    /** One player: {@code pieces} are the four positions on the route, {@code rank} is 0 while still playing,
+    /** One player: {@code pieces} are the positions on the route (four, or two in Blitz), {@code rank} is 0 while still playing,
      * and {@code style} is the character of a computer. */
     public record Seat(String name, PlayerColor color, boolean computer, int rank, boolean skipsTurn,
                        List<Integer> pieces, BotStyle style) {

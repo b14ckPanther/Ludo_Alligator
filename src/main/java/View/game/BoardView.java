@@ -451,6 +451,11 @@ public final class BoardView extends JComponent {
         return damascus.pictureIn(w, h);
     }
 
+    /** The free wall over the board in a window of this size. */
+    Rectangle2D.Double wallIn(int w, int h) {
+        return damascus.wallIn(w, h);
+    }
+
     void paintRoom(Graphics2D g, int w, int h) {
         damascus.paintRoom(g, w, h);
     }

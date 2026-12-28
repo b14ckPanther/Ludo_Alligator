@@ -388,6 +388,8 @@ Runs home with the piece in front | רץ הביתה עם החייל הראשון
 Thinks one turn ahead and knows more answers | חושב תור אחד קדימה ויודע יותר תשובות | يفكر دورا واحدا إلى الأمام ويعرف إجابات أكثر
 Character of player {n} | האופי של שחקן {n} | شخصية اللاعب {n}
 Powers | כוחות | القوى
+Blitz | בזק | خاطفة
+On: a short game, two pieces each and 10 seconds for a turn. Off: the normal game | פועל: משחק קצר, שני חיילים לכל אחד ו-10 שניות לתור. כבוי: המשחק הרגיל | تشغيل: لعبة قصيرة، قطعتان لكل لاعب و10 ثوان للدور. إيقاف: اللعبة العادية
 Rebirth | תחייה | البعث
 Shield | מגן | الدرع
 Trick | תחבולה | الحيلة
@@ -438,6 +440,7 @@ No opponent piece is on the board, so nothing happens | אין חייל יריב
 {t} answered wrong: {w} moves back {n} | {t}: תשובה שגויה, {w} חוזר {n} | {t}: إجابة خاطئة، {w} يرجع {n}
 {t} captured {w}, it goes back to the castle | {t}: {w} נאכל וחוזר לטירה | {t}: {w} أُكل ويعود إلى القلعة
 {t} brought all four pieces home and is #{n} | {t}: כל הארבעה בבית, מקום {n} | {t}: القطع الأربع في البيت، المركز {n}
+{t} brought both pieces home and is #{n} | {t}: שני החיילים בבית, מקום {n} | {t}: القطعتان في البيت، المركز {n}
 {t} gets an UltraBoost roll | זריקת אולטרה-בוסט ל{t} | رمية ألترا بوست لـ{t}
 {t} rolled a six and rolls again | {t}: יצא שש, זורקים שוב | {t}: ستة، رمية أخرى
 {t} misses this turn (surprise) | {t}: התור מתבטל (הפתעה) | {t}: يخسر هذا الدور (مفاجأة)
