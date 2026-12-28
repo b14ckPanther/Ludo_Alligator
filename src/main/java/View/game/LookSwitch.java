@@ -7,10 +7,12 @@ import View.ui.Quality;
 import View.ui.Sfx;
 
 import javax.swing.JComponent;
+import javax.swing.SwingUtilities;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.event.MouseAdapter;
 import java.awt.image.BufferedImage;
+import java.util.concurrent.CompletableFuture;
 
 /**
  * The lecturer is coming: one key turns the screen of a game into the one of
@@ -23,6 +25,9 @@ import java.awt.image.BufferedImage;
 final class LookSwitch extends JComponent {
     /** What the screen does for the switch. */
     interface Stage {
+        /** What takes long to draw for the old look. The work it gives back may run on any thread. */
+        Runnable ahead(double scale);
+
         /** Changes how the screen looks from now on. */
         void look(boolean old);
 
@@ -98,12 +103,31 @@ final class LookSwitch extends JComponent {
             finish();
             return;
         }
+        int width = screen.getWidth();
+        int height = screen.getHeight();
+        Runnable ahead = toOld ? stage.ahead(sharp()) : () -> { };
+        // the big pictures are drawn on another thread, and the game goes on until they are there
+        CompletableFuture.supplyAsync(() -> {
+            ahead.run();
+            return new Dust.Way(width, height);
+        }).whenComplete((way, problem) -> SwingUtilities.invokeLater(
+                () -> fly(toOld, way != null ? way : new Dust.Way(width, height))));
+    }
+
+    private void fly(boolean toOld, Dust.Way way) {
+        if (!busy) {
+            return; // the screen was closed
+        }
+        if (!stage.isFree()) {
+            Anim.delay(ASK_AGAIN, () -> fly(toOld, way));
+            return;
+        }
         Sfx.get().play(Sfx.Sound.SAND);
         BufferedImage before = picture();
         change(toOld);
         BufferedImage after = picture();
         // back to today is the same film from its end to its start
-        dust = new Dust(toOld ? before : after, toOld ? after : before, screen.getWidth(), screen.getHeight());
+        dust = new Dust(toOld ? before : after, toOld ? after : before, way);
         Anim.hold(true);
         start = 0;
         setVisible(true);
@@ -117,8 +141,13 @@ final class LookSwitch extends JComponent {
         screen.repaint();
     }
 
+    /** Pixels of the screen for one point. */
+    private double sharp() {
+        return screen.getGraphicsConfiguration().getDefaultTransform().getScaleX();
+    }
+
     private BufferedImage picture() {
-        double scale = screen.getGraphicsConfiguration().getDefaultTransform().getScaleX();
+        double scale = sharp();
         BufferedImage out = new BufferedImage((int) Math.ceil(screen.getWidth() * scale),
                 (int) Math.ceil(screen.getHeight() * scale), BufferedImage.TYPE_INT_RGB);
         Graphics2D g = out.createGraphics();
@@ -151,6 +180,9 @@ final class LookSwitch extends JComponent {
     private void clearDust() {
         clock.stop();
         setVisible(false);
+        if (dust != null) {
+            dust.close();
+        }
         dust = null;
         Anim.hold(false);
     }

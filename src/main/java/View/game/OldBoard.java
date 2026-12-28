@@ -119,6 +119,15 @@ final class OldBoard {
         g.fill(new Rectangle2D.Double(cx - r, cy - r, r * 2, r * 2));
     }
 
+    /** Draws both big pictures and keeps them. */
+    void ahead(int w, int h, double scale) {
+        Graphics2D g = new BufferedImage(1, 1, BufferedImage.TYPE_INT_RGB).createGraphics();
+        g.scale(scale, scale);
+        paintRoom(g, w, h);
+        paintBoard(g);
+        g.dispose();
+    }
+
     void paintBoard(Graphics2D g) {
         double scale = g.getTransform().getScaleX();
         double m = cell * 1.7;

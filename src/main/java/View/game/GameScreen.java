@@ -552,6 +552,11 @@ public final class GameScreen extends Screen implements GameListener, Playable {
 
     private final class OldStage implements LookSwitch.Stage {
         @Override
+        public Runnable ahead(double scale) {
+            return boardView.oldAhead(getWidth(), getHeight(), scale);
+        }
+
+        @Override
         public void look(boolean old) {
             if (old && xray != null && xray.isOn()) {
                 xray.turn(false);

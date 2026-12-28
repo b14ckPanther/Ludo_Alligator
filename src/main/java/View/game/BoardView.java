@@ -2,6 +2,7 @@ package View.game;
 
 import View.MainFrame;
 import View.ui.FrameClock;
+import View.ui.OldLook;
 import View.ui.Quality;
 import View.ui.Settings;
 import Model.Board;
@@ -68,6 +69,8 @@ public final class BoardView extends JComponent {
     private final DamascusBoard damascus;
     /** The board of iteration 3 while it is seen instead, else null. */
     private OldBoard old;
+    /** The same one before it is seen, while its pictures are drawn. */
+    private OldBoard ready;
     /** How far the opening animation is, from 0 to 1. Read by the painters. */
     double intro = 1;
     /** How far the pieces have dropped into their places at the start, from 0 to 1. */
@@ -797,9 +800,18 @@ public final class BoardView extends JComponent {
         hints.paintTip(g);
     }
 
+    /** Draws the pictures of the old board for a window of this size, before it is seen. */
+    Runnable oldAhead(int w, int h, double scale) {
+        OldBoard next = new OldBoard(this);
+        next.projection();
+        ready = next;
+        return () -> OldLook.paint(() -> next.ahead(w, h, scale));
+    }
+
     /** Shows the board of iteration 3 (true) or the one of today. The game on it stays the same. */
     void setOld(boolean on) {
-        old = on ? new OldBoard(this) : null;
+        old = on ? ready != null ? ready : new OldBoard(this) : null;
+        ready = null;
         damascus.quiet();
         layoutBoard();
         wake();

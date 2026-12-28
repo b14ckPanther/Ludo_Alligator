@@ -1,9 +1,15 @@
 package View.game;
 
+import java.awt.AlphaComposite;
 import java.awt.Graphics2D;
+import java.awt.GraphicsConfiguration;
+import java.awt.GraphicsDevice;
+import java.awt.Image;
 import java.awt.RenderingHints;
+import java.awt.geom.AffineTransform;
 import java.awt.image.BufferedImage;
 import java.awt.image.DataBufferInt;
+import java.awt.image.VolatileImage;
 import java.util.Arrays;
 import java.util.Random;
 import java.util.stream.IntStream;
@@ -37,8 +43,10 @@ final class Dust {
     private static final int SPARK = 260;
     private static final int RAYS = 9;
 
-    private final BufferedImage gone;
-    private final BufferedImage under;
+    private final OnCard goneCard;
+    private final OnCard underCard;
+    private final OnCard overCard;
+    private final OnCard cloudCard;
     private final int w;
     private final int h;
     private final int[] gonePixels;
@@ -47,6 +55,7 @@ final class Dust {
     private final float[] when;
     private final int across;
     private final int down;
+    /** The first and the last moment in every piece. */
     private final float[] first;
     private final float[] last;
     /** The glow before the edge and the shadow behind it, by how far it is. */
@@ -68,21 +77,23 @@ final class Dust {
     private final int[] cloudPixels;
     private final float[][] mist;
 
-    /** Both pictures have the same size, and as many pixels as the screen has there. */
     Dust(BufferedImage gone, BufferedImage under, int width, int height) {
-        this.gone = gone;
-        this.under = under;
-        double k = Math.min(1, Math.sqrt(MOST_PIXELS / ((double) width * height)));
-        w = Math.max(1, (int) (width * k));
-        h = Math.max(1, (int) (height * k));
+        this(gone, under, new Way(width, height));
+    }
+
+    /** Both pictures have the same size, and as many pixels as the screen has there. */
+    Dust(BufferedImage gone, BufferedImage under, Way way) {
+        goneCard = new OnCard(gone);
+        underCard = new OnCard(under);
+        w = way.w;
+        h = way.h;
+        when = way.when;
+        across = way.across;
+        down = way.down;
+        first = way.first;
+        last = way.last;
         gonePixels = pixels(gone);
         underPixels = pixels(under);
-        when = new float[w * h];
-        across = (w + TILE - 1) / TILE;
-        down = (h + TILE - 1) / TILE;
-        first = new float[across * down];
-        last = new float[across * down];
-        order();
         for (int i = 0; i < LIGHTS; i++) {
             double d = i / (double) LIGHTS * 0.25;
             double heat = Math.exp(-d / 0.035);
@@ -102,6 +113,8 @@ final class Dust {
         pixels = ((DataBufferInt) over.getRaster().getDataBuffer()).getData();
         cloud = new BufferedImage(w / SOFT + 1, h / SOFT + 1, BufferedImage.TYPE_INT_ARGB_PRE);
         cloudPixels = ((DataBufferInt) cloud.getRaster().getDataBuffer()).getData();
+        overCard = new OnCard(over);
+        cloudCard = new OnCard(cloud);
         mist = new float[4][cloudPixels.length];
     }
 
@@ -112,48 +125,6 @@ final class Dust {
         g.drawImage(from, 0, 0, w, h, null);
         g.dispose();
         return ((DataBufferInt) small.getRaster().getDataBuffer()).getData();
-    }
-
-    /** One stroke from the lower left to the upper right, with a torn edge. */
-    private void order() {
-        Noise wide = new Noise(1, 190);
-        Noise middle = new Noise(2, 60);
-        Noise fine = new Noise(3, 15);
-        double scale = w / 1440.0;
-        IntStream.range(0, h).parallel().forEach(row -> {
-            double v = row / (double) h;
-            double bend = (1 - v) * 0.20 + 0.05 * Math.sin(v * 3.1);
-            for (int col = 0; col < w; col++) {
-                double px = col / scale;
-                double py = row / scale;
-                when[row * w + col] = (float) (col * 0.80 / w + bend + 0.10 * wide.at(px, py)
-                        + 0.05 * middle.at(px, py) + 0.024 * fine.at(px, py));
-            }
-        });
-        float low = Float.MAX_VALUE;
-        float high = -Float.MAX_VALUE;
-        for (float f : when) {
-            low = Math.min(low, f);
-            high = Math.max(high, f);
-        }
-        float from = low;
-        float all = Math.max(1e-6f, high - low);
-        IntStream.range(0, down).parallel().forEach(ty -> {
-            for (int tx = 0; tx < across; tx++) {
-                float a = 1;
-                float b = 0;
-                for (int row = ty * TILE; row < Math.min(h, (ty + 1) * TILE); row++) {
-                    for (int col = tx * TILE; col < Math.min(w, (tx + 1) * TILE); col++) {
-                        int at = row * w + col;
-                        when[at] = (when[at] - from) / all;
-                        a = Math.min(a, when[at]);
-                        b = Math.max(b, when[at]);
-                    }
-                }
-                first[ty * across + tx] = a;
-                last[ty * across + tx] = b;
-            }
-        });
     }
 
     /** Where the edge is after this many seconds. */
@@ -192,17 +163,18 @@ final class Dust {
     /** Draws the moment {@code t} over the whole place of width x height. */
     void paint(Graphics2D g, double t, int width, int height) {
         float edge = (float) front(t);
-        g.drawImage(gone, 0, 0, width, height, null);
-        drawUnder(g, edge, width, height);
+        GraphicsConfiguration screen = g.getDeviceConfiguration();
+        g.drawImage(goneCard.of(screen, false), 0, 0, width, height, null);
+        drawUnder(g, underCard.of(screen, false), edge, width, height);
         drawEdge(edge);
         drawGrains((float) t);
         g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
-        g.drawImage(over, 0, 0, width, height, null);
-        g.drawImage(cloud, 0, 0, cloud.getWidth() * SOFT * width / w, cloud.getHeight() * SOFT * height / h, null);
+        g.drawImage(overCard.of(screen, true), 0, 0, width, height, null);
+        g.drawImage(cloudCard.of(screen, true), 0, 0, cloud.getWidth() * SOFT * width / w, cloud.getHeight() * SOFT * height / h, null);
     }
 
     /** The parts where the edge is long over come sharp from the picture that was under. */
-    private void drawUnder(Graphics2D g, float edge, int width, int height) {
+    private void drawUnder(Graphics2D g, Image under, float edge, int width, int height) {
         for (int ty = 0; ty < down; ty++) {
             for (int tx = 0; tx < across; tx++) {
                 int from = tx;
@@ -214,8 +186,8 @@ final class Dust {
                     int x2 = Math.min(width, tx * TILE * width / w);
                     int y1 = ty * TILE * height / h;
                     int y2 = Math.min(height, (ty + 1) * TILE * height / h);
-                    double sx = under.getWidth() / (double) width;
-                    double sy = under.getHeight() / (double) height;
+                    double sx = under.getWidth(null) / (double) width;
+                    double sy = under.getHeight(null) / (double) height;
                     g.drawImage(under, x1, y1, x2, y2, (int) Math.round(x1 * sx), (int) Math.round(y1 * sy),
                             (int) Math.round(x2 * sx), (int) Math.round(y2 * sy), null);
                 }
@@ -353,6 +325,134 @@ final class Dust {
                 | Math.min(255, (top >> 16 & 255) + (below >> 16 & 255) * rest / 255) << 16
                 | Math.min(255, (top >> 8 & 255) + (below >> 8 & 255) * rest / 255) << 8
                 | Math.min(255, (top & 255) + (below & 255) * rest / 255);
+    }
+
+    /**
+     * The way of the edge over a window of this size. It doesn't need the pictures,
+     * so it can be worked out before they are there.
+     */
+    static final class Way {
+        private final int w;
+        private final int h;
+        private final float[] when;
+        private final int across;
+        private final int down;
+        private final float[] first;
+        private final float[] last;
+
+        Way(int width, int height) {
+            double k = Math.min(1, Math.sqrt(MOST_PIXELS / ((double) width * height)));
+            w = Math.max(1, (int) (width * k));
+            h = Math.max(1, (int) (height * k));
+            when = new float[w * h];
+            across = (w + TILE - 1) / TILE;
+            down = (h + TILE - 1) / TILE;
+            first = new float[across * down];
+            last = new float[across * down];
+            order();
+        }
+
+        /** One stroke from the lower left to the upper right, with a torn edge. */
+        private void order() {
+            Noise wide = new Noise(1, 190);
+            Noise middle = new Noise(2, 60);
+            Noise fine = new Noise(3, 15);
+            double scale = w / 1440.0;
+            IntStream.range(0, h).parallel().forEach(row -> {
+                double v = row / (double) h;
+                double bend = (1 - v) * 0.20 + 0.05 * Math.sin(v * 3.1);
+                for (int col = 0; col < w; col++) {
+                    double px = col / scale;
+                    double py = row / scale;
+                    when[row * w + col] = (float) (col * 0.80 / w + bend + 0.10 * wide.at(px, py)
+                            + 0.05 * middle.at(px, py) + 0.024 * fine.at(px, py));
+                }
+            });
+            float low = Float.MAX_VALUE;
+            float high = -Float.MAX_VALUE;
+            for (float f : when) {
+                low = Math.min(low, f);
+                high = Math.max(high, f);
+            }
+            float from = low;
+            float all = Math.max(1e-6f, high - low);
+            IntStream.range(0, down).parallel().forEach(ty -> {
+                for (int tx = 0; tx < across; tx++) {
+                    float a = 1;
+                    float b = 0;
+                    for (int row = ty * TILE; row < Math.min(h, (ty + 1) * TILE); row++) {
+                        for (int col = tx * TILE; col < Math.min(w, (tx + 1) * TILE); col++) {
+                            int at = row * w + col;
+                            when[at] = (when[at] - from) / all;
+                            a = Math.min(a, when[at]);
+                            b = Math.max(b, when[at]);
+                        }
+                    }
+                    first[ty * across + tx] = a;
+                    last[ty * across + tx] = b;
+                }
+            });
+        }
+    }
+
+    /** Lets the graphics card forget the pictures. */
+    void close() {
+        for (OnCard card : new OnCard[]{goneCard, underCard, overCard, cloudCard}) {
+            card.forget();
+        }
+    }
+
+    /**
+     * A copy of a picture on the graphics card, pixel for pixel. The card makes it as big as the screen;
+     * without this the processor would do that in every frame, which is far too slow for a big sharp screen.
+     */
+    private static final class OnCard {
+        private final BufferedImage picture;
+        private VolatileImage copy;
+        private boolean exact;
+
+        OnCard(BufferedImage picture) {
+            this.picture = picture;
+        }
+
+        /** The copy, or the picture itself where there is no graphics card. */
+        Image of(GraphicsConfiguration screen, boolean changed) {
+            if (screen == null || screen.getDevice().getType() != GraphicsDevice.TYPE_RASTER_SCREEN) {
+                return picture;
+            }
+            int state = copy == null ? VolatileImage.IMAGE_INCOMPATIBLE : copy.validate(screen);
+            if (state == VolatileImage.IMAGE_INCOMPATIBLE) {
+                forget();
+                // on a sharp screen one point has more than one pixel, also in this copy
+                double sharp = Math.max(1, screen.getDefaultTransform().getScaleX());
+                int width = (int) Math.ceil(picture.getWidth() / sharp);
+                int height = (int) Math.ceil(picture.getHeight() / sharp);
+                copy = screen.createCompatibleVolatileImage(width, height, picture.getTransparency());
+                copy.validate(screen);
+                exact = width * sharp == picture.getWidth() && height * sharp == picture.getHeight();
+            }
+            if (!copy.getCapabilities(screen).isAccelerated()) {
+                return picture;
+            }
+            if (changed || state != VolatileImage.IMAGE_OK) {
+                Graphics2D g = copy.createGraphics();
+                g.setTransform(new AffineTransform()); // its own pixels, not the points of a sharp screen
+                g.setComposite(AlphaComposite.Src);
+                if (!exact) {
+                    g.drawImage(picture, 1, 1, null); // no empty line at the right and at the bottom
+                }
+                g.drawImage(picture, 0, 0, null);
+                g.dispose();
+            }
+            return copy;
+        }
+
+        void forget() {
+            if (copy != null) {
+                copy.flush();
+                copy = null;
+            }
+        }
     }
 
     /** Smooth hills between 0 and 1; {@code size} is how far it is from one to the next. */
