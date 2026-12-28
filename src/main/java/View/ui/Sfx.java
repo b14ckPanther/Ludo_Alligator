@@ -33,10 +33,14 @@ public final class Sfx {
         SURPRISE, PIECE_HOME, WIN, TURN, TICK, BLOCKED
     }
 
+    /** The music of the winners. */
+    public static final String PODIUM = "score/podium";
+
     private static final int RATE = 44_100;
     private static final int MAX_VOICES = 24;
     private static final float FADE_SECONDS = 0.5f;
     private static final float MUSIC_VOLUME = 0.32f;
+    private static final long BREATH = 1_200_000_000L;
     static final float DEFAULT_VOLUME = 0.5f;
     private static final Sfx INSTANCE = new Sfx();
 
@@ -44,13 +48,18 @@ public final class Sfx {
     private final List<Voice> voices = new ArrayList<>();
     /** Recorded voices and hits of the anime scenes, by file name. They are read when they are first needed. */
     private final Map<String, float[]> clips = new ConcurrentHashMap<>();
-    private volatile float[] music;
-    /** The music of a mode, which takes the place of the normal one, or null. */
-    private volatile float[] score;
+    private volatile Track music;
+    /** The music of a game or a mode, which takes the place of the one of the menus, or null. */
+    private volatile Track score;
     private volatile String scoreName;
+    /** The last score that was read, so going back to it goes on where it was. */
+    private volatile String keptName;
+    private volatile Track kept;
+    /** Until then no other music starts: the next screen may have its own. */
+    private volatile long breathUntil;
     /** What the mixer plays now; it changes only while it is silent. */
-    private float[] playing;
-    private int musicPos;
+    private Track playing;
+    private double musicPos;
     private float musicGain;
     private volatile boolean effectsOn = !"off".equalsIgnoreCase(System.getProperty("sound"));
     private volatile boolean musicOn = effectsOn;
@@ -90,21 +99,40 @@ public final class Sfx {
         return musicHeld;
     }
 
-    /** Fades over to the music in /sounds/name.wav, or back to the normal music with null. */
+    /**
+     * Fades over to the music in /sounds/name.wav, or back to the music of the menus with null.
+     * With null it is quiet for a moment, so the next screen can begin its own music without a bit of another one.
+     */
     public void score(String name) {
+        if (name != null && name.equals(scoreName)) {
+            return;
+        }
         scoreName = name;
         if (name == null || !ready) {
+            breathUntil = score == null ? 0 : System.nanoTime() + BREATH;
             score = null;
             return;
         }
+        if (name.equals(keptName)) {
+            score = kept;
+            return;
+        }
         Thread read = new Thread(() -> {
-            float[] track = sample(name, 0.85f);
+            Track track = Track.read(name, 0.85f);
             if (name.equals(scoreName)) {
+                keptName = null;
+                kept = track;
+                keptName = name;
                 score = track;
             }
         }, "ludo-score");
         read.setDaemon(true);
         read.start();
+    }
+
+    /** The file of the music that was asked for, or null for the one of the menus. */
+    public String score() {
+        return scoreName;
     }
 
     /** True once the sounds are ready to play (or there will be none); the loading screen waits for this. */
@@ -301,8 +329,8 @@ public final class Sfx {
         ready = true;
         loaded = true;
         Thread score = new Thread(() -> {
-            float[] track = sample("music", 0.7f);
-            music = track != null ? track : Synth.ambientScore(RATE);
+            Track track = Track.read("music", 0.7f);
+            music = track != null ? track : Track.of(Synth.ambientScore(RATE), RATE);
         }, "ludo-music");
         score.setDaemon(true);
         score.start();
@@ -319,20 +347,24 @@ public final class Sfx {
                     }
                 }
             }
-            float[] wanted = this.score != null ? this.score : music;
+            Track wanted = this.score != null ? this.score : System.nanoTime() < breathUntil ? null : music;
             if (playing != wanted && (playing == null || musicGain < 0.004f)) {
                 playing = wanted;
                 musicPos = 0;
             }
-            float[] m = playing;
+            Track m = playing;
             if (m != null) {
+                double step = m.rate() / (double) RATE;
                 float target = musicOn && !musicHeld && m == wanted ? MUSIC_VOLUME * musicVolume : 0f;
                 for (int i = 0; i < frames; i++) {
                     musicGain += (target - musicGain) * 0.00008f; // slow fade in and out
                     if (musicGain > 0.0005f) {
-                        mix[i] += m[musicPos] * musicGain;
+                        mix[i] += m.at(musicPos) * musicGain;
                     }
-                    musicPos = (musicPos + 1) % m.length;
+                    musicPos += step;
+                    if (musicPos >= m.length()) {
+                        musicPos -= m.length();
+                    }
                 }
             }
             for (int i = 0; i < frames; i++) {
