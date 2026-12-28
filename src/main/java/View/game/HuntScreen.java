@@ -52,7 +52,7 @@ import java.util.Set;
  * The screen of The Hunt: the board with the alligator on it, and its life, the dice and the team at the side.
  * Like the screen of a normal game it listens to the model, shows every event in its order and decides nothing.
  */
-public final class HuntScreen extends Screen implements HuntListener {
+public final class HuntScreen extends Screen implements HuntListener, Playable {
 
     /** What the screen asks the controller to do. */
     public interface Actions {
@@ -417,7 +417,7 @@ public final class HuntScreen extends Screen implements HuntListener {
     /** The alligator comes over the city, then the rules; the hunt begins after them. */
     public void playOpening(Runnable done) {
         setRollEnabled(false);
-        boolean somebodyReads = hunt.players().stream().anyMatch(p -> !p.isComputer());
+        boolean somebodyReads = !tour && hunt.players().stream().anyMatch(p -> !p.isComputer());
         playFilm(FilmScene.Film.PURSUIT, somebodyReads ? () -> rules.open(done) : done);
     }
 
@@ -492,6 +492,50 @@ public final class HuntScreen extends Screen implements HuntListener {
         }
     }
 
+    // ------------------------------------------------------------------ the three-minute tour
+
+    private boolean tour;
+
+    /** This is the tour: no tips, no rules to read. */
+    public void asTour() {
+        tour = true;
+        tips.silence();
+        pauseMenu.whenQuit("The tour is not kept. Y quits, Esc keeps playing.");
+        endCard.sayAgain("Tour again");
+    }
+
+    @Override
+    public boolean isResting() {
+        return !paused && sequencer.isIdle();
+    }
+
+    @Override
+    public boolean cardWaits() {
+        return !paused && questionDialog.isShowingResult();
+    }
+
+    @Override
+    public void closeCard() {
+        if (questionDialog.isShowingResult()) {
+            questionDialog.pressContinue();
+        }
+    }
+
+    @Override
+    public void pressRoll() {
+        onRollPressed();
+    }
+
+    @Override
+    public void pressPiece(Piece piece) {
+        onPiecePicked(piece);
+    }
+
+    @Override
+    public void pressAnswer(int answer) {
+        questionDialog.choose(answer);
+    }
+
     // ------------------------------------------------------------------ screen
 
     @Override
@@ -501,7 +545,7 @@ public final class HuntScreen extends Screen implements HuntListener {
 
     @Override
     public String leaveWarning() {
-        return hunt.phase() == HuntPhase.OVER ? null : "A hunt is not kept.";
+        return tour || hunt.phase() == HuntPhase.OVER ? null : "A hunt is not kept.";
     }
 
     @Override

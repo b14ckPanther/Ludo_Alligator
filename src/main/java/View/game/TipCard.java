@@ -61,6 +61,12 @@ public final class TipCard extends A11yComponent {
     private List<String> lines = List.of();
     private double in;
     private int turn;
+    private boolean silent;
+
+    /** Never shows a tip, and the player still gets it in the first real game. */
+    void silence() {
+        silent = true;
+    }
 
     TipCard() {
         super(AccessibleRole.LABEL);
@@ -82,7 +88,7 @@ public final class TipCard extends A11yComponent {
 
     /** Shows this tip if it was never shown before and tips are on. */
     void first(Tip next) {
-        if (next == null || !Settings.on(Settings.Flag.TIPS) || !Settings.firstTime(next.name())) {
+        if (next == null || silent || !Settings.on(Settings.Flag.TIPS) || !Settings.firstTime(next.name())) {
             return;
         }
         tip = next;

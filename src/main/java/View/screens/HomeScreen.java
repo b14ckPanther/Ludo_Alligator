@@ -30,6 +30,7 @@ import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.FontMetrics;
+import java.awt.FlowLayout;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.event.FocusAdapter;
@@ -86,6 +87,7 @@ public final class HomeScreen extends Screen {
     private final GameButton goOn;
     private Runnable onContinue = () -> { };
     private Runnable onHunt = () -> { };
+    private Runnable onTour = () -> { };
 
     public HomeScreen(Runnable onPlay, Runnable onGuide, Runnable onHistory, Runnable onAdmin, Runnable onExit) {
         // the menu keeps its width, the board gets the rest of the window
@@ -144,6 +146,11 @@ public final class HomeScreen extends Screen {
 
 
         right.setOpaque(false);
+        JPanel corner = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
+        corner.setOpaque(false);
+        corner.add(new GameButton("Three-minute tour", Icon.CLOCK, GameButton.Variant.SECONDARY).size(44, 15f)
+                .onClick(() -> onTour.run()));
+        right.add(corner, BorderLayout.SOUTH);
         left.setPreferredSize(new Dimension(500, 10));
         grid.add(left, BorderLayout.WEST);
         grid.add(right, BorderLayout.CENTER);
@@ -188,6 +195,11 @@ public final class HomeScreen extends Screen {
                 + saved.seats().get(saved.current()).name() + "'s turn, after "
                 + Theme.formatDuration(saved.playedMillis() / 1000)
                 + " of play. A new game takes the place of this one.";
+    }
+
+    /** The button in the corner: the best moments of the game in three minutes. */
+    public void whenTour(Runnable action) {
+        onTour = action;
     }
 
     /** The mode where everybody plays together against the alligator. */

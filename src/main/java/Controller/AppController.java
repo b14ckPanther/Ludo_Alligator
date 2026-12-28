@@ -48,6 +48,7 @@ public final class AppController {
     private final SavedGameStore savedGames = new SavedGameStore(DataFiles.savedGameFile());
     private final AutoSave autoSave = new AutoSave(savedGames);
     private final AdminController admin;
+    private final TourController tour;
     private GameConfig lastConfig;
     private GameConfig lastTeam;
 
@@ -55,6 +56,7 @@ public final class AppController {
         this.frame = frame;
         this.admin = new AdminController(frame::showScreen, questions,
                 new AdminAccountStore(DataFiles.adminFile()), this::showHome);
+        this.tour = new TourController(frame, frame::showScreen, this::deck, this::showHome);
         // Leave in "Leave Ludo?" (Exit, the close button, Cmd+Q) closes the game
         frame.setExitAction(this::exit);
         Timer later = new Timer(DATA_DELAY_MS, e -> makeDataFiles());
@@ -87,6 +89,8 @@ public final class AppController {
                 frame::requestExit);
         home.whenLookChanges(this::showHome);
         home.whenHunt(this::showHuntSetup);
+        home.whenTour(tour::open);
+        home.whenReset(tour::open);
         savedGames.load().ifPresent(saved -> home.offerSaved(saved, () -> continueGame(saved)));
         frame.showScreen(home);
     }

@@ -53,7 +53,7 @@ import java.util.Set;
  * the right. It listens to the game (Observer) and redraws when something
  * changes. It doesn't decide anything about the rules.
  */
-public final class GameScreen extends Screen implements GameListener {
+public final class GameScreen extends Screen implements GameListener, Playable {
 
     /** What the screen asks the controller to do. */
     public interface Actions {
@@ -580,10 +580,55 @@ public final class GameScreen extends Screen implements GameListener {
         side.revalidate();
     }
 
+    // ------------------------------------------------------------------ the three-minute tour
+
+    private boolean tour;
+
+    /** This is the tour: no tips, and nothing is said about saving. */
+    public void asTour() {
+        tour = true;
+        tips.silence();
+        pauseMenu.whenQuit("The tour is not kept. Y quits, Esc keeps playing.");
+    }
+
+    @Override
+    public boolean isResting() {
+        return !isPaused() && sequencer.isIdle();
+    }
+
+    @Override
+    public boolean cardWaits() {
+        return !isPaused() && (questionDialog.isShowingResult() || surpriseCard.isOpen());
+    }
+
+    @Override
+    public void closeCard() {
+        if (questionDialog.isShowingResult()) {
+            questionDialog.pressContinue();
+        } else {
+            surpriseCard.closeByItself();
+        }
+    }
+
+    @Override
+    public void pressRoll() {
+        onRollPressed();
+    }
+
+    @Override
+    public void pressPiece(Piece piece) {
+        onPiecePicked(piece);
+    }
+
+    @Override
+    public void pressAnswer(int answer) {
+        questionDialog.choose(answer);
+    }
+
     /** A game that is still being played is not kept if the window closes (like Quit, P-CTL-2). */
     @Override
     public String leaveWarning() {
-        if (game.phase() == Model.TurnPhase.GAME_OVER) {
+        if (game.phase() == Model.TurnPhase.GAME_OVER || tour) {
             return null;
         }
         return game.isStarted() ? "This game is kept: Continue on Home goes on with it." : "This game didn't start yet.";

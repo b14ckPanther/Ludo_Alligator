@@ -125,6 +125,11 @@ public final class MainFrame extends JFrame implements BoardLight, DesktopWindow
             keys.registerKeyboardAction(e -> toggleFullscreen(), KeyStroke.getKeyStroke(KeyEvent.VK_F,
                     InputEvent.META_DOWN_MASK | InputEvent.CTRL_DOWN_MASK), JComponent.WHEN_IN_FOCUSED_WINDOW);
         }
+        // starts the three-minute tour over
+        for (KeyStroke key : List.of(KeyStroke.getKeyStroke(KeyEvent.VK_F5, 0), KeyStroke.getKeyStroke(KeyEvent.VK_R,
+                MAC ? InputEvent.META_DOWN_MASK : InputEvent.CTRL_DOWN_MASK))) {
+            keys.registerKeyboardAction(e -> current.reset(), key, JComponent.WHEN_IN_FOCUSED_WINDOW);
+        }
         ArrowKeys.on(this);
         // Cmd+Q on macOS asks too
         try {

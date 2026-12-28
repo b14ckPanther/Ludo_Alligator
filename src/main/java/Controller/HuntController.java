@@ -92,7 +92,7 @@ public final class HuntController implements HuntScreen.Actions, HuntListener {
         again.run();
     }
 
-    private void leave() {
+    void leave() {
         hunt.removeListener(this);
     }
 

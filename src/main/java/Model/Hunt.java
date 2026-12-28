@@ -70,6 +70,19 @@ public final class Hunt {
         side = random.nextInt(SIDES);
     }
 
+    /** A short hunt: the alligator is wounded already, and part of the board is under water. */
+    static Hunt halfWay(List<GameConfig.Seat> team, QuestionDeck deck, Random random) {
+        Hunt hunt = new Hunt(team, deck, random);
+        while (hunt.stage() == HuntStage.CALM) {
+            hunt.life--;
+        }
+        while (HuntStage.of(hunt.life - 1, hunt.fullLife) == HuntStage.WOUNDED) {
+            hunt.life--;
+        }
+        hunt.flood();
+        return hunt;
+    }
+
     public void addListener(HuntListener listener) {
         listeners.add(listener);
     }
@@ -188,6 +201,10 @@ public final class Hunt {
     public void start() {
         if (!started) {
             started = true;
+            if (!flooded.isEmpty()) {
+                Set<Integer> squares = Set.copyOf(flooded);
+                fire(l -> l.stageChanged(HuntStage.WOUNDED, squares));
+            }
             fire(l -> l.turnStarted(currentPlayer()));
             setPhase(HuntPhase.ROLL);
         }
