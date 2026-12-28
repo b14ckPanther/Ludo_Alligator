@@ -18,6 +18,7 @@ import javax.swing.JComponent;
 import javax.swing.JRootPane;
 import javax.swing.KeyStroke;
 import javax.swing.SwingUtilities;
+import javax.swing.text.JTextComponent;
 import java.awt.AlphaComposite;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
@@ -38,6 +39,7 @@ import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.GraphicsConfiguration;
 import java.awt.Image;
+import java.awt.KeyboardFocusManager;
 import java.awt.Taskbar;
 import java.awt.RenderingHints;
 import java.awt.Toolkit;
@@ -66,6 +68,7 @@ public final class MainFrame extends JFrame implements BoardLight, DesktopWindow
     private final Stage stage = new Stage();
     private final LeaveDialog leaveDialog = new LeaveDialog();
     private ShowMenu showMenu;
+    private final ControlsCard controls = new ControlsCard();
     private Screen current;
     /** What Leave does; the game sets it to close everything. */
     private Runnable exitAction = this::dispose;
@@ -158,6 +161,9 @@ public final class MainFrame extends JFrame implements BoardLight, DesktopWindow
         }
         keys.registerKeyboardAction(e -> toggleShowMenu(), KeyStroke.getKeyStroke(KeyEvent.VK_J,
                 MAC ? InputEvent.META_DOWN_MASK : InputEvent.CTRL_DOWN_MASK), JComponent.WHEN_IN_FOCUSED_WINDOW);
+        keys.registerKeyboardAction(e -> toggleControls(), KeyStroke.getKeyStroke(KeyEvent.VK_H, 0),
+                JComponent.WHEN_IN_FOCUSED_WINDOW);
+        cover(controls);
         ArrowKeys.on(this);
         // Cmd+Q on macOS asks too
         try {
@@ -187,15 +193,21 @@ public final class MainFrame extends JFrame implements BoardLight, DesktopWindow
         return MAC ? "Cmd" : "Ctrl";
     }
 
-    /** Cmd/Ctrl+J opens the list of moments for the talk; {@code onPick} goes to the picked one. */
-    public void offerMoments(Consumer<ShowMenu.Moment> onPick) {
-        showMenu = new ShowMenu(onPick);
+    /** Cmd/Ctrl+J opens the list of moments for the talk; the picked one goes to one of these two. */
+    public void offerMoments(Consumer<ShowMenu.Moment> onPick, Consumer<ShowMenu.Extra> onExtra) {
+        showMenu = new ShowMenu(onPick, onExtra);
+        showMenu.onControls(this::toggleControls);
+        cover(showMenu);
+    }
+
+    /** Lays a closed card over everything that is in the window. */
+    private void cover(KeyCard card) {
         JLayeredPane layers = getLayeredPane();
-        layers.add(showMenu, JLayeredPane.MODAL_LAYER);
+        layers.add(card, JLayeredPane.MODAL_LAYER);
         layers.addComponentListener(new ComponentAdapter() {
             @Override
             public void componentResized(ComponentEvent e) {
-                showMenu.setSize(layers.getSize());
+                card.setSize(layers.getSize());
             }
         });
     }
@@ -207,7 +219,7 @@ public final class MainFrame extends JFrame implements BoardLight, DesktopWindow
      */
     public void takePictures(BooleanSupplier wanted, Consumer<File> onFile) {
         BooleanSupplier free = () -> wanted.getAsBoolean() && !leaveDialog.isOpen() && getContentPane().isVisible()
-                && (showMenu == null || !showMenu.isVisible());
+                && (showMenu == null || !showMenu.isVisible()) && !controls.isVisible();
         PictureDrop drop = new PictureDrop(free, onFile);
         JLayeredPane layers = getLayeredPane();
         layers.add(drop.sign(), JLayeredPane.DRAG_LAYER);
@@ -241,14 +253,32 @@ public final class MainFrame extends JFrame implements BoardLight, DesktopWindow
     }
 
     private void toggleShowMenu() {
-        if (showMenu == null || leaveDialog.isOpen() || !getContentPane().isVisible()) {
+        if (showMenu != null) {
+            controls.close();
+            toggle(showMenu);
+        }
+    }
+
+    /** H: the game waits while somebody reads the controls. In a field for a name H is a letter like any other. */
+    private void toggleControls() {
+        if (KeyboardFocusManager.getCurrentKeyboardFocusManager().getFocusOwner() instanceof JTextComponent) {
             return;
         }
-        if (showMenu.isVisible()) {
-            showMenu.close();
+        toggle(controls);
+        if (controls.isVisible() && current != null) {
+            controls.whenClosed(current.takeBreak());
+        }
+    }
+
+    private void toggle(KeyCard card) {
+        if (leaveDialog.isOpen() || !getContentPane().isVisible()) {
+            return;
+        }
+        if (card.isVisible()) {
+            card.close();
         } else {
-            showMenu.setSize(getLayeredPane().getSize());
-            showMenu.open();
+            card.setSize(getLayeredPane().getSize());
+            card.open();
         }
     }
 
@@ -270,6 +300,7 @@ public final class MainFrame extends JFrame implements BoardLight, DesktopWindow
             if (showMenu != null) {
                 showMenu.close();
             }
+            controls.close();
             leaveDialog.open(current == null ? null : current.leaveWarning(), exitAction);
         }
     }

@@ -23,7 +23,6 @@ import Model.ScarStore;
 import Model.Wounds;
 import View.GamePicture;
 import View.MainFrame;
-import View.ShowMenu;
 import View.game.GameScreen;
 import View.game.HuntScreen;
 import View.screens.HistoryScreen;
@@ -81,7 +80,7 @@ public final class AppController {
                 new AdminAccountStore(DataFiles.adminFile()), this::showHome);
         this.tour = new TourController(frame, frame::showScreen, this::deck, this::showHome);
         this.show = new ShowController(frame, frame::showScreen, this::deck, this::showHome);
-        frame.offerMoments(this::showMoment);
+        frame.offerMoments(moment -> showMoment(() -> show.open(moment)), extra -> showMoment(() -> show.open(extra)));
         // Leave in "Leave Ludo?" (Exit, the close button, Cmd+Q) closes the game
         frame.setExitAction(this::exit);
         frame.takePictures(() -> frame.screen() instanceof HomeScreen, this::openPicture);
@@ -125,13 +124,13 @@ public final class AppController {
     }
 
     /** The talk: from whatever is on the screen to this moment. A running game is kept for Continue. */
-    private void showMoment(ShowMenu.Moment moment) {
+    private void showMoment(Runnable open) {
         autoSave.leave();
         leaveGame.run();
         keepScars();
         leaveGame = () -> { };
         tour.stop();
-        show.open(moment);
+        open.run();
     }
 
     /** Goes on with the saved game. If its values don't fit together it is removed, and Home is shown without it. */
@@ -314,7 +313,7 @@ public final class AppController {
         return screen;
     }
 
-    private static List<ResultsScreen.Place> places(Game game) {
+    static List<ResultsScreen.Place> places(Game game) {
         List<ResultsScreen.Place> places = new ArrayList<>();
         for (Player p : game.ranking()) {
             places.add(new ResultsScreen.Place(p.rank(), p.name(), p.color(), p.isComputer()));
