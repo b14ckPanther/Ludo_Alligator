@@ -17,6 +17,12 @@ import java.awt.CardLayout;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
+import java.awt.Rectangle;
+import java.awt.event.ComponentAdapter;
+import java.awt.event.ComponentEvent;
+import java.awt.event.FocusAdapter;
+import java.awt.event.FocusEvent;
+import javax.swing.JScrollPane;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.GridBagLayout;
@@ -41,6 +47,8 @@ import java.util.Map;
  * click outside closes the panel.
  */
 public final class OptionsCard extends JComponent {
+    /** The height of everything on the panel but the page. */
+    private static final int AROUND_PAGE = 246;
     private static final int CARD_WIDTH = 580;
     private static final int SWITCH_WIDTH = 150;
 
@@ -149,7 +157,7 @@ public final class OptionsCard extends JComponent {
         body.setOpaque(false);
         body.add(soundPage(), Section.SOUND.name());
         body.add(graphicsPage(), Section.GRAPHICS.name());
-        body.add(scenesPage(), Section.SCENES.name());
+        body.add(fitting(scenesPage()), Section.SCENES.name());
         body.add(boardPage(), Section.BOARD.name());
         body.add(gamePage(), Section.GAME.name());
         body.add(displayPage(), Section.DISPLAY.name());
@@ -203,11 +211,35 @@ public final class OptionsCard extends JComponent {
         flag(page, Settings.Flag.SCENES, "Anime scenes", "Off: the game goes on without scenes and films.");
         flag(page, Settings.Flag.FLIGHT, "Opening flight", "The camera flies over a board before its first game.");
         flag(page, Settings.Flag.BULLET_TIME, "Bullet time", "The first capture of a game in slow motion.");
+        flag(page, Settings.Flag.FILM_CAMERA, "Film camera", "The camera follows the pieces and big moments.");
         flag(page, Settings.Flag.GUARDIANS, "Guardians", "Each one comes once in a game, on a six.");
         flag(page, Settings.Flag.DESKTOP, "Out of the window", "The alligator and the die may leave the game.");
         flag(page, Settings.Flag.SUBTITLES, "Subtitles", "The words in the scenes.");
         flag(page, Settings.Flag.TRAILER, "Trailer", "The film when the game opens.");
         return page;
+    }
+
+    /** A long page scrolls when the window is too low for it. */
+    private JComponent fitting(JPanel page) {
+        JScrollPane scroll = Text.scroll(page);
+        scroll.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+        addComponentListener(new ComponentAdapter() {
+            @Override
+            public void componentResized(ComponentEvent e) {
+                body.revalidate();
+            }
+        });
+        JPanel box = new JPanel(new BorderLayout()) {
+            @Override
+            public Dimension getPreferredSize() {
+                Dimension whole = page.getPreferredSize();
+                int free = OptionsCard.this.getHeight() - AROUND_PAGE;
+                return new Dimension(whole.width, free > 0 ? Math.min(whole.height, free) : whole.height);
+            }
+        };
+        box.setOpaque(false);
+        box.add(scroll);
+        return box;
     }
 
     /** One option that is on or off, with its name, the switch and what it does. */
@@ -216,6 +248,12 @@ public final class OptionsCard extends JComponent {
         choice.getAccessibleContext().setAccessibleName(Words.say(title));
         choice.onChange(on -> Settings.set(flag, on));
         flags.put(flag, choice);
+        choice.addFocusListener(new FocusAdapter() {
+            @Override
+            public void focusGained(FocusEvent e) {
+                choice.scrollRectToVisible(new Rectangle(0, -20, choice.getWidth(), choice.getHeight() + 40));
+            }
+        });
         JPanel texts = page();
         add(texts, name(title), 2);
         add(texts, Text.label(about, Theme.ui(500, 13.5f), Theme.CHALK_DIM), 0);

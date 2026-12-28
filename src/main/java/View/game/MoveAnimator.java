@@ -10,6 +10,7 @@ import View.ui.Theme;
 import java.awt.Color;
 import java.awt.geom.Point2D;
 import java.util.List;
+import java.util.function.Supplier;
 
 /**
  * Plays the moves on the board: a piece walks square by square, jumps out
@@ -38,6 +39,20 @@ final class MoveAnimator {
     private double spin;
     /** How fast moves are shown: 1 for a person, less (faster) for a computer player. */
     private double pace = 1;
+
+    /** A walk shorter than this, in milliseconds, is not followed by the film camera. */
+    private static final int FILM_WALK = 480;
+    /** Computers faster than this are not filmed. */
+    private static final double FILM_PACE = 0.5;
+    private static final int SLOW_STEP = 950;
+    private static final int HOME_STAYS = 800;
+    private static final double TURN = 0.06;
+    /** The capture at the end of this walk: who hits, and where. */
+    private Piece hits;
+    private int hitPlace;
+    /** What is slow right now, and what comes after it; both can be cut short. */
+    private Anim.Tween slow;
+    private Runnable afterSlow;
 
     MoveAnimator(BoardView view, BoardEffects effects, PiecePainter pieces) {
         this.view = view;
@@ -101,6 +116,9 @@ final class MoveAnimator {
         int steps = Math.max(1, to - from);
         int perSquare = (int) (Math.max(70, Math.min(160, 1800.0 / steps)) * pace);
         effects.clearTrail();
+        if (films() && steps * perSquare >= FILM_WALK) {
+            view.film().follow(looksAt(piece));
+        }
         if (steps * perSquare > LONGEST_WALK * pace) {
             runAlong(piece, from, to, done);
             return;
@@ -131,7 +149,12 @@ final class MoveAnimator {
                 view.wake();
             }
             view.refresh();
-        }, () -> arrive(piece, to, done));
+        }, () -> {
+            if (view.film() != null) {
+                view.film().back();
+            }
+            arrive(piece, to, done);
+        });
     }
 
     void animatePath(Piece piece, List<Integer> path, Runnable done) {
@@ -173,16 +196,98 @@ final class MoveAnimator {
         Sfx.get().step(at - first);
         Point2D.Double a = view.routePoint(piece, at);
         Point2D.Double b = view.routePoint(piece, at + 1);
+        if (at == to - 1 && films()) {
+            if (isBig(piece, to)) {
+                slowStep(piece, a, b, to, done);
+                return;
+            }
+            view.film().back();
+        }
         jump(piece, a, b, 0.42, ms, () -> {
             view.show(piece, at + 1);
             step(piece, first, at + 1, to, ms, done);
         });
     }
 
+    // ------------------------------------------------------------------ the film camera
+
+    private boolean films() {
+        return pace >= FILM_PACE && view.films();
+    }
+
+    void expectCapture(Piece attacker) {
+        hits = attacker;
+        hitPlace = attacker.position();
+    }
+
+    /** A capture, or the last piece of a color comes home. */
+    private boolean isBig(Piece piece, int to) {
+        return piece == hits && to == hitPlace || to == board.finishIndex() && view.isLastHome(piece);
+    }
+
+    /** The piece while it moves, and then the place where it came down. */
+    private Supplier<Point2D.Double> looksAt(Piece piece) {
+        return () -> view.onStage(view.pointOf(piece));
+    }
+
+    /** The last step before a big moment: slow, high and from close. */
+    private void slowStep(Piece piece, Point2D.Double a, Point2D.Double b, int to, Runnable done) {
+        Point2D.Double middle = new Point2D.Double((a.x + b.x) / 2, (a.y + b.y) / 2);
+        boolean home = to == board.finishIndex();
+        view.film().close(() -> view.onStage(home ? b : middle), b.x < a.x ? TURN : -TURN);
+        slowly(jump(piece, a, b, 0.95, (int) (SLOW_STEP * Math.max(0.7, pace)), this::goOn), () -> {
+            arrive(piece, to, () -> {
+                if (!home) {
+                    done.run(); // the camera stays for the hit
+                    return;
+                }
+                slowly(Anim.delay((int) (HOME_STAYS * Math.max(0.7, pace)), this::goOn), () -> {
+                    view.film().back();
+                    done.run();
+                });
+            });
+        });
+    }
+
+    private void slowly(Anim.Tween tween, Runnable next) {
+        slow = tween;
+        afterSlow = next;
+    }
+
+    private void goOn() {
+        Runnable next = afterSlow;
+        slow = null;
+        afterSlow = null;
+        if (next != null) {
+            next.run();
+        }
+    }
+
+    /** Ends the slow moment at once. */
+    void skipFilm() {
+        if (view.film() == null) {
+            return;
+        }
+        while (slow != null) {
+            slow.cancel();
+            goOn();
+        }
+        view.film().back();
+    }
+
+    /** The screen is left: nothing comes after the slow moment. */
+    void dropFilm() {
+        if (slow != null) {
+            slow.cancel();
+        }
+        slow = null;
+        afterSlow = null;
+    }
+
     /** Moves the piece in a small arc from a to b. */
-    private void jump(Piece piece, Point2D.Double a, Point2D.Double b, double height, int ms, Runnable done) {
+    private Anim.Tween jump(Piece piece, Point2D.Double a, Point2D.Double b, double height, int ms, Runnable done) {
         walking = piece;
-        Anim.run(ms, Anim.Ease.LINEAR, t -> {
+        return Anim.run(ms, Anim.Ease.LINEAR, t -> {
             double e = Anim.Ease.IN_OUT_CUBIC.apply(t);
             walkAt = new Point2D.Double(Anim.lerp(a.x, b.x, e), Anim.lerp(a.y, b.y, e));
             hop = Math.sin(Math.PI * t) * height;
@@ -252,7 +357,9 @@ final class MoveAnimator {
      * grows and fades, and the board shakes a little.
      */
     void animateCapture(Piece attacker, Piece victim, Runnable done) {
-        if (Quality.particles()) {
+        hits = null;
+        boolean close = view.film() != null && view.film().isClose();
+        if (Quality.particles() && !close) {
             // the attacker jumps up and comes down on the other piece
             Point2D.Double on = view.pointOf(attacker);
             walking = attacker;
@@ -272,7 +379,15 @@ final class MoveAnimator {
             return;
         }
         Sfx.get().play(Sfx.Sound.CAPTURE);
-        strike(attacker, victim, done);
+        if (close) {
+            Sfx.get().playClip("cutin/slam", 0.8f);
+        }
+        strike(attacker, victim, () -> {
+            if (close) {
+                view.film().back();
+            }
+            done.run();
+        });
     }
 
     private void strike(Piece attacker, Piece victim, Runnable done) {
