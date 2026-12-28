@@ -393,6 +393,9 @@ final class DamascusBoard {
 
     void setWeather(WeatherLayer weather) {
         this.weather = weather;
+        if (weather != null && room != null && plain == null && worn == null) {
+            plain = new Still(room, sharp, gleam); // it comes in the middle of a game: the room is there already
+        }
     }
 
     void weatherWaitsFor(BooleanSupplier other) {

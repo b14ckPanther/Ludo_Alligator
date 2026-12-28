@@ -58,6 +58,8 @@ import java.awt.Point;
 import java.awt.FileDialog;
 import java.awt.Frame;
 import java.awt.event.ActionEvent;
+import java.awt.event.MouseEvent;
+import java.awt.event.InputEvent;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
@@ -545,7 +547,7 @@ public final class GameScreen extends Screen implements GameListener, Playable {
     /** L: the lecturer is coming. The same game with the look of iteration 3, and L again brings today's back. */
     private void onOldLook() {
         // powers, teams, the duel and the tour are newer than that, so they have no old look
-        boolean known = powerLayer == null && !game.teams().areOn() && !tour;
+        boolean known = powerLayer == null && !game.teams().areOn() && (!tour || showsOldLook);
         if (known && game.isStarted() && !isPaused() && !flight.isOpen() && !startRollCard.isOpen()
                 && !recapCard.isOpen() && !duel.isOpen()) {
             looks.turn();
@@ -988,7 +990,13 @@ public final class GameScreen extends Screen implements GameListener, Playable {
 
     // ------------------------------------------------------------------ the three-minute tour
 
+    private static final int THROW_MILLIS = 1200;
+    /** How long {@link #showWeather} takes. */
+    public static final int WEATHER_MILLIS = (int) (WeatherLayer.showSeconds() * 1000);
+
     private boolean tour;
+    /** The show turns the old look on, which the tour doesn't have. */
+    private boolean showsOldLook;
 
     /** This is the tour: no tips, and nothing is said about saving. */
     public void asTour() {
@@ -1007,7 +1015,7 @@ public final class GameScreen extends Screen implements GameListener, Playable {
 
     @Override
     public boolean isResting() {
-        return !isPaused() && sequencer.isIdle();
+        return !isPaused() && sequencer.isIdle() && !looks.isBusy() && !throwLayer.isHolding();
     }
 
     @Override
@@ -1037,6 +1045,71 @@ public final class GameScreen extends Screen implements GameListener, Playable {
     @Override
     public void pressAnswer(int answer) {
         questionDialog.choose(answer);
+    }
+
+    /** Uses the power of the player, like P and a click on the first piece it can be used on. */
+    public void pressPower() {
+        if (!aiming) {
+            onPower();
+        }
+        if (aiming) {
+            onPiecePicked(game.powerUses().get(0).piece());
+        }
+    }
+
+    /** Turns the x-ray on or off, like X. */
+    public void pressXray() {
+        onXray();
+    }
+
+    /** Goes to the look of iteration 3 or back, like L. The show may do it, though it is a tour. */
+    public void pressOldLook() {
+        showsOldLook = true;
+        onOldLook();
+    }
+
+    public boolean isOldLook() {
+        return looks.isOld();
+    }
+
+    /** The flight over this board, also if it was seen before. {@code done} runs after it. */
+    public void playFlight(Runnable done) {
+        flight.show(Settings.board(), game.board().size(), done);
+    }
+
+    /** One weather after the other, each for a few seconds, whatever is chosen in the options. */
+    public void showWeather() {
+        boardView.showWeather();
+    }
+
+    /** The mouse takes the dice, shakes them and throws them on the board, with the events of a real one. */
+    public void throwDice() {
+        Point from = new Point(dice.getWidth() / 2, dice.getHeight() / 2);
+        Point to = SwingUtilities.convertPoint(boardView, boardView.getWidth() / 2, boardView.getHeight() / 2, dice);
+        mouse(MouseEvent.MOUSE_PRESSED, from);
+        Anim.run(THROW_MILLIS, Anim.Ease.LINEAR, t -> mouse(MouseEvent.MOUSE_DRAGGED, HandPath.at(from, to, t)),
+                () -> mouse(MouseEvent.MOUSE_RELEASED, HandPath.at(from, to, 1)));
+    }
+
+    private void mouse(int what, Point at) {
+        dice.dispatchEvent(new MouseEvent(dice, what, System.currentTimeMillis(), InputEvent.BUTTON1_DOWN_MASK, at.x, at.y,
+                1, false, MouseEvent.BUTTON1));
+    }
+
+    /** Somebody reads the controls: like the pause, but a film that runs goes on. */
+    @Override
+    public Runnable takeBreak() {
+        boolean scene = flight.isOpen() || teamScene.isOpen() || film.isOpen() || cutIn.isOpen() || lineCutIn.isOpen()
+                || guardian.isOpen();
+        if (isPaused() || scene || looks.isBusy()) {
+            return () -> { };
+        }
+        actions.pause();
+        return () -> {
+            if (isPaused()) {
+                actions.resume();
+            }
+        };
     }
 
     /** A game that is still being played is not kept if the window closes (like Quit, P-CTL-2). */

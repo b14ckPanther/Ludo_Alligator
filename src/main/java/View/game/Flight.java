@@ -88,8 +88,22 @@ final class Flight extends JComponent {
         if (!isDue(film)) {
             return false;
         }
-        close();
         SHOWN.add(film);
+        begin(film, done);
+        return true;
+    }
+
+    /** Plays the flight also if it was seen before or is turned off in the options. */
+    void show(Settings.Board look, int size, Runnable done) {
+        if (Quality.scenes()) {
+            begin(path(look, size), done);
+        } else {
+            done.run();
+        }
+    }
+
+    private void begin(String film, Runnable done) {
+        close();
         after = done;
         openedAt = System.nanoTime();
         firstPicture = -1;
@@ -100,7 +114,6 @@ final class Flight extends JComponent {
         setOpaque(true); // nothing under it has to be painted
         setVisible(true);
         clock.start();
-        return true;
     }
 
     private void tick() {

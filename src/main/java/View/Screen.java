@@ -53,6 +53,15 @@ public abstract class Screen extends JPanel {
         return null;
     }
 
+    /**
+     * A card with help lies over the screen now. A game stops its clocks for it.
+     *
+     * @return ends the break
+     */
+    public Runnable takeBreak() {
+        return () -> { };
+    }
+
     private Runnable reset = () -> { };
 
     /** What Ctrl/Cmd+R and F5 do on this screen. Only Home and the three-minute tour have something for it. */
