@@ -233,6 +233,11 @@ final class DamascusBoard {
         return kept;
     }
 
+    /** The camera goes back at once, for a board that will stand still. */
+    void rest() {
+        camera.rest();
+    }
+
     void paintRoom(Graphics2D g, int w, int h) {
         if (w <= 0 || h <= 0) {
             return;

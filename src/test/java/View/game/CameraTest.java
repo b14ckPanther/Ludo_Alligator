@@ -35,4 +35,16 @@ class CameraTest {
         camera.update(0.1);
         assertTrue(camera.closeness() > 0.2 && camera.closeness() <= 1);
     }
+
+    @Test
+    void restBringsItBackAtOnce() {
+        Camera camera = new Camera();
+        camera.push(10, 10, 1.3, 5);
+        camera.update(0.4);
+        assertFalse(camera.atRest());
+        camera.rest();
+        assertTrue(camera.atRest());
+        camera.update(0.4);
+        assertTrue(camera.atRest());
+    }
 }

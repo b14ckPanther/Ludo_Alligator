@@ -94,6 +94,7 @@ public final class HuntScreen extends Screen implements HuntListener {
     private final QuestionDialog questionDialog;
     private final FilmScene film = new FilmScene();
     private final HuntCutIn cutIn = new HuntCutIn();
+    private final BreakOut breakOut = new BreakOut();
     /** Whose bite and whose hit already had its scene: each player has one of both in a hunt. */
     private final Map<HuntCutIn.Scene, Set<PlayerColor>> scenesShown = new EnumMap<>(HuntCutIn.Scene.class);
     private final int pictures;
@@ -147,6 +148,7 @@ public final class HuntScreen extends Screen implements HuntListener {
         layers.add(base, JLayeredPane.DEFAULT_LAYER);
         layers.add(questionDialog, JLayeredPane.MODAL_LAYER);
         layers.add(cutIn, JLayeredPane.MODAL_LAYER);
+        layers.add(breakOut, JLayeredPane.MODAL_LAYER);
         layers.add(film, JLayeredPane.MODAL_LAYER);
         cutIn.behind(base::paint);
         pictures = CaptureCutIn.prepare(hunt.players().stream().map(Player::color).toList());
@@ -329,6 +331,8 @@ public final class HuntScreen extends Screen implements HuntListener {
             film.skip();
         } else if (cutIn.isOpen()) {
             cutIn.skip();
+        } else if (breakOut.isOpen()) {
+            breakOut.skip();
         } else if (rules.isOpen()) {
             rules.go();
         } else if (questionDialog.isShowingResult()) {
@@ -362,6 +366,8 @@ public final class HuntScreen extends Screen implements HuntListener {
             film.skip();
         } else if (cutIn.isOpen()) {
             cutIn.skip();
+        } else if (breakOut.isOpen()) {
+            breakOut.skip();
         } else if (rules.isOpen()) {
             rules.go();
         } else if (endCard.isOpen()) {
@@ -510,6 +516,7 @@ public final class HuntScreen extends Screen implements HuntListener {
     public void onShow() {
         boardView.playIntro();
         Sfx.get().loadClips(HuntLayer.SOUNDS);
+        Sfx.get().loadClips(BreakOut.CLIPS);
         Sfx.get().score("hunt/calm");
         boardView.setTurn(shown.color());
         boardView.setAmbient(true);
@@ -523,6 +530,7 @@ public final class HuntScreen extends Screen implements HuntListener {
         tips.close();
         film.close();
         cutIn.close();
+        breakOut.close();
         CaptureCutIn.letGo(pictures);
         endCard.close();
         rules.close();
@@ -655,7 +663,7 @@ public final class HuntScreen extends Screen implements HuntListener {
                 say("It is furious: it bites two now", Theme.DANGER);
                 Sfx.get().score("hunt/fury");
                 boardView.strike(layer.headPoint());
-                layer.breakSquares(squares, then);
+                layer.breakSquares(squares, () -> breakFree(then));
             }
         });
     }
@@ -691,6 +699,17 @@ public final class HuntScreen extends Screen implements HuntListener {
                 boardView.hold(false);
                 done.run();
             });
+        });
+    }
+
+    /** Furious, it breaks out of the game itself. The board stands still under it. */
+    private void breakFree(Runnable done) {
+        boardView.hideTip();
+        boardView.rest(); // the window may get another size while the board stands still
+        boardView.hold(true);
+        breakOut.play(() -> {
+            boardView.hold(false);
+            done.run();
         });
     }
 

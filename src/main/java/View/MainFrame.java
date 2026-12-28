@@ -50,7 +50,7 @@ import java.util.List;
  * {@link #showScreen(Screen)}. The camera walks out of the old screen
  * and through the light of the gate into the new one, and the animated background stays behind all of them.
  */
-public final class MainFrame extends JFrame implements BoardLight {
+public final class MainFrame extends JFrame implements BoardLight, DesktopWindow {
     private static final boolean MAC = System.getProperty("os.name", "").toLowerCase().contains("mac");
     private static final BufferedImage GATE_LIGHT = Stage.light();
     private final Stage stage = new Stage();
@@ -64,6 +64,15 @@ public final class MainFrame extends JFrame implements BoardLight {
     private Rectangle windowedBounds;
     /** The full screen of macOS; null on other systems. */
     private final MacFullScreen mac = MAC ? MacFullScreen.of(this, this::macChanged) : null;
+
+    /** macOS tells when the window arrived; if it doesn't, the game goes on after this time. */
+    private static final int STEP_MILLIS = 2500;
+    /** True while a scene plays over the desktop: the option Fullscreen stays, only the window is smaller. */
+    private boolean steppedBack;
+    /** Where the window was before it stepped back, or on macOS where it is without the full screen; null before that. */
+    private Rectangle placeBefore;
+    /** Runs once when macOS has taken the window out of the full screen. */
+    private Runnable whenOut;
 
     public MainFrame() {
         super("Ludo - Alligator");
@@ -191,6 +200,9 @@ public final class MainFrame extends JFrame implements BoardLight {
      * again; the screen in it stays as it was.
      */
     public void setFullscreen(boolean on) {
+        if (steppedBack) {
+            return; // comeBack() follows the option
+        }
         if (mac != null) {
             fullscreen = on;
             if (isShowing()) {
@@ -237,6 +249,14 @@ public final class MainFrame extends JFrame implements BoardLight {
 
     /** The player went in or out with the green button or a gesture: the option follows. */
     private void macChanged(boolean on) {
+        if (steppedBack) {
+            Runnable next = whenOut;
+            whenOut = null;
+            if (!on && next != null) {
+                next.run();
+            }
+            return;
+        }
         fullscreen = on;
         Settings.Window now = on ? Settings.Window.FULLSCREEN : Settings.Window.WINDOWED;
         if (Settings.window() != now) {
@@ -244,6 +264,68 @@ public final class MainFrame extends JFrame implements BoardLight {
         }
         stage.revalidate();
         stage.repaint();
+    }
+
+    @Override
+    public boolean canStepBack() {
+        return isShowing() && (mac != null || !MAC);
+    }
+
+    @Override
+    public void stepBack(Runnable arrived) {
+        if (steppedBack || !fullscreen || !canStepBack()) {
+            SwingUtilities.invokeLater(arrived);
+            return;
+        }
+        steppedBack = true;
+        Rectangle screen = getGraphicsConfiguration().getBounds();
+        placeBefore = null;
+        Runnable small = () -> {
+            placeBefore = getBounds();
+            Dimension least = getMinimumSize();
+            int w = Math.min(screen.width, Math.max(least.width, screen.width * 58 / 100));
+            int h = Math.min(screen.height, Math.max(least.height, screen.height * 66 / 100));
+            setBounds(screen.x + Math.max(0, screen.width - w - screen.width / 40), screen.y + (screen.height - h) / 2,
+                    w, h);
+            validate();
+            arrived.run();
+        };
+        if (mac == null) {
+            small.run();
+            return;
+        }
+        whenOut = small;
+        mac.set(false);
+        Anim.delay(STEP_MILLIS, () -> {
+            if (whenOut == small) {
+                whenOut = null;
+                small.run();
+            }
+        });
+    }
+
+    @Override
+    public void comeBack() {
+        if (!steppedBack) {
+            return;
+        }
+        steppedBack = false;
+        whenOut = null;
+        if (placeBefore != null) {
+            setBounds(placeBefore);
+        }
+        boolean full = Settings.window() == Settings.Window.FULLSCREEN;
+        if (mac != null) {
+            fullscreen = full;
+            mac.set(full);
+        } else if (!full) {
+            setFullscreen(false);
+        }
+        validate();
+        stage.repaint();
+        if (current != null) {
+            current.requestFocusInWindow();
+        }
     }
 
     /** On macOS: the window becomes the screen's fullscreen window (no menu bar, no Dock). */

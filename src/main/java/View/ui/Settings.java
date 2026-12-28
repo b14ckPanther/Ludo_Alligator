@@ -78,6 +78,8 @@ public final class Settings {
     public enum Flag {
         /** The anime scenes and films during a game. */
         SCENES(true),
+        /** The alligator may come out of the window onto the desktop. */
+        DESKTOP(true),
         /** The trailer when the game is opened. */
         TRAILER(true),
         /** The words in the scenes. */
