@@ -6,6 +6,7 @@ import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Cursor;
 import java.awt.Dimension;
+import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
@@ -147,7 +148,12 @@ public class Segmented<T> extends A11yComponent {
             g.setStroke(new BasicStroke(2f));
             g.draw(DamascusCard.plate(1, 1, w - 2, h - 2, 10));
         }
-        g.setFont(Theme.ui(600, 14f));
+        Font font = Theme.ui(600, 14f);
+        double room = seg - 14 - (icons == null ? 0 : ICON + ICON_GAP);
+        for (T option : options) {
+            font = Text.shrink(g, font, label.apply(option), room); // big letters in a small window
+        }
+        g.setFont(font);
         FontMetrics fm = g.getFontMetrics();
         for (int i = 0; i < options.size(); i++) {
             String s = label.apply(options.get(i));

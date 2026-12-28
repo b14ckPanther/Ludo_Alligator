@@ -173,7 +173,11 @@ public final class Text {
     }
 
     public static JScrollPane scroll(Component view) {
-        JScrollPane sp = new JScrollPane(view);
+        return dressed(new JScrollPane(view));
+    }
+
+    /** The same look for a scroll pane that was made somewhere else. */
+    static JScrollPane dressed(JScrollPane sp) {
         sp.setOpaque(false);
         sp.getViewport().setOpaque(false);
         sp.setBorder(BorderFactory.createEmptyBorder());

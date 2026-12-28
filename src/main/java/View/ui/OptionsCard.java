@@ -11,6 +11,7 @@ import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.KeyStroke;
+import javax.swing.Scrollable;
 import javax.swing.Timer;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
@@ -51,6 +52,8 @@ public final class OptionsCard extends JComponent {
     private static final int AROUND_PAGE = 246;
     private static final int CARD_WIDTH = 580;
     private static final int SWITCH_WIDTH = 150;
+    /** The least room between what an option does and its switch. */
+    private static final int SWITCH_GAP = 12;
 
     /** The parts of the panel, in the order of the tabs. */
     public enum Section {
@@ -162,7 +165,7 @@ public final class OptionsCard extends JComponent {
         body.add(fitting(scenesPage()), Section.SCENES.name());
         body.add(boardPage(), Section.BOARD.name());
         body.add(gamePage(), Section.GAME.name());
-        body.add(displayPage(), Section.DISPLAY.name());
+        body.add(fitting(displayPage()), Section.DISPLAY.name());
         add(card, body, 18);
 
         GameButton done = new GameButton("Done", Icon.CHECK, GameButton.Variant.PRIMARY).size(42, 15f)
@@ -223,7 +226,13 @@ public final class OptionsCard extends JComponent {
 
     /** A long page scrolls when the window is too low for it. */
     private JComponent fitting(JPanel page) {
-        JScrollPane scroll = Text.scroll(page);
+        JScrollPane scroll = Text.dressed(new JScrollPane(page) {
+            /** The panel hears it when a text on the page needs more or fewer lines. */
+            @Override
+            public boolean isValidateRoot() {
+                return false;
+            }
+        });
         scroll.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
         addComponentListener(new ComponentAdapter() {
             @Override
@@ -258,9 +267,11 @@ public final class OptionsCard extends JComponent {
         });
         JPanel texts = page();
         add(texts, name(title), 2);
-        add(texts, Text.label(about, Theme.ui(500, 13.5f), Theme.CHALK_DIM), 0);
+        int room = CARD_WIDTH - 56 - SWITCH_GAP - SWITCH_WIDTH;
+        add(texts, hint(about, room), 0);
         JPanel line = row();
         line.add(texts);
+        line.add(Box.createRigidArea(new Dimension(SWITCH_GAP, 0)));
         line.add(Box.createHorizontalGlue());
         line.add(new JPanel(new BorderLayout()) {
             {
@@ -373,7 +384,7 @@ public final class OptionsCard extends JComponent {
     }
 
     private static JPanel page() {
-        JPanel page = new JPanel();
+        JPanel page = new Page();
         page.setOpaque(false);
         page.setLayout(new BoxLayout(page, BoxLayout.Y_AXIS));
         return page;
@@ -391,7 +402,13 @@ public final class OptionsCard extends JComponent {
     }
 
     private static JComponent hint(String text) {
-        return Text.wrapping(text, Theme.ui(500, 13.5f), Theme.CHALK_DIM, CARD_WIDTH - 56);
+        return hint(text, CARD_WIDTH - 56);
+    }
+
+    private static JComponent hint(String text, int width) {
+        JComponent area = Text.wrapping(text, Theme.ui(500, 13.5f), Theme.CHALK_DIM, width);
+        area.setSize(width, Short.MAX_VALUE); // so it knows from the start how many lines it needs
+        return area;
     }
 
     private static void add(JPanel card, JComponent part, int gapAfter) {
@@ -449,6 +466,19 @@ public final class OptionsCard extends JComponent {
             accessibleContext.setAccessibleName(Words.say("Options"));
         }
         return accessibleContext;
+    }
+
+    /** A page is never wider than the room it has, also when it scrolls. */
+    private static final class Page extends JPanel implements Scrollable {
+        @Override public Dimension getPreferredScrollableViewportSize() { return getPreferredSize(); }
+
+        @Override public int getScrollableUnitIncrement(Rectangle seen, int orientation, int direction) { return 18; }
+
+        @Override public int getScrollableBlockIncrement(Rectangle seen, int orientation, int direction) { return seen.height; }
+
+        @Override public boolean getScrollableTracksViewportWidth() { return true; }
+
+        @Override public boolean getScrollableTracksViewportHeight() { return false; }
     }
 
     /** A small icon in front of the title. */
