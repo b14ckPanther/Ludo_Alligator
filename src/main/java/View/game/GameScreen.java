@@ -117,6 +117,8 @@ public final class GameScreen extends Screen implements GameListener, Playable {
     /** How fast computer turns are shown: Normal, Fast and Turbo. */
     private static final double[] COMPUTER_PACE = {0.6, 0.3, 0.1};
     private static final String[] SPEED_NAMES = {"Normal", "Fast", "Turbo"};
+    /** The room between "Computer" and the choice of its speed. */
+    private static final int SPEED_GAP = 12;
     /** The chosen computer speed; it is kept for the next game. -1 = not chosen yet. */
     private static int chosenSpeed = -1;
     private int computerSpeed;
@@ -1620,7 +1622,17 @@ public final class GameScreen extends Screen implements GameListener, Playable {
 
     /** A row with a Normal / Fast / Turbo choice for the computer players. */
     private JComponent speedRow() {
-        Segmented<Integer> speed = new Segmented<>(List.of(0, 1, 2), i -> SPEED_NAMES[i], computerSpeed);
+        JPanel name = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
+        Segmented<Integer> speed = new Segmented<>(List.of(0, 1, 2), i -> SPEED_NAMES[i], computerSpeed) {
+            /** Big letters make it wide: it takes only the room that "Computer" leaves. */
+            @Override
+            public Dimension getPreferredSize() {
+                Dimension whole = super.getPreferredSize();
+                int row = getParent() == null ? 0 : getParent().getWidth();
+                int room = row - name.getPreferredSize().width - SPEED_GAP;
+                return new Dimension(row > 0 ? Math.min(whole.width, room) : whole.width, whole.height);
+            }
+        };
         speed.setFocusable(false); // Space must roll the dice
         speed.getAccessibleContext().setAccessibleName(Words.say("Computer speed"));
         speed.setToolTipText(Words.say("Computer speed (S)"));
@@ -1633,14 +1645,12 @@ public final class GameScreen extends Screen implements GameListener, Playable {
                 boardView.setPace(pace);
             }
         });
-        JPanel row = new JPanel(new BorderLayout(12, 0));
+        JPanel row = new JPanel(new BorderLayout(SPEED_GAP, 0));
         row.setOpaque(false);
-        JPanel name = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
         name.setOpaque(false);
         name.add(new IconLabel(Icon.BOT));
         name.add(Text.label("Computer", Theme.ui(600, 13f), Theme.CHALK_DIM));
         row.add(name, BorderLayout.WEST);
-        speed.setPreferredSize(new Dimension(228, 32));
         row.add(speed, BorderLayout.EAST);
         row.setBorder(BorderFactory.createEmptyBorder(6, 0, 0, 0));
         row.setMaximumSize(new Dimension(Integer.MAX_VALUE, 40));
