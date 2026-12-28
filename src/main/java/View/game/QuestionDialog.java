@@ -54,6 +54,39 @@ final class QuestionDialog extends JComponent {
 
     private enum State { HIDDEN, ASKING, RESULT }
 
+    /** What the card says about the question: it is not the same in every mode. */
+    interface Wording {
+        /** After the level, for example: 2 squares forward or back. */
+        String stake(Question q);
+
+        String whenRight(Question q);
+
+        String whenWrong(Question q);
+    }
+
+    /** A normal game: the answer moves the piece. */
+    private static final Wording SQUARES = new Wording() {
+        private String squares(Question q) {
+            int steps = q.level().steps();
+            return steps + (steps == 1 ? " square" : " squares");
+        }
+
+        @Override
+        public String stake(Question q) {
+            return squares(q) + " forward or back";
+        }
+
+        @Override
+        public String whenRight(Question q) {
+            return "The piece moves forward up to " + squares(q) + ".";
+        }
+
+        @Override
+        public String whenWrong(Question q) {
+            return "The piece moves back up to " + squares(q) + ".";
+        }
+    };
+
     /** The card is always 620 px wide; its height follows the text in it. */
     private final JPanel card = new JPanel() {
         @Override
@@ -72,6 +105,7 @@ final class QuestionDialog extends JComponent {
     private final Timer ticker;
     private long lastTick = -1;
     private final IntConsumer onAnswer;
+    private final Wording wording;
 
     /** The wood of the card, kept as a picture; EDGE is the room round it for the shadow. */
     private static final int EDGE = 30;
@@ -89,7 +123,12 @@ final class QuestionDialog extends JComponent {
 
     /** @param onAnswer gets 0-3 for A-D, or -1 if the time ran out */
     QuestionDialog(IntConsumer onAnswer) {
+        this(onAnswer, SQUARES);
+    }
+
+    QuestionDialog(IntConsumer onAnswer, Wording wording) {
         this.onAnswer = onAnswer;
+        this.wording = wording;
         setOpaque(false);
         setVisible(false);
         setLayout(new GridBagLayout());
@@ -152,9 +191,7 @@ final class QuestionDialog extends JComponent {
         state = State.ASKING;
         computerAnswers = player.isComputer();
         Color level = BoardView.questionColor(q.level());
-        int steps = q.level().steps();
-        levelLabel.setText(q.level().displayName() + " question: " + steps
-                + (steps == 1 ? " square" : " squares") + " forward or back");
+        levelLabel.setText(q.level().displayName() + " question: " + wording.stake(q));
         levelLabel.setForeground(level);
         playerLabel.setText(player.name() + (q.topic().isBlank() ? "" : ", topic: " + q.topic()));
         questionText.setText(q.text());
@@ -257,17 +294,15 @@ final class QuestionDialog extends JComponent {
             row.mark(row.index == q.correctIndex(), row.index == chosen);
         }
         Sfx.get().play(correct ? Sfx.Sound.CORRECT : Sfx.Sound.WRONG);
-        int steps = q.level().steps();
-        String squares = steps == 1 ? " square" : " squares";
         if (correct) {
             resultLabel.setText("Right answer!");
             resultLabel.setForeground(Theme.SUCCESS);
-            resultDetail.setText("The piece moves forward up to " + steps + squares + ".");
+            resultDetail.setText(wording.whenRight(q));
         } else {
             resultLabel.setText(chosen < 0 ? "Time is up." : "Wrong answer.");
             resultLabel.setForeground(Theme.DANGER);
             resultDetail.setText("The right answer is " + Question.letter(q.correctIndex()) + ": "
-                    + q.correctAnswer() + ". The piece moves back up to " + steps + squares + ".");
+                    + q.correctAnswer() + ". " + wording.whenWrong(q));
         }
         resultLabel.setVisible(true);
         resultDetail.setForeground(Theme.CHALK_DIM);
@@ -386,6 +421,8 @@ final class QuestionDialog extends JComponent {
             MouseAdapter mouse = new MouseAdapter() {
                 @Override public void mouseEntered(MouseEvent e) { setHover(true); }
                 @Override public void mouseExited(MouseEvent e) { setHover(false); }
+                // the moment the button goes down: a click that slides a little is no mouseClicked for Swing
+                @Override public void mousePressed(MouseEvent e) { choose(index); }
                 @Override public void mouseClicked(MouseEvent e) { choose(index); }
             };
             addMouseListener(mouse);

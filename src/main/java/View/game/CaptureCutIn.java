@@ -70,7 +70,7 @@ final class CaptureCutIn extends JComponent {
     }
 
     /** What a player says when their piece is captured. */
-    private static String shock(PlayerColor color) {
+    static String shock(PlayerColor color) {
         return switch (color) {
             case RED -> "לא יכול להיות!";
             case GREEN -> "בלתי אפשרי!";
@@ -531,6 +531,12 @@ final class CaptureCutIn extends JComponent {
         double s = k * (1 + 1.5 * (1 - Anim.Ease.OUT_CUBIC.apply(Anim.clamp01(t / 0.11))));
         g.drawImage(picture, new AffineTransform(s, 0, 0, s, x - letters * k / 2 - picture.getWidth() * s / 2,
                 y - picture.getHeight() * s / 2), null);
+    }
+
+    /** The same, with the middle of the words at x. */
+    static void sayInTheMiddle(Graphics2D g, String text, double x, double y, double size, double most, double t) {
+        double letters = word(text).getWidth() - 2 * WORD_EDGE;
+        say(g, text, x + letters * Math.min(size / WORD_SIZE, most / letters) / 2, y, size, most, t);
     }
 
     /** Where the screen is shaken to. It jumps 30 times a second, whatever the frame rate is. */

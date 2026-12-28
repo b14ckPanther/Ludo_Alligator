@@ -124,6 +124,11 @@ final class DamascusBoard {
         return projection;
     }
 
+    /** The camera of the picture, for things that stand up from the board. */
+    double[][] camera3D() {
+        return projection.withHeight(top + wide * 0.3125 - offset().y);
+    }
+
     private Point offset() {
         Component stage = stage();
         return stage == view ? new Point() : SwingUtilities.convertPoint(view, 0, 0, stage);

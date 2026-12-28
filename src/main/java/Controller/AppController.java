@@ -11,12 +11,14 @@ import Model.Game;
 import Model.GameConfig;
 import Model.GameRecord;
 import Model.HistoryRepository;
+import Model.Hunt;
 import Model.Player;
 import Model.QuestionDeck;
 import Model.SavedGame;
 import Model.SavedGameStore;
 import View.MainFrame;
 import View.game.GameScreen;
+import View.game.HuntScreen;
 import View.screens.HistoryScreen;
 import View.screens.HomeScreen;
 import View.screens.HowToPlayScreen;
@@ -47,6 +49,7 @@ public final class AppController {
     private final AutoSave autoSave = new AutoSave(savedGames);
     private final AdminController admin;
     private GameConfig lastConfig;
+    private GameConfig lastTeam;
 
     public AppController(MainFrame frame) {
         this.frame = frame;
@@ -83,6 +86,7 @@ public final class AppController {
         HomeScreen home = new HomeScreen(this::showSetup, this::showGuide, this::showHistory, admin::showSignIn,
                 frame::requestExit);
         home.whenLookChanges(this::showHome);
+        home.whenHunt(this::showHuntSetup);
         savedGames.load().ifPresent(saved -> home.offerSaved(saved, () -> continueGame(saved)));
         frame.showScreen(home);
     }
@@ -116,6 +120,21 @@ public final class AppController {
     /** Opens the setup screen, filled with the last game's players if there was one. */
     public void showSetup() {
         frame.showScreen(new SetupScreen(lastConfig, this::startGame, this::showHome));
+    }
+
+    public void showHuntSetup() {
+        frame.showScreen(SetupScreen.forHunt(lastTeam, this::startHunt, this::showHome));
+    }
+
+    /** The Hunt is a mode of its own: it is not saved and doesn't go to the game history. */
+    void startHunt(GameConfig team) {
+        lastTeam = team;
+        Hunt hunt = new Hunt(team.seats(), deck(), random);
+        HuntController controller = new HuntController(hunt, new ComputerPlayer(random), this::showHome,
+                () -> startHunt(team));
+        HuntScreen screen = new HuntScreen(hunt, frame, controller);
+        controller.attach(screen);
+        frame.showScreen(screen, controller::begin);
     }
 
     /** Called by the setup screen with a config that already passed the checks. */

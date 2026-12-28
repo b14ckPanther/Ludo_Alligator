@@ -4,9 +4,8 @@
 # The jar isn't in git: the finished one is on the Releases page.
 name: Jar check
 
+# Runs on every pull request. macOS runs when we start it by hand.
 on:
-  push:
-    branches: [main, T1.14-jar-windows-macos]
   pull_request:
   workflow_dispatch:
 
@@ -15,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest, ubuntu-latest]
+        os: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '["windows-latest", "macos-latest", "ubuntu-latest"]' || '["windows-latest", "ubuntu-latest"]') }}
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4

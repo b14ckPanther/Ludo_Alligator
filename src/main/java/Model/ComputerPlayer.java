@@ -104,6 +104,15 @@ public final class ComputerPlayer {
         return wrong >= question.correctIndex() ? wrong + 1 : wrong;
     }
 
+    /** The piece it moves in The Hunt: to a safe square if it can, and else to the side with the biggest wound. */
+    public Piece choosePiece(Hunt hunt) {
+        return hunt.movable().stream().max(Comparator.comparingInt(piece -> {
+            List<Integer> path = hunt.path(piece);
+            int to = path.get(path.size() - 1);
+            return (hunt.isSafe(to) ? 3 : 0) + hunt.levelAt(to).steps();
+        })).orElseThrow();
+    }
+
     /** For a push-back surprise: the opponent piece closest to its finish. */
     public Piece choosePushTarget(List<Piece> targets) {
         return targets.stream().max(Comparator.comparingInt(Piece::position)).orElseThrow();

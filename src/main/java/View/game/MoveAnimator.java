@@ -9,6 +9,7 @@ import View.ui.Theme;
 
 import java.awt.Color;
 import java.awt.geom.Point2D;
+import java.util.List;
 
 /**
  * Plays the moves on the board: a piece walks square by square, jumps out
@@ -131,6 +132,29 @@ final class MoveAnimator {
             }
             view.refresh();
         }, () -> arrive(piece, to, done));
+    }
+
+    void animatePath(Piece piece, List<Integer> path, Runnable done) {
+        effects.clearTrail();
+        pathStep(piece, path, 0, done);
+    }
+
+    private void pathStep(Piece piece, List<Integer> path, int i, Runnable done) {
+        if (i == path.size() - 1) {
+            land(piece, path.get(i), done);
+            return;
+        }
+        Sfx.get().step(i);
+        jump(piece, view.routePoint(piece, path.get(i)), view.routePoint(piece, path.get(i + 1)), 0.42,
+                (int) (160 * pace), () -> {
+                    view.show(piece, path.get(i + 1));
+                    pathStep(piece, path, i + 1, done);
+                });
+    }
+
+    void animateJump(Piece piece, Point2D.Double from, int to, Runnable done) {
+        effects.clearTrail();
+        jump(piece, from, view.routePoint(piece, to), 2.6, 650, () -> land(piece, to, done));
     }
 
     private void arrive(Piece piece, int to, Runnable done) {

@@ -1,0 +1,716 @@
+package View.game;
+
+import Model.DiceRoll;
+import Model.Hunt;
+import Model.HuntListener;
+import Model.HuntPhase;
+import Model.HuntStage;
+import Model.Piece;
+import Model.Player;
+import Model.PlayerColor;
+import Model.Question;
+import Model.QuestionLevel;
+import Model.Square;
+import Model.Board;
+import View.MainFrame;
+import View.Screen;
+import View.ui.Anim;
+import View.ui.GameButton;
+import View.ui.Icons.Icon;
+import View.ui.Quality;
+import View.ui.Sfx;
+import View.ui.Surface;
+import View.ui.Text;
+import View.ui.Theme;
+
+import javax.swing.AbstractAction;
+import javax.swing.BorderFactory;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
+import javax.swing.JComponent;
+import javax.swing.JLabel;
+import javax.swing.JLayeredPane;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.KeyStroke;
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Component;
+import java.awt.Dimension;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.event.ActionEvent;
+import java.util.Collections;
+import java.util.EnumMap;
+import java.util.EnumSet;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * The screen of The Hunt: the board with the alligator on it, and its life, the dice and the team at the side.
+ * Like the screen of a normal game it listens to the model, shows every event in its order and decides nothing.
+ */
+public final class HuntScreen extends Screen implements HuntListener {
+
+    /** What the screen asks the controller to do. */
+    public interface Actions {
+        void roll();
+
+        void pick(Piece piece);
+
+        /** 0-3 for A-D, -1 if the time ran out. */
+        void answer(int chosen);
+
+        void pause();
+
+        void resume();
+
+        /** Leaves the hunt for Home. */
+        void quit();
+
+        void again();
+    }
+
+    private static final double COMPUTER_PACE = 0.6;
+    private static final Color WATER = new Color(0x5FC6D8);
+
+    private final Hunt hunt;
+    private final BoardLight frame;
+    private final Actions actions;
+    private final Sequencer sequencer = new Sequencer();
+    /** The pieces that the player has seen being eaten. The model is ahead of the animations. */
+    private final Set<Piece> eaten = Collections.newSetFromMap(new IdentityHashMap<>());
+    private final BoardView boardView;
+    private final HuntLayer layer;
+    private final DiceView dice = new DiceView();
+    private final GameButton rollButton = new GameButton("Roll the dice", Icon.DICE, GameButton.Variant.ACCENT);
+    private final JLabel rollResult = Text.label(" ", Theme.ui(600, 14f), Theme.CHALK);
+    private final HuntBar bar;
+    private final TurnCard turnCard;
+    private final HuntTeam team;
+    private final GameLog feed = new GameLog();
+    private final QuestionDialog questionDialog;
+    private final FilmScene film = new FilmScene();
+    private final HuntCutIn cutIn = new HuntCutIn();
+    /** Whose bite and whose hit already had its scene: each player has one of both in a hunt. */
+    private final Map<HuntCutIn.Scene, Set<PlayerColor>> scenesShown = new EnumMap<>(HuntCutIn.Scene.class);
+    private final int pictures;
+    private final TipCard tips = new TipCard();
+    private final PauseMenu pauseMenu;
+    private final HuntEndCard endCard;
+    private final HuntRules rules = new HuntRules();
+    private Player shown;
+    private double pace = 1;
+    private boolean paused;
+    private int asked;
+    private int right;
+    private boolean answeredRight;
+
+    public HuntScreen(Hunt hunt, BoardLight frame, Actions actions) {
+        this.hunt = hunt;
+        this.frame = frame;
+        this.actions = actions;
+        shown = hunt.currentPlayer();
+        boardView = new BoardView(new HuntTable());
+        layer = new HuntLayer(boardView, hunt);
+        boardView.setLayer(layer);
+        bar = new HuntBar(hunt);
+        turnCard = new TurnCard(() -> shown);
+        team = new HuntTeam(hunt, () -> shown, eaten::contains);
+        questionDialog = new QuestionDialog(actions::answer, new Stakes());
+        pauseMenu = new PauseMenu(() -> false, actions::resume, actions::quit);
+        pauseMenu.whenQuit("A hunt is not kept. Y quits, Esc keeps playing.");
+        endCard = new HuntEndCard(actions::again, actions::quit);
+        hunt.addListener(this);
+
+        JPanel base = new JPanel(new BorderLayout()) {
+            @Override
+            protected void paintComponent(Graphics g) {
+                Graphics2D room = (Graphics2D) g.create();
+                boardView.paintRoom(room, getWidth(), getHeight());
+                room.dispose();
+            }
+        };
+        base.setOpaque(false);
+        base.add(boardView, BorderLayout.CENTER);
+        base.add(buildSide(), BorderLayout.EAST);
+        JLayeredPane layers = new JLayeredPane() {
+            @Override
+            public void doLayout() {
+                for (Component c : getComponents()) {
+                    c.setBounds(0, 0, getWidth(), getHeight());
+                }
+            }
+        };
+        layers.add(base, JLayeredPane.DEFAULT_LAYER);
+        layers.add(questionDialog, JLayeredPane.MODAL_LAYER);
+        layers.add(cutIn, JLayeredPane.MODAL_LAYER);
+        layers.add(film, JLayeredPane.MODAL_LAYER);
+        cutIn.behind(base::paint);
+        pictures = CaptureCutIn.prepare(hunt.players().stream().map(Player::color).toList());
+        Thread maker = new Thread(HuntCutIn::prepare, "hunt-cut-in-words");
+        maker.setDaemon(true);
+        maker.start();
+        layers.add(endCard, JLayeredPane.MODAL_LAYER);
+        layers.add(rules, JLayeredPane.MODAL_LAYER);
+        layers.add(tips, Integer.valueOf(JLayeredPane.MODAL_LAYER + 1));
+        layers.add(pauseMenu, JLayeredPane.POPUP_LAYER);
+        add(layers, BorderLayout.CENTER);
+
+        dice.onRoll(this::onRollPressed);
+        rollButton.onClick(this::onRollPressed);
+        boardView.onPick(this::onPiecePicked);
+        bindKeys();
+    }
+
+    /** The board of the hunt: a place is the number of a square on the ring. */
+    private final class HuntTable implements Table {
+        private final List<Piece> pieces = hunt.players().stream().flatMap(p -> Hunt.pieces(p).stream()).toList();
+
+        @Override
+        public Board board() {
+            return hunt.board();
+        }
+
+        @Override
+        public List<Piece> pieces() {
+            return pieces;
+        }
+
+        @Override
+        public Square square(Piece piece, int at) {
+            return hunt.ring().get(at);
+        }
+
+        @Override
+        public boolean isBlocked(Square square) {
+            return false;
+        }
+
+        @Override
+        public boolean showsBlocks() {
+            return false;
+        }
+
+        @Override
+        public boolean isHidden(Piece piece) {
+            return eaten.contains(piece);
+        }
+    }
+
+    /** What an answer is worth in the hunt. */
+    private static final class Stakes implements QuestionDialog.Wording {
+        private static String hits(Question q) {
+            int hits = q.level().steps();
+            return hits + (hits == 1 ? " hit" : " hits");
+        }
+
+        @Override
+        public String stake(Question q) {
+            return hits(q) + (q.level() == QuestionLevel.HARD ? ", and an eaten piece comes back" : "");
+        }
+
+        @Override
+        public String whenRight(Question q) {
+            return "You wound it: " + hits(q) + ".";
+        }
+
+        @Override
+        public String whenWrong(Question q) {
+            return "It bites somebody on the red side.";
+        }
+    }
+
+    public Sequencer sequencer() {
+        return sequencer;
+    }
+
+    // ------------------------------------------------------------------ side panel
+
+    private JComponent buildSide() {
+        JPanel side = new SidePanel();
+        side.setOpaque(false);
+        side.setLayout(new BoxLayout(side, BoxLayout.Y_AXIS));
+        side.setBorder(BorderFactory.createEmptyBorder(0, 14, 0, 0));
+        JPanel top = new JPanel(new BorderLayout());
+        top.setOpaque(false);
+        top.add(Text.label("The Hunt", Theme.display(900, 24f), Theme.GOLD), BorderLayout.WEST);
+        GameButton pauseButton = new GameButton("", Icon.PAUSE, GameButton.Variant.SECONDARY).size(34, 13f);
+        pauseButton.setFocusable(false);
+        pauseButton.getAccessibleContext().setAccessibleName("Pause");
+        pauseButton.setToolTipText("Pause (Esc)");
+        pauseButton.onClick(actions::pause);
+        top.add(pauseButton, BorderLayout.EAST);
+        top.setMaximumSize(new Dimension(Integer.MAX_VALUE, 36));
+        for (JComponent part : List.of(top, bar, turnCard, diceTray(), team, feed)) {
+            part.setAlignmentX(Component.LEFT_ALIGNMENT);
+            side.add(part);
+            side.add(Box.createVerticalStrut(12));
+        }
+        feed.setMaximumSize(new Dimension(Integer.MAX_VALUE, 200));
+        side.add(Box.createVerticalGlue());
+        JScrollPane scroll = Text.scroll(side);
+        scroll.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+        scroll.setPreferredSize(new Dimension(398, 10));
+        scroll.setBorder(BorderFactory.createEmptyBorder(MainFrame.titleBarInset() + 10, 0, 18, 18));
+        return scroll;
+    }
+
+    private JComponent diceTray() {
+        Surface tray = new Surface(new BorderLayout(), 24);
+        tray.setBorder(BorderFactory.createEmptyBorder(14, 16, 16, 16));
+        tray.add(Text.label("<html><font color='#FF5A4A'>Red side</font>: hard question, 3 hits, it can bite<br>"
+                + "<font color='#F0B84C'>Yellow</font>: medium, 2 hits. "
+                + "<font color='#4FC47A'>Green</font>: easy, 1 hit</html>", Theme.ui(600, 13f), Theme.CHALK_DIM), BorderLayout.NORTH);
+        dice.setPreferredSize(new Dimension(300, 100));
+        tray.add(dice, BorderLayout.CENTER);
+        JPanel under = new JPanel();
+        under.setOpaque(false);
+        under.setLayout(new BoxLayout(under, BoxLayout.Y_AXIS));
+        under.setBorder(BorderFactory.createEmptyBorder(8, 0, 0, 0));
+        rollResult.setAlignmentX(Component.CENTER_ALIGNMENT);
+        rollResult.setHorizontalAlignment(JLabel.CENTER);
+        rollResult.setMaximumSize(new Dimension(Integer.MAX_VALUE, 22));
+        under.add(rollResult);
+        under.add(Box.createVerticalStrut(10));
+        rollButton.size(50, 16f);
+        rollButton.setAlignmentX(Component.CENTER_ALIGNMENT);
+        under.add(rollButton);
+        tray.add(under, BorderLayout.SOUTH);
+        tray.setMaximumSize(new Dimension(Integer.MAX_VALUE, tray.getPreferredSize().height));
+        return tray;
+    }
+
+    // ------------------------------------------------------------------ keys and clicks
+
+    private void bindKeys() {
+        bindKey("SPACE", "goOn", this::rollOrGoOn);
+        bindKey("ENTER", "goOn", this::rollOrGoOn);
+        for (int i = 0; i < Question.ANSWERS; i++) {
+            int number = i;
+            bindKey(String.valueOf(i + 1), "number" + i, () -> pickOrAnswer(number));
+            String letter = String.valueOf(Question.letter(i));
+            bindKey(letter, "answer" + letter, () -> {
+                if (!paused) {
+                    questionDialog.choose(number);
+                }
+            });
+        }
+        bindKey("RIGHT", "nextPiece", () -> choosePiece(1));
+        bindKey("DOWN", "nextPiece", () -> choosePiece(1));
+        bindKey("LEFT", "pieceBefore", () -> choosePiece(-1));
+        bindKey("UP", "pieceBefore", () -> choosePiece(-1));
+        bindKey("ESCAPE", "pause", this::pauseOrGoBack);
+        bindKey("Q", "quit", () -> {
+            if (paused) {
+                pauseMenu.confirm(true);
+            }
+        });
+        bindKey("Y", "quitYes", pauseMenu::quitIfAsked);
+    }
+
+    private void bindKey(String key, String name, Runnable action) {
+        getInputMap(WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke(key), name);
+        getActionMap().put(name, new AbstractAction() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                action.run();
+            }
+        });
+    }
+
+    private void rollOrGoOn() {
+        if (paused || endCard.isOpen()) {
+            return;
+        }
+        if (film.isOpen()) {
+            film.skip();
+        } else if (cutIn.isOpen()) {
+            cutIn.skip();
+        } else if (rules.isOpen()) {
+            rules.go();
+        } else if (questionDialog.isShowingResult()) {
+            questionDialog.pressContinue();
+        } else if (boardView.chosen() != null) {
+            onPiecePicked(boardView.chosen());
+        } else {
+            onRollPressed();
+        }
+    }
+
+    private void choosePiece(int step) {
+        if (canAct(HuntPhase.MOVE)) {
+            boardView.chooseNext(step);
+        }
+    }
+
+    private void pickOrAnswer(int number) {
+        if (paused) {
+            return;
+        }
+        if (questionDialog.isAsking()) {
+            questionDialog.choose(number);
+        } else if (number < Hunt.PIECES_EACH) {
+            onPiecePicked(Hunt.pieces(hunt.currentPlayer()).get(number));
+        }
+    }
+
+    private void pauseOrGoBack() {
+        if (film.isOpen()) {
+            film.skip();
+        } else if (cutIn.isOpen()) {
+            cutIn.skip();
+        } else if (rules.isOpen()) {
+            rules.go();
+        } else if (endCard.isOpen()) {
+            actions.quit();
+        } else if (!paused) {
+            actions.pause();
+        } else if (pauseMenu.isConfirmingQuit()) {
+            pauseMenu.confirm(false);
+        } else {
+            actions.resume();
+        }
+    }
+
+    /** True if a person can do this now: everything before it was shown. */
+    private boolean canAct(HuntPhase phase) {
+        return !paused && hunt.isStarted() && hunt.phase() == phase && !hunt.currentPlayer().isComputer()
+                && sequencer.isIdle();
+    }
+
+    private void onRollPressed() {
+        if (canAct(HuntPhase.ROLL)) {
+            setRollEnabled(false);
+            actions.roll();
+        }
+    }
+
+    private void onPiecePicked(Piece piece) {
+        if (!canAct(HuntPhase.MOVE)) {
+            return;
+        }
+        if (boardView.isMovable(piece)) {
+            boardView.clearMovable();
+            actions.pick(piece);
+        } else {
+            Sfx.get().play(Sfx.Sound.BLOCKED);
+        }
+    }
+
+    private void setRollEnabled(boolean on) {
+        rollButton.setEnabled(on);
+        rollButton.accent(Theme.player(shown.color()));
+        dice.arm(on, Theme.player(shown.color()));
+    }
+
+    // ------------------------------------------------------------------ called by the controller
+
+    /** The alligator comes over the city, then the rules; the hunt begins after them. */
+    public void playOpening(Runnable done) {
+        setRollEnabled(false);
+        boolean somebodyReads = hunt.players().stream().anyMatch(p -> !p.isComputer());
+        playFilm(FilmScene.Film.PURSUIT, somebodyReads ? () -> rules.open(done) : done);
+    }
+
+    private void playFilm(FilmScene.Film which, Runnable done) {
+        if (!Quality.scenes()) {
+            done.run();
+            return;
+        }
+        boardView.hideTip();
+        boardView.hold(true);
+        film.play(which, () -> {
+            boardView.hold(false);
+            done.run();
+        });
+    }
+
+    /** The animations are done: turns on what the current player can do. */
+    public void showPhase() {
+        HuntPhase phase = hunt.phase();
+        boolean person = !hunt.currentPlayer().isComputer();
+        if (paused || phase == HuntPhase.OVER) {
+            setRollEnabled(false);
+            boardView.clearMovable();
+            layer.showLevels(false);
+            return;
+        }
+        layer.showLevels(phase == HuntPhase.ROLL || phase == HuntPhase.MOVE);
+        setRollEnabled(person && phase == HuntPhase.ROLL);
+        if (person && phase == HuntPhase.MOVE) {
+            Map<Piece, List<Integer>> ways = new IdentityHashMap<>();
+            for (Piece piece : hunt.movable()) {
+                List<Integer> path = hunt.path(piece);
+                ways.put(piece, path.subList(1, path.size()));
+            }
+            boardView.setWays(ways);
+        } else {
+            boardView.clearMovable();
+        }
+        boolean nothingLeft = Hunt.pieces(hunt.currentPlayer()).stream().noneMatch(hunt::isAlive);
+        turnCard.setHint(!person ? shown.name() + " (computer) is playing..." : switch (phase) {
+            case ROLL -> nothingLeft ? "Both eaten: Space for a question" : "Roll the dice (Space)";
+            case MOVE -> "Pick a glowing piece (1-2 or arrows)";
+            case ANSWER -> "Answer the question (1-4 or A-D)";
+            case OVER -> "";
+        });
+        if (person && phase == HuntPhase.MOVE) {
+            tips.first(TipCard.Tip.HUNT);
+        }
+        team.repaint();
+    }
+
+    public void computerAnswer(int chosen) {
+        questionDialog.computerChoose(chosen);
+    }
+
+    public double pace() {
+        return pace;
+    }
+
+    public void pauseChanged(boolean on) {
+        paused = on;
+        boardView.setAmbient(!on);
+        if (on) {
+            questionDialog.pause();
+            pauseMenu.open();
+            setRollEnabled(false);
+            boardView.clearMovable();
+        } else {
+            pauseMenu.close();
+            questionDialog.resume();
+            sequencer.whenIdle(this::showPhase);
+        }
+    }
+
+    // ------------------------------------------------------------------ screen
+
+    @Override
+    public boolean coversBackdrop() {
+        return true;
+    }
+
+    @Override
+    public String leaveWarning() {
+        return hunt.phase() == HuntPhase.OVER ? null : "A hunt is not kept.";
+    }
+
+    @Override
+    public void ahead(Graphics2D g) {
+        DamascusArt.preload();
+        hunt.players().forEach(p -> DamascusArt.medallion(g, p.color(), 40, 40, 34));
+        boardView.paintRoom(g, getWidth(), getHeight());
+        boardView.ahead(g);
+    }
+
+    @Override
+    public void onShow() {
+        boardView.playIntro();
+        Sfx.get().loadClips(HuntLayer.SOUNDS);
+        Sfx.get().score("hunt/calm");
+        boardView.setTurn(shown.color());
+        boardView.setAmbient(true);
+        frame.focusBackdrop(shown.color());
+    }
+
+    @Override
+    public void onHide() {
+        boardView.setAmbient(false);
+        questionDialog.close();
+        tips.close();
+        film.close();
+        cutIn.close();
+        CaptureCutIn.letGo(pictures);
+        endCard.close();
+        rules.close();
+        Sfx.get().score(null);
+        boardView.hold(false);
+        pauseMenu.close();
+        dice.arm(false, Theme.CHALK);
+        hunt.removeListener(this);
+        sequencer.clear();
+        frame.focusBackdrop(null);
+    }
+
+    // ------------------------------------------------------------------ what happens in the hunt
+
+    @Override
+    public void turnStarted(Player player) {
+        sequencer.add(done -> {
+            shown = player;
+            pace = player.isComputer() ? COMPUTER_PACE : 1;
+            boardView.setPace(pace);
+            rollResult.setText(" ");
+            boardView.hideTip();
+            boardView.setTurn(player.color());
+            frame.focusBackdrop(player.color());
+            turnCard.flash();
+            team.repaint();
+            setRollEnabled(false);
+            Sfx.get().play(Sfx.Sound.TURN, 0.6f, 1f + player.color().ordinal() * 0.06f);
+            Anim.delay((int) (300 * pace), done);
+        });
+    }
+
+    @Override
+    public void phaseChanged(HuntPhase phase) {
+        layer.showLevels(false);
+        tips.close();
+    }
+
+    @Override
+    public void rolled(Player player, int number) {
+        sequencer.add(done -> dice.play(new DiceRoll(number), pace, () -> {
+            rollResult.setText("Move " + number + (number == 1 ? " square" : " squares"));
+            Anim.delay((int) (220 * pace), done);
+        }));
+    }
+
+    @Override
+    public void pieceMoved(Piece piece, List<Integer> path) {
+        sequencer.add(done -> boardView.animatePath(piece, path, done));
+    }
+
+    @Override
+    public void questionAsked(Player player, Question question) {
+        sequencer.add(done -> {
+            boardView.hideTip();
+            questionDialog.ask(player, question);
+            if (paused) {
+                questionDialog.pause();
+            }
+            done.run();
+        });
+    }
+
+    @Override
+    public void answered(Player player, Question question, int chosen, boolean correct) {
+        asked++;
+        right += correct ? 1 : 0;
+        answeredRight = correct;
+        sequencer.add(done -> {
+            questionDialog.showResult(question, chosen, correct, done);
+            if (player.isComputer()) {
+                whenPlaying((int) (1800 * pace), questionDialog::pressContinue);
+            }
+        });
+    }
+
+    @Override
+    public void wounded(Player player, int hits, int life) {
+        scene(HuntCutIn.Scene.WOUND, player.color());
+        sequencer.add(done -> {
+            say(player.name() + " wounds it: " + hits + (hits == 1 ? " hit" : " hits"), Theme.player(player.color()));
+            boardView.strike(layer.headPoint());
+            layer.hit();
+            bar.show(life);
+            Anim.delay(700, done);
+        });
+    }
+
+    @Override
+    public void walked(int from, int sides) {
+        boolean hungry = !answeredRight;
+        sequencer.add(done -> {
+            if (hungry) {
+                say(sides == 1 ? "Nobody to bite on its side. It walks on." : "It is furious and looks for somebody", WATER);
+            }
+            layer.walk(sides, pace, done);
+        });
+    }
+
+    @Override
+    public void eaten(Piece piece, int square) {
+        scene(HuntCutIn.Scene.BITE, piece.color());
+        sequencer.add(done -> layer.attack(square, () -> {
+            eaten.add(piece);
+            boardView.show(piece, Piece.IN_CASTLE);
+            say("It ate a piece of " + nameOf(piece), Theme.DANGER);
+            boardView.burst(layer.point(square), Theme.player(piece.color()));
+            team.repaint();
+        }, done));
+    }
+
+    @Override
+    public void rescued(Piece piece, int square) {
+        sequencer.add(done -> {
+            eaten.remove(piece);
+            say("A piece of " + nameOf(piece) + " is back", Theme.player(piece.color()));
+            team.repaint();
+            boardView.animateJump(piece, layer.headPoint(), square, done);
+        });
+    }
+
+    @Override
+    public void stageChanged(HuntStage stage, Set<Integer> squares) {
+        sequencer.add(done -> {
+            Runnable then = () -> Anim.delay(700, done);
+            if (stage == HuntStage.WOUNDED) {
+                say("The water rises: nobody is safe in it", WATER);
+                layer.flood(squares, then);
+            } else {
+                say("It is furious: it bites two now", Theme.DANGER);
+                Sfx.get().score("hunt/fury");
+                boardView.strike(layer.headPoint());
+                layer.breakSquares(squares, then);
+            }
+        });
+    }
+
+    @Override
+    public void ended(boolean won, boolean perfect) {
+        sequencer.add(done -> {
+            Sfx.get().score(null);
+            Runnable card = () -> {
+                endCard.open(won, perfect, asked, right);
+                done.run();
+            };
+            if (won) {
+                say("The alligator is beaten", Theme.GOLD);
+                Sfx.get().play(Sfx.Sound.WIN);
+                layer.sink(() -> playFilm(FilmScene.Film.FINAL, card));
+            } else {
+                Anim.delay(400, () -> playFilm(FilmScene.Film.LOST, card));
+            }
+        });
+    }
+
+    /** The anime scene of a bite or a hit, the first time it happens to this player. The board stands still under it. */
+    private void scene(HuntCutIn.Scene which, PlayerColor color) {
+        sequencer.add(done -> {
+            if (!Quality.scenes() || !scenesShown.computeIfAbsent(which, s -> EnumSet.noneOf(PlayerColor.class)).add(color)) {
+                done.run();
+                return;
+            }
+            boardView.hideTip();
+            boardView.hold(true);
+            cutIn.play(which, color, () -> {
+                boardView.hold(false);
+                done.run();
+            });
+        });
+    }
+
+    private String nameOf(Piece piece) {
+        return hunt.players().stream().filter(p -> p.color() == piece.color()).findFirst().orElseThrow().name();
+    }
+
+    private void say(String text, Color color) {
+        boardView.toast(text, color);
+        feed.add(text);
+    }
+
+    /** Waits while the hunt is paused. */
+    private void whenPlaying(int millis, Runnable action) {
+        Anim.delay(millis, () -> {
+            if (paused) {
+                whenPlaying(300, action);
+            } else {
+                action.run();
+            }
+        });
+    }
+}
