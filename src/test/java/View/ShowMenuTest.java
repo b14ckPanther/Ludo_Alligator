@@ -53,4 +53,13 @@ class ShowMenuTest {
         assertFalse(menu.isVisible());
         assertTrue(picked.isEmpty());
     }
+
+    /** There is no number for the tenth, so it has a letter. */
+    @Test
+    void theThousandGamesHaveALetter() {
+        menu.open();
+        assertTrue(press(KeyEvent.VK_T, 0));
+        assertEquals(List.of(ShowMenu.Moment.THOUSAND), picked);
+        assertFalse(menu.isVisible());
+    }
 }

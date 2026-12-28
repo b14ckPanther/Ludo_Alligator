@@ -14,6 +14,7 @@ import View.game.BoardLight;
 import View.game.GameScreen;
 import View.game.HuntScreen;
 import View.game.Playable;
+import View.screens.ThousandScreen;
 
 import javax.swing.Timer;
 import java.util.List;
@@ -78,6 +79,7 @@ final class ShowController {
             case BETRAYAL -> hunt(moment, ThreeMinutes.betrayal(decks.get(), TRAITORS.get(betrayals++ % TRAITORS.size())));
             case GUARDIANS -> game(moment, PlayerColor.RED);
             case DIE -> hunt(moment, ThreeMinutes.hunt(decks.get()));
+            case THOUSAND -> put(moment, new ThousandScreen(this::goHome), () -> { });
         }
     }
 

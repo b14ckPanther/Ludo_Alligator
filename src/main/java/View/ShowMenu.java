@@ -29,7 +29,8 @@ public final class ShowMenu extends A11yComponent implements KeyEventDispatcher 
         CAPTURE("A capture"), QUESTION("A hard question"), SURPRISE("A surprise"),
         HUNT("The Hunt, before the fury"), BREAK_OUT("The alligator breaks out"), WIN_FILM("The last film"),
         BETRAYAL("Betray a friend"),
-        DIE("The die escapes"), GUARDIANS("The four guardians");
+        DIE("The die escapes"), GUARDIANS("The four guardians"),
+        THOUSAND("A thousand games at once");
 
         private final String title;
 
@@ -42,6 +43,8 @@ public final class ShowMenu extends A11yComponent implements KeyEventDispatcher 
     private static final int ROW = 46;
     private static final int HEAD = 92;
     private static final int H = HEAD + ROW * Moment.values().length + 74;
+    /** There are more moments than numbers, so the last one has a letter. */
+    private static final int LETTER = KeyEvent.VK_T;
     private static final int KEYS = InputEvent.META_DOWN_MASK | InputEvent.CTRL_DOWN_MASK | InputEvent.ALT_DOWN_MASK;
 
     private final Consumer<Moment> onPick;
@@ -102,6 +105,8 @@ public final class ShowMenu extends A11yComponent implements KeyEventDispatcher 
             int row = code >= KeyEvent.VK_NUMPAD1 ? code - KeyEvent.VK_NUMPAD1 : code - KeyEvent.VK_1;
             if (code == KeyEvent.VK_ESCAPE) {
                 close();
+            } else if (code == LETTER) {
+                pick(Moment.THOUSAND.ordinal());
             } else if (row >= 0 && row < Moment.values().length) {
                 pick(row);
             }
@@ -145,7 +150,7 @@ public final class ShowMenu extends A11yComponent implements KeyEventDispatcher 
             }
             g.setFont(Theme.display(900, 19f));
             g.setColor(Theme.GOLD);
-            Words.draw(g, String.valueOf(moment.ordinal() + 1), left() + 56, y + 30);
+            Words.draw(g, moment == Moment.THOUSAND ? "T" : String.valueOf(moment.ordinal() + 1), left() + 56, y + 30);
             g.setFont(Theme.ui(600, 17f));
             g.setColor(Theme.CHALK);
             Words.draw(g, moment.title, left() + 92, y + 30);
