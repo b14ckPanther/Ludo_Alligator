@@ -894,3 +894,33 @@ No crash, no stuck game | בלי קריסה, בלי משחק תקוע | بلا �
 The same games again, without drawing: | אותם משחקים שוב, בלי ציור: | الألعاب نفسها مرة أخرى، من دون رسم:
 {t} seconds, the same winners | {t} שניות, אותם מנצחים | {t} ثانية، والفائزون أنفسهم
 {t} seconds, other winners | {t} שניות, מנצחים אחרים | {t} ثانية، وفائزون آخرون
+# --- the page of the game
+The game of {t} | המשחק של {t} | لعبة {t}
+Minute {n}. {t} rolls a six. | דקה {n}. שש ראשון: {t}. | الدقيقة {n}. أول ستة: {t}.
+The game begins. | המשחק מתחיל. | تبدأ اللعبة.
+Too close. | קרוב מדי. | قريب أكثر من اللازم.
+CRACK | קראק | كراك
+{k} steps from home. | {k} צעדים מהבית. | {k} خطوات عن البيت.
+{n} steps from home. | {n} צעדים מהבית. | {n} خطوة عن البيت.
+Nobody in the way. | הדרך פנויה. | الطريق خالٍ.
+Not today. | לא היום. | ليس اليوم.
+Next time. | בפעם הבאה. | في المرة القادمة.
+Easy question. Right answer. | שאלה קלה. תשובה נכונה. | سؤال سهل. جواب صحيح.
+Medium question. Right answer. | שאלה בינונית. תשובה נכונה. | سؤال متوسط. جواب صحيح.
+Hard question. Right answer. | שאלה קשה. תשובה נכונה. | سؤال صعب. جواب صحيح.
+{t} WINS | הניצחון של {t} | فوز {t}
+{t} WIN | הניצחון של {t} | فوز {t}
+minute | דקה | دقيقة
+minutes | דקות | دقائق
+capture | תפיסה | أسر
+captures | תפיסות | مرات أسر
+right answers | תשובות נכונות | إجابات صحيحة
+YOUR GAME | המשחק שלכם | لعبتكم
+Your game | המשחק שלכם | لعبتكم
+Manga page | דף מנגה | صفحة مانغا
+The best moments of this game, | הרגעים הכי טובים של המשחק, | أجمل لحظات هذه اللعبة،
+drawn as one page. Take it home. | בדף מצויר אחד. קחו אותו הביתה. | في صفحة مرسومة واحدة. خذوها معكم.
+Save as a picture | לשמור כתמונה | احفظ كصورة
+The picture is saved. | התמונה נשמרה. | تم حفظ الصورة.
+The picture couldn't be saved. Try another folder. | אי אפשר לשמור את התמונה. נסו תיקייה אחרת. | تعذر حفظ الصورة. جربوا مجلدا آخر.
+Results | תוצאות | النتائج

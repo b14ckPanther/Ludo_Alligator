@@ -66,6 +66,11 @@ public final class ResultsScreen extends Screen {
         add(root, BorderLayout.CENTER);
     }
 
+    /** Adds the button that opens the game as a manga page, between the other two. */
+    public void offerPage(Runnable onPage) {
+        buttons.add(new GameButton("Manga page", Icon.STAR, GameButton.Variant.SECONDARY).size(52, 16f).onClick(onPage), 1);
+    }
+
     /** Text under the podium, for example whether the game was saved. */
     public void setMessage(String text, boolean error) {
         message.set(text, error ? Theme.DANGER : Theme.CHALK_DIM);
