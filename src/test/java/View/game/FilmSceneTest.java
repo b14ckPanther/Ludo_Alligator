@@ -1,5 +1,6 @@
 package View.game;
 
+import View.ui.Sfx;
 import org.junit.jupiter.api.Test;
 
 import java.util.concurrent.atomic.AtomicInteger;
@@ -40,5 +41,19 @@ class FilmSceneTest {
         scene.skip();
         assertEquals(played ? 0 : 1, done.get()); // without effects there is no film and the game goes on at once
         assertFalse(scene.isOpen());
+    }
+
+    @Test
+    void theMusicIsSilentOnlyWhileAFilmIsOn() {
+        FilmScene scene = new FilmScene();
+        for (FilmScene.Film film : FilmScene.Film.values()) {
+            scene.play(film, () -> { });
+            assertEquals(scene.isOpen(), Sfx.get().musicHeld(), film.name());
+            scene.skip();
+            assertFalse(Sfx.get().musicHeld(), film.name());
+        }
+        scene.play(FilmScene.Film.FINAL, () -> { });
+        scene.close(); // the game is left in the middle of the film
+        assertFalse(Sfx.get().musicHeld());
     }
 }

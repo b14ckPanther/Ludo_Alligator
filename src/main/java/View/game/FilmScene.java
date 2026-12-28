@@ -20,7 +20,7 @@ import java.util.List;
 /**
  * A short film over the whole game screen: the alligator rises behind the four players
  * after a bad surprise, they beat it when the game is over, and it takes all of them
- * when The Hunt is lost. A click or a key skips it. The game goes on by itself when the film is over or can't be played.
+ * when The Hunt is lost. The music is silent while it is on. A click or a key skips it. The game goes on by itself when the film is over or can't be played.
  */
 final class FilmScene extends JComponent {
     enum Film {
@@ -91,6 +91,7 @@ final class FilmScene extends JComponent {
         after = done;
         openedAt = System.nanoTime();
         firstPicture = -1;
+        Sfx.get().holdMusic(true); // the film has its own sound
         movie = new Movie(film.picturesPath());
         Thread sound = new Thread(() -> {
             Sfx.get().loadClips(List.of(film.clip()));
@@ -138,6 +139,7 @@ final class FilmScene extends JComponent {
         movie.close();
         movie = null;
         Sfx.get().stopClips();
+        Sfx.get().holdMusic(false);
         setVisible(false);
     }
 
