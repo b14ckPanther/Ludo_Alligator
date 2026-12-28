@@ -1,5 +1,6 @@
 package View.game;
 
+import View.MainFrame;
 import View.ui.FrameClock;
 import View.ui.Quality;
 import View.ui.Settings;
@@ -10,6 +11,7 @@ import Model.Piece;
 import Model.PlayerColor;
 import Model.QuestionLevel;
 import Model.Square;
+import Model.Trace;
 import View.ui.Anim;
 import View.ui.Theme;
 
@@ -100,6 +102,9 @@ public final class BoardView extends JComponent {
     /** Only when the film camera is turned on in the settings, else null. */
     private FilmCamera film;
     private Runnable onFilm = () -> { };
+    /** The board as glass with the classes that run on it, or null when it was never turned on. */
+    private Xray xray;
+    private Runnable onXray = () -> { };
 
     public BoardView(Game game) {
         this(Table.of(game));
@@ -207,8 +212,12 @@ public final class BoardView extends JComponent {
         if (film != null) {
             onFilm.run();
         }
+        if (xray != null) {
+            xray.update(dt);
+            onXray.run();
+        }
         boolean quick = moves.walking() != null || effects.busy(t) || pieces.squashing(t) || damascus.busy()
-                || layer != null && layer.isBusy();
+                || layer != null && layer.isBusy() || xray != null && xray.isBusy();
         pulse.setQuick(quick);
         if (!quick && !lively() && movable.isEmpty()) {
             pulse.stop();
@@ -346,6 +355,7 @@ public final class BoardView extends JComponent {
      * and calls done when it has arrived.
      */
     public void animateMove(Piece piece, int from, int to, Runnable done) {
+        Trace.here();
         moves.animateMove(piece, from, to, done);
     }
 
@@ -354,6 +364,7 @@ public final class BoardView extends JComponent {
      * grows and fades, and the board shakes a little.
      */
     public void animateCapture(Piece attacker, Piece victim, Runnable done) {
+        Trace.here();
         moves.animateCapture(attacker, victim, done);
     }
 
@@ -390,6 +401,7 @@ public final class BoardView extends JComponent {
 
     /** One high jump from any point of the board to a place of the piece. */
     void animateJump(Piece piece, Point2D.Double from, int to, Runnable done) {
+        Trace.here();
         moves.animateJump(piece, from, to, done);
     }
 
@@ -498,6 +510,13 @@ public final class BoardView extends JComponent {
     /** The camera moves in on the castle of this player, for example after a six. */
     public void lookAtCastle(PlayerColor color) {
         damascus.look(rot(off + 3, off + 3, color.quadrant()), 1.12, 0.35);
+    }
+
+    /** Draws this X-ray over the board while it is on; {@code moved} is called in every frame. */
+    void setXray(Xray next, Runnable moved) {
+        xray = next;
+        onXray = moved;
+        damascus.setXray(next);
     }
 
     /** Turns the film camera on; {@code moved} is called in every frame. */
@@ -731,6 +750,9 @@ public final class BoardView extends JComponent {
         if (film != null && !film.atRest()) {
             g.setTransform(flat); // the words stay in the middle of what is seen
             g.translate(film.wide() * (getParent().getWidth() - getWidth()) / 2, 0);
+        }
+        if (xray != null && xray.isSeen() && (film == null || !film.isClose())) {
+            xray.paint(g, projection, n, getWidth(), getHeight(), MainFrame.titleBarInset(), !movable.isEmpty());
         }
         effects.paintToast(g);
         hints.paintTip(g);

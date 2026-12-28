@@ -15,6 +15,7 @@ import Model.Powers;
 import Model.Question;
 import Model.Surprise;
 import Model.StartRoll;
+import Model.Trace;
 import Model.TurnPhase;
 import View.MainFrame;
 import View.Screen;
@@ -159,7 +160,10 @@ public final class GameScreen extends Screen implements GameListener, Playable {
     private boolean aiming;
     /** The piece the phoenix or the shark throws; its next move is one high jump. */
     private Piece thrown;
+    /** With the X-ray the computers wait longer, so what they did can be read. */
+    private static final double XRAY_PACE = 3;
     private final GameMusic music;
+    private Xray xray;
     private boolean showingKey;
     /** The player shown on the turn card. It changes only after the animations before it are done. */
     private Player shown;
@@ -412,7 +416,25 @@ public final class GameScreen extends Screen implements GameListener, Playable {
         bindKey("LEFT", "pieceBefore", () -> choosePiece(-1));
         bindKey("UP", "pieceBefore", () -> choosePiece(-1));
         bindKey("P", "power", this::onPower);
+        bindKey("X", "xray", this::onXray);
         bindKey("ESCAPE", "pause", this::pauseOrGoBack);
+    }
+
+    /** X: the board turns to glass and shows the classes that run. X again turns it back. */
+    private void onXray() {
+        if (isPaused() || flight.isOpen() || startRollCard.isOpen()) {
+            return;
+        }
+        if (xray == null) {
+            xray = new Xray(boardView::wake);
+            XrayList list = new XrayList(xray);
+            info.add(list, "xray");
+            boardView.setXray(xray, list::update);
+        }
+        xray.turn(!xray.isOn());
+        infoCards.show(info, xray.isOn() ? "xray" : showingKey ? "key" : "log");
+        Sfx.get().play(Sfx.Sound.SAFE, 0.6f, xray.isOn() ? 0.75f : 0.6f);
+        boardView.repaint();
     }
 
     /** Space or Enter: skips the open scene, closes the open card, or rolls the dice. */
@@ -867,6 +889,9 @@ public final class GameScreen extends Screen implements GameListener, Playable {
     public void onHide() {
         clockTimer.stop();
         Sfx.get().score(null);
+        if (xray != null) {
+            xray.close();
+        }
         turnTimer.renew();
         boardView.setAmbient(false);
         questionDialog.close();
@@ -926,6 +951,7 @@ public final class GameScreen extends Screen implements GameListener, Playable {
 
     @Override
     public void rolled(Player player, DiceRoll roll) {
+        Trace.here();
         // with powers a guardian comes when it brings one, and at no other six
         boolean powers = powerLayer != null;
         PlayerColor castle = game.movedBy(player).color();
@@ -967,6 +993,7 @@ public final class GameScreen extends Screen implements GameListener, Playable {
 
     @Override
     public void pieceMoved(Piece piece, int from, int to) {
+        Trace.here();
         boolean safe = to >= 0 && to < game.board().finishIndex() && game.squareOf(piece).isProtected();
         boolean jumps = piece == thrown;
         thrown = null;
@@ -1054,6 +1081,7 @@ public final class GameScreen extends Screen implements GameListener, Playable {
 
     @Override
     public void powerUsed(Player player, Power power, Piece piece) {
+        Trace.here();
         if (power == Power.BITE || power == Power.REBIRTH) {
             thrown = piece;
             rebirthNow = power == Power.REBIRTH;
@@ -1118,6 +1146,7 @@ public final class GameScreen extends Screen implements GameListener, Playable {
 
     @Override
     public void playerFinished(Player player, int rank) {
+        Trace.here();
         sequencer.add(done -> {
             players.repaint();
             turnCard.flash();
@@ -1153,6 +1182,7 @@ public final class GameScreen extends Screen implements GameListener, Playable {
 
     @Override
     public void captured(Piece attacker, Piece victim) {
+        Trace.here();
         boolean bulletTime = Quality.scenes() && CaptureCutIn.hasScene(captureShown, attacker.color())
                 && CaptureCutIn.isSlow(captureShown);
         if (filmLayer != null && !bulletTime) {
@@ -1191,6 +1221,7 @@ public final class GameScreen extends Screen implements GameListener, Playable {
     /** Opens the question card once the move onto the question square was shown (P-QUE-3). */
     @Override
     public void questionAsked(Player player, Piece piece, Question question) {
+        Trace.here();
         sequencer.add(done -> {
             boardView.hideTip();
             questionDialog.ask(player, question);
@@ -1204,6 +1235,7 @@ public final class GameScreen extends Screen implements GameListener, Playable {
     /** Shows the surprise card once the move onto the surprise square was shown (P-SUR-1). */
     @Override
     public void surpriseOpened(Player player, Piece piece, Surprise surprise) {
+        Trace.here();
         sequencer.add(done -> {
             boardView.hideTip();
             surpriseCard.open(player, surprise, pace, () -> {
@@ -1295,6 +1327,7 @@ public final class GameScreen extends Screen implements GameListener, Playable {
      */
     @Override
     public void questionAnswered(Player player, Question question, int chosen, boolean correct) {
+        Trace.here();
         sequencer.add(done -> {
             questionDialog.showResult(question, chosen, correct, done);
             if (player.isComputer()) {
@@ -1412,6 +1445,6 @@ public final class GameScreen extends Screen implements GameListener, Playable {
 
     /** How fast the current turn is shown: 1 = normal, smaller = faster. */
     public double pace() {
-        return pace;
+        return xray != null && xray.isOn() ? Math.max(pace, XRAY_PACE) : pace;
     }
 }

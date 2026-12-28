@@ -2,6 +2,7 @@ package View.game;
 
 import Model.Player;
 import Model.Surprise;
+import Model.Trace;
 import View.ui.DamascusCard;
 import View.ui.Anim;
 import View.ui.GlowAtlas;
@@ -79,6 +80,7 @@ final class SurpriseCard extends JComponent {
 
     /** Shows the card for this surprise. {@code after} runs when the player closes it; a smaller pace opens the box faster. */
     void open(Player player, Surprise surprise, double pace, Runnable after) {
+        Trace.here();
         this.player = player;
         this.surprise = surprise;
         this.after = after;

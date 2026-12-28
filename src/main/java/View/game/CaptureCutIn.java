@@ -2,6 +2,7 @@ package View.game;
 
 import View.ui.Words;
 import Model.PlayerColor;
+import Model.Trace;
 import View.ui.Anim;
 import View.ui.Memory;
 import View.ui.Settings;
@@ -217,6 +218,7 @@ final class CaptureCutIn extends JComponent {
 
     /** The same, and with bullet time the camera swings round both pieces before the hit. */
     void play(PlayerColor attacker, PlayerColor victim, boolean bulletTime, Runnable done) {
+        Trace.here();
         close();
         slow = bulletTime ? new BulletTime(attacker, victim) : null;
         double seconds = bulletTime ? END - (BREAKS - SMASH) + BulletTime.SECONDS : END;

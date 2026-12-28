@@ -4,6 +4,7 @@ import View.ui.Quality;
 import Model.DiceRoll;
 import Model.MultiplierDie;
 import Model.Power;
+import Model.Trace;
 import View.ui.Anim;
 import View.ui.PowerArt;
 import View.ui.Sfx;
@@ -114,6 +115,7 @@ public final class DiceView extends JComponent {
 
     /** Same, with a pace: 1 is normal, smaller is faster (used on a computer's turn). */
     public void play(DiceRoll roll, double pace, Runnable done) {
+        Trace.here();
         int[] lastSwap = {-1};
         Sfx.get().play(Sfx.Sound.DICE_RATTLE);
         blank = false;
