@@ -51,6 +51,15 @@ public interface GameListener {
     /** The step die was rolled for a push-back surprise: {@code target} goes back {@code steps}. */
     default void pushBackRolled(Player player, Piece target, int die, int steps) { }
 
+    /** The guardian brought this player the power (only in a game with powers). */
+    default void powerGained(Player player, Power power) { }
+
+    /** The player used the power on this piece, or on no piece (null). What it does follows as other events. */
+    default void powerUsed(Player player, Power power, Piece piece) { }
+
+    /** The shield around this piece is gone. */
+    default void shieldEnded(Piece piece) { }
+
     /** This player misses the turn, because of a lose-a-turn surprise. */
     default void turnSkipped(Player player) { }
 

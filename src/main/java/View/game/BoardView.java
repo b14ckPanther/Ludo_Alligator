@@ -362,6 +362,14 @@ public final class BoardView extends JComponent {
         damascus.hit(at, 1.32, 0.75);
     }
 
+    /** A message for something that happens at this piece: on the other half of the board, so it hides nothing. */
+    void toastAwayFrom(Piece piece, String text, Color color) {
+        toast(text, color);
+        if (piece != null && pointOf(piece).y < n / 2.0) {
+            effects.lowerToast();
+        }
+    }
+
     /** One high jump from any point of the board to a place of the piece. */
     void animateJump(Piece piece, Point2D.Double from, int to, Runnable done) {
         moves.animateJump(piece, from, to, done);

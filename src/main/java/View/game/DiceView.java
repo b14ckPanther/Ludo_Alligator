@@ -3,13 +3,17 @@ package View.game;
 import View.ui.Quality;
 import Model.DiceRoll;
 import Model.MultiplierDie;
+import Model.Power;
 import View.ui.Anim;
+import View.ui.PowerArt;
 import View.ui.Sfx;
 import View.ui.Theme;
 import View.ui.Words;
 
 import javax.swing.JComponent;
 import javax.swing.Timer;
+import java.awt.Image;
+import java.awt.AlphaComposite;
 import java.awt.Color;
 import java.awt.Cursor;
 import java.awt.Dimension;
@@ -144,6 +148,27 @@ public final class DiceView extends JComponent {
         return new Dimension(260, 120);
     }
 
+    /** The fox comes to the dice for a moment, then done runs. */
+    void trick(double pace, Runnable done) {
+        BufferedImage fox = PowerArt.guardian(Power.TRICK);
+        // it is shown small, so it is made small once
+        guest = new BufferedImage(fox.getWidth() / 4, fox.getHeight() / 4, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = guest.createGraphics();
+        g.drawImage(fox.getScaledInstance(guest.getWidth(), guest.getHeight(), Image.SCALE_AREA_AVERAGING), 0, 0, null);
+        g.dispose();
+        Anim.run((int) (1100 * pace), Anim.Ease.LINEAR, t -> {
+            guestTime = t;
+            repaint();
+        }, () -> {
+            guest = null;
+            repaint();
+            done.run();
+        });
+    }
+
+    private BufferedImage guest;
+    private double guestTime;
+
     @Override
     protected void paintComponent(Graphics g0) {
         if (gone) {
@@ -161,6 +186,16 @@ public final class DiceView extends JComponent {
             double pulse = 0.5 + 0.5 * Math.sin(System.nanoTime() / 1e9 * 4);
             g.setColor(Theme.alpha(armColor, (float) (0.10 + 0.12 * pulse + (hover ? 0.1 : 0))));
             g.fill(new RoundRectangle2D.Double(x - 14, y - 14, total + 28, size + 28, size * 0.5, size * 0.5));
+        }
+        if (guest != null) {
+            // the fox sits next to the dice while it tricks them
+            double high = size * 1.05;
+            double wide = high * guest.getWidth() / guest.getHeight();
+            Graphics2D gf = (Graphics2D) g.create();
+            gf.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+            gf.setComposite(AlphaComposite.SrcOver.derive((float) Math.sin(Math.PI * guestTime)));
+            gf.drawImage(guest, (int) Math.max(0, x - wide - 4), (int) (y + size - high + 4), (int) wide, (int) high, null);
+            gf.dispose();
         }
         double bounce = (1 - settle) * 0.12;
         paintBrass(g, "die", blank ? 0 : face, x + size / 2, y + size / 2, size * (1 + bounce));

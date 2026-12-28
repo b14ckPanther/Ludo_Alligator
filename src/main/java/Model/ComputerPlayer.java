@@ -2,6 +2,7 @@ package Model;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 import java.util.Random;
 import java.util.Set;
 import java.util.stream.IntStream;
@@ -33,6 +34,15 @@ public final class ComputerPlayer {
             throw new IllegalArgumentException("There is no move to choose");
         }
         return moves.stream().max(Comparator.comparingDouble(m -> score(game, m))).orElseThrow();
+    }
+
+    /** How it uses its power now, or empty if it keeps it. In a normal game always empty. */
+    public Optional<PowerUse> choosePower(Game game) {
+        List<PowerUse> uses = game.powerUses();
+        if (uses.isEmpty()) {
+            return Optional.empty();
+        }
+        return game.currentPlayer().style().strategy().power(game, uses);
     }
 
     /** Higher is better. The character of the player gives the points, and a little luck decides between equals. */

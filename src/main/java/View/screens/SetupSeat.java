@@ -2,11 +2,13 @@ package View.screens;
 
 import Model.BotStyle;
 import Model.PlayerColor;
+import Model.Power;
 import View.ui.Anim;
 import View.ui.Field;
 import View.ui.GameButton;
 import View.ui.Icons;
 import View.ui.Icons.Icon;
+import View.ui.PowerArt;
 import View.ui.Segmented;
 import View.ui.Sfx;
 import View.ui.Skin;
@@ -334,7 +336,7 @@ final class SetupSeat extends JPanel {
         Graphics2D g = Theme.quality(g0);
         Color c = Theme.player(color);
         // the card and the wall behind the man stay the same from frame to frame, so they are kept as a picture
-        skin.paint(g, getWidth(), getHeight(), color + "/" + flagged + "/" + who.value(), gs -> paintCard(gs, c));
+        skin.paint(g, getWidth(), getHeight(), color + "/" + flagged + "/" + who.value() + "/" + screen.withPowers(), gs -> paintCard(gs, c));
         paintLive(g, c);
         g.dispose();
     }
@@ -366,9 +368,27 @@ final class SetupSeat extends JPanel {
             Words.draw(g, "\u00B7  COMPUTER", x, 29);
         }
 
+        if (screen.withPowers() && stageBottom > 130) {
+            paintPower(g);
+        }
+
         g.setColor(flagged ? Theme.DANGER : Theme.alpha(Theme.mix(c, Color.WHITE, 0.15f), 0.75f));
         g.setStroke(new BasicStroke(flagged ? 2.2f : 1.5f));
         g.draw(card);
+    }
+
+    /** What the guardian of this color gives, under the number of the player. */
+    private void paintPower(Graphics2D g) {
+        Power power = Power.of(color);
+        boolean turned = Words.rightToLeft();
+        PowerArt.sign(g, power, turned ? getWidth() - 36 : 36, 60, 17);
+        g.setFont(Theme.ui(700, 13.5f));
+        double w = Words.width(g.getFontMetrics(), power.title()) + 18;
+        double x = turned ? getWidth() - 60 - w : 60;
+        g.setColor(new Color(16, 9, 5, 200));
+        g.fill(new RoundRectangle2D.Double(x, 48, w, 24, 12, 12));
+        g.setColor(Theme.CHALK);
+        Words.draw(g, power.title(), x + 9, 64.5);
     }
 
     /** What moves on the card: the man, the smoke, the lantern light and the badge. */

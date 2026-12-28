@@ -115,6 +115,10 @@ public final class SavedGameStore {
         for (int i = 0; i < g.log().size(); i++) {
             p.setProperty("log." + i, g.log().get(i));
         }
+        if (g.powers() != null) {
+            g.powers().states().forEach((color, state) -> p.setProperty("power." + color, state.name()));
+            p.setProperty("shield", Integer.toString(g.powers().shielded()));
+        }
         StringWriter out = new StringWriter();
         p.store(out, null);
         return out.toString();
@@ -149,7 +153,21 @@ public final class SavedGameStore {
                 specials, number(p, "current"), TurnPhase.valueOf(need(p, "phase")), number(p, "sixes"),
                 number(p, "bonus"), Boolean.parseBoolean(need(p, "extra")), roll(p.getProperty("roll")),
                 Boolean.parseBoolean(need(p, "rollWasBonus")), number(p, "question"), number(p, "questionBy"),
-                asked, log);
+                asked, log, powers(p));
+    }
+
+    /** Only a game with powers has these lines. */
+    private static SavedGame.Powers powers(Properties p) {
+        if (!p.containsKey("shield")) {
+            return null;
+        }
+        Map<PlayerColor, Powers.State> states = new EnumMap<>(PlayerColor.class);
+        for (PlayerColor color : PlayerColor.values()) {
+            if (p.containsKey("power." + color)) {
+                states.put(color, Powers.State.valueOf(need(p, "power." + color)));
+            }
+        }
+        return new SavedGame.Powers(states, number(p, "shield"));
     }
 
     private static DiceRoll roll(String text) {

@@ -17,11 +17,24 @@ import java.util.Set;
  * @param questionBy number (0-3) of the piece that stands on the question square, or -1
  * @param asked      the questions this game already asked, by level
  * @param log        the last lines of the game log
+ * @param powers     the powers of the guardians, or null in a normal game
  */
 public record SavedGame(Difficulty difficulty, long playedMillis, List<Seat> seats, List<Special> specials,
                         int current, TurnPhase phase, int sixesInRow, int bonusRolls, boolean extraRoll,
                         DiceRoll lastRoll, boolean lastRollWasBonus, int question, int questionBy,
-                        Map<QuestionLevel, Set<Integer>> asked, List<String> log) {
+                        Map<QuestionLevel, Set<Integer>> asked, List<String> log, Powers powers) {
+
+    /** A normal game, without powers. */
+    public SavedGame(Difficulty difficulty, long playedMillis, List<Seat> seats, List<Special> specials,
+                     int current, TurnPhase phase, int sixesInRow, int bonusRolls, boolean extraRoll,
+                     DiceRoll lastRoll, boolean lastRollWasBonus, int question, int questionBy,
+                     Map<QuestionLevel, Set<Integer>> asked, List<String> log) {
+        this(difficulty, playedMillis, seats, specials, current, phase, sixesInRow, bonusRolls, extraRoll, lastRoll,
+                lastRollWasBonus, question, questionBy, asked, log, null);
+    }
+
+    /** Who still has a power; {@code shielded} is the number (0-3) of the piece with the shield, or -1. */
+    public record Powers(Map<PlayerColor, Model.Powers.State> states, int shielded) { }
 
     /** One player: {@code pieces} are the four positions on the route, {@code rank} is 0 while still playing,
      * and {@code style} is the character of a computer. */

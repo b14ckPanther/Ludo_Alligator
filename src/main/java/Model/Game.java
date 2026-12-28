@@ -33,6 +33,7 @@ public final class Game {
     private boolean paused;
     private final List<Player> players = new ArrayList<>();
     private final MoveRules rules;
+    private final Powers powers;
     private final List<GameListener> listeners = new CopyOnWriteArrayList<>();
     private final List<Player> ranking = new ArrayList<>();
 
@@ -69,6 +70,7 @@ public final class Game {
         config.seats().stream()
                 .sorted(Comparator.comparingInt(seat -> seat.color().quadrant()))
                 .forEach(seat -> players.add(new Player(seat.name(), seat.color(), seat.computer(), seat.style())));
+        this.powers = new Powers(config.powers() ? players.stream().map(Player::color).toList() : List.of());
     }
 
     public void addListener(GameListener listener) {
@@ -156,6 +158,16 @@ public final class Game {
     /** How many sixes the current player rolled in a row this turn. */
     public int sixesInRow() {
         return sixesInRow;
+    }
+
+    /** The powers of the guardians. In a normal game nobody has one. */
+    public Powers powers() {
+        return powers;
+    }
+
+    /** What the current player can do with the power now. Empty in a normal game. */
+    public List<PowerUse> powerUses() {
+        return powers.uses(this);
     }
 
     /** The square a piece stands on, or null while it is in the castle. */
@@ -251,6 +263,7 @@ public final class Game {
         // a bonus roll keeps an extra roll already earned with a six
         extraRoll = roll.isSix() || (bonus && extraRoll);
         fire(l -> l.rolled(player, roll));
+        powers.rolled(this, player, roll);
 
         // the surprise roll doesn't count toward three sixes (P-SUR-1 f)
         if (!bonus && roll.isSix() && ++sixesInRow == MAX_SIXES) {
@@ -304,6 +317,28 @@ public final class Game {
             checkPlayerDone(player);
         }
         endAction();
+    }
+
+    /**
+     * The current player uses the power of the guardian. It doesn't take the turn.
+     *
+     * @throws IllegalArgumentException if it is not one of the {@link #powerUses()}
+     */
+    public void usePower(PowerUse use) {
+        if (!powerUses().contains(use)) {
+            throw new IllegalArgumentException("That power can't be used right now");
+        }
+        powers.use(this, use);
+        if (use.power() == Power.TRICK) {
+            // the roll before doesn't count any more, a six neither
+            sixesInRow -= lastRoll.isSix() ? 1 : 0;
+            extraRoll = false;
+            legalMoves = List.of();
+            phase = TurnPhase.ROLL;
+            roll();
+        } else {
+            setPhase(phase);
+        }
     }
 
     /**
@@ -406,7 +441,7 @@ public final class Game {
      * before an opponent block, doesn't go behind the start square and is
      * cancelled if it would pass the finish. It may capture.
      */
-    private void shift(Piece piece, int delta) {
+    void shift(Piece piece, int delta) {
         int from = piece.position();
         int to = rules.shiftTarget(piece, delta);
         if (to == from) {
@@ -498,6 +533,9 @@ public final class Game {
             List<Piece> theirs = here.stream().filter(p -> p.color() == owner.color()).toList();
             if (theirs.size() == 1) {
                 Piece victim = theirs.get(0);
+                if (powers.protects(victim) || powers.rebirth(this, victim)) {
+                    continue;
+                }
                 int from = victim.position();
                 victim.moveTo(Piece.IN_CASTLE);
                 fire(l -> l.captured(mover, victim));
@@ -579,6 +617,7 @@ public final class Game {
             }
             break;
         }
+        powers.turnStarts(this, currentPlayer());
         fire(l -> l.turnStarted(currentPlayer()));
         setPhase(TurnPhase.ROLL);
     }
@@ -619,7 +658,7 @@ public final class Game {
         return new SavedGame(difficulty, clock.elapsedMillis(), seats, BoardFactory.specials(board), current, phase, sixesInRow,
                 bonusRolls, extraRoll, lastRoll, lastRollWasBonus, question == null ? 0 : question.id(),
                 questionPiece == null ? -1 : questionPiece.number(), questions == null ? Map.of() : questions.asked(),
-                List.copyOf(recentLog));
+                List.copyOf(recentLog), powers.snapshot());
     }
 
     /**
@@ -629,7 +668,7 @@ public final class Game {
      * @throws IllegalArgumentException if the saved values don't fit together
      */
     public static Game restore(SavedGame saved, QuestionDeck deck, Random random) {
-        GameConfig.Builder config = GameConfig.builder().difficulty(saved.difficulty());
+        GameConfig.Builder config = GameConfig.builder().difficulty(saved.difficulty()).powers(saved.powers() != null);
         saved.seats().forEach(s -> config.seat(s.name(), s.color(), s.computer(), s.style()));
         Game game = new Game(config.build(), BoardFactory.restore(saved.difficulty(), saved.specials()), random);
         game.fill(saved, deck);
@@ -662,6 +701,9 @@ public final class Game {
         fillPhase(saved);
         clock.setPlayed(saved.playedMillis());
         recentLog.addAll(saved.log());
+        if (saved.powers() != null) {
+            powers.fill(this, saved.powers());
+        }
     }
 
     private void fillPlayer(Player player, SavedGame.Seat seat) {

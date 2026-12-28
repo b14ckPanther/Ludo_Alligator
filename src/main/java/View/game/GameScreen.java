@@ -9,6 +9,9 @@ import Model.MultiplierDie;
 import Model.Piece;
 import Model.Player;
 import Model.PlayerColor;
+import Model.Power;
+import Model.PowerUse;
+import Model.Powers;
 import Model.Question;
 import Model.Surprise;
 import Model.StartRoll;
@@ -77,6 +80,9 @@ public final class GameScreen extends Screen implements GameListener, Playable {
         /** Quit from the pause menu, after the second confirmation. */
         void quit();
 
+        /** The player uses the power of the guardian. */
+        default void usePower(PowerUse use) { }
+
         /** The time for this roll or choice ran out: the computer does it for the player. */
         default void timeUp() { }
     }
@@ -129,6 +135,13 @@ public final class GameScreen extends Screen implements GameListener, Playable {
     private final PauseMenu pauseMenu;
     private final TurnTimer turnTimer;
     private final TipCard tips = new TipCard();
+    /** Only in a game with powers; null in a normal game. */
+    private final PowerLayer powerLayer;
+    private final PowerButton powerButton = new PowerButton(this::onPower);
+    /** True while the player chooses the piece for the power. */
+    private boolean aiming;
+    /** The piece the phoenix or the shark throws; its next move is one high jump. */
+    private Piece thrown;
     private boolean showingKey;
     /** The player shown on the turn card. It changes only after the animations before it are done. */
     private Player shown;
@@ -142,6 +155,12 @@ public final class GameScreen extends Screen implements GameListener, Playable {
                 this::repaintTurnCard, this::timeUp);
         this.turnCard = new TurnCard(() -> shown);
         turnCard.setTimer(turnTimer);
+        powerLayer = game.powers().areOn() ? new PowerLayer(boardView) : null;
+        if (powerLayer != null) {
+            boardView.setLayer(powerLayer);
+            powerLayer.shield(game.powers().shielded());
+            turnCard.setPower(powerButton);
+        }
         this.players = new PlayerList(game, () -> shown);
         this.shown = game.currentPlayer();
         game.addListener(this);
@@ -328,6 +347,7 @@ public final class GameScreen extends Screen implements GameListener, Playable {
         bindKey("DOWN", "nextPiece", () -> choosePiece(1));
         bindKey("LEFT", "pieceBefore", () -> choosePiece(-1));
         bindKey("UP", "pieceBefore", () -> choosePiece(-1));
+        bindKey("P", "power", this::onPower);
         bindKey("ESCAPE", "pause", this::pauseOrGoBack);
     }
 
@@ -399,7 +419,64 @@ public final class GameScreen extends Screen implements GameListener, Playable {
         });
     }
 
+    /** The guardian was clicked, or P: use the power, or first choose a piece for it. A second time takes it back. */
+    private void onPower() {
+        if (isPaused() || game.currentPlayer().isComputer() || !sequencer.isIdle()) {
+            return;
+        }
+        if (aiming) {
+            showPhase();
+            return;
+        }
+        List<PowerUse> uses = game.powerUses();
+        if (uses.isEmpty()) {
+            if (powerButton.isVisible()) {
+                Sfx.get().play(Sfx.Sound.BLOCKED);
+            }
+            return;
+        }
+        tips.close();
+        if (uses.get(0).piece() == null) {
+            setRollEnabled(false);
+            boardView.clearMovable();
+            actions.usePower(uses.get(0));
+            return;
+        }
+        aiming = true;
+        setRollEnabled(false);
+        boardView.setMovable(uses.stream().map(u -> new Move(u.piece(), u.piece().position(), u.piece().position())).toList());
+        setHint("Choose a piece (P goes back)");
+        Sfx.get().play(Sfx.Sound.CLICK);
+    }
+
+    /** The piece for the power was chosen. */
+    private void aimAt(Piece piece) {
+        PowerUse use = game.powerUses().stream().filter(u -> u.piece() == piece).findFirst().orElse(null);
+        if (use == null || !sequencer.isIdle()) {
+            Sfx.get().play(Sfx.Sound.BLOCKED);
+            return;
+        }
+        aiming = false;
+        boardView.clearMovable();
+        actions.usePower(use);
+    }
+
+    /** The guardian on the turn card: seen while the player still has the power, bright when it can be used now. */
+    private void showPower(boolean usable) {
+        if (powerLayer != null) {
+            boolean has = game.powers().stateOf(shown.color()) == Powers.State.READY;
+            powerButton.show(has ? Power.of(shown.color()) : null, has && usable && !game.powerUses().isEmpty());
+            turnCard.repaint();
+        }
+    }
+
     private void onPiecePicked(Piece piece) {
+        if (aiming) {
+            if (!isPaused()) {
+                aimAt(piece);
+            }
+            return;
+        }
         // a piece that can't move is ignored, the highlights stay; after a push-back
         // surprise the glowing opponent pieces can be picked
         boolean choosing = game.phase() == TurnPhase.CHOOSE_MOVE || game.phase() == TurnPhase.CHOOSE_PUSH_TARGET;
@@ -413,7 +490,7 @@ public final class GameScreen extends Screen implements GameListener, Playable {
     }
 
     private void onRollPressed() {
-        if (!game.isPaused() && !game.currentPlayer().isComputer() && game.phase() == TurnPhase.ROLL
+        if (!aiming && !game.isPaused() && !game.currentPlayer().isComputer() && game.phase() == TurnPhase.ROLL
                 && sequencer.isIdle()) {
             setRollEnabled(false);
             actions.roll();
@@ -433,6 +510,8 @@ public final class GameScreen extends Screen implements GameListener, Playable {
      * can act. Turns on the controls that fit the current phase.
      */
     public void showPhase() {
+        aiming = false;
+        showPower(!game.isPaused() && !game.currentPlayer().isComputer());
         if (game.isPaused()) {
             // the controls come back on Resume
             setRollEnabled(false);
@@ -480,7 +559,7 @@ public final class GameScreen extends Screen implements GameListener, Playable {
         if (game.phase() != TurnPhase.ANSWER_QUESTION && game.phase() != TurnPhase.GAME_OVER) {
             turnTimer.go();
         }
-        tips.first(switch (game.phase()) {
+        tips.first(powerButton.isReady() ? TipCard.Tip.POWER : switch (game.phase()) {
             case ROLL -> game.nextRollIsBonus() ? null : TipCard.Tip.ROLL;
             case CHOOSE_MOVE -> TipCard.Tip.MOVE;
             case ANSWER_QUESTION -> TipCard.Tip.QUESTION;
@@ -504,6 +583,7 @@ public final class GameScreen extends Screen implements GameListener, Playable {
     }
 
     private void timeUp() {
+        aiming = false;
         setRollEnabled(false);
         boardView.clearMovable();
         feed.add("Time is up, the computer plays for " + game.currentPlayer().name());
@@ -710,6 +790,7 @@ public final class GameScreen extends Screen implements GameListener, Playable {
             boardView.hideTip();
             frame.focusBackdrop(player.color());
             boardView.setTurn(player.color());
+            showPower(false);
             turnCard.flash();
             Sfx.get().play(Sfx.Sound.TURN, 0.6f, 1f + player.color().ordinal() * 0.06f);
             setRollEnabled(false);
@@ -727,6 +808,9 @@ public final class GameScreen extends Screen implements GameListener, Playable {
 
     @Override
     public void rolled(Player player, DiceRoll roll) {
+        // with powers a guardian comes when it brings one, and at no other six
+        boolean powers = powerLayer != null;
+        boolean gift = powers && roll.isSix() && game.powers().stateOf(player.color()) == Powers.State.WAITING;
         sequencer.add(done -> {
             setRollEnabled(false);
             rollResult.setText(" ");
@@ -737,12 +821,12 @@ public final class GameScreen extends Screen implements GameListener, Playable {
                 if (roll.isSix()) {
                     boardView.lookAtCastle(player.color());
                 }
-                boolean firstSix = LineCutIn.atRoll(said, roll.isSix(), silent(player));
+                boolean firstSix = !gift && LineCutIn.atRoll(said, roll.isSix(), silent(player));
                 if (firstSix) {
                     said.add(LineCutIn.Line.SIX);
                 }
                 // one scene is enough for one six
-                boolean guarded = roll.isSix() && !firstSix && Guardian.on() && !silent(player)
+                boolean guarded = !powers && roll.isSix() && !firstSix && Guardian.on() && !silent(player)
                         && watch.comesForSix(player.color());
                 Anim.delay((int) ((roll.isSix() ? 380 : 220) * pace), firstSix ? () -> speak(player, LineCutIn.Line.SIX, done)
                         : guarded ? () -> showGuardian(player.color(), done) : done);
@@ -765,6 +849,12 @@ public final class GameScreen extends Screen implements GameListener, Playable {
     @Override
     public void pieceMoved(Piece piece, int from, int to) {
         boolean safe = to >= 0 && to < game.board().finishIndex() && game.squareOf(piece).isProtected();
+        boolean jumps = piece == thrown;
+        thrown = null;
+        if (jumps) {
+            throwBack(piece, to);
+            return;
+        }
         sequencer.add(done -> boardView.animateMove(piece, from, to, () -> {
             players.repaint();
             if (to == game.board().finishIndex()) {
@@ -775,6 +865,94 @@ public final class GameScreen extends Screen implements GameListener, Playable {
             }
             done.run();
         }));
+    }
+
+    /** One high jump back, instead of a walk over half of the board. The phoenix lands with its piece. */
+    private void throwBack(Piece piece, int to) {
+        boolean reborn = Power.of(piece.color()) == Power.REBIRTH && game.powers().stateOf(piece.color()) == Powers.State.USED
+                && rebirthNow;
+        rebirthNow = false;
+        sequencer.add(done -> boardView.animateJump(piece, boardView.pointOf(piece), to, () -> {
+            players.repaint();
+            if (reborn) {
+                sayPower(Power.REBIRTH, piece);
+                powerLayer.come(Power.REBIRTH, piece, pace, done);
+            } else {
+                done.run();
+            }
+        }));
+    }
+
+    private boolean rebirthNow;
+
+    private void sayPower(Power power, Piece piece) {
+        boardView.toastAwayFrom(piece, game.players().stream().filter(p -> p.color() == power.color()).findFirst()
+                .orElseThrow().name() + ": " + power.title(), Theme.player(power.color()));
+    }
+
+    /** The first six of a player: the guardian comes and brings the power. */
+    @Override
+    public void powerGained(Player player, Power power) {
+        sequencer.add(done -> {
+            Runnable next = () -> {
+                boardView.toast(player.name() + " gets a power: " + power.title(), Theme.player(player.color()));
+                if (player == shown) {
+                    powerButton.show(power, false);
+                    turnCard.repaint();
+                }
+                done.run();
+            };
+            if (Guardian.on() && !silent(player)) {
+                watch.sceneShown();
+                boardView.hideTip();
+                boardView.hold(true);
+                guardian.play(power.color(), power, () -> {
+                    boardView.hold(false);
+                    next.run();
+                });
+            } else {
+                next.run();
+            }
+        });
+    }
+
+    @Override
+    public void powerUsed(Player player, Power power, Piece piece) {
+        if (power == Power.BITE || power == Power.REBIRTH) {
+            thrown = piece;
+            rebirthNow = power == Power.REBIRTH;
+        }
+        sequencer.add(done -> {
+            boardView.hideTip();
+            if (player == shown) {
+                powerButton.show(null, false);
+                setHint(power.title());
+                turnCard.repaint();
+            }
+            if (power != Power.REBIRTH) {
+                sayPower(power, piece);
+            }
+            switch (power) {
+                case TRICK -> dice.trick(pace, done);
+                case SHIELD -> powerLayer.come(power, piece, pace, () -> {
+                    powerLayer.shield(piece);
+                    done.run();
+                });
+                case BITE -> powerLayer.come(power, piece, pace, () -> {
+                    boardView.burst(boardView.pointOf(piece), Theme.player(piece.color()));
+                    done.run();
+                });
+                case REBIRTH -> Anim.delay((int) (300 * pace), done);
+            }
+        });
+    }
+
+    @Override
+    public void shieldEnded(Piece piece) {
+        sequencer.add(done -> {
+            powerLayer.shield(null);
+            done.run();
+        });
     }
 
     /** The board stands still while the guardian is there. */

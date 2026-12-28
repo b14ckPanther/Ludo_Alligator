@@ -28,6 +28,8 @@ final class TurnCard extends JComponent {
     /** The name of the player of the alligator while it is its turn, or null. */
     private String alligator;
     private double flash;
+    /** The guardian of a player who has a power, or null in a normal game. */
+    private PowerButton power;
     private String hint = "Roll the dice";
 
     /** The card asks for the player each time it is drawn. */
@@ -40,6 +42,25 @@ final class TurnCard extends JComponent {
     /** The ring of this timer is drawn on the card while it runs. */
     void setTimer(TurnTimer turnTimer) {
         timer = turnTimer;
+    }
+
+    /** The game has powers: the guardian stands at the end of the card. */
+    void setPower(PowerButton button) {
+        power = button;
+        add(button);
+    }
+
+    @Override
+    public void doLayout() {
+        if (power != null) {
+            int x = Words.rightToLeft() ? 6 : getWidth() - PowerButton.SIZE - 6;
+            power.setBounds(x, (getHeight() - PowerButton.SIZE) / 2, PowerButton.SIZE, PowerButton.SIZE);
+        }
+    }
+
+    /** The room at the end of the card that the clock and the guardian take. */
+    private int taken(boolean timed) {
+        return (timed ? 66 : 20) + (power != null && power.isVisible() ? PowerButton.SIZE - 8 : 0);
     }
 
     /** It is the turn of the alligator, or not when the name is null. */
@@ -106,21 +127,21 @@ final class TurnCard extends JComponent {
         String turn = alligator == null ? p.color().displayName() + "'s turn" : "The alligator's turn";
         Words.draw(g, turn, tx, (float) (y + 16));
         if (alligator == null && p.style() != BotStyle.NORMAL) {
-            paintStyle(g, p.style(), tx + Words.width(g.getFontMetrics(), turn) + 12, y + 16, w - (timed ? 66 : 20));
+            paintStyle(g, p.style(), tx + Words.width(g.getFontMetrics(), turn) + 12, y + 16, w - taken(timed));
         }
         g.setFont(Theme.display(900, 21f));
         g.setColor(Theme.CHALK);
         FontMetrics fm = g.getFontMetrics();
         String name = alligator == null ? p.name() : alligator;
-        while (Words.width(fm, name) > w - tx - (timed ? 66 : 20) && name.length() > 3) {
+        while (Words.width(fm, name) > w - tx - taken(timed) && name.length() > 3) {
             name = name.substring(0, name.length() - 1);
         }
         Words.drawAsIs(g, name, tx, (float) (y + 40));
-        g.setFont(Text.shrink(g, Theme.ui(500, 13.5f), hint, w - tx - 8));
+        g.setFont(Text.shrink(g, Theme.ui(500, 13.5f), hint, w - tx - (power != null && power.isVisible() ? PowerButton.SIZE + 4 : 8)));
         g.setColor(Theme.CHALK_DIM);
         Words.draw(g, hint, tx, (float) (y + 60));
         if (timed) {
-            timer.paint(g, w - 38, 36, 20);
+            timer.paint(g, w + 28 - taken(true), 36, 20);
         }
         g.dispose();
     }

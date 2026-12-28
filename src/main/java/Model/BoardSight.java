@@ -41,7 +41,7 @@ final class BoardSight {
             return null;
         }
         List<Piece> others = game.piecesOn(target()).stream().filter(p -> p.color() != me.color()).toList();
-        return others.size() == 1 ? others.get(0) : null;
+        return others.size() == 1 && !game.powers().protects(others.get(0)) ? others.get(0) : null;
     }
 
     /** The way to the finish that is behind this place: 0 at the start, 1 at the finish. */
@@ -84,14 +84,14 @@ final class BoardSight {
     /** The chance that somebody captures this piece of mine with one roll, before the move. */
     double riskBefore(Piece piece) {
         long together = me.pieces().stream().filter(p -> p.position() == piece.position()).count();
-        return piece.inCastle() || together > 1 ? 0 : risk(piece.position());
+        return piece.inCastle() || together > 1 || game.powers().protects(piece) ? 0 : risk(piece.position());
     }
 
     /** The same after the move. */
     double riskAfter(Piece piece) {
         int at = piece == move.piece() ? move.to() : piece.position();
         long together = friendsAt(at) + (at == move.to() ? 1 : 0);
-        return at < 0 || together > 1 ? 0 : risk(at);
+        return at < 0 || together > 1 || game.powers().protects(piece) ? 0 : risk(at);
     }
 
     private double risk(int position) {
