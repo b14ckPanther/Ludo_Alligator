@@ -42,8 +42,8 @@ public final class Memory {
 
     /** Call once at the start. A Java that doesn't know a setting goes on without it. */
     public static void giveBack() {
-        set("MinHeapFreeRatio", 10);
-        set("MaxHeapFreeRatio", 25);
+        set("MinHeapFreeRatio", 5);
+        set("MaxHeapFreeRatio", 10);
         set("G1PeriodicGCInterval", LOOK_EVERY);
     }
 

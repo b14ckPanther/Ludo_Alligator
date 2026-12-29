@@ -111,12 +111,14 @@ final class StandingPieces {
             return false;
         }
         Graphics2D p = picture.createGraphics();
-        p.setRenderingHints(g.getRenderingHints());
         p.clipRect(x(place), y(place), side, side);
+        // whole pixels: without smooth edges the card clears them itself
+        p.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
         p.setComposite(AlphaComposite.Src);
         p.setColor(new Color(0, 0, 0, 0));
         p.fillRect(x(place), y(place), side, side);
         p.setComposite(AlphaComposite.SrcOver);
+        p.setRenderingHints(g.getRenderingHints());
         p.setTransform(AffineTransform.getTranslateInstance(x(place) * sharp - on.x, y(place) * sharp - on.y));
         p.transform(g.getTransform());
         painter.accept(p);

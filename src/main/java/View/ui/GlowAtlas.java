@@ -64,6 +64,11 @@ public final class GlowAtlas {
         g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, before);
     }
 
+    /** Lets go of the lights of the screens that were left. A light that is used again is made again at once. */
+    public static synchronized void letGo() {
+        MADE.clear();
+    }
+
     /** Like {@link #draw}, but exactly at this place and in this size, for small lights that move slowly. */
     public void drawExactly(Graphics2D g, double x, double y, double w, double h, double alpha) {
         int level = (int) Math.round(Math.max(0, Math.min(1, alpha)) * (LEVELS - 1));

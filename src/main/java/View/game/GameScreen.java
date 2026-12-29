@@ -1,5 +1,6 @@
 package View.game;
 
+import View.ui.Kept;
 import View.ui.Turned;
 import Model.DiceRoll;
 import Model.Game;
@@ -1135,6 +1136,7 @@ public final class GameScreen extends Screen implements GameListener, Playable {
 
     @Override
     public void onShow() {
+        Kept.letGo("gate/"); // Home makes its scene again behind the light
         boardView.playIntro();
         boardView.setTurn(game.currentPlayer().color());
         boardView.setAmbient(!game.isPaused());

@@ -191,6 +191,7 @@ final class StartRollCard extends JComponent {
         // the game doesn't show the gate and the seats of the setup any more
         Kept.letGo("start/");
         Kept.letGo("seat/");
+        GlowAtlas.letGo();
     }
 
     /** "Aya and Nour", "Aya, Nour and Lama". */
