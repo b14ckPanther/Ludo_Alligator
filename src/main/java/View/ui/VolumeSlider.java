@@ -46,6 +46,22 @@ public final class VolumeSlider extends A11yComponent {
         setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         setToolTipText(Words.say(name + " volume"));
         getAccessibleContext().setAccessibleName(Words.say(name + " volume"));
+        followMouse();
+        followKeys();
+        addFocusListener(new FocusAdapter() {
+            @Override
+            public void focusGained(FocusEvent e) {
+                repaint();
+            }
+
+            @Override
+            public void focusLost(FocusEvent e) {
+                repaint();
+            }
+        });
+    }
+
+    private void followMouse() {
         MouseAdapter mouse = new MouseAdapter() {
             @Override
             public void mousePressed(MouseEvent e) {
@@ -72,6 +88,10 @@ public final class VolumeSlider extends A11yComponent {
         };
         addMouseListener(mouse);
         addMouseMotionListener(mouse);
+    }
+
+    /** The arrow keys go one step down or up from where the bar is now. */
+    private void followKeys() {
         addKeyListener(new KeyAdapter() {
             @Override
             public void keyPressed(KeyEvent e) {
@@ -80,17 +100,6 @@ public final class VolumeSlider extends A11yComponent {
                 } else if (e.getKeyCode() == (Words.rightToLeft() ? KeyEvent.VK_LEFT : KeyEvent.VK_RIGHT)) {
                     setValue(value + 0.1f, true);
                 }
-            }
-        });
-        addFocusListener(new FocusAdapter() {
-            @Override
-            public void focusGained(FocusEvent e) {
-                repaint();
-            }
-
-            @Override
-            public void focusLost(FocusEvent e) {
-                repaint();
             }
         });
     }

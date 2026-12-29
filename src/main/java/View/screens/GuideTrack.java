@@ -53,6 +53,24 @@ final class GuideTrack extends A11yComponent {
         setOpaque(false);
         setFocusable(true);
         describe();
+        followMouse();
+        addFocusListener(new FocusAdapter() {
+            @Override
+            public void focusGained(FocusEvent e) {
+                focused = true;
+                repaint();
+            }
+
+            @Override
+            public void focusLost(FocusEvent e) {
+                focused = false;
+                repaint();
+            }
+        });
+        followKeys();
+    }
+
+    private void followMouse() {
         MouseAdapter mouse = new MouseAdapter() {
             @Override
             public void mouseMoved(MouseEvent e) {
@@ -81,19 +99,9 @@ final class GuideTrack extends A11yComponent {
         };
         addMouseListener(mouse);
         addMouseMotionListener(mouse);
-        addFocusListener(new FocusAdapter() {
-            @Override
-            public void focusGained(FocusEvent e) {
-                focused = true;
-                repaint();
-            }
+    }
 
-            @Override
-            public void focusLost(FocusEvent e) {
-                focused = false;
-                repaint();
-            }
-        });
+    private void followKeys() {
         getInputMap().put(KeyStroke.getKeyStroke(Words.rightToLeft() ? "RIGHT" : "LEFT"), "before");
         getInputMap().put(KeyStroke.getKeyStroke(Words.rightToLeft() ? "LEFT" : "RIGHT"), "after");
         getActionMap().put("before", new AbstractAction() {
@@ -178,53 +186,14 @@ final class GuideTrack extends A11yComponent {
     protected void paintComponent(Graphics g0) {
         Graphics2D g = Theme.quality(g0);
         Words.turn(g, getWidth());
-        double top = tileTop();
-        double mid = top + TILE / 2;
+        double mid = tileTop() + TILE / 2;
 
-        // the way between the squares: dots, in color up to the pawn
-        for (int i = 0; i < CHAPTERS.length - 1; i++) {
-            double from = middleOf(i) + TILE / 2 + 5;
-            double to = middleOf(i + 1) - TILE / 2 - 5;
-            int dots = Math.max(1, (int) ((to - from) / 11));
-            for (int d = 0; d < dots; d++) {
-                double x = from + (to - from) * (d + 0.5) / dots;
-                boolean passed = i + (d + 0.5) / dots < pawnAt;
-                g.setColor(passed ? Theme.alpha(CHAPTERS[i + 1].accent(), 0.85f) : Theme.alpha(Color.WHITE, 0.2f));
-                g.fill(new Ellipse2D.Double(x - 2, mid - 2, 4, 4));
-            }
-        }
+        paintWay(g, mid);
 
         g.setFont(Theme.drawn(600, 12f));
         FontMetrics fm = g.getFontMetrics();
         for (int i = 0; i < CHAPTERS.length; i++) {
-            GuideChapter chapter = CHAPTERS[i];
-            double cx = middleOf(i);
-            boolean reached = i <= selected;
-            boolean here = i == selected;
-            double grow = here ? 1.08 : i == hovered ? 1.05 : 1;
-            if (here) {
-                g.setColor(Theme.alpha(chapter.accent(), 0.28f));
-                g.fill(new Ellipse2D.Double(cx - TILE * 0.95, mid - TILE * 0.8, TILE * 1.9, TILE * 1.6));
-            }
-            Graphics2D gt = (Graphics2D) g.create();
-            if (!reached && i != hovered) {
-                gt.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.5f));
-            }
-            gt.translate(cx - TILE * grow / 2, mid - TILE * grow / 2);
-            gt.scale(TILE * grow, TILE * grow);
-            GuideArt.tile(gt, 0, 0, chapter.accent(), Mark.NONE);
-            Icons.draw(gt, chapter.icon(), 0.25, 0.25, 0.5, Color.WHITE);
-            gt.dispose();
-            if (here) {
-                g.setColor(Theme.alpha(Color.WHITE, 0.9f));
-                g.setStroke(new BasicStroke(2f));
-                double s = TILE * grow + 5;
-                g.draw(new RoundRectangle2D.Double(cx - s / 2, mid - s / 2, s, s, s * 0.32, s * 0.32));
-            }
-            g.setColor(here ? Theme.CHALK : i == hovered ? Theme.CHALK : reached ? Theme.CHALK_DIM : Theme.CHALK_FAINT);
-            g.setFont(Theme.drawn(here ? 700 : 600, 12f));
-            Words.draw(g, chapter.shortTitle(), (float) (cx - Words.width(g.getFontMetrics(), chapter.shortTitle()) / 2.0),
-                    (float) (top + TILE + 8 + fm.getAscent()));
+            paintSquare(g, i, fm);
         }
 
         paintPawn(g, mid);
@@ -237,6 +206,55 @@ final class GuideTrack extends A11yComponent {
             g.draw(new RoundRectangle2D.Double(left, 1, right - left, getHeight() - 2, 26, 26));
         }
         g.dispose();
+    }
+
+    /** The way between the squares: dots, in color up to the pawn. */
+    private void paintWay(Graphics2D g, double mid) {
+        for (int i = 0; i < CHAPTERS.length - 1; i++) {
+            double from = middleOf(i) + TILE / 2 + 5;
+            double to = middleOf(i + 1) - TILE / 2 - 5;
+            int dots = Math.max(1, (int) ((to - from) / 11));
+            for (int d = 0; d < dots; d++) {
+                double x = from + (to - from) * (d + 0.5) / dots;
+                boolean passed = i + (d + 0.5) / dots < pawnAt;
+                g.setColor(passed ? Theme.alpha(CHAPTERS[i + 1].accent(), 0.85f) : Theme.alpha(Color.WHITE, 0.2f));
+                g.fill(new Ellipse2D.Double(x - 2, mid - 2, 4, 4));
+            }
+        }
+    }
+
+    /** The square of one chapter with its short title under it. */
+    private void paintSquare(Graphics2D g, int i, FontMetrics fm) {
+        double top = tileTop();
+        double mid = top + TILE / 2;
+        GuideChapter chapter = CHAPTERS[i];
+        double cx = middleOf(i);
+        boolean reached = i <= selected;
+        boolean here = i == selected;
+        double grow = here ? 1.08 : i == hovered ? 1.05 : 1;
+        if (here) {
+            g.setColor(Theme.alpha(chapter.accent(), 0.28f));
+            g.fill(new Ellipse2D.Double(cx - TILE * 0.95, mid - TILE * 0.8, TILE * 1.9, TILE * 1.6));
+        }
+        Graphics2D gt = (Graphics2D) g.create();
+        if (!reached && i != hovered) {
+            gt.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.5f));
+        }
+        gt.translate(cx - TILE * grow / 2, mid - TILE * grow / 2);
+        gt.scale(TILE * grow, TILE * grow);
+        GuideArt.tile(gt, 0, 0, chapter.accent(), Mark.NONE);
+        Icons.draw(gt, chapter.icon(), 0.25, 0.25, 0.5, Color.WHITE);
+        gt.dispose();
+        if (here) {
+            g.setColor(Theme.alpha(Color.WHITE, 0.9f));
+            g.setStroke(new BasicStroke(2f));
+            double s = TILE * grow + 5;
+            g.draw(new RoundRectangle2D.Double(cx - s / 2, mid - s / 2, s, s, s * 0.32, s * 0.32));
+        }
+        g.setColor(here ? Theme.CHALK : i == hovered ? Theme.CHALK : reached ? Theme.CHALK_DIM : Theme.CHALK_FAINT);
+        g.setFont(Theme.drawn(here ? 700 : 600, 12f));
+        Words.draw(g, chapter.shortTitle(), (float) (cx - Words.width(g.getFontMetrics(), chapter.shortTitle()) / 2.0),
+                (float) (top + TILE + 8 + fm.getAscent()));
     }
 
     /** The pawn on its square, or in the air between two squares. */

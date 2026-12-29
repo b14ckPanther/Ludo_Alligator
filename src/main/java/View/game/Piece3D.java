@@ -129,6 +129,26 @@ public final class Piece3D {
         double cx = bw / 2.0;
         double footY = bh - (pad + maxR * SIN * unit) * SAMPLES;
 
+        double[][][] v = mesh(prof, maxY, cx, footY, s);
+
+        float[] depth = new float[bw * bh];
+        java.util.Arrays.fill(depth, Float.NEGATIVE_INFINITY);
+        float[] rgb = new float[bw * bh * 3];
+        boolean[] hit = new boolean[bw * bh];
+        double[] base = {linear(color.getRed()), linear(color.getGreen()), linear(color.getBlue())};
+        Frame f = new Frame(bw, bh, depth, rgb, hit, base, m);
+        for (int i = 0; i < prof.length - 1; i++) {
+            for (int j = 0; j < SEGMENTS; j++) {
+                f.triangle(v[i][j], v[i][j + 1], v[i + 1][j]);
+                f.triangle(v[i][j + 1], v[i + 1][j + 1], v[i + 1][j]);
+            }
+        }
+
+        return new Sprite(shrink(f, w, h), w / 2.0, footY / SAMPLES, unit);
+    }
+
+    /** The corners of all the triangles: every ring of the profile turned round the axis. */
+    private static double[][][] mesh(double[][] prof, double maxY, double cx, double footY, double s) {
         int rings = prof.length;
         // outward direction of the surface at every ring, in the profile plane
         double[] nr = new double[rings];
@@ -156,20 +176,11 @@ public final class Piece3D {
                         nr[i] * ca, ny[i], nr[i] * sa, y / maxY};
             }
         }
+        return v;
+    }
 
-        float[] depth = new float[bw * bh];
-        java.util.Arrays.fill(depth, Float.NEGATIVE_INFINITY);
-        float[] rgb = new float[bw * bh * 3];
-        boolean[] hit = new boolean[bw * bh];
-        double[] base = {linear(color.getRed()), linear(color.getGreen()), linear(color.getBlue())};
-        Frame f = new Frame(bw, bh, depth, rgb, hit, base, m);
-        for (int i = 0; i < rings - 1; i++) {
-            for (int j = 0; j < SEGMENTS; j++) {
-                f.triangle(v[i][j], v[i][j + 1], v[i + 1][j]);
-                f.triangle(v[i][j + 1], v[i + 1][j + 1], v[i + 1][j]);
-            }
-        }
-
+    /** The finished picture: every pixel is the middle of its samples. */
+    private static BufferedImage shrink(Frame f, int w, int h) {
         BufferedImage img = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
         int n = SAMPLES * SAMPLES;
         for (int y = 0; y < h; y++) {
@@ -180,11 +191,11 @@ public final class Piece3D {
                 int count = 0;
                 for (int sy = 0; sy < SAMPLES; sy++) {
                     for (int sx = 0; sx < SAMPLES; sx++) {
-                        int at = (y * SAMPLES + sy) * bw + x * SAMPLES + sx;
-                        if (hit[at]) {
-                            r += rgb[at * 3];
-                            g += rgb[at * 3 + 1];
-                            b += rgb[at * 3 + 2];
+                        int at = (y * SAMPLES + sy) * f.w + x * SAMPLES + sx;
+                        if (f.hit[at]) {
+                            r += f.rgb[at * 3];
+                            g += f.rgb[at * 3 + 1];
+                            b += f.rgb[at * 3 + 2];
                             count++;
                         }
                     }
@@ -195,7 +206,7 @@ public final class Piece3D {
                 }
             }
         }
-        return new Sprite(img, w / 2.0, footY / SAMPLES, unit);
+        return img;
     }
 
     /** The picture being drawn: fills triangles and keeps only the nearest surface at each sample. */

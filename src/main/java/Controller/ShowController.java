@@ -108,67 +108,79 @@ final class ShowController {
         stop();
         Runnable again = () -> open(extra);
         switch (extra) {
-            case DUEL -> {
-                Game next = ThreeMinutes.duel(decks.get());
-                play(again, next, s -> {
-                    acts = List.of(new Act(next::inDuel, QUESTION, this::winDuel));
-                    begin(next, s);
-                });
-            }
-            case POWERS -> {
-                Game next = ThreeMinutes.power(decks.get(), POWERS.get(powers++ % POWERS.size()));
-                play(again, next, s -> {
-                    acts = List.of(new Act(() -> !next.powerUses().isEmpty(), ACT, s::pressPower));
-                    begin(next, s);
-                });
-            }
+            case DUEL -> duel(again);
+            case POWERS -> power(again);
             case TEAMS -> {
                 Game next = ThreeMinutes.teams(decks.get());
-                play(again, next, s -> s.presentTeams(() -> begin(next, s)));
+                play(again, next, s -> s.start().presentTeams(() -> begin(next, s)));
             }
             case TURN_BACK -> turnBack(again);
             case FLIGHT -> play(again, ThreeMinutes.game(decks.get()), s -> s.playFlight(() -> goHomeAfter(LAST_LOOK)));
-            case WEATHER -> {
-                Game next = ThreeMinutes.game(decks.get());
-                play(again, next, s -> {
-                    s.showWeather();
-                    next.goOn();
-                    goHomeAfter(GameScreen.WEATHER_MILLIS); // nobody plays, so nothing lies over the sky
-                });
-            }
-            case XRAY -> {
-                Game next = ThreeMinutes.game(decks.get());
-                play(again, next, s -> {
-                    begin(next, s);
-                    s.pressXray();
-                    goOnFor(XRAY);
-                });
-            }
-            case OLD_LOOK -> {
-                Game next = ThreeMinutes.game(decks.get());
-                play(again, next, s -> {
-                    acts = List.of(new Act(() -> !begun && !s.isOldLook(), ACT, s::pressOldLook),
-                            new Act(() -> begun && next.phase() == TurnPhase.ROLL && s.isOldLook(), ACT, s::pressOldLook));
-                    begin(next, s);
-                });
-            }
-            case THROW -> {
-                Game next = ThreeMinutes.game(decks.get());
-                play(again, next, s -> {
-                    // once: if the hand misses the board, the dice roll as always
-                    acts = List.of(new Act(() -> !begun && next.phase() == TurnPhase.ROLL, STEP, () -> {
-                        acts = List.of();
-                        s.throwDice();
-                    }));
-                    begin(next, s);
-                });
-            }
+            case WEATHER -> weather(again);
+            case XRAY -> xray(again);
+            case OLD_LOOK -> oldLook(again);
+            case THROW -> throwDice(again);
             case MANGA -> {
                 ThreeMinutes.Played played = ThreeMinutes.played(decks.get());
                 put(again, new MangaScreen(played.story(), AppController.places(played.game()), played.seconds(), false,
                         again, this::goHome), () -> { });
             }
         }
+    }
+
+    private void duel(Runnable again) {
+        Game next = ThreeMinutes.duel(decks.get());
+        play(again, next, s -> {
+            acts = List.of(new Act(next::inDuel, QUESTION, this::winDuel));
+            begin(next, s);
+        });
+    }
+
+    private void power(Runnable again) {
+        Game next = ThreeMinutes.power(decks.get(), POWERS.get(powers++ % POWERS.size()));
+        play(again, next, s -> {
+            acts = List.of(new Act(() -> !next.powerUses().isEmpty(), ACT, s::pressPower));
+            begin(next, s);
+        });
+    }
+
+    private void weather(Runnable again) {
+        Game next = ThreeMinutes.game(decks.get());
+        play(again, next, s -> {
+            s.showWeather();
+            next.goOn();
+            goHomeAfter(GameScreen.WEATHER_MILLIS); // nobody plays, so nothing lies over the sky
+        });
+    }
+
+    private void xray(Runnable again) {
+        Game next = ThreeMinutes.game(decks.get());
+        play(again, next, s -> {
+            begin(next, s);
+            s.pressXray();
+            goOnFor(XRAY);
+        });
+    }
+
+    private void oldLook(Runnable again) {
+        Game next = ThreeMinutes.game(decks.get());
+        play(again, next, s -> {
+            acts = List.of(new Act(() -> !begun && !s.isOldLook(), ACT, s::pressOldLook),
+                    new Act(() -> begun && next.phase() == TurnPhase.ROLL && s.isOldLook(), ACT, s::pressOldLook));
+            begin(next, s);
+        });
+    }
+
+    private void throwDice(Runnable again) {
+        Game next = ThreeMinutes.game(decks.get());
+        play(again, next, s -> {
+            // once: if the hand misses the board, the dice roll as always
+            acts = List.of(new Act(() -> !begun && next.phase() == TurnPhase.ROLL, STEP, () -> {
+                acts = List.of();
+                s.throwDice();
+            }));
+            begin(next, s);
+        });
     }
 
     /** A wrong answer brings the bite, and then the team takes it back. */
@@ -303,9 +315,7 @@ final class ShowController {
     private void look() {
         boolean card = screen.cardWaits();
         boolean rests = !card && screen.isResting();
-        if (rests && phase() != TurnPhase.ROLL && phase() != HuntPhase.ROLL && (game == null || !game.inDuel())) {
-            begun = true; // also when somebody at the keyboard rolled; after a duel its extra roll still comes
-        }
+        begun |= rests && isInTurn();
         Act act = rests ? acts.stream().filter(a -> a.due().getAsBoolean()).findFirst().orElse(null) : null;
         Object now = card ? "card" : act != null ? act : rests ? phase() : null;
         if (now == null || !now.equals(waitsFor)) {
@@ -313,7 +323,8 @@ final class ShowController {
             since = System.nanoTime();
             return;
         }
-        if ((System.nanoTime() - since) / 1_000_000.0 < pace * (card ? CARD : act != null ? act.after() : patience())) {
+        int wait = card ? CARD : act != null ? act.after() : patience();
+        if ((System.nanoTime() - since) / 1_000_000.0 < pace * wait) {
             return;
         }
         waitsFor = null;
@@ -321,7 +332,18 @@ final class ShowController {
             screen.closeCard();
         } else if (act != null) {
             act.action().run();
-        } else if (isOver()) {
+        } else {
+            playOn();
+        }
+    }
+
+    /** Somebody rolled, maybe at the keyboard. After a duel its extra roll still comes. */
+    private boolean isInTurn() {
+        return phase() != TurnPhase.ROLL && phase() != HuntPhase.ROLL && (game == null || !game.inDuel());
+    }
+
+    private void playOn() {
+        if (isOver()) {
             goHome();
         } else if (hunt != null) {
             playHunt();

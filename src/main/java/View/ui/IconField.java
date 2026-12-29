@@ -100,6 +100,16 @@ public final class IconField extends JPanel {
             eye = null;
         }
 
+        followFocus();
+        onChange(this::repaint);
+        // a click anywhere in the box puts the cursor in the field
+        addMouseListener(new MouseAdapter() {
+            @Override public void mousePressed(MouseEvent e) { input.requestFocusInWindow(); }
+        });
+    }
+
+    /** Shows where the cursor is, and looks at Caps Lock while something is typed. */
+    private void followFocus() {
         input.addFocusListener(new FocusAdapter() {
             @Override public void focusGained(FocusEvent e) {
                 focused = true;
@@ -116,11 +126,6 @@ public final class IconField extends JPanel {
         input.addKeyListener(new KeyAdapter() {
             @Override public void keyPressed(KeyEvent e) { checkCapsLock(); }
             @Override public void keyReleased(KeyEvent e) { checkCapsLock(); }
-        });
-        onChange(this::repaint);
-        // a click anywhere in the box puts the cursor in the field
-        addMouseListener(new MouseAdapter() {
-            @Override public void mousePressed(MouseEvent e) { input.requestFocusInWindow(); }
         });
     }
 

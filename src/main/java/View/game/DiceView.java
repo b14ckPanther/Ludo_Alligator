@@ -268,23 +268,10 @@ public final class DiceView extends JComponent {
         double y = (getHeight() - size) / 2;
 
         if (armed) {
-            double pulse = 0.5 + 0.5 * Math.sin(System.nanoTime() / 1e9 * 4);
-            RoundRectangle2D round = new RoundRectangle2D.Double(x - 14, y - 14, total + 28, size + 28, size * 0.5, size * 0.5);
-            Color color = armColor;
-            light.paint(g, g.getTransform(), List.of(round, color.getRGB()), round, 0.10 + 0.12 * pulse + (hover ? 0.1 : 0), p -> {
-                p.setColor(color);
-                p.fill(round);
-            });
+            paintLight(g, x, y, total, size);
         }
         if (guest != null) {
-            // the fox sits next to the dice while it tricks them
-            double high = size * 1.05;
-            double wide = high * guest.getWidth() / guest.getHeight();
-            Graphics2D gf = (Graphics2D) g.create();
-            gf.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
-            gf.setComposite(AlphaComposite.SrcOver.derive((float) Math.sin(Math.PI * guestTime)));
-            gf.drawImage(guest, (int) Math.max(0, x - wide - 4), (int) (y + size - high + 4), (int) wide, (int) high, null);
-            gf.dispose();
+            paintGuest(g, x, y, size);
         }
         double bounce = (1 - settle) * 0.12;
         double angle = tumble * Math.PI * 3;
@@ -293,22 +280,54 @@ public final class DiceView extends JComponent {
         } else {
             paintBrass(g, "die", blank ? 0 : face, x + size / 2, y + size / 2, size * (1 + bounce));
         }
-        if (two && OldLook.on()) {
-            OldDie.paintBoost(g, blank ? 0 : multFace, x + size * 1.5 + gap, y + size / 2 - tumble * size * 0.22,
-                    size * (1 + bounce), angle);
-        } else if (two) {
-            paintBrass(g, !blank && multiplier == MultiplierDie.BOOST ? "boost" : "mult", blank ? 0 : multFace,
-                    x + size * 1.5 + gap, y + size / 2, size * (1 + bounce));
-        }
         if (two) {
-            g.setFont(Theme.ui(700, 11f));
-            FontMetrics fm = g.getFontMetrics();
-            g.setColor(Theme.CHALK_DIM);
-            Words.draw(g, "Step", (float) (x + (size - Words.width(fm, "Step")) / 2), (float) (y + size + 16));
-            String label = multiplier.label();
-            Words.draw(g, label, (float) (x + size + gap + (size - Words.width(fm, label)) / 2), (float) (y + size + 16));
+            paintSecond(g, x + size * 1.5 + gap, y, size);
+            paintNames(g, x, y, size, gap);
         }
         g.dispose();
+    }
+
+    /** The light behind the dice, a little stronger under the mouse. */
+    private void paintLight(Graphics2D g, double x, double y, double total, double size) {
+        double pulse = 0.5 + 0.5 * Math.sin(System.nanoTime() / 1e9 * 4);
+        RoundRectangle2D round = new RoundRectangle2D.Double(x - 14, y - 14, total + 28, size + 28, size * 0.5, size * 0.5);
+        Color color = armColor;
+        light.paint(g, g.getTransform(), List.of(round, color.getRGB()), round, 0.10 + 0.12 * pulse + (hover ? 0.1 : 0), p -> {
+            p.setColor(color);
+            p.fill(round);
+        });
+    }
+
+    private void paintGuest(Graphics2D g, double x, double y, double size) {
+        // the fox sits next to the dice while it tricks them
+        double high = size * 1.05;
+        double wide = high * guest.getWidth() / guest.getHeight();
+        Graphics2D gf = (Graphics2D) g.create();
+        gf.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+        gf.setComposite(AlphaComposite.SrcOver.derive((float) Math.sin(Math.PI * guestTime)));
+        gf.drawImage(guest, (int) Math.max(0, x - wide - 4), (int) (y + size - high + 4), (int) wide, (int) high, null);
+        gf.dispose();
+    }
+
+    /** The die that goes with the step die, with its middle at cx. */
+    private void paintSecond(Graphics2D g, double cx, double y, double size) {
+        double bounce = (1 - settle) * 0.12;
+        if (OldLook.on()) {
+            OldDie.paintBoost(g, blank ? 0 : multFace, cx, y + size / 2 - tumble * size * 0.22, size * (1 + bounce),
+                    tumble * Math.PI * 3);
+        } else {
+            paintBrass(g, !blank && multiplier == MultiplierDie.BOOST ? "boost" : "mult", blank ? 0 : multFace,
+                    cx, y + size / 2, size * (1 + bounce));
+        }
+    }
+
+    private void paintNames(Graphics2D g, double x, double y, double size, double gap) {
+        g.setFont(Theme.ui(700, 11f));
+        FontMetrics fm = g.getFontMetrics();
+        g.setColor(Theme.CHALK_DIM);
+        Words.draw(g, "Step", (float) (x + (size - Words.width(fm, "Step")) / 2), (float) (y + size + 16));
+        String label = multiplier.label();
+        Words.draw(g, label, (float) (x + size + gap + (size - Words.width(fm, label)) / 2), (float) (y + size + 16));
     }
 
     /** The 3D dice: pictures of a die that turns, then the rolled side on top. */

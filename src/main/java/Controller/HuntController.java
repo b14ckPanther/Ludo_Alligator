@@ -131,8 +131,13 @@ public final class HuntController implements HuntScreen.Actions, HuntListener {
         }
     }
 
+    /** Nobody plays for the owner of a bitten piece, or for the team at its clock. */
     private boolean computerPlays(HuntPhase phase) {
-        return phase == HuntPhase.ALLIGATOR ? hunt.alligator().computer() : hunt.currentPlayer().isComputer();
+        return switch (phase) {
+            case ALLIGATOR -> hunt.alligator().computer();
+            case ROLL, MOVE, ANSWER -> hunt.currentPlayer().isComputer();
+            case BETRAY, LAST_CHANCE, OVER -> false;
+        };
     }
 
     private boolean canPlay(HuntPhase phase) {
@@ -191,8 +196,7 @@ public final class HuntController implements HuntScreen.Actions, HuntListener {
 
     private void playComputerTurn() {
         HuntPhase phase = hunt.phase();
-        if (computerBusy || paused || phase == HuntPhase.OVER || phase == HuntPhase.BETRAY || phase == HuntPhase.LAST_CHANCE
-                || !computerPlays(phase)) {
+        if (computerBusy || paused || !computerPlays(phase)) {
             return;
         }
         computerBusy = true;
@@ -202,21 +206,25 @@ public final class HuntController implements HuntScreen.Actions, HuntListener {
             computerBusy = false;
             if (paused || hunt.phase() != phase || hunt.currentPlayer() != player || !screen.sequencer().isIdle()) {
                 scheduleShow();
-                return;
-            }
-            switch (phase) {
-                case ROLL -> hunt.roll();
-                case MOVE -> hunt.move(computer.choosePiece(hunt));
-                case ANSWER -> screen.computerAnswer(computer.answer(hunt.question()));
-                case ALLIGATOR -> {
-                    if (hunt.isUnder()) {
-                        hunt.comeUp(computer.chooseSide(hunt));
-                    } else {
-                        play(computer.chooseAlligatorMove(hunt));
-                    }
-                }
-                case BETRAY, LAST_CHANCE, OVER -> { }
+            } else {
+                playFor(phase);
             }
         });
+    }
+
+    private void playFor(HuntPhase phase) {
+        switch (phase) {
+            case ROLL -> hunt.roll();
+            case MOVE -> hunt.move(computer.choosePiece(hunt));
+            case ANSWER -> screen.computerAnswer(computer.answer(hunt.question()));
+            case ALLIGATOR -> {
+                if (hunt.isUnder()) {
+                    hunt.comeUp(computer.chooseSide(hunt));
+                } else {
+                    play(computer.chooseAlligatorMove(hunt));
+                }
+            }
+            case BETRAY, LAST_CHANCE, OVER -> { }
+        }
     }
 }

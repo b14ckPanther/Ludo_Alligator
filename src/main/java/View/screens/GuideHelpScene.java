@@ -94,39 +94,9 @@ final class GuideHelpScene extends GuideScene {
         all.add(new Pawn(BLUE, 3.5, 1.5));
         pawns(g, plane, all, pixels);
 
-        // paused: the board goes dark
-        double dark = GuideArt.span(t, PAUSE, PAUSE + 0.3);
-        if (dark > 0) {
-            g.setColor(new Color(18, 8, 4, (int) (150 * dark)));
-            g.fill(plane.onScreen(new RoundRectangle2D.Double(-0.3, -0.3, 5.6, 3.6, 0.9, 0.9)));
-            Point2D.Double mid = plane.at(2.5, 1.5);
-            GuideSigns.chip(g, mid.x, mid.y, "PAUSED", Theme.GOLD, dark);
-        }
+        paintDark(g, GuideArt.span(t, PAUSE, PAUSE + 0.3));
 
-        // the tip over the star
-        double tip = GuideArt.window(t, TIP, TO_KEY + 0.3, 0.2);
-        if (tip > 0) {
-            Point2D.Double star = plane.at(2.5, 1.1);
-            Graphics2D gt = GuideText.faded(g, tip);
-            Font titleFont = Theme.drawn(700, 13f);
-            Font textFont = Theme.drawn(500, 12.5f);
-            String text = "Pieces on a star can't be captured";
-            double w = Words.width(gt.getFontMetrics(textFont), text) + 24;
-            double x = star.x - w / 2;
-            double y = star.y - 58 + (1 - tip) * 6;
-            gt.setColor(new Color(27, 13, 6, 240));
-            gt.fill(new RoundRectangle2D.Double(x, y, w, 46, 12, 12));
-            gt.setColor(Theme.LINE_STRONG);
-            gt.setStroke(new BasicStroke(1f));
-            gt.draw(new RoundRectangle2D.Double(x + 0.5, y + 0.5, w - 1, 45, 12, 12));
-            gt.setFont(titleFont);
-            gt.setColor(Theme.CHALK);
-            Words.draw(gt, "Safe square", (float) (x + 12), (float) (y + 19));
-            gt.setFont(textFont);
-            gt.setColor(Theme.CHALK_DIM);
-            Words.draw(gt, text, (float) (x + 12), (float) (y + 36));
-            gt.dispose();
-        }
+        paintTip(g, GuideArt.window(t, TIP, TO_KEY + 0.3, 0.2));
 
         paintPanel(g, t, paused);
         paintEsc(g, t, paused);
@@ -135,7 +105,48 @@ final class GuideHelpScene extends GuideScene {
         GuideSigns.chip(g, -150, -160, "OPEN THE BOARD KEY", ORANGE, GuideArt.window(t, TO_KEY, PAUSE - 0.4, 0.2));
         GuideSigns.chip(g, -150, -160, "ESC: GAME AND CLOCK STOP", Theme.GOLD, GuideArt.window(t, PAUSE - 0.4, length(), 0.2));
 
-        // the mouse: to the star, then to the Board key button
+        paintMouse(g, t);
+    }
+
+    /** Paused: the board goes dark. */
+    private void paintDark(Graphics2D g, double dark) {
+        if (dark > 0) {
+            g.setColor(new Color(18, 8, 4, (int) (150 * dark)));
+            g.fill(plane.onScreen(new RoundRectangle2D.Double(-0.3, -0.3, 5.6, 3.6, 0.9, 0.9)));
+            Point2D.Double mid = plane.at(2.5, 1.5);
+            GuideSigns.chip(g, mid.x, mid.y, "PAUSED", Theme.GOLD, dark);
+        }
+    }
+
+    /** The tip over the star. */
+    private void paintTip(Graphics2D g, double tip) {
+        if (tip <= 0) {
+            return;
+        }
+        Point2D.Double star = plane.at(2.5, 1.1);
+        Graphics2D gt = GuideText.faded(g, tip);
+        Font titleFont = Theme.drawn(700, 13f);
+        Font textFont = Theme.drawn(500, 12.5f);
+        String text = "Pieces on a star can't be captured";
+        double w = Words.width(gt.getFontMetrics(textFont), text) + 24;
+        double x = star.x - w / 2;
+        double y = star.y - 58 + (1 - tip) * 6;
+        gt.setColor(new Color(27, 13, 6, 240));
+        gt.fill(new RoundRectangle2D.Double(x, y, w, 46, 12, 12));
+        gt.setColor(Theme.LINE_STRONG);
+        gt.setStroke(new BasicStroke(1f));
+        gt.draw(new RoundRectangle2D.Double(x + 0.5, y + 0.5, w - 1, 45, 12, 12));
+        gt.setFont(titleFont);
+        gt.setColor(Theme.CHALK);
+        Words.draw(gt, "Safe square", (float) (x + 12), (float) (y + 19));
+        gt.setFont(textFont);
+        gt.setColor(Theme.CHALK_DIM);
+        Words.draw(gt, text, (float) (x + 12), (float) (y + 36));
+        gt.dispose();
+    }
+
+    /** The mouse goes to the star, then to the Board key button. */
+    private void paintMouse(Graphics2D g, double t) {
         Point2D.Double star = plane.at(2.5, 1.5);
         double first = Anim.Ease.IN_OUT_CUBIC.apply(GuideArt.span(t, 0.5, TIP));
         double second = Anim.Ease.IN_OUT_CUBIC.apply(GuideArt.span(t, TO_KEY, KEY - 0.2));
@@ -147,6 +158,37 @@ final class GuideHelpScene extends GuideScene {
     /** The side panel of the game, small: the clock, the pause button and the Board key. */
     private void paintPanel(Graphics2D g, double t, boolean paused) {
         GuideSigns.plate(g, PX, PY, PW, 408, 26);
+        paintClock(g, t, paused);
+
+        paintKeyButton(g, t);
+
+        // until the key is opened, the panel shows the game log, as in a game
+        paintLog(g, 1 - GuideArt.span(t, KEY, KEY + 0.25));
+
+        // the key itself opens under the button
+        double shown = GuideArt.span(t, KEY + 0.1, KEY + 0.6);
+        for (int i = 0; i < KEY_NAMES.length; i++) {
+            double in = Anim.Ease.OUT_CUBIC.apply(Anim.clamp01(shown * 3 - i * 0.4));
+            if (in <= 0) {
+                continue;
+            }
+            Graphics2D gr = GuideText.faded(g, in);
+            double x = PX + 26;
+            double y = PY + 124 + i * 54 + (1 - in) * 10;
+            Graphics2D gt = (Graphics2D) gr.create();
+            gt.translate(x, y);
+            gt.scale(40, 40);
+            paintKeyTile(gt, i);
+            gt.dispose();
+            gr.setFont(Theme.drawn(700, 14f));
+            gr.setColor(Theme.CHALK);
+            Words.draw(gr, KEY_NAMES[i], (float) (x + 54), (float) (y + 25));
+            gr.dispose();
+        }
+    }
+
+    /** The clock and the pause button. */
+    private void paintClock(Graphics2D g, double t, boolean paused) {
         // clock
         long seconds = 161 + (long) Math.floor(Math.min(t, PAUSE));
         Icons.draw(g, Icon.CLOCK, PX + 20, PY + 21, 20, paused ? Theme.GOLD : Theme.CHALK_DIM);
@@ -162,8 +204,10 @@ final class GuideHelpScene extends GuideScene {
         g.setStroke(new BasicStroke(1.2f));
         g.draw(new Ellipse2D.Double(bx - 18, by - 18, 36, 36));
         Icons.draw(g, Icon.PAUSE, bx - 8, by - 8, 16, paused ? Theme.INK : Theme.CHALK);
+    }
 
-        // the Board key button
+    /** The Board key button; it lights up when it is pressed. */
+    private void paintKeyButton(Graphics2D g, double t) {
         boolean open = t >= KEY + 0.1;
         double press = Math.sin(Math.PI * GuideArt.span(t, KEY, KEY + 0.3));
         RoundRectangle2D button = new RoundRectangle2D.Double(PX + 18, PY + 66, PW - 36, 36, 36, 36);
@@ -177,56 +221,41 @@ final class GuideHelpScene extends GuideScene {
         Icons.draw(g, Icon.QUESTION, PX + PW / 2 - tw / 2, PY + 76, 16, Theme.CHALK);
         g.setColor(Theme.CHALK);
         Words.draw(g, "Board key", (float) (PX + PW / 2 - tw / 2 + 24), (float) (PY + 89));
+    }
 
-        // until the key is opened, the panel shows the game log, as in a game
-        double log = 1 - GuideArt.span(t, KEY, KEY + 0.25);
-        if (log > 0) {
-            Graphics2D gl = GuideText.faded(g, log);
-            gl.setFont(Theme.drawn(700, 11.5f));
-            gl.setColor(Theme.CHALK_FAINT);
-            Words.draw(gl, "GAME LOG", (float) (PX + 26), (float) (PY + 140));
-            gl.setFont(Theme.drawn(500, 13f));
-            for (int i = 0; i < LOG.length; i++) {
-                double y = PY + 170 + i * 32;
-                gl.setColor(i % 2 == 0 ? RED : BLUE);
-                gl.fill(new Ellipse2D.Double(PX + 26, y - 9, 8, 8));
-                gl.setColor(Theme.alpha(Theme.CHALK_DIM, 1f - i * 0.16f));
-                Words.draw(gl, LOG[i], (float) (PX + 44), (float) y);
-            }
-            gl.dispose();
+    private void paintLog(Graphics2D g, double log) {
+        if (log <= 0) {
+            return;
         }
+        Graphics2D gl = GuideText.faded(g, log);
+        gl.setFont(Theme.drawn(700, 11.5f));
+        gl.setColor(Theme.CHALK_FAINT);
+        Words.draw(gl, "GAME LOG", (float) (PX + 26), (float) (PY + 140));
+        gl.setFont(Theme.drawn(500, 13f));
+        for (int i = 0; i < LOG.length; i++) {
+            double y = PY + 170 + i * 32;
+            gl.setColor(i % 2 == 0 ? RED : BLUE);
+            gl.fill(new Ellipse2D.Double(PX + 26, y - 9, 8, 8));
+            gl.setColor(Theme.alpha(Theme.CHALK_DIM, 1f - i * 0.16f));
+            Words.draw(gl, LOG[i], (float) (PX + 44), (float) y);
+        }
+        gl.dispose();
+    }
 
-        // the key itself opens under the button
-        double shown = GuideArt.span(t, KEY + 0.1, KEY + 0.6);
-        for (int i = 0; i < KEY_NAMES.length; i++) {
-            double in = Anim.Ease.OUT_CUBIC.apply(Anim.clamp01(shown * 3 - i * 0.4));
-            if (in <= 0) {
-                continue;
+    /** The square of one line of the Board key. */
+    private static void paintKeyTile(Graphics2D gt, int i) {
+        switch (i) {
+            case 0 -> GuideArt.tile(gt, 0, 0, RED, Mark.START);
+            case 1 -> GuideArt.tile(gt, 0, 0, Theme.TILE, Mark.STAR);
+            case 2 -> GuideArt.tile(gt, 0, 0, Theme.LEVEL_MEDIUM, Mark.QUESTION, null, 2);
+            case 3 -> GuideArt.tile(gt, 0, 0, GuideArt.SURPRISE, Mark.GIFT);
+            default -> {
+                GuideArt.tile(gt, 0, 0, Theme.TILE, Mark.NONE);
+                GuideArt.blockRing(gt, 0, 0, PlayerColor.GREEN, 1);
+                gt.setColor(GREEN);
+                gt.fill(new Ellipse2D.Double(0.2, 0.2, 0.36, 0.36));
+                gt.fill(new Ellipse2D.Double(0.44, 0.44, 0.36, 0.36));
             }
-            Graphics2D gr = GuideText.faded(g, in);
-            double x = PX + 26;
-            double y = PY + 124 + i * 54 + (1 - in) * 10;
-            Graphics2D gt = (Graphics2D) gr.create();
-            gt.translate(x, y);
-            gt.scale(40, 40);
-            switch (i) {
-                case 0 -> GuideArt.tile(gt, 0, 0, RED, Mark.START);
-                case 1 -> GuideArt.tile(gt, 0, 0, Theme.TILE, Mark.STAR);
-                case 2 -> GuideArt.tile(gt, 0, 0, Theme.LEVEL_MEDIUM, Mark.QUESTION, null, 2);
-                case 3 -> GuideArt.tile(gt, 0, 0, GuideArt.SURPRISE, Mark.GIFT);
-                default -> {
-                    GuideArt.tile(gt, 0, 0, Theme.TILE, Mark.NONE);
-                    GuideArt.blockRing(gt, 0, 0, PlayerColor.GREEN, 1);
-                    gt.setColor(GREEN);
-                    gt.fill(new Ellipse2D.Double(0.2, 0.2, 0.36, 0.36));
-                    gt.fill(new Ellipse2D.Double(0.44, 0.44, 0.36, 0.36));
-                }
-            }
-            gt.dispose();
-            gr.setFont(Theme.drawn(700, 14f));
-            gr.setColor(Theme.CHALK);
-            Words.draw(gr, KEY_NAMES[i], (float) (x + 54), (float) (y + 25));
-            gr.dispose();
         }
     }
 

@@ -81,22 +81,14 @@ class "Game" as Game {
   - powers : Powers
   - teams : Teams
   - listeners : List<GameListener>
-  - ranking : List<Player>
-  - current : int
-  - phase : TurnPhase
-  - lastRoll : DiceRoll
-  - legalMoves : List<Move>
-  - extraRoll : boolean
-  - sixesInRow : int
-  - bonusRolls : int
-  - lastRollWasBonus : boolean
-  - pushTargets : List<Piece>
+  - turn : TurnState
+  - places : Places
+  - landing : Landing
+  - saver : GameSaver
   - started : boolean
   - recentLog : Deque<String>
   - questions : QuestionDeck
-  - questionPiece : Piece
   - duel : LastDuel
-  - question : Question
   + addListener(GameListener) : void
   + allowDuel(QuestionDeck) : void
   + answer(int) : void
@@ -120,6 +112,7 @@ class "Game" as Game {
   + isHelping(Player) : boolean
   + isPaused() : boolean
   + isStarted() : boolean
+  ~ keepLog(List<String>) : void
   + lastRoll() : DiceRoll
   + lastRollWasBonus() : boolean
   + legalMoves() : List<Move>
@@ -139,6 +132,7 @@ class "Game" as Game {
   + powers() : Powers
   + pushBack(Piece) : void
   + pushTargets() : List<Piece>
+  ~ questions() : QuestionDeck
   + ranking() : List<Player>
   + recentLog() : List<String>
   + removeListener(GameListener) : void
@@ -226,6 +220,23 @@ interface "GameListener" as GameListener <<Observer>> {
   + turnSkipped(Player) : void
   + turnStarted(Player) : void
 }
+class "GameSaver" as GameSaver {
+  - game : Game
+  - turn : TurnState
+  - places : Places
+  - landing : Landing
+  ~ fill(SavedGame, QuestionDeck) : void
+  ~ snapshot() : SavedGame
+}
+class "Landing" as Landing {
+  - game : Game
+  - places : Places
+  ~ capture(Piece) : void
+  ~ finish(Piece) : void
+  ~ land(Piece) : void
+  ~ pushTargets(Player) : List<Piece>
+  ~ shift(Piece, int) : void
+}
 class "Move" as Move <<Command>> {
   - piece : Piece
   - from : int
@@ -239,8 +250,8 @@ class "MoveRules" as MoveRules {
   ~ findLegalMoves(Player, DiceRoll) : List<Move>
   ~ hasOpponentBlock(Square, PlayerColor) : boolean
   ~ isFinished(Piece) : boolean
-  ~ noMoveReason(String, Player, DiceRoll) : String
   ~ noMoveReason(Player, DiceRoll) : String
+  ~ noMoveReason(String, Player, DiceRoll) : String
   ~ piecesOn(Square) : List<Piece>
   ~ shiftTarget(Piece, int) : int
   ~ squareOf(Piece) : Square
@@ -263,6 +274,13 @@ class "Piece" as Piece {
   ~ moveTo(int) : void
   + number() : int
   + position() : int
+}
+class "Places" as Places {
+  - game : Game
+  - ranking : List<Player>
+  ~ check(Player) : void
+  ~ fill() : boolean
+  ~ ranking() : List<Player>
 }
 class "Player" as Player {
   - name : String
@@ -381,6 +399,20 @@ enum "TurnPhase" as TurnPhase {
   CHOOSE_PUSH_TARGET
   GAME_OVER
 }
+class "TurnState" as TurnState {
+  - current : int
+  - phase : TurnPhase
+  - lastRoll : DiceRoll
+  - lastRollWasBonus : boolean
+  - legalMoves : List<Move>
+  - pushTargets : List<Piece>
+  - extraRoll : boolean
+  - sixesInRow : int
+  - bonusRolls : int
+  - question : Question
+  - questionPiece : Piece
+  ~ clearRolls() : void
+}
 class "UltraBoostDiceStrategy" as UltraBoostDiceStrategy {
 }
 enum "BotStyle" as BotStyle #EEEEEE
@@ -400,6 +432,7 @@ Board ..> SquareType
 BoardFactory ..> Board
 BoardFactory ..> Difficulty
 BoardFactory ..> Square
+BoardFactory ..> PlayerColor
 BoardFactory ..> SavedGame_Special
 DiceStrategy <|.. BoostDiceStrategy
 BoostDiceStrategy ..> MultiplierDie
@@ -417,18 +450,21 @@ Game o-- MoveRules
 Game o-- Powers
 Game o-- Teams
 Game o-- GameListener
-Game o-- TurnPhase
-Game o-- DiceRoll
-Game o-- Move
-Game o-- Piece
+Game o-- TurnState
+Game <--> Places
+Game <--> Landing
+Game <--> GameSaver
 Game o-- QuestionDeck
 Game o-- LastDuel
-Game o-- Question
-Game ..> SavedGame
-Game ..> SavedGame_Seat
+Game ..> Piece
+Game ..> Question
 Game ..> Square
 Game ..> PlayerColor
+Game ..> DiceRoll
+Game ..> Move
+Game ..> TurnPhase
 Game ..> PowerUse
+Game ..> SavedGame
 GameConfig_Builder o-- Difficulty
 GameConfig_Builder o-- GameConfig_Seat
 GameConfig_Builder ..> PlayerColor
@@ -445,16 +481,27 @@ GameListener ..> TurnPhase
 GameListener ..> Power
 GameListener ..> DiceRoll
 GameListener ..> Surprise
+GameSaver o-- TurnState
+GameSaver o-- Places
+GameSaver o-- Landing
+GameSaver ..> SavedGame
+GameSaver ..> QuestionDeck
+GameSaver ..> Player
+GameSaver ..> SavedGame_Seat
+Landing o-- Places
+Landing ..> Piece
+Landing ..> Player
 Move o-- Piece
 MoveRules o-- Board
 MoveRules o-- Player
 MoveRules o-- Teams
 MoveRules ..> Move
 MoveRules ..> DiceRoll
+MoveRules ..> Piece
 MoveRules ..> Square
 MoveRules ..> PlayerColor
-MoveRules ..> Piece
 Piece o-- PlayerColor
+Places o-- Player
 Player o-- PlayerColor
 Player o-- Piece
 Player o-- BotStyle
@@ -466,6 +513,11 @@ DiceStrategy <|.. StandardDiceStrategy
 StandardDiceStrategy ..> MultiplierDie
 StandardDiceStrategy ..> DiceRoll
 StartRoll o-- Player
+TurnState o-- TurnPhase
+TurnState o-- DiceRoll
+TurnState o-- Move
+TurnState o-- Piece
+TurnState o-- Question
 DiceStrategy <|.. UltraBoostDiceStrategy
 UltraBoostDiceStrategy ..> MultiplierDie
 UltraBoostDiceStrategy ..> DiceRoll

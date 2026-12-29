@@ -9,6 +9,9 @@ import java.util.List;
  * and the pieces; {@link Game} is the one that moves them.
  */
 final class MoveRules {
+    /** Less than every place on the board. */
+    private static final int NO_MOVE = -2;
+
     private final Board board;
     private final List<Player> players;
     private final Teams teams;
@@ -84,29 +87,35 @@ final class MoveRules {
                 if (roll.isSix() && !startBlocked) {
                     moves.add(new Move(piece, Piece.IN_CASTLE, 0));
                 }
-            } else if (!isFinished(piece)) {
-                int steps = stepsFor(piece, roll);
-                int target = piece.position() + steps;
-                if (steps > 0 && target <= board.finishIndex() && lastFreeIndex(piece, steps) == target) {
+            } else {
+                int target = piece.position() + stepsFor(piece, roll);
+                if (furthestStop(piece, roll) == target) {
                     moves.add(new Move(piece, piece.position(), target));
                 }
             }
         }
-        if (moves.isEmpty()) {
-            for (Piece piece : player.pieces()) {
-                if (piece.inCastle() || isFinished(piece)) {
-                    continue;
-                }
-                int steps = stepsFor(piece, roll);
-                if (steps > 0 && piece.position() + steps <= board.finishIndex()) {
-                    int stop = lastFreeIndex(piece, steps);
-                    if (stop > piece.position()) {
-                        moves.add(new Move(piece, piece.position(), stop));
-                    }
-                }
+        return moves.isEmpty() ? movesUpToBlocks(player, roll) : moves;
+    }
+
+    /** P-MOV-7: every piece that is stopped by a block goes to the square before it. */
+    private List<Move> movesUpToBlocks(Player player, DiceRoll roll) {
+        List<Move> moves = new ArrayList<>();
+        for (Piece piece : player.pieces()) {
+            int stop = piece.inCastle() ? NO_MOVE : furthestStop(piece, roll);
+            if (stop > piece.position()) {
+                moves.add(new Move(piece, piece.position(), stop));
             }
         }
         return moves;
+    }
+
+    /** Where this roll brings a piece that is out, up to an opponent block, or {@link #NO_MOVE} if it can't be used. */
+    private int furthestStop(Piece piece, DiceRoll roll) {
+        int steps = stepsFor(piece, roll);
+        if (isFinished(piece) || steps <= 0 || piece.position() + steps > board.finishIndex()) {
+            return NO_MOVE;
+        }
+        return lastFreeIndex(piece, steps);
     }
 
     /** How far a roll moves this piece: in the home column only the step die counts (P-MOV-3). */

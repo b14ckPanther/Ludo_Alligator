@@ -196,14 +196,7 @@ final class GuideArt {
         double ix = x + (s - is) / 2;
         double iy = y + (s - is) / 2;
         switch (mark) {
-            case STAR -> {
-                GeneralPath star = Icons.star(x + s / 2, y + s / 2 + s * 0.02, s * 0.36, s * 0.16);
-                gp.setColor(new Color(0xE2A73A));
-                gp.fill(star);
-                gp.setColor(new Color(0x4A2A0C));
-                gp.setStroke(new BasicStroke(0.035f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-                gp.draw(star);
-            }
+            case STAR -> star(gp, x, y, s);
             case START -> Icons.draw(gp, Icon.HASH, ix, iy, is, PEARL);
             case ARROW -> {
                 Graphics2D ga = (Graphics2D) gp.create();
@@ -215,19 +208,31 @@ final class GuideArt {
                 gp.setColor(PEARL);
                 gp.fill(Icons.star(x + s / 2, y + s / 2, s * 0.24, s * 0.08));
             }
-            case QUESTION -> {
-                double qs = s * 0.56;
-                Icons.draw(gp, Icon.QUESTION, x + (s - qs) / 2, y + s * 0.08, qs, PEARL);
-                double d = s * 0.11;
-                double gap = s * 0.06;
-                double startX = x + (s - turnsOrDots * d - (turnsOrDots - 1) * gap) / 2;
-                gp.setColor(Theme.alpha(Color.WHITE, 0.9f));
-                for (int i = 0; i < turnsOrDots; i++) {
-                    gp.fill(new Ellipse2D.Double(startX + i * (d + gap), y + s * 0.74, d, d));
-                }
-            }
+            case QUESTION -> question(gp, x, y, s, turnsOrDots);
             case GIFT -> Icons.draw(gp, Icon.GIFT, ix, iy, is, PEARL);
             default -> { }
+        }
+    }
+
+    private static void star(Graphics2D gp, double x, double y, double s) {
+        GeneralPath star = Icons.star(x + s / 2, y + s / 2 + s * 0.02, s * 0.36, s * 0.16);
+        gp.setColor(new Color(0xE2A73A));
+        gp.fill(star);
+        gp.setColor(new Color(0x4A2A0C));
+        gp.setStroke(new BasicStroke(0.035f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        gp.draw(star);
+    }
+
+    /** The ? with the dots of its level under it. */
+    private static void question(Graphics2D gp, double x, double y, double s, int dots) {
+        double qs = s * 0.56;
+        Icons.draw(gp, Icon.QUESTION, x + (s - qs) / 2, y + s * 0.08, qs, PEARL);
+        double d = s * 0.11;
+        double gap = s * 0.06;
+        double startX = x + (s - dots * d - (dots - 1) * gap) / 2;
+        gp.setColor(Theme.alpha(Color.WHITE, 0.9f));
+        for (int i = 0; i < dots; i++) {
+            gp.fill(new Ellipse2D.Double(startX + i * (d + gap), y + s * 0.74, d, d));
         }
     }
 

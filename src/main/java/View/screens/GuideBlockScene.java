@@ -93,30 +93,9 @@ final class GuideBlockScene extends GuideScene {
         }
         gp.dispose();
 
-        List<Pawn> all = new ArrayList<>();
-        double room = GuideArt.span(t, BUILT - 0.35, BUILT);
-        all.add(new Pawn(GREEN, 5.5 - 0.2 * room, ROWS - 0.5 - 0.12 * room, 0, 1 - 0.28 * room, 0));
-        double[] second = GuideArt.hop(new double[][]{lane(3), lane(4), {5.7, ROWS - 0.38}}, (t - 1.1) / 0.35, 0.55);
-        all.add(Pawn.hopping(GREEN, second, 1 - 0.28 * room));
-        double[] red = GuideArt.hop(new double[][]{lane(0), lane(1), lane(2), lane(3), lane(4)}, (t - MOVE) / 0.35, 0.55);
-        red[0] += 0.24 * bump;
-        all.add(Pawn.hopping(RED, red, 1));
-        pawns(g, plane, all, pixels);
+        pawns(g, plane, pieces(t, bump), pixels);
 
-        // a lock over the block
-        double lock = GuideArt.pop(t, BUILT + 0.3, 0.45);
-        if (lock > 0) {
-            Point2D.Double block = plane.at(5.5, ROWS - 0.5);
-            Graphics2D gl = (Graphics2D) g.create();
-            gl.translate(block.x, block.y - 92 + Math.sin(t * 2.2) * 3);
-            gl.scale(lock, lock);
-            GuideSigns.plate(gl, -22, -22, 44, 44, 44);
-            gl.setColor(Theme.alpha(GREEN, 0.95f));
-            gl.setStroke(new BasicStroke(2f));
-            gl.draw(new Ellipse2D.Double(-21, -21, 42, 42));
-            Icons.draw(gl, Icon.LOCK, -11, -12, 22, Theme.mix(GREEN, Color.WHITE, 0.45f));
-            gl.dispose();
-        }
+        paintLock(g, t);
 
         boolean redTurn = t >= RED_ROLLS;
         tray(g, 0, -168, redTurn ? RED : GREEN, redTurn ? 5 : 2,
@@ -127,5 +106,36 @@ final class GuideBlockScene extends GuideScene {
         GuideSigns.chip(g, 0, -106, "TWO ON ONE SQUARE: A DOUBLE BLOCK", GREEN, GuideArt.window(t, BUILT, RED_ROLLS, 0.2));
         GuideSigns.chip(g, 0, -106, "RED ROLLS 5, BUT THE BLOCK IS THERE", RED, GuideArt.window(t, RED_ROLLS, STOP, 0.2));
         GuideSigns.chip(g, 0, -106, "RED STOPS RIGHT BEFORE THE BLOCK", RED, GuideArt.window(t, STOP, length(), 0.2));
+    }
+
+    /** The two green pieces of the block and the red one that comes; bump pushes it against the block. */
+    private List<Pawn> pieces(double t, double bump) {
+        List<Pawn> all = new ArrayList<>();
+        double room = GuideArt.span(t, BUILT - 0.35, BUILT);
+        all.add(new Pawn(GREEN, 5.5 - 0.2 * room, ROWS - 0.5 - 0.12 * room, 0, 1 - 0.28 * room, 0));
+        double[] second = GuideArt.hop(new double[][]{lane(3), lane(4), {5.7, ROWS - 0.38}}, (t - 1.1) / 0.35, 0.55);
+        all.add(Pawn.hopping(GREEN, second, 1 - 0.28 * room));
+        double[] red = GuideArt.hop(new double[][]{lane(0), lane(1), lane(2), lane(3), lane(4)}, (t - MOVE) / 0.35, 0.55);
+        red[0] += 0.24 * bump;
+        all.add(Pawn.hopping(RED, red, 1));
+        return all;
+    }
+
+    /** A lock over the block. */
+    private void paintLock(Graphics2D g, double t) {
+        double lock = GuideArt.pop(t, BUILT + 0.3, 0.45);
+        if (lock <= 0) {
+            return;
+        }
+        Point2D.Double block = plane.at(5.5, ROWS - 0.5);
+        Graphics2D gl = (Graphics2D) g.create();
+        gl.translate(block.x, block.y - 92 + Math.sin(t * 2.2) * 3);
+        gl.scale(lock, lock);
+        GuideSigns.plate(gl, -22, -22, 44, 44, 44);
+        gl.setColor(Theme.alpha(GREEN, 0.95f));
+        gl.setStroke(new BasicStroke(2f));
+        gl.draw(new Ellipse2D.Double(-21, -21, 42, 42));
+        Icons.draw(gl, Icon.LOCK, -11, -12, 22, Theme.mix(GREEN, Color.WHITE, 0.45f));
+        gl.dispose();
     }
 }

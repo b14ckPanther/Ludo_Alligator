@@ -100,6 +100,53 @@ public final class HomeScreen extends Screen {
         grid.setOpaque(false);
         grid.setBorder(BorderFactory.createEmptyBorder(MainFrame.titleBarInset() + 30, 72, 48, 40));
 
+        JPanel left = leftSide();
+        blurb = story();
+        left.add(blurb);
+        left.add(Box.createVerticalStrut(34));
+
+        play = new GameButton("Play", Icon.PLAY, GameButton.Variant.PRIMARY).size(58, 18f)
+                .onClick(() -> gate.enter(onPlay));
+        GameButton guide = menuButton("How to play", Icon.QUESTION, onGuide);
+        GameButton history = menuButton("Game history", Icon.HISTORY, onHistory);
+        GameButton adminButton = menuButton("Admin", Icon.KEY, onAdmin);
+        GameButton exit = new GameButton("Exit", Icon.CLOSE, GameButton.Variant.GHOST).size(50, 15f).onClick(onExit);
+        buttons.setOpaque(false);
+        buttons.setLayout(new BoxLayout(buttons, BoxLayout.Y_AXIS));
+        buttons.setAlignmentX(Component.LEFT_ALIGNMENT);
+        goOn = menuButton("Continue", Icon.PLAY, () -> gate.enter(onContinue));
+        goOn.setEnabled(false);
+        goOn.setToolTipText(Words.say("There is no game to go on with"));
+        addButton(play);
+        addButton(goOn);
+        GameButton hunt = menuButton("The Hunt", Icon.FLAG, () -> gate.enter(onHunt));
+        addButton(hunt);
+        addButton(guide);
+        addButton(history);
+        addButton(adminButton);
+        addButton(menuButton("Options", Icon.GEAR, this::openOptions));
+        addButton(exit);
+        left.add(buttons);
+        left.add(Box.createVerticalGlue());
+
+        right.setOpaque(false);
+        right.add(tourCorner(), BorderLayout.SOUTH);
+        left.setPreferredSize(new Dimension(500, 10));
+        grid.add(left, BorderLayout.WEST);
+        grid.add(right, BorderLayout.CENTER);
+
+        stack = layers(grid);
+        // pointing at a button, or choosing it with the keys, calls one of the men a step forward
+        calls(play, PlayerColor.RED);
+        calls(hunt, PlayerColor.RED);
+        calls(guide, PlayerColor.GREEN);
+        calls(history, PlayerColor.YELLOW);
+        calls(adminButton, PlayerColor.BLUE);
+        add(stack, BorderLayout.CENTER);
+    }
+
+    /** The left side of the window, so far only with the name of the game. */
+    private JPanel leftSide() {
         JPanel left = new JPanel();
         left.setOpaque(false);
         left.setLayout(new BoxLayout(left, BoxLayout.Y_AXIS));
@@ -109,58 +156,35 @@ public final class HomeScreen extends Screen {
         left.add(wordmark);
         left.add(Box.createVerticalStrut(4));
         left.add(Box.createVerticalStrut(12));
-        blurb = Text.wrapping("Four men, one board, one night in the old city. "
+        return left;
+    }
+
+    /** The text under the name of the game. */
+    private static JTextArea story() {
+        JTextArea story = Text.wrapping("Four men, one board, one night in the old city. "
                 + "Roll a six to leave your castle, break the pieces in your way and be the first "
                 + "to bring all four home.", Theme.ui(400, 17f), Theme.CHALK, 430);
-        blurb.setAlignmentX(Component.LEFT_ALIGNMENT);
+        story.setAlignmentX(Component.LEFT_ALIGNMENT);
         // three lines: in a small window the buttons shrink, not the text
-        blurb.setMinimumSize(new Dimension(430, 3 * blurb.getFontMetrics(blurb.getFont()).getHeight()));
-        left.add(blurb);
-        left.add(Box.createVerticalStrut(34));
+        story.setMinimumSize(new Dimension(430, 3 * story.getFontMetrics(story.getFont()).getHeight()));
+        return story;
+    }
 
-        play = new GameButton("Play", Icon.PLAY, GameButton.Variant.PRIMARY).size(58, 18f)
-                .onClick(() -> gate.enter(onPlay));
-        GameButton guide = new GameButton("How to play", Icon.QUESTION, GameButton.Variant.SECONDARY).size(50, 15f)
-                .onClick(onGuide);
-        GameButton history = new GameButton("Game history", Icon.HISTORY, GameButton.Variant.SECONDARY).size(50, 15f)
-                .onClick(onHistory);
-        GameButton adminButton = new GameButton("Admin", Icon.KEY, GameButton.Variant.SECONDARY).size(50, 15f)
-                .onClick(onAdmin);
-        GameButton exit = new GameButton("Exit", Icon.CLOSE, GameButton.Variant.GHOST).size(50, 15f).onClick(onExit);
-        buttons.setOpaque(false);
-        buttons.setLayout(new BoxLayout(buttons, BoxLayout.Y_AXIS));
-        buttons.setAlignmentX(Component.LEFT_ALIGNMENT);
-        goOn = new GameButton("Continue", Icon.PLAY, GameButton.Variant.SECONDARY).size(50, 15f)
-                .onClick(() -> gate.enter(onContinue));
-        goOn.setEnabled(false);
-        goOn.setToolTipText(Words.say("There is no game to go on with"));
-        addButton(play);
-        addButton(goOn);
-        GameButton hunt = new GameButton("The Hunt", Icon.FLAG, GameButton.Variant.SECONDARY).size(50, 15f)
-                .onClick(() -> gate.enter(onHunt));
-        addButton(hunt);
-        addButton(guide);
-        addButton(history);
-        addButton(adminButton);
-        GameButton optionsButton = new GameButton("Options", Icon.GEAR, GameButton.Variant.SECONDARY).size(50, 15f)
-                .onClick(this::openOptions);
-        addButton(optionsButton);
-        addButton(exit);
-        left.add(buttons);
-        left.add(Box.createVerticalGlue());
+    private static GameButton menuButton(String text, Icon icon, Runnable action) {
+        return new GameButton(text, icon, GameButton.Variant.SECONDARY).size(50, 15f).onClick(action);
+    }
 
-
-        right.setOpaque(false);
+    private JPanel tourCorner() {
         JPanel corner = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
         corner.setOpaque(false);
         corner.add(new GameButton("Three-minute tour", Icon.CLOCK, GameButton.Variant.SECONDARY).size(44, 15f)
                 .onClick(() -> onTour.run()));
-        right.add(corner, BorderLayout.SOUTH);
-        left.setPreferredSize(new Dimension(500, 10));
-        grid.add(left, BorderLayout.WEST);
-        grid.add(right, BorderLayout.CENTER);
+        return corner;
+    }
 
-        stack = new JPanel(null) {
+    /** The menu on top and the gate behind it. */
+    private JPanel layers(JPanel menu) {
+        JPanel layers = new JPanel(null) {
             @Override
             public void doLayout() {
                 for (Component c : getComponents()) {
@@ -173,16 +197,10 @@ public final class HomeScreen extends Screen {
                 return false; // the two layers lie on top of each other
             }
         };
-        stack.setOpaque(false);
-        stack.add(grid);
-        stack.add(gate);
-        // pointing at a button, or choosing it with the keys, calls one of the men a step forward
-        calls(play, PlayerColor.RED);
-        calls(hunt, PlayerColor.RED);
-        calls(guide, PlayerColor.GREEN);
-        calls(history, PlayerColor.YELLOW);
-        calls(adminButton, PlayerColor.BLUE);
-        add(stack, BorderLayout.CENTER);
+        layers.setOpaque(false);
+        layers.add(menu);
+        layers.add(gate);
+        return layers;
     }
 
     /** There is a game that was left in the middle: Continue can be pressed, and the text says which game it is. */

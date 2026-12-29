@@ -21,6 +21,12 @@ class "FilmScreen" as FilmScreen {
   {field} size, made bigger to fill the whole
   {field} screen.
 }
+class "FrameStage" as FrameStage {
+  {field} The content of the window: paints the
+  {field} background, then the screen, and the
+  {field} way through the gate between two
+  {field} screens.
+}
 class "GamePicture" as GamePicture {
   {field} The picture that is a saved game: the
   {field} board as it stands, in a frame, and
@@ -80,6 +86,7 @@ IntroVideo o-- FilmScreen
 IntroVideo o-- SkipHint
 BoardLight <|.. MainFrame
 DesktopWindow <|.. MainFrame
+MainFrame o-- FrameStage
 MainFrame o-- ShowMenu
 MainFrame o-- ControlsCard
 MainFrame o-- Screen

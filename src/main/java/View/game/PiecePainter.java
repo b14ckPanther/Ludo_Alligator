@@ -66,8 +66,7 @@ final class PiecePainter {
             Point2D.Double at = view.at(p.x, p.y);
             double cell = view.cellAt(p.x, p.y);
             double lift = piece == walking ? view.hop() * cell : 0;
-            double grow = piece == view.hovered && view.movable.containsKey(piece) ? 1.08 : 1;
-            double d = cell * PIECE_SIZE * view.scaleOf(piece) * grow;
+            double d = cell * PIECE_SIZE * view.scaleOf(piece) * grow(piece);
             float alpha = (float) view.intro;
             if (view.drop < 1) {
                 double ti = Anim.clamp01((view.drop * 1500 - 300 - dropOrder.get(piece) * 45) / 420.0);
@@ -78,18 +77,7 @@ final class PiecePainter {
                 // pieces that can move hop a little on the spot
                 lift += cell * 0.1 * Math.abs(Math.sin(t * 4.4));
             }
-            Graphics2D gp = g;
-            double a = (t - landedAt) / 0.36;
-            if (piece == landed && a < 1) {
-                // wide and flat on landing, then back to normal
-                double k = Math.exp(-3.5 * a) * Math.cos(a * Math.PI * 2.5) * 0.24;
-                double bx = at.x;
-                double by = at.y + d * 0.2;
-                gp = (Graphics2D) g.create();
-                gp.translate(bx, by);
-                gp.scale(1 + k, 1 - k);
-                gp.translate(-bx, -by);
-            }
+            Graphics2D gp = squashed(g, piece, at, d, t);
             look.paint(gp, piece, at.x, at.y, d, alpha, lift);
             if (gp != g) {
                 gp.dispose();
@@ -98,6 +86,27 @@ final class PiecePainter {
         if (standing != null) {
             standing.paintStanding(g);
         }
+    }
+
+    /** A piece that can move is a little bigger under the mouse. */
+    private double grow(Piece piece) {
+        return piece == view.hovered && view.movable.containsKey(piece) ? 1.08 : 1;
+    }
+
+    /** Wide and flat on landing, then back to normal. For every other piece this is g itself. */
+    private Graphics2D squashed(Graphics2D g, Piece piece, Point2D.Double at, double d, double t) {
+        double a = (t - landedAt) / 0.36;
+        if (piece != landed || a >= 1) {
+            return g;
+        }
+        double k = Math.exp(-3.5 * a) * Math.cos(a * Math.PI * 2.5) * 0.24;
+        double bx = at.x;
+        double by = at.y + d * 0.2;
+        Graphics2D gp = (Graphics2D) g.create();
+        gp.translate(bx, by);
+        gp.scale(1 + k, 1 - k);
+        gp.translate(-bx, -by);
+        return gp;
     }
 
     /** Goes from 0 to 1 like a ball that falls and bounces a few times. */

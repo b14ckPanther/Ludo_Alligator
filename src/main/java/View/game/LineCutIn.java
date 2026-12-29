@@ -92,7 +92,7 @@ final class LineCutIn extends JComponent {
     static void prepare() {
         for (Line line : Line.values()) {
             for (String word : line.words) {
-                CaptureCutIn.keepWord(word);
+                CutInPictures.keepWord(word);
             }
         }
         Sfx.get().loadClips(clips());

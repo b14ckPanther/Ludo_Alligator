@@ -16,6 +16,29 @@ final class AlligatorPainter {
     record Pose(DoubleFunction<Point2D.Double> way, double nose, double under, double step, double stride,
                 double sway, double jaw, double look, double hurt, double breath) { }
 
+    /** The four legs, the jaw, how far the head goes up and how deep the body lies. */
+    private record Limbs(float[][] legs, float jawCos, float jawSin, double nod, float deep) { }
+
+    /** One point of the model on its way to its place. The same one is used for all the points. */
+    private static final class Spot {
+        private float x;
+        private float y;
+        private float z;
+        private float turnCos;
+        private float turnSin;
+
+        void take(AlligatorModel model, int i) {
+            x = model.x[i];
+            y = model.y[i];
+            z = model.z[i];
+            turnCos = 1;
+            turnSin = 0;
+        }
+    }
+
+    /** The part of the picture that one thread draws: the rows from {@code from} to {@code to}. */
+    private record Band(int[] out, int wide, int from, int to, float hurt) { }
+
     private static final int BANDS = 4;
     private static final int JOINTS = 72;
     private static final int SHADOW_SCALE = 4;
@@ -144,7 +167,7 @@ final class AlligatorPainter {
             int to = high * (band + 1) / BANDS;
             Arrays.fill(out, from * wide, to * wide, 0);
             Arrays.fill(near, from * wide, to * wide, Float.MAX_VALUE);
-            paint(out, wide, from, to, (float) pose.hurt());
+            paint(new Band(out, wide, from, to, (float) pose.hurt()));
         });
         smoothEdge(out, wide, high);
         castShadow((float) (1 - pose.under()));
@@ -187,6 +210,20 @@ final class AlligatorPainter {
     }
 
     private void move(Pose pose, double[][] m) {
+        Limbs limbs = limbs(pose);
+        Spot p = new Spot();
+        for (int i = 0; i < model.points; i++) {
+            p.take(model, i);
+            moveLimb(p, model.bone[i], model.weight[i], limbs);
+            turnHead(p, model.bone[i], pose, limbs.nod());
+            p.z -= limbs.deep();
+            place(p, i, m);
+        }
+        placeEyes(pose, limbs, m);
+    }
+
+    /** How the legs stand and how far the jaw is open in this pose. */
+    private static Limbs limbs(Pose pose) {
         float[][] legs = new float[4][];
         for (int leg = 0; leg < 4; leg++) {
             // a leg goes together with the one across
@@ -196,74 +233,80 @@ final class AlligatorPainter {
             legs[leg] = new float[]{(float) Math.cos(turn), (float) Math.sin(turn), (float) lift,
                 leg < 2 ? 4.50f : 3.12f, (leg % 2 == 0 ? 0.27f : -0.27f) * AlligatorModel.GIRTH};
         }
-        float jawCos = (float) Math.cos(pose.jaw());
-        float jawSin = (float) Math.sin(pose.jaw());
-        double nod = pose.jaw() * 0.55;
-        float deep = (float) (pose.under() * 1.15);
-        for (int i = 0; i < model.points; i++) {
-            float x = model.x[i];
-            float y = model.y[i];
-            float z = model.z[i];
-            float turnCos = 1;
-            float turnSin = 0;
-            int bone = model.bone[i];
-            float weight = model.weight[i];
-            if (bone == AlligatorModel.JAW) {
-                float dx = x - 5.08f;
-                float dz = z - HINGE;
-                x = 5.08f + dx * jawCos + dz * jawSin;
-                z = HINGE - dx * jawSin + dz * jawCos;
-            } else if (bone != AlligatorModel.BODY) {
-                float[] leg = legs[bone - AlligatorModel.FIRST_LEG];
-                float dx = x - leg[3];
-                float dy = y - leg[4];
-                x += (dx * leg[0] - dy * leg[1] - dx) * weight;
-                y += (dx * leg[1] + dy * leg[0] - dy) * weight;
-                z += leg[2] * weight;
-                turnCos = 1 + (leg[0] - 1) * weight;
-                turnSin = leg[1] * weight;
-            }
-            if (x > NECK && (bone == AlligatorModel.BODY || bone == AlligatorModel.JAW)) {
-                double turn = pose.look() * smooth((x - NECK) / 1.0);
-                turnCos = (float) Math.cos(turn);
-                turnSin = (float) Math.sin(turn);
-                float dx = x - NECK;
-                x = NECK + dx * turnCos - y * turnSin;
-                y = dx * turnSin + y * turnCos;
-            }
-            if (x > 4.75f && nod > 0.001) {
-                // the head goes up when the jaw opens
-                float part = Math.min(1, (x - 4.75f) / 0.5f);
-                z += (float) ((x - 4.75f) * Math.sin(nod) * part);
-            }
-            if (x > 2.4f && x < 5f && bone == AlligatorModel.BODY) {
-                z *= 1 + (float) (pose.breath() * 0.035 * Math.sin((x - 2.4) / 2.6 * Math.PI));
-            }
-            z -= deep;
-            float at = Math.max(0, Math.min(JOINTS - 0.001f, x / AlligatorModel.LENGTH * JOINTS));
-            int j = (int) at;
-            float k = at - j;
-            float[] a = joints[j];
-            float[] b = joints[j + 1];
-            float over = Math.max(0, x - AlligatorModel.LENGTH);
-            float fx = a[2] + (b[2] - a[2]) * k;
-            float fy = a[3] + (b[3] - a[3]) * k;
-            float gx = a[0] + (b[0] - a[0]) * k + fy * y + fx * over;
-            float gy = a[1] + (b[1] - a[1]) * k - fx * y + fy * over;
-            double w = m[2][0] * gx + m[2][1] * gy + m[2][2] * z + m[2][3];
-            px[i] = (float) ((m[0][0] * gx + m[0][1] * gy + m[0][2] * z + m[0][3]) / w);
-            py[i] = (float) ((m[1][0] * gx + m[1][1] * gy + m[1][2] * z + m[1][3]) / w);
-            depth[i] = (float) w;
-            height[i] = z;
-            cos[i] = fx * turnCos + fy * turnSin;
-            sin[i] = fy * turnCos - fx * turnSin;
-            float low = Math.max(0, z);
-            float shX = gx - SUN[0] / SUN[2] * low * 0.8f;
-            float shY = gy - SUN[1] / SUN[2] * low * 0.8f;
-            double sw = m[2][0] * shX + m[2][1] * shY + m[2][3];
-            sx[i] = (float) ((m[0][0] * shX + m[0][1] * shY + m[0][3]) / sw);
-            sy[i] = (float) ((m[1][0] * shX + m[1][1] * shY + m[1][3]) / sw);
+        return new Limbs(legs, (float) Math.cos(pose.jaw()), (float) Math.sin(pose.jaw()), pose.jaw() * 0.55,
+                (float) (pose.under() * 1.15));
+    }
+
+    /** Moves a point of the jaw or of a leg with its bone. */
+    private static void moveLimb(Spot p, int bone, float weight, Limbs limbs) {
+        if (bone == AlligatorModel.JAW) {
+            float dx = p.x - 5.08f;
+            float dz = p.z - HINGE;
+            p.x = 5.08f + dx * limbs.jawCos() + dz * limbs.jawSin();
+            p.z = HINGE - dx * limbs.jawSin() + dz * limbs.jawCos();
+        } else if (bone != AlligatorModel.BODY) {
+            float[] leg = limbs.legs()[bone - AlligatorModel.FIRST_LEG];
+            float dx = p.x - leg[3];
+            float dy = p.y - leg[4];
+            p.x += (dx * leg[0] - dy * leg[1] - dx) * weight;
+            p.y += (dx * leg[1] + dy * leg[0] - dy) * weight;
+            p.z += leg[2] * weight;
+            p.turnCos = 1 + (leg[0] - 1) * weight;
+            p.turnSin = leg[1] * weight;
         }
+    }
+
+    /** Turns the head to where it looks, lifts it when the jaw opens, and lets the body breathe. */
+    private static void turnHead(Spot p, int bone, Pose pose, double nod) {
+        if (p.x > NECK && (bone == AlligatorModel.BODY || bone == AlligatorModel.JAW)) {
+            double turn = pose.look() * smooth((p.x - NECK) / 1.0);
+            p.turnCos = (float) Math.cos(turn);
+            p.turnSin = (float) Math.sin(turn);
+            float dx = p.x - NECK;
+            p.x = NECK + dx * p.turnCos - p.y * p.turnSin;
+            p.y = dx * p.turnSin + p.y * p.turnCos;
+        }
+        if (p.x > 4.75f && nod > 0.001) {
+            // the head goes up when the jaw opens
+            float part = Math.min(1, (p.x - 4.75f) / 0.5f);
+            p.z += (float) ((p.x - 4.75f) * Math.sin(nod) * part);
+        }
+        if (p.x > 2.4f && p.x < 5f && bone == AlligatorModel.BODY) {
+            p.z *= 1 + (float) (pose.breath() * 0.035 * Math.sin((p.x - 2.4) / 2.6 * Math.PI));
+        }
+    }
+
+    /** Lays a point along the backbone and finds where it is on the view, and its shadow too. */
+    private void place(Spot p, int i, double[][] m) {
+        float x = p.x;
+        float y = p.y;
+        float z = p.z;
+        float at = Math.max(0, Math.min(JOINTS - 0.001f, x / AlligatorModel.LENGTH * JOINTS));
+        int j = (int) at;
+        float k = at - j;
+        float[] a = joints[j];
+        float[] b = joints[j + 1];
+        float over = Math.max(0, x - AlligatorModel.LENGTH);
+        float fx = a[2] + (b[2] - a[2]) * k;
+        float fy = a[3] + (b[3] - a[3]) * k;
+        float gx = a[0] + (b[0] - a[0]) * k + fy * y + fx * over;
+        float gy = a[1] + (b[1] - a[1]) * k - fx * y + fy * over;
+        double w = m[2][0] * gx + m[2][1] * gy + m[2][2] * z + m[2][3];
+        px[i] = (float) ((m[0][0] * gx + m[0][1] * gy + m[0][2] * z + m[0][3]) / w);
+        py[i] = (float) ((m[1][0] * gx + m[1][1] * gy + m[1][2] * z + m[1][3]) / w);
+        depth[i] = (float) w;
+        height[i] = z;
+        cos[i] = fx * p.turnCos + fy * p.turnSin;
+        sin[i] = fy * p.turnCos - fx * p.turnSin;
+        float low = Math.max(0, z);
+        float shX = gx - SUN[0] / SUN[2] * low * 0.8f;
+        float shY = gy - SUN[1] / SUN[2] * low * 0.8f;
+        double sw = m[2][0] * shX + m[2][1] * shY + m[2][3];
+        sx[i] = (float) ((m[0][0] * shX + m[0][1] * shY + m[0][3]) / sw);
+        sy[i] = (float) ((m[1][0] * shX + m[1][1] * shY + m[1][3]) / sw);
+    }
+
+    private void placeEyes(Pose pose, Limbs limbs, double[][] m) {
         for (int side = 0; side < 2; side++) {
             float wide = (side == 0 ? 0.19f : -0.19f) * AlligatorModel.GIRTH;
             float cosLook = (float) Math.cos(pose.look());
@@ -273,7 +316,7 @@ final class AlligatorPainter {
             int j = (int) (x / AlligatorModel.LENGTH * JOINTS);
             float gx = joints[j][0] + joints[j][3] * y;
             float gy = joints[j][1] - joints[j][2] * y;
-            float z = 0.51f * AlligatorModel.GIRTH - deep + (float) (0.6 * Math.sin(nod));
+            float z = 0.51f * AlligatorModel.GIRTH - limbs.deep() + (float) (0.6 * Math.sin(limbs.nod()));
             double w = m[2][0] * gx + m[2][1] * gy + m[2][2] * z + m[2][3];
             eyes[side * 2] = (float) ((m[0][0] * gx + m[0][1] * gy + m[0][2] * z + m[0][3]) / w);
             eyes[side * 2 + 1] = (float) ((m[1][0] * gx + m[1][1] * gy + m[1][2] * z + m[1][3]) / w);
@@ -298,11 +341,8 @@ final class AlligatorPainter {
 
     // ------------------------------------------------------------------ pixels
 
-    private void paint(int[] out, int wide, int from, int to, float hurt) {
+    private void paint(Band band) {
         char[] corners = model.corners;
-        float s = (float) scale;
-        float ox = (float) left;
-        float oy = (float) top;
         for (int t = 0; t < corners.length; t += 3) {
             int a = corners[t];
             int b = corners[t + 1];
@@ -310,45 +350,54 @@ final class AlligatorPainter {
             if (height[a] <= 0 && height[b] <= 0 && height[c] <= 0) {
                 continue; // under the board
             }
-            float ax = (px[a] - ox) * s;
-            float ay = (py[a] - oy) * s;
-            float bx = (px[b] - ox) * s;
-            float by = (py[b] - oy) * s;
-            float cx = (px[c] - ox) * s;
-            float cy = (py[c] - oy) * s;
-            float area = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
-            if (area >= -1e-4f) {
-                continue; // it looks away
-            }
-            int y0 = Math.max(from, (int) Math.ceil(Math.min(ay, Math.min(by, cy)) - 0.5f));
-            int y1 = Math.min(to - 1, (int) Math.floor(Math.max(ay, Math.max(by, cy)) - 0.5f));
-            int x0 = Math.max(0, (int) Math.ceil(Math.min(ax, Math.min(bx, cx)) - 0.5f));
-            int x1 = Math.min(wide - 1, (int) Math.floor(Math.max(ax, Math.max(bx, cx)) - 0.5f));
-            float one = 1 / area;
-            // how many points of the skin fall on one pixel here
-            float skinArea = Math.abs((model.u[b] - model.u[a]) * (model.v[c] - model.v[a])
-                    - (model.v[b] - model.v[a]) * (model.u[c] - model.u[a])) / -area;
-            int level = skinArea < 2 ? 0 : skinArea < 8 ? 1 : skinArea < 32 ? 2 : 3;
-            for (int y = y0; y <= y1; y++) {
-                float yy = y + 0.5f;
-                for (int x = x0; x <= x1; x++) {
-                    float xx = x + 0.5f;
-                    float wa = ((bx - xx) * (cy - yy) - (by - yy) * (cx - xx)) * one;
-                    float wb = ((cx - xx) * (ay - yy) - (cy - yy) * (ax - xx)) * one;
-                    float wc = 1 - wa - wb;
-                    if (wa < 0 || wb < 0 || wc < 0) {
-                        continue;
-                    }
-                    float d = wa * depth[a] + wb * depth[b] + wc * depth[c];
-                    int at = y * wide + x;
-                    if (d >= near[at] || wa * height[a] + wb * height[b] + wc * height[c] < 0) {
-                        continue;
-                    }
-                    near[at] = d;
-                    out[at] = light(wa * model.u[a] + wb * model.u[b] + wc * model.u[c],
-                            wa * model.v[a] + wb * model.v[b] + wc * model.v[c],
-                            wa * cos[a] + wb * cos[b] + wc * cos[c], wa * sin[a] + wb * sin[b] + wc * sin[c], hurt, level);
+            triangle(band, a, b, c);
+        }
+    }
+
+    /** Fills the pixels of one triangle that are nearer than what is there. */
+    private void triangle(Band band, int a, int b, int c) {
+        float s = (float) scale;
+        float ox = (float) left;
+        float oy = (float) top;
+        float ax = (px[a] - ox) * s;
+        float ay = (py[a] - oy) * s;
+        float bx = (px[b] - ox) * s;
+        float by = (py[b] - oy) * s;
+        float cx = (px[c] - ox) * s;
+        float cy = (py[c] - oy) * s;
+        float area = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
+        if (area >= -1e-4f) {
+            return; // it looks away
+        }
+        int y0 = Math.max(band.from(), (int) Math.ceil(Math.min(ay, Math.min(by, cy)) - 0.5f));
+        int y1 = Math.min(band.to() - 1, (int) Math.floor(Math.max(ay, Math.max(by, cy)) - 0.5f));
+        int x0 = Math.max(0, (int) Math.ceil(Math.min(ax, Math.min(bx, cx)) - 0.5f));
+        int x1 = Math.min(band.wide() - 1, (int) Math.floor(Math.max(ax, Math.max(bx, cx)) - 0.5f));
+        float one = 1 / area;
+        // how many points of the skin fall on one pixel here
+        float skinArea = Math.abs((model.u[b] - model.u[a]) * (model.v[c] - model.v[a])
+                - (model.v[b] - model.v[a]) * (model.u[c] - model.u[a])) / -area;
+        int level = skinArea < 2 ? 0 : skinArea < 8 ? 1 : skinArea < 32 ? 2 : 3;
+        for (int y = y0; y <= y1; y++) {
+            float yy = y + 0.5f;
+            for (int x = x0; x <= x1; x++) {
+                float xx = x + 0.5f;
+                float wa = ((bx - xx) * (cy - yy) - (by - yy) * (cx - xx)) * one;
+                float wb = ((cx - xx) * (ay - yy) - (cy - yy) * (ax - xx)) * one;
+                float wc = 1 - wa - wb;
+                if (wa < 0 || wb < 0 || wc < 0) {
+                    continue;
                 }
+                float d = wa * depth[a] + wb * depth[b] + wc * depth[c];
+                int at = y * band.wide() + x;
+                if (d >= near[at] || wa * height[a] + wb * height[b] + wc * height[c] < 0) {
+                    continue;
+                }
+                near[at] = d;
+                band.out()[at] = light(wa * model.u[a] + wb * model.u[b] + wc * model.u[c],
+                        wa * model.v[a] + wb * model.v[b] + wc * model.v[c],
+                        wa * cos[a] + wb * cos[b] + wc * cos[c], wa * sin[a] + wb * sin[b] + wc * sin[c],
+                            band.hurt(), level);
             }
         }
     }
@@ -408,8 +457,7 @@ final class AlligatorPainter {
                     c = 0xFF000000 | (c >> 2 & 0x3F3F3F) + (c >> 3 & 0x1F1F1F);
                     out[at] = c;
                 }
-                int open = (out[at - 1] == 0 ? 1 : 0) + (out[at + 1] == 0 ? 1 : 0) + (out[at - wide] == 0 ? 1 : 0)
-                        + (out[at + wide] == 0 ? 1 : 0);
+                int open = open(out, at, wide);
                 if (open > 0) {
                     int k = 256 - open * 62;
                     out[at] = 254 * k >> 8 << 24 | (c >> 16 & 255) * k >> 8 << 16 | (c >> 8 & 255) * k >> 8 << 8
@@ -417,6 +465,12 @@ final class AlligatorPainter {
                 }
             }
         }
+    }
+
+    /** How many of the four pixels next to this one are empty. */
+    private static int open(int[] out, int at, int wide) {
+        return (out[at - 1] == 0 ? 1 : 0) + (out[at + 1] == 0 ? 1 : 0) + (out[at - wide] == 0 ? 1 : 0)
+                + (out[at + wide] == 0 ? 1 : 0);
     }
 
     // ------------------------------------------------------------------ shadow

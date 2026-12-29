@@ -56,6 +56,12 @@ class "HuntBar" as HuntBar {
   {field} the bar for every hit it can still
   {field} take.
 }
+class "HuntChoices" as HuntChoices {
+  {field} What somebody can choose on the board
+  {field} of the hunt: a piece to move, a friend
+  {field} to betray, a move of the alligator and
+  {field} turning back time.
+}
 class "HuntCutIn" as HuntCutIn {
   {field} The two anime scenes of The Hunt, in
   {field} the band of CaptureCutIn.
@@ -64,6 +70,10 @@ class "HuntEndCard" as HuntEndCard {
   {field} The end of a hunt: won, lost, or the
   {field} ending that is only shown when nobody
   {field} was eaten.
+}
+class "HuntKeys" as HuntKeys {
+  {field} The keys of the hunt: which key does
+  {field} what.
 }
 class "HuntLayer" as HuntLayer {
   {field} What The Hunt adds to the board: the
@@ -81,10 +91,26 @@ class "HuntRules" as HuntRules {
   {field} The rules of The Hunt on one card,
   {field} before the first turn.
 }
+class "HuntScenes" as HuntScenes {
+  {field} The scenes that lie over the whole
+  {field} window in the hunt.
+}
 class "HuntScreen" as HuntScreen {
   {field} The screen of The Hunt: the board with
   {field} the alligator on it, and its life, the
   {field} dice and the team at the side.
+}
+class "HuntSide" as HuntSide {
+  {field} The side panel of the hunt: the life
+  {field} of the alligator, whose turn it is,
+  {field} the dice, the team and the log.
+}
+class "HuntStakes" as HuntStakes <<record>> {
+  {field} What an answer is worth in the hunt.
+}
+class "HuntTable" as HuntTable {
+  {field} The board of the hunt: a place is the
+  {field} number of a square on the ring.
 }
 class "HuntTeam" as HuntTeam {
   {field} The team of The Hunt, with a star for
@@ -118,6 +144,7 @@ interface "Playable" as Playable #EEEEEE
 class "QuestionDialog" as QuestionDialog #EEEEEE
 abstract class "Screen" as Screen #EEEEEE
 class "Sequencer" as Sequencer #EEEEEE
+interface "Table" as Table #EEEEEE
 class "TipCard" as TipCard #EEEEEE
 class "TurnCard" as TurnCard #EEEEEE
 class "TurnTimer" as TurnTimer #EEEEEE
@@ -126,12 +153,30 @@ BetrayalCard o-- TurnTimer
 BetrayalCard o-- BoardView
 BreakOut o-- BrokenGlass
 BreakOut o-- OverDesktop
+HuntChoices <--> HuntScreen
+HuntChoices o-- BoardView
+HuntChoices o-- HuntLayer
+HuntChoices o-- HuntSide
+HuntChoices o-- TimeClock
+HuntChoices o-- BetrayalCard
+HuntChoices o-- AlligatorCard
+HuntKeys o-- HuntScreen
+HuntKeys o-- HuntChoices
 BoardLayer <|.. HuntLayer
 HuntLayer o-- BoardView
 HuntLayer o-- AlligatorModel
 HuntLayer o-- AlligatorPainter
 HuntLayer o-- CardPicture
 HuntLayer o-- HuntPath
+HuntScenes o-- BoardView
+HuntScenes o-- HuntLayer
+HuntScenes o-- FilmScene
+HuntScenes o-- HuntCutIn
+HuntScenes o-- BetrayalCutIn
+HuntScenes o-- JawsCutIn
+HuntScenes o-- BreakOut
+HuntScenes o-- TimeClock
+HuntScenes o-- DieEscape
 Screen <|-- HuntScreen
 HuntListener <|.. HuntScreen
 Playable <|.. HuntScreen
@@ -139,26 +184,21 @@ HuntScreen o-- BoardLight
 HuntScreen o-- Sequencer
 HuntScreen o-- BoardView
 HuntScreen o-- HuntLayer
-HuntScreen o-- DiceView
-HuntScreen o-- HuntBar
-HuntScreen o-- TurnCard
-HuntScreen o-- HuntTeam
-HuntScreen o-- GameLog
+HuntScreen o-- HuntSide
+HuntScreen o-- HuntScenes
 HuntScreen o-- QuestionDialog
-HuntScreen o-- FilmScene
-HuntScreen o-- HuntCutIn
-HuntScreen o-- BetrayalCard
-HuntScreen o-- BetrayalCutIn
-HuntScreen o-- AlligatorCard
-HuntScreen o-- JawsCutIn
-HuntScreen o-- BreakOut
-HuntScreen o-- TimeClock
-HuntScreen o-- DieEscape
 HuntScreen o-- TipCard
 HuntScreen o-- PauseMenu
 HuntScreen o-- HuntEndCard
 HuntScreen o-- HuntRules
+HuntSide o-- DiceView
+HuntSide o-- HuntBar
+HuntSide o-- TurnCard
+HuntSide o-- HuntTeam
+HuntSide o-- GameLog
+Table <|.. HuntTable
 TimeClock o-- Countdown
 AlligatorCard ..> HuntArt
 HuntEndCard ..> HuntArt
+HuntScreen ..> HuntStakes
 @enduml

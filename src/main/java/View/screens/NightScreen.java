@@ -206,6 +206,27 @@ abstract class NightScreen extends Screen {
         if (w <= 0 || h <= 0) {
             return;
         }
+        placeHeader(w);
+        cardHome = cardPlace(w, h);
+        int moved = (int) Math.round((1 - risen) * RISE);
+        card.setBounds(cardHome.x + (int) Math.round(shake * 7), cardHome.y + moved, cardHome.width, cardHome.height);
+        if (emblem != null) {
+            Dimension e = emblem.getPreferredSize();
+            int ringTop = (int) (e.height / 2.0 - 57);
+            emblem.setBounds((w - e.width) / 2, cardHome.y + moved - EMBLEM_ABOVE - ringTop, e.width, e.height);
+        }
+        if (hint != null) {
+            Dimension size = hint.getPreferredSize();
+            int hintW = Math.min(size.width, w - 40);
+            int y = cardHome.y + cardHome.height + (emblem == null ? 14 : 16);
+            hint.setVisible(y + size.height <= h - 6);
+            hint.setBounds((w - hintW) / 2, y + moved, hintW, size.height);
+        }
+        placeMargins(w, h);
+    }
+
+    /** Back, the heading and the button in the corner. */
+    private void placeHeader(int w) {
         int top = MainFrame.titleBarInset() + HEADER_TOP;
         Dimension b = back.getPreferredSize();
         back.setBounds(EDGE, top, b.width, b.height);
@@ -228,23 +249,9 @@ abstract class NightScreen extends Screen {
                 }
             }
         }
+    }
 
-        cardHome = cardPlace(w, h);
-        int moved = (int) Math.round((1 - risen) * RISE);
-        card.setBounds(cardHome.x + (int) Math.round(shake * 7), cardHome.y + moved, cardHome.width, cardHome.height);
-        if (emblem != null) {
-            Dimension e = emblem.getPreferredSize();
-            int ringTop = (int) (e.height / 2.0 - 57);
-            emblem.setBounds((w - e.width) / 2, cardHome.y + moved - EMBLEM_ABOVE - ringTop, e.width, e.height);
-        }
-        if (hint != null) {
-            Dimension size = hint.getPreferredSize();
-            int hintW = Math.min(size.width, w - 40);
-            int y = cardHome.y + cardHome.height + (emblem == null ? 14 : 16);
-            hint.setVisible(y + size.height <= h - 6);
-            hint.setBounds((w - hintW) / 2, y + moved, hintW, size.height);
-        }
-
+    private void placeMargins(int w, int h) {
         // the room around the card, in four parts; the top and the bottom one also
         // go behind the card's round corners
         int corner = NightRoom.CARD_ARC / 2;

@@ -169,17 +169,7 @@ public final class Movie {
 
     /** Draws the picture of this moment over the whole area, cutting what is too much. False if there is none yet. */
     public boolean paint(Graphics2D g, int w, int h) {
-        if (startedAt < 0 && isReady()) {
-            startedAt = System.nanoTime();
-        }
-        if (startedAt >= 0 && count > 0) {
-            wanted = Math.min(count - 1, (int) ((System.nanoTime() - startedAt) / 1e9 * fps));
-        }
-        Frame next = ready.peek();
-        while (next != null && (now == null || next.number() <= wanted)) {
-            now = ready.poll();
-            next = ready.peek();
-        }
+        takeFrame();
         if (now == null) {
             return false;
         }
@@ -197,27 +187,48 @@ public final class Movie {
         // to one picture on the graphics card, and the card scales that one
         int tries = 0;
         do {
-            int state = onCard == null ? VolatileImage.IMAGE_INCOMPATIBLE : onCard.validate(device);
-            if (state != VolatileImage.IMAGE_OK) {
-                copied = null; // the card lost the picture
-            }
-            if (state == VolatileImage.IMAGE_INCOMPATIBLE || onCard.getWidth() != picture.getWidth()
-                    || onCard.getHeight() != picture.getHeight()) {
-                onCard = device.createCompatibleVolatileImage(picture.getWidth(), picture.getHeight(),
-                        cutOut ? Transparency.TRANSLUCENT : Transparency.OPAQUE);
-                onCard.validate(device);
-                copied = null;
-            }
-            if (copied != now || onCard.contentsLost()) {
-                Graphics2D gc = onCard.createGraphics();
-                gc.setComposite(AlphaComposite.Src);
-                gc.drawImage(picture, 0, 0, null);
-                gc.dispose();
-                copied = now;
-            }
+            copyToCard(device);
             g.drawImage(onCard, (w - pw) / 2, (h - ph) / 2, pw, ph, null);
         } while (onCard.contentsLost() && ++tries < 3);
         return true;
+    }
+
+    /** Takes the frame of this moment and drops the ones before it. */
+    private void takeFrame() {
+        if (startedAt < 0 && isReady()) {
+            startedAt = System.nanoTime();
+        }
+        if (startedAt >= 0 && count > 0) {
+            wanted = Math.min(count - 1, (int) ((System.nanoTime() - startedAt) / 1e9 * fps));
+        }
+        Frame next = ready.peek();
+        while (next != null && (now == null || next.number() <= wanted)) {
+            now = ready.poll();
+            next = ready.peek();
+        }
+    }
+
+    /** Puts the picture of now on the graphics card, if it is not there yet. */
+    private void copyToCard(GraphicsConfiguration device) {
+        BufferedImage picture = now.picture();
+        int state = onCard == null ? VolatileImage.IMAGE_INCOMPATIBLE : onCard.validate(device);
+        if (state != VolatileImage.IMAGE_OK) {
+            copied = null; // the card lost the picture
+        }
+        if (state == VolatileImage.IMAGE_INCOMPATIBLE || onCard.getWidth() != picture.getWidth()
+                || onCard.getHeight() != picture.getHeight()) {
+            onCard = device.createCompatibleVolatileImage(picture.getWidth(), picture.getHeight(),
+                    cutOut ? Transparency.TRANSLUCENT : Transparency.OPAQUE);
+            onCard.validate(device);
+            copied = null;
+        }
+        if (copied != now || onCard.contentsLost()) {
+            Graphics2D gc = onCard.createGraphics();
+            gc.setComposite(AlphaComposite.Src);
+            gc.drawImage(picture, 0, 0, null);
+            gc.dispose();
+            copied = now;
+        }
     }
 
     /** Stops the reader and lets the pictures go. */

@@ -38,14 +38,14 @@ final class StartRollController {
 
     void begin() {
         running = true;
-        if (!screen.flyIn(() -> open(AFTER_FLIGHT))) {
+        if (!screen.start().flyIn(() -> open(AFTER_FLIGHT))) {
             open(BOARD_INTRO);
         }
     }
 
     private void open(int wait) {
-        after(wait, () -> screen.presentTeams(() -> step(() -> {
-            screen.openStartRoll(start);
+        after(wait, () -> screen.start().presentTeams(() -> step(() -> {
+            screen.start().open(start);
             nextPlayer();
         })));
     }
@@ -61,12 +61,12 @@ final class StartRollController {
             return;
         }
         int number = start.roll(random);
-        screen.playStartRoll(player, number, () -> step(this::rolled));
+        screen.start().play(player, number, () -> step(this::rolled));
     }
 
     void pause(boolean on) {
         paused = on;
-        screen.pauseStartRoll(on);
+        screen.start().pause(on);
         if (!on && held != null) {
             Runnable next = held;
             held = null;
@@ -82,9 +82,9 @@ final class StartRollController {
 
     private void nextPlayer() {
         Player player = start.current();
-        screen.awaitStartRoll(player);
+        screen.start().await(player);
         if (player.isComputer()) {
-            after((int) (COMPUTER_WAIT * screen.startPace(player)), this::roll);
+            after((int) (COMPUTER_WAIT * screen.start().paceOf(player)), this::roll);
         }
     }
 
@@ -92,14 +92,14 @@ final class StartRollController {
         if (!start.roundDone()) {
             nextPlayer();
         } else if (start.winner() == null) {
-            screen.showStartTie(start.leaders());
+            screen.start().showTie(start.leaders());
             after(TIE_SHOWN, () -> {
                 start.rollAgain();
                 nextPlayer();
             });
         } else {
-            screen.showStarter(start.winner());
-            after(WINNER_SHOWN, () -> screen.closeStartRoll(() -> step(() -> {
+            screen.start().showWinner(start.winner());
+            after(WINNER_SHOWN, () -> screen.start().close(() -> step(() -> {
                 running = false;
                 game.startWith(start.winner());
                 game.start();

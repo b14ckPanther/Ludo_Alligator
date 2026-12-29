@@ -19,6 +19,8 @@ import java.util.Random;
 
 /** The real board of each level, one after the other, and how far a roll goes on it. */
 final class GuideLevelsScene extends GuideScene {
+    /** How wide the name plate of a level is. */
+    private static final double TAB = 186;
     private static final double CELL = 18;
     private static final double MIDDLE = -40;
     /** When each example starts: Easy, Medium, Medium with a 1, Hard. */
@@ -96,7 +98,6 @@ final class GuideLevelsScene extends GuideScene {
 
     @Override
     void paint(Graphics2D g, double t, int round, double pixels) {
-        double tab = 186;
         for (int i = 0; i < levels.length; i++) {
             int level = i;
             double on = lit(i, t);
@@ -114,29 +115,7 @@ final class GuideLevelsScene extends GuideScene {
                 gb.dispose();
             }
 
-            // the three levels in a row on top; the one being shown is lit
-            Color color = colorOf(levels[i]);
-            double x = (i - 1) * (tab + 8) - tab / 2;
-            Graphics2D gl = GuideText.faded(g, 0.55 + 0.45 * on);
-            GuideSigns.plate(gl, x, -240, tab, 40, 16);
-            RoundRectangle2D shape = new RoundRectangle2D.Double(x, -240, tab, 40, 16, 16);
-            gl.setColor(Theme.alpha(color, (float) (0.2 * on)));
-            gl.fill(shape);
-            gl.setColor(Theme.alpha(color, (float) (0.95 * on)));
-            gl.setStroke(new BasicStroke(1.8f));
-            gl.draw(shape);
-            gl.setFont(Theme.display(700, 13f));
-            gl.setColor(Theme.mix(color, Color.WHITE, 0.3f + 0.5f * (float) on));
-            Words.draw(gl, levels[i].displayName(), (float) (x + 16), -222.5f);
-            gl.setFont(Theme.drawn(600, 9.5f));
-            gl.setColor(Theme.CHALK_DIM);
-            Words.draw(gl, BOARD[i], (float) (x + 16), -208.5f);
-            double dice = x + tab - (i == 0 ? 26 : 52);
-            GuideArt.die(gl, dice, -220, 22, 5, 0, 0);
-            if (i > 0) {
-                GuideArt.numberDie(gl, dice + 27, -220, 22, i == 1 ? "1-3" : "1-6", 0);
-            }
-            gl.dispose();
+            paintTab(g, i, on);
         }
 
         // one roll worked out, big
@@ -150,6 +129,32 @@ final class GuideLevelsScene extends GuideScene {
         gf.fill(new RoundRectangle2D.Double(-250 + 26, 126, 70, 4, 4, 4));
         paintExample(gf, k, t - from, t);
         gf.dispose();
+    }
+
+    /** One of the three levels in a row on top; the one being shown is lit. */
+    private void paintTab(Graphics2D g, int i, double on) {
+        Color color = colorOf(levels[i]);
+        double x = (i - 1) * (TAB + 8) - TAB / 2;
+        Graphics2D gl = GuideText.faded(g, 0.55 + 0.45 * on);
+        GuideSigns.plate(gl, x, -240, TAB, 40, 16);
+        RoundRectangle2D shape = new RoundRectangle2D.Double(x, -240, TAB, 40, 16, 16);
+        gl.setColor(Theme.alpha(color, (float) (0.2 * on)));
+        gl.fill(shape);
+        gl.setColor(Theme.alpha(color, (float) (0.95 * on)));
+        gl.setStroke(new BasicStroke(1.8f));
+        gl.draw(shape);
+        gl.setFont(Theme.display(700, 13f));
+        gl.setColor(Theme.mix(color, Color.WHITE, 0.3f + 0.5f * (float) on));
+        Words.draw(gl, levels[i].displayName(), (float) (x + 16), -222.5f);
+        gl.setFont(Theme.drawn(600, 9.5f));
+        gl.setColor(Theme.CHALK_DIM);
+        Words.draw(gl, BOARD[i], (float) (x + 16), -208.5f);
+        double dice = x + TAB - (i == 0 ? 26 : 52);
+        GuideArt.die(gl, dice, -220, 22, 5, 0, 0);
+        if (i > 0) {
+            GuideArt.numberDie(gl, dice + 27, -220, 22, i == 1 ? "1-3" : "1-6", 0);
+        }
+        gl.dispose();
     }
 
     private void paintExample(Graphics2D g, int k, double since, double t) {
