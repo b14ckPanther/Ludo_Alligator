@@ -241,6 +241,9 @@
             <param>Model.AlligatorPlayerTest</param>
             <param>Model.TraceTest</param>
             <param>Model.HiddenGameTest</param>
+            <param>Model.HuntDetailsTest</param>
+            <param>Model.PowerDetailsTest</param>
+            <param>Model.SmallRulesTest</param>
           </targetTests>
           <!-- they play hundreds of games, too slow to repeat for every change; the normal tests run them -->
           <excludedGroups><param>many-games</param></excludedGroups>
