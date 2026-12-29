@@ -13,6 +13,7 @@ public final class AdminAuth {
     public static final int MAX_ATTEMPTS = 5;
     public static final long LOCK_MILLIS = 30_000;
     public static final int MIN_PASSWORD = 8;
+    public static final int MAX_PASSWORD = 64;
 
     /** What happened on a sign-in try. */
     public enum Status { SIGNED_IN, MUST_CHANGE_PASSWORD, WRONG, LOCKED, UNREADABLE }
@@ -132,6 +133,9 @@ public final class AdminAuth {
     static String checkNewPassword(char[] password, char[] repeat) {
         if (password == null || password.length < MIN_PASSWORD) {
             return "The password needs at least " + MIN_PASSWORD + " characters";
+        }
+        if (password.length > MAX_PASSWORD) {
+            return "The password can have at most " + MAX_PASSWORD + " characters";
         }
         boolean letter = false;
         boolean digit = false;

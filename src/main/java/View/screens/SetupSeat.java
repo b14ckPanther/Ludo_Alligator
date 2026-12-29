@@ -2,6 +2,7 @@ package View.screens;
 
 import Model.BotStyle;
 import Model.PlayerColor;
+import Model.PlayerName;
 import Model.Power;
 import View.ui.Anim;
 import View.ui.DamascusCard;
@@ -9,6 +10,7 @@ import View.ui.Field;
 import View.ui.GameButton;
 import View.ui.Icons;
 import View.ui.Icons.Icon;
+import View.ui.Limit;
 import View.ui.PowerArt;
 import View.ui.Segmented;
 import View.ui.Sfx;
@@ -79,6 +81,7 @@ final class SetupSeat extends JPanel {
 
         name = Field.text("Player name");
         name.setText(initialName);
+        Limit.put(name, PlayerName.MAX_LENGTH, PlayerName::takes, full -> screen.refuse(this, name, full));
         name.setFont(Theme.ui(700, 16f));
         name.setHorizontalAlignment(JTextField.CENTER);
         name.getAccessibleContext().setAccessibleName(Words.say("Name of player " + (index + 1)));
@@ -123,6 +126,7 @@ final class SetupSeat extends JPanel {
         screen.seats().forEach(SetupSeat::repaint); // the partner shows this name
         Field.flagError(name, false);
         flag(false);
+        screen.forgetProblem();
     }
 
     /** The Join button was pressed: every seat up to this one gets a player, and this one can type a name at once. */

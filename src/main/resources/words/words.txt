@@ -768,6 +768,10 @@ Change any field. Nothing is saved until you press Save changes. | אפשר לש
 Level | רמה | المستوى
 Topic | נושא | الموضوع
 Answers | תשובות | الإجابات
+Answer {t} can't be empty | תשובה {t} לא יכולה להיות ריקה | الإجابة {t} لا يمكن أن تكون فارغة
+Answer {t} is the same as another answer | תשובה {t} זהה לתשובה אחרת | الإجابة {t} مطابقة لإجابة أخرى
+Answer {t} can have at most {n} characters | תשובה {t} יכולה להיות עד {n} תווים | الإجابة {t} حتى {n} حرفا
+Answer {t} needs letters or numbers | בתשובה {t} צריכות להיות אותיות או מספרים | الإجابة {t} تحتاج حروفا أو أرقاما
 Answer {t} | תשובה {t} | إجابة {t}
 For example: Design patterns | לדוגמה: תבניות עיצוב | مثلا: أنماط التصميم
 Type the question | להקליד את השאלה | اكتب السؤال
@@ -992,3 +996,26 @@ No game in it | אין בה משחק | لا توجد فيها لعبة
 Some apps make pictures smaller, | יש אפליקציות שמקטינות תמונות, | بعض التطبيقات تصغر الصور،
 and then the game is lost. | ואז המשחק נמחק. | وعندها تضيع اللعبة.
 Ask for the picture as a file. | בקשו את התמונה כקובץ. | اطلبوا الصورة كملف.
+
+# --- what can't be typed or saved
+Every player needs a name | לכל שחקן צריך שם | كل لاعب يحتاج اسما
+The alligator needs a name | גם לתנין צריך שם | التمساح يحتاج اسما
+A name can only have letters | בשם אפשר רק אותיות | الاسم يقبل الحروف فقط
+This doesn't look like a name | זה לא נראה כמו שם | هذا لا يبدو اسما
+A name can have at most {n} characters | שם יכול להיות עד {n} תווים | الاسم حتى {n} حرفا
+Two players can't have the same name | לשני שחקנים לא יכול להיות אותו שם | لا يمكن للاعبين أن يحملا الاسم نفسه
+The password can have at most {n} characters | הסיסמה יכולה להיות עד {n} תווים | كلمة المرور حتى {n} حرفا
+The question needs a topic | לשאלה צריך נושא | السؤال يحتاج موضوعا
+The topic needs letters | בנושא צריכות להיות אותיות | الموضوع يحتاج حروفا
+The topic can have at most {n} characters | הנושא יכול להיות עד {n} תווים | الموضوع حتى {n} حرفا
+The question text can't be empty | טקסט השאלה לא יכול להיות ריק | نص السؤال لا يمكن أن يكون فارغا
+The question can have at most {n} characters | השאלה יכולה להיות עד {n} תווים | السؤال حتى {n} حرفا
+Write a whole question | צריך לכתוב שאלה שלמה | اكتب سؤالا كاملا
+Question #{n} already asks this | שאלה {n} כבר שואלת את זה | السؤال {n} يسأل هذا بالفعل
+The bank is full: {n} questions | המאגר מלא: {n} שאלות | البنك ممتلئ: {n} سؤال
+The bank needs at least {n} questions. Add a question before deleting one. | במאגר צריכות להיות לפחות {n} שאלות. צריך להוסיף שאלה לפני שמוחקים. | يحتاج البنك إلى {n} سؤالا على الأقل. أضف سؤالا قبل الحذف.
+Needs {n} more | צריך עוד {n} | ينقصه {n}
+At the minimum of {n} | במינימום של {n} | عند الحد الأدنى {n}
+Easy needs at least {n} questions. Add one to it first. | ברמה קל צריכות להיות לפחות {n} שאלות. צריך להוסיף אליה אחת קודם. | مستوى سهل يحتاج {n} أسئلة على الأقل. أضف إليه سؤالا أولا.
+Medium needs at least {n} questions. Add one to it first. | ברמה בינוני צריכות להיות לפחות {n} שאלות. צריך להוסיף אליה אחת קודם. | مستوى متوسط يحتاج {n} أسئلة على الأقل. أضف إليه سؤالا أولا.
+Hard needs at least {n} questions. Add one to it first. | ברמה קשה צריכות להיות לפחות {n} שאלות. צריך להוסיף אליה אחת קודם. | مستوى صعب يحتاج {n} أسئلة على الأقل. أضف إليه سؤالا أولا.

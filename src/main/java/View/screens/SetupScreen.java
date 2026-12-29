@@ -7,6 +7,7 @@ import Model.BotStyle;
 import Model.Difficulty;
 import Model.GameConfig;
 import Model.PlayerColor;
+import Model.PlayerName;
 import Model.SetupException;
 import Model.Teams;
 import View.MainFrame;
@@ -28,6 +29,7 @@ import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.JComponent;
 import javax.swing.JPanel;
+import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
 import java.awt.AlphaComposite;
 import java.awt.BorderLayout;
@@ -518,7 +520,11 @@ public final class SetupScreen extends Screen {
             builder.seat(seat.name.getText(), seat.color, seat.who.value(), hunt ? BotStyle.NORMAL : seat.style.value());
         }
         try {
-            onStart.accept(builder.build(), duel.isVisible() ? duel.alligator() : null);
+            GameConfig config = builder.build();
+            if (duel.isVisible()) {
+                Alligator.check(duel.name.getText(), config.seats());
+            }
+            onStart.accept(config, duel.isVisible() ? duel.alligator() : null);
         } catch (SetupException e) {
             status.fail(e.getMessage());
             Sfx.get().play(Sfx.Sound.BLOCKED);
@@ -532,12 +538,31 @@ public final class SetupScreen extends Screen {
                 } else if (e.field() == SetupException.Field.COLOR) {
                     seat.swatches.flagError(true);
                 }
+            } else if (e.field() == SetupException.Field.NAME) {
+                Field.flagError(duel.name, true);
+                duel.name.requestFocusInWindow();
+                duel.name.selectAll();
             }
         }
     }
 
+    /** A name didn't take what was typed: the line at the bottom says why, and the field turns red until it is typed in again. */
+    void refuse(SetupSeat seat, JTextField name, boolean full) {
+        Field.flagError(name, true);
+        if (seat != null) {
+            seat.flag(true);
+        }
+        status.fail(full ? PlayerName.TOO_LONG : PlayerName.LETTERS_ONLY);
+    }
+
+    /** The name with the problem is being typed again. */
+    void forgetProblem() {
+        status.clear();
+    }
+
     private void clearErrors() {
         status.clear();
+        Field.flagError(duel.name, false);
         for (SetupSeat seat : seats) {
             Field.flagError(seat.name, false);
             seat.swatches.flagError(false);

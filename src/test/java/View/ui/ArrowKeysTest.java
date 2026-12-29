@@ -52,7 +52,9 @@ class ArrowKeysTest {
     }
 
     @Test
-    void aTextFieldKeepsTheArrowsThatMoveItsCursor() {
+    void aTextFieldKeepsTheArrowsThatMoveItsCursor() throws Exception {
+        // the look the game sets when it starts; on a Mac the fields of the system take the arrow down for themselves
+        javax.swing.UIManager.setLookAndFeel(javax.swing.UIManager.getCrossPlatformLookAndFeelClassName());
         assertTrue(ArrowKeys.keeps(new JTextField(), Way.LEFT));
         assertFalse(ArrowKeys.keeps(new JTextField(), Way.DOWN));
         assertTrue(ArrowKeys.keeps(new JTextArea(), Way.DOWN));

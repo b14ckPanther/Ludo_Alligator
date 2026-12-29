@@ -37,8 +37,8 @@ public final class AdminSignInScreen extends AuthScreen {
     /** How long the open padlock is shown before the next screen comes, in milliseconds. */
     public static final int OPEN_MILLIS = 750;
 
-    private final IconField username = IconField.text(Icon.USER, "Username").named("Username");
-    private final IconField password = IconField.secret(Icon.LOCK, "Password").named("Password");
+    private final IconField username = IconField.text(Icon.USER, "Username").named("Username").limit(32, () -> { });
+    private final IconField password = IconField.secret(Icon.LOCK, "Password").named("Password").limit(PasswordScreen.TYPED, () -> { });
     private final TriesMeter tries = new TriesMeter();
     private final Note message = new Note(Theme.ui(600, 14f));
     private final GameButton signIn;

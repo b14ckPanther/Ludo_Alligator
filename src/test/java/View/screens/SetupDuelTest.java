@@ -84,4 +84,24 @@ class SetupDuelTest {
         SwingUtilities.invokeAndWait(() ->
                 assertTrue(buttons(new SetupScreen(null, config -> { }, () -> { }), "The alligator").isEmpty()));
     }
+
+    @Test
+    void theAlligatorCantHaveNoNameOrTheNameOfAPlayer() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            SetupScreen screen = SetupScreen.forHunt(team, null, (config, alligator) -> started.add(alligator), () -> { });
+            screen.setSize(1280, 800);
+            buttons(screen, "The alligator").get(0).press();
+            for (String wrong : List.of("", "  ", "aya", "mslhndjhn")) {
+                duel(screen).name.setText(wrong);
+                screen.tryStart();
+                assertTrue(started.isEmpty(), wrong);
+                assertEquals(true, duel(screen).name.getClientProperty("field.error"), wrong);
+            }
+            duel(screen).name.setText("Sleeman");
+            assertEquals(false, duel(screen).name.getClientProperty("field.error"), "typed again, so not red any more");
+            screen.tryStart();
+            assertEquals(1, started.size());
+            assertEquals(false, duel(screen).name.getClientProperty("field.error"));
+        });
+    }
 }

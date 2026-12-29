@@ -169,6 +169,16 @@ public final class IconField extends JPanel {
         return this;
     }
 
+    /** Takes at most this many characters. The action runs when more is typed or pasted. */
+    public IconField limit(int max, Runnable whenFull) {
+        Limit.put(input, max, Limit::plain, full -> {
+            if (full) {
+                whenFull.run();
+            }
+        });
+        return this;
+    }
+
     /** The name a screen reader says for the field. */
     public IconField named(String name) {
         input.getAccessibleContext().setAccessibleName(Words.say(name));

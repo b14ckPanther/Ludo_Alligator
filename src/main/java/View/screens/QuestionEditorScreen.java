@@ -3,6 +3,7 @@ package View.screens;
 import Model.Question;
 import Model.QuestionException;
 import Model.QuestionLevel;
+import Model.QuestionRules;
 import View.ui.A11yComponent;
 import View.ui.Anim;
 import View.ui.GameButton;
@@ -151,11 +152,30 @@ public final class QuestionEditorScreen extends NightScreen {
         for (IconField answer : answers) {
             answer.onChange(() -> answer.setError(false));
         }
+        topic.limit(QuestionRules.MAX_TOPIC, () -> full(topic, "The topic can have at most " + QuestionRules.MAX_TOPIC + " characters"));
+        text.limit(QuestionRules.MAX_TEXT, () -> {
+            text.setError(true);
+            say("The question can have at most " + QuestionRules.MAX_TEXT + " characters");
+        });
+        for (int i = 0; i < answers.size(); i++) {
+            IconField answer = answers.get(i);
+            String name = "Answer " + Question.letter(i);
+            answer.limit(QuestionRules.MAX_ANSWER, () -> full(answer, name + " can have at most " + QuestionRules.MAX_ANSWER + " characters"));
+        }
         topic.onEnter(text::requestFocusInWindow);
         for (int i = 0; i < answers.size() - 1; i++) {
             answers.get(i).onEnter(answers.get(i + 1)::requestFocusInWindow);
         }
         answers.get(answers.size() - 1).onEnter(this::submit);
+    }
+
+    private void full(IconField field, String why) {
+        field.setError(true);
+        say(why);
+    }
+
+    private void say(String why) {
+        error.say(Note.Kind.ERROR, why);
     }
 
     /** The key that goes with S to save: Cmd on a Mac, Ctrl elsewhere and where there is no screen to ask. */
