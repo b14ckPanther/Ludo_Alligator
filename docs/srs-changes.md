@@ -10,7 +10,7 @@ Everything that is not listed here is still as written. The requirement IDs did 
 |---|---|---|---|
 | P-SET-5 | The first color in play starts | Everyone rolls and the highest number starts; a tie is rolled again. The turns still go clockwise | It is fairer than always starting with Red |
 | 2.1.4 | No third-party library is needed at run time | The jar contains two: SQLite for the questions and JavaFX for the opening film. The user still installs only Java | The questions are in a real database, and Swing can't play a film |
-| 2.1.6 | At most 512 MB of memory and 50 MB of disk | About 1 GB of memory in a Hard game with four players, and 150 MB of disk. We recommend a computer with 8 GB | The 512 MB was an estimate from before the 3D boards, films and voices |
+| 2.1.6 | At most 512 MB of memory and 50 MB of disk | About 1 GB of memory in a Hard game with four players, and about 405 MB of disk. We recommend a computer with 8 GB. The game without its films, pictures and sound is about 17 MB, so it stays under the 50 MB we planned. The rest is media, so everything works offline | The 512 MB was an estimate from before the 3D boards, films and voices |
 | 2.1.7 | Data is loaded at start-up | The questions are read again for every question | A change by the administrator counts from the next question (A-QM-7) |
 | 2.1.8 | The data folder is next to the application | The same, but if that folder can't be written, it is `Ludo_Alligator/data` in the user's home folder | The game also starts from a protected folder |
 | DB-4 | The questions are stored encrypted | They are in an SQLite database, one row for each question, with the text and the answers encrypted | One question can be changed without writing the whole bank again |
