@@ -11,16 +11,9 @@ Three levels, three tables, anime scenes with voices, a question bank from the c
 
 </div>
 
-This page is a Ludo board. The red piece needs a six to leave its castle, then 56 steps to get home, and every roll takes it to the
-next chapter. It keeps the rules of the game: after two sixes in a row, the next roll is never a six.
-
-<img src="docs/readme/path-1.svg" alt="The red piece rolls a six and leaves its castle" width="100%" />
-
 ## The game in nine seconds
 
 <img src="docs/readme/ludo.webp" alt="The trailer, the main menu, who starts, the three tables and the podium" width="100%" />
-
-<img src="docs/readme/path-2.svg" alt="The red piece rolls a six" width="100%" />
 
 ## Run it
 
@@ -66,8 +59,6 @@ really drawn, and remembers the answer for the next time. You can change it in *
 
 </details>
 
-<img src="docs/readme/path-3.svg" alt="The red piece rolls a five" width="100%" />
-
 ## Three tables, three levels
 
 Four pieces in your castle. A six brings one out, then once round the board, and all four home before anybody else. Land on an
@@ -89,8 +80,6 @@ opponent, and it goes back to its castle.
 | **A move is** | the step die | step × (Boost − 1) | step × (UltraBoost − 1) |
 | **Questions, surprises** | none | 6 and 2 | 9 and 3 |
 
-<img src="docs/readme/path-4.svg" alt="The red piece rolls a six" width="100%" />
-
 ## Every color has a guardian
 
 <img src="docs/readme/guardians.svg" alt="Red, the phoenix: a captured piece loses only half of its way. Green, the dragon: nobody can capture the piece you choose. Yellow, the fox: roll again if you don't like the number. Blue, the shark: a piece in front of you loses half of its way." width="100%" />
@@ -108,8 +97,6 @@ your guardian. You can use it once. More ways to play, all of them switches on t
 **Blitz** is a short game: two pieces each and ten seconds a turn. The **computer players** have five characters: normal, the attacker, the careful one,
 the runner and the clever one.
 
-<img src="docs/readme/path-5.svg" alt="The red piece rolls a six" width="100%" />
-
 ## The Hunt: everybody against one
 
 <img src="docs/readme/bite.svg" alt="The view out of the mouth of the alligator. The jaws close." width="100%" />
@@ -126,8 +113,6 @@ A whole second game. One to four players, two pieces each, one alligator that li
 - **It doesn't stay in the window.** No picture here. See for yourself.
 
 <img src="docs/readme/clock.webp" alt="A big clock over the board: turn back time" width="100%" />
-
-<img src="docs/readme/path-6.svg" alt="The red piece rolls a five" width="100%" />
 
 ## Watch the code while it runs
 
@@ -158,8 +143,6 @@ You can watch it in the game: **Ctrl+J** (**Cmd+J** on a Mac), then **T**. And a
 <td width="50%"><h3>Your game becomes a manga</h3>When the game is over, press <b>Manga page</b>.<br><br>The game remembers your first six, the capture that hurt the most, the hardest question you got right and who won. It draws them as a page that you can save.<br><br>Nothing on it is made up. This one is from a game of 28/12/2026, played in Hebrew. The page speaks the language of your game.</td>
 </tr>
 </table>
-
-<img src="docs/readme/path-7.svg" alt="The red piece rolls a six" width="100%" />
 
 ## How to play
 
@@ -238,8 +221,6 @@ break this is refused and the row says why.
 
 </details>
 
-<img src="docs/readme/path-8.svg" alt="The red piece rolls a six" width="100%" />
-
 ## How it's built
 
 **MVC, one package per layer.** `Model` holds the rules and knows nothing about windows, `View` shows them, `Controller` connects the two. A game can be played to
@@ -309,8 +290,6 @@ dist/           the runnable jar, made by the build scripts (not in git)
 - With Maven: `mvn package` (the jar is written to `target/Ludo_Alligator.jar`, with JavaFX for the system that builds it)
 
 </details>
-
-<img src="docs/readme/path-9.svg" alt="The red piece rolls a five" width="100%" />
 
 ## Tests, and tests for the tests
 
@@ -393,8 +372,6 @@ dist/           the runnable jar, made by the build scripts (not in git)
 
 </details>
 
-<img src="docs/readme/path-10.svg" alt="The red piece rolls a six" width="100%" />
-
 ## Documents
 
 | Iteration | Documents |
@@ -426,8 +403,6 @@ dist/           the runnable jar, made by the build scripts (not in git)
 </table>
 
 </details>
-
-<img src="docs/readme/path-11.svg" alt="The red piece rolls a five and is home" width="100%" />
 
 ## Team
 
