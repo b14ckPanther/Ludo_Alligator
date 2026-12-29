@@ -95,7 +95,7 @@ final class HuntCutIn extends JComponent {
     /** Makes the words and reads the voices, so the first scene starts at once. Slow: not on the Swing thread. */
     static void prepare() {
         for (PlayerColor color : PlayerColor.values()) {
-            CaptureCutIn.keepWord(line(color));
+            CutInPictures.keepWord(line(color));
         }
         Sfx.get().loadClips(clips());
     }
