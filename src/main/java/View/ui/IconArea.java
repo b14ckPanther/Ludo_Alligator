@@ -105,6 +105,16 @@ public final class IconArea extends JPanel {
         return this;
     }
 
+    /** Takes at most this many characters. The action runs when more is typed or pasted. */
+    public IconArea limit(int max, Runnable whenFull) {
+        Limit.put(input, max, Limit::plain, full -> {
+            if (full) {
+                whenFull.run();
+            }
+        });
+        return this;
+    }
+
     /** The name a screen reader says for the field. */
     public IconArea named(String name) {
         input.getAccessibleContext().setAccessibleName(Words.say(name));

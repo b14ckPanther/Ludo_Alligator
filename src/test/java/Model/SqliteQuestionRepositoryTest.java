@@ -140,7 +140,8 @@ class SqliteQuestionRepositoryTest {
     @Test
     void deleteRefusedAtThirtyQuestions() {
         while (repo.findAll().size() > QuestionRepository.MIN_QUESTIONS) {
-            repo.delete(repo.findAll().get(repo.findAll().size() - 1).id());
+            List<Question> now = repo.findAll();
+            repo.delete(now.stream().filter(q -> QuestionRepository.countByLevel(now).get(q.level()) > 10).findFirst().orElseThrow().id());
         }
         int id = repo.findAll().get(0).id();
         IllegalStateException e = assertThrows(IllegalStateException.class, () -> repo.delete(id));

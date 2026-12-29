@@ -154,4 +154,35 @@ class QuestionDialogTest {
         }
         return null;
     }
+
+    /** The letters of the question itself. */
+    private float letters(String question, String answer) throws Exception {
+        float[] size = new float[1];
+        SwingUtilities.invokeAndWait(() -> {
+            dialog.setSize(1120, 670);
+            dialog.ask(player, new Question(2, QuestionLevel.HARD, "Testing", question,
+                    List.of(answer + "a", answer + "b", answer + "c", answer + "d"), 0));
+            size[0] = fontOf(dialog, question);
+        });
+        return size[0];
+    }
+
+    private static float fontOf(Container in, String text) {
+        for (Component c : in.getComponents()) {
+            float inside = c instanceof JTextComponent t && t.getText().equals(text) ? c.getFont().getSize2D()
+                    : c instanceof Container more ? fontOf(more, text) : 0;
+            if (inside > 0) {
+                return inside;
+            }
+        }
+        return 0;
+    }
+
+    @Test
+    void theLongestQuestionGetsSmallerLettersSoContinueStaysInTheWindow() throws Exception {
+        float normal = letters("Which test comes first?", "Unit test ");
+        float longest = letters("W".repeat(160), "M".repeat(79));
+        assertTrue(longest < normal, longest + " / " + normal);
+        assertEquals(normal, letters("Which test comes first?", "Unit test "), "the next question is big again");
+    }
 }

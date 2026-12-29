@@ -30,12 +30,15 @@ import java.awt.Component;
 import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
+import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.GridBagLayout;
 import java.awt.GridLayout;
 import java.awt.Shape;
+import java.awt.event.ComponentAdapter;
+import java.awt.event.ComponentEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.geom.Arc2D;
@@ -113,6 +116,11 @@ final class QuestionDialog extends JComponent {
 
     /** The wood of the card, kept as a picture; EDGE is the room round it for the shadow. */
     private static final int EDGE = 30;
+    /** The card without its texts, and how wide the texts are. */
+    private static final int AROUND = 290;
+    private static final int TEXT_W = 548;
+    private static final int ANSWER_W = 480;
+    private static final float SMALLEST = 0.6f;
     private final StillFrame wood = new StillFrame();
     private String woodOf = "";
     private State state = State.HIDDEN;
@@ -138,6 +146,9 @@ final class QuestionDialog extends JComponent {
         setLayout(new GridBagLayout());
         // clicks outside the card must not reach the board under it
         addMouseListener(new MouseAdapter() { });
+        addComponentListener(new ComponentAdapter() {
+            @Override public void componentResized(ComponentEvent e) { fitTexts(); }
+        });
 
         card.setOpaque(false);
         card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
@@ -174,6 +185,44 @@ final class QuestionDialog extends JComponent {
         ticker = new Timer(200, e -> tick());
     }
 
+    /** Long texts get smaller letters, so the whole card with its Continue button fits in the window. */
+    private void fitTexts() {
+        if (question == null || getHeight() == 0) {
+            return;
+        }
+        float size = 1;
+        while (size > SMALLEST && heightWith(size) > getHeight()) {
+            size -= 0.05f;
+        }
+        questionText.setFont(questionFont(size));
+        for (AnswerRow row : rows) {
+            row.text.setFont(answerFont(size));
+        }
+        revalidate();
+    }
+
+    /** How high the card is once the answer is shown, with the letters this much of their size. */
+    private int heightWith(float size) {
+        int high = AROUND + 4 * getFontMetrics(Theme.ui(500, 14f)).getHeight() + textHeight(question.text(), questionFont(size), TEXT_W);
+        for (String answer : question.answers()) {
+            high += textHeight(answer, answerFont(size), ANSWER_W) + 20;
+        }
+        return high;
+    }
+
+    private int textHeight(String text, Font font, int width) {
+        FontMetrics fm = getFontMetrics(Words.fontFor(font, text));
+        return Math.max(1, Text.wrap(text, width, 0, fm::stringWidth).size()) * fm.getHeight();
+    }
+
+    private static Font questionFont(float size) {
+        return Theme.display(800, 21f * size);
+    }
+
+    private static Font answerFont(float size) {
+        return Theme.ui(600, 15f * size);
+    }
+
     private void addPart(JComponent part, int gapAfter) {
         part.setAlignmentX(Component.LEFT_ALIGNMENT);
         card.add(part);
@@ -204,6 +253,7 @@ final class QuestionDialog extends JComponent {
         for (AnswerRow row : rows) {
             row.reset(q.answers().get(row.index));
         }
+        fitTexts();
         resultLabel.setVisible(false);
         resultDetail.setText(computerAnswers ? player.name() + " (computer) is thinking..."
                 : "Click an answer or press 1-4 or A-D. No answer in time counts as wrong.");

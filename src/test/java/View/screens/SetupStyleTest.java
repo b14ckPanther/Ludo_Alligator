@@ -18,7 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /** The character of a computer on the setup screen. */
 class SetupStyleTest {
     private final GameConfig before = GameConfig.builder().difficulty(Difficulty.EASY).seat("Aya", PlayerColor.RED)
-            .seat("Computer 2", PlayerColor.GREEN, true, BotStyle.RUNNER).build();
+            .seat("Computer", PlayerColor.GREEN, true, BotStyle.RUNNER).build();
 
     @Test
     void onlyAComputerHasOne() throws Exception {
@@ -65,6 +65,26 @@ class SetupStyleTest {
             }
             assertEquals(looks.size(), looks.stream().distinct().count());
             assertEquals(BotStyle.NORMAL, style.value());
+        });
+    }
+
+    @Test
+    void aNameTakesOnlyLettersAndStopsAtSixteen() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            List<GameConfig> started = new ArrayList<>();
+            SetupScreen screen = new SetupScreen(before, started::add, () -> { });
+            javax.swing.JTextField name = screen.seats().get(0).name;
+            name.setText("");
+            name.replaceSelection("Nour;;''123");
+            assertEquals("Nour'", name.getText());
+            assertEquals(true, name.getClientProperty("field.error"), "the field says that something was left out");
+            screen.tryStart();
+            assertTrue(started.isEmpty(), "a sign at the end is no name");
+            name.setText("Abdalrahman Alkhatib");
+            assertEquals(16, name.getText().length());
+            screen.tryStart();
+            assertEquals(1, started.size());
+            assertEquals("Abdalrahman Alkh", started.get(0).seats().get(0).name());
         });
     }
 }

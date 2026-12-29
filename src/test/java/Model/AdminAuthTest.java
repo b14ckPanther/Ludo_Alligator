@@ -41,6 +41,8 @@ class AdminAuthTest {
         assertNotNull(auth.changePassword("onlyletters".toCharArray(), "onlyletters".toCharArray()));
         assertNotNull(auth.changePassword("12345678".toCharArray(), "12345678".toCharArray()));
         assertNotNull(auth.changePassword("Alligator7".toCharArray(), "Alligator8".toCharArray()));
+        assertEquals("The password can have at most 64 characters",
+                AdminAuth.checkNewPassword(("a1" + "x".repeat(63)).toCharArray(), ("a1" + "x".repeat(63)).toCharArray()));
     }
 
     @Test

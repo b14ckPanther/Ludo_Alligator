@@ -20,7 +20,7 @@ class GameInvariantsTest {
             Random random = new Random(seed);
             GameConfig.Builder setup = GameConfig.builder().difficulty(difficulty);
             for (int p = 0; p < 2 + seed % 3; p++) {
-                setup.seat("Player " + p, PlayerColor.values()[p]);
+                setup.seat("Player " + (p + 1), PlayerColor.values()[p]);
             }
             Game game = new Game(setup.build(), BoardFactory.create(difficulty, random), random);
             game.useQuestions(new QuestionDeck(DefaultQuestions::all, random));

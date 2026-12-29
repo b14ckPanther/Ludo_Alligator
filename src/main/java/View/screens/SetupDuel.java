@@ -3,12 +3,14 @@ package View.screens;
 import Model.Alligator;
 import Model.GameConfig;
 import Model.PlayerColor;
+import Model.PlayerName;
 import View.game.DamascusArt;
 import View.ui.Anim;
 import View.ui.DamascusCard;
 import View.ui.Field;
 import View.ui.Icons.Icon;
 import View.ui.Kept;
+import View.ui.Limit;
 import View.ui.Segmented;
 import View.ui.Text;
 import View.ui.Theme;
@@ -16,6 +18,8 @@ import View.ui.Words;
 
 import javax.swing.JPanel;
 import javax.swing.JTextField;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Font;
@@ -50,9 +54,15 @@ final class SetupDuel extends JPanel {
         setOpaque(false);
         setVisible(false);
         name.setText(before == null ? Words.plain("Alligator") : before.name());
+        Limit.put(name, PlayerName.MAX_LENGTH, PlayerName::takes, full -> screen.refuse(null, name, full));
         name.setFont(Theme.ui(700, 16f));
         name.setHorizontalAlignment(JTextField.CENTER);
         name.getAccessibleContext().setAccessibleName(Words.say("Name of the alligator"));
+        name.getDocument().addDocumentListener(new DocumentListener() {
+            @Override public void insertUpdate(DocumentEvent e) { typed(); }
+            @Override public void removeUpdate(DocumentEvent e) { typed(); }
+            @Override public void changedUpdate(DocumentEvent e) { }
+        });
         name.addActionListener(e -> screen.tryStart());
         who = new Segmented<>(java.util.List.of(false, true), c -> c ? "Computer" : "Person", before != null && before.computer())
                 .icons(c -> c ? Icon.BOT : Icon.USER);
@@ -60,6 +70,11 @@ final class SetupDuel extends JPanel {
         who.onChange(c -> screen.refreshStatus());
         add(name);
         add(who);
+    }
+
+    private void typed() {
+        Field.flagError(name, false);
+        screen.forgetProblem();
     }
 
     Alligator alligator() {

@@ -9,7 +9,7 @@ Every numbered requirement of the SRS and how it is checked: 78 in total, 74 aut
 |---|---|---|---|
 | P-SET-1 | Start a new game from Home | automatic | `NewGameTest.playOnHomeOpensTheSetupAndStartStartsTheGame` |
 | P-SET-2 | 2 to 4 players and a level | automatic | `GameConfigTest.needsTwoToFourPlayers`<br>`GameConfigTest.everyLevelCanBeChosen` |
-| P-SET-3 | A valid name and a free color for everyone | automatic | `GameConfigTest.namesTheSeatWithABadName`<br>`GameConfigTest.eachColorOnlyOnce`<br>`SetupPicturesTest.aColorTakenByAPlayerIsCrossedOutForTheOthers` |
+| P-SET-3 | A valid name and a free color for everyone | automatic | `GameConfigTest.namesTheSeatWithABadName`<br>`PlayerNameTest.anythingButLettersIsRefused`<br>`LimitTest.lettersStopAtSixteen`<br>`GameConfigTest.eachColorOnlyOnce`<br>`SetupPicturesTest.aColorTakenByAPlayerIsCrossedOutForTheOthers` |
 | P-SET-4 | A wrong value is marked and the game does not start | automatic | `NewGameTest.aWrongNameIsMarkedAndTheGameDoesNotStart`<br>`SetupPicturesTest.aFieldShowsAndDropsItsErrorBorder`<br>`GameConfigTest.namesTheSeatWithABadName` |
 | P-SET-5 | Turns go clockwise. Changed: the highest roll starts, not the first color | automatic | `StartRollTest.theWinnerPlaysFirstAndTheOthersFollowClockwise`<br>`GameControllerTest.theHighestRollHasTheFirstTurn` |
 
@@ -90,9 +90,9 @@ Every numbered requirement of the SRS and how it is checked: 78 in total, 74 aut
 | A-QM-1 | All questions and the count per level | automatic | `QuestionListScreenTest.showsEveryQuestionAndTheCountOfEachLevel` |
 | A-QM-2 | Search and filter | automatic | `QuestionSearchTest.findsTextOrTopicIgnoringCase`<br>`QuestionSearchTest.levelAndTextTogether` |
 | A-QM-3 | Add and edit | automatic | `QuestionEditorScreenTest.editingShowsTheQuestionAndKeepsItsId`<br>`AdminControllerTest.aNewQuestionIsSavedAndTheListOpensAgain` |
-| A-QM-4 | Only valid questions are saved | automatic | `QuestionEditorScreenTest.anEmptyFormIsNotSavedAndNamesTheFirstProblem`<br>`QuestionTest.namesTheEmptyAnswer` |
+| A-QM-4 | Only valid questions are saved | automatic | `QuestionEditorScreenTest.anEmptyFormIsNotSavedAndNamesTheFirstProblem`<br>`QuestionTest.namesTheEmptyAnswer`<br>`QuestionRulesTest.textsHaveALongestLength`<br>`QuestionRulesTest.theSameQuestionIsNotSavedTwice` |
 | A-QM-5 | Delete asks again | automatic | `QuestionListScreenTest.deleteAsksAgainInsideTheRowBeforeAnythingIsDeleted` |
-| A-QM-6 | Never under 30 questions or an empty level | automatic | `SqliteQuestionRepositoryTest.deleteRefusedAtThirtyQuestions`<br>`EncryptedQuestionRepositoryTest.lastQuestionOfALevelCantBeDeleted` |
+| A-QM-6 | Never under 30 questions, or under 10 in a level | automatic | `SqliteQuestionRepositoryTest.deleteRefusedAtThirtyQuestions`<br>`EncryptedQuestionRepositoryTest.everyLevelKeepsTenQuestions`<br>`QuestionRulesTest.movingAQuestionCantEmptyItsLevel` |
 | A-QM-7 | A change counts from the next question | automatic | `QuestionDeckTest.readsTheBankAgainOnEveryDraw`<br>`SqliteQuestionRepositoryTest.newQuestionGetsTheNextIdAndIsSavedAtOnce` |
 
 ## Quality and data

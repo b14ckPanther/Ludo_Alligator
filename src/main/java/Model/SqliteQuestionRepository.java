@@ -143,6 +143,7 @@ public final class SqliteQuestionRepository implements QuestionRepository {
         synchronized (LOCK) {
             createIfMissing();
             try (Connection c = open(database)) {
+                QuestionRules.check(readAll(c), question);
                 Question saved;
                 if (question.id() <= 0) {
                     try (Statement s = c.createStatement();

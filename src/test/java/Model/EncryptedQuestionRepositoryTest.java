@@ -84,7 +84,8 @@ class EncryptedQuestionRepositoryTest {
     void deleteRefusedAtThirtyQuestions() {
         // delete down to the minimum first
         while (repo.findAll().size() > QuestionRepository.MIN_QUESTIONS) {
-            repo.delete(repo.findAll().get(repo.findAll().size() - 1).id());
+            List<Question> now = repo.findAll();
+            repo.delete(now.stream().filter(q -> QuestionRepository.countByLevel(now).get(q.level()) > 10).findFirst().orElseThrow().id());
         }
         int id = repo.findAll().get(0).id();
         IllegalStateException e = assertThrows(IllegalStateException.class, () -> repo.delete(id));
@@ -102,16 +103,28 @@ class EncryptedQuestionRepositoryTest {
     }
 
     @Test
-    void lastQuestionOfALevelCantBeDeleted() {
-        // 31 easy, 1 medium, 1 hard
-        List<Question> bank = new java.util.ArrayList<>();
-        for (int i = 1; i <= 31; i++) {
-            bank.add(newQuestion(QuestionLevel.EASY, "Easy " + i + "?").withId(i));
+    void everyLevelKeepsTenQuestions() {
+        for (int i = 1; i <= 10; i++) {
+            repo.save(newQuestion(QuestionLevel.EASY, "Easy " + i + "?"));
         }
-        bank.add(newQuestion(QuestionLevel.MEDIUM, "Medium?").withId(32));
-        bank.add(newQuestion(QuestionLevel.HARD, "Hard?").withId(33));
-        assertTrue(QuestionRepository.deleteProblem(bank, 32).contains("last medium"));
-        assertNull(QuestionRepository.deleteProblem(bank, 5));
+        for (QuestionLevel level : QuestionLevel.values()) {
+            List<Question> of = repo.findAll().stream().filter(q -> q.level() == level).toList();
+            for (Question q : of.subList(10, of.size())) {
+                repo.delete(q.id());
+            }
+            int next = of.get(0).id();
+            assertThrows(IllegalStateException.class, () -> repo.delete(next), level.toString());
+        }
+        assertEquals(30, repo.findAll().size());
+    }
+
+    @Test
+    void theReasonNamesTheLevel() {
+        repo.delete(repo.findAll().stream().filter(q -> q.level() == QuestionLevel.HARD).findFirst().orElseThrow().id());
+        repo.delete(repo.findAll().stream().filter(q -> q.level() == QuestionLevel.HARD).findFirst().orElseThrow().id());
+        repo.delete(repo.findAll().stream().filter(q -> q.level() == QuestionLevel.HARD).findFirst().orElseThrow().id());
+        int hard = repo.findAll().stream().filter(q -> q.level() == QuestionLevel.HARD).findFirst().orElseThrow().id();
+        assertEquals("Hard needs at least 10 questions. Add one to it first.", QuestionRepository.deleteProblem(repo.findAll(), hard));
     }
 
     @Test

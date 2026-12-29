@@ -82,7 +82,7 @@ class GameConfigTest {
 
     @Test
     void theLongestNameIsStillAllowed() {
-        String longest = "x".repeat(GameConfig.MAX_NAME_LENGTH);
+        String longest = "Abd al-Rahman Si";
         GameConfig config = GameConfig.builder().difficulty(Difficulty.EASY)
                 .seat(longest, PlayerColor.RED).seat("Aya", PlayerColor.GREEN).build();
         assertEquals(longest, config.seats().get(0).name());

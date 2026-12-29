@@ -37,7 +37,7 @@ class SmallRulesTest {
 
     private static Game game(GameConfig.Builder setup, int players, Random random) {
         for (int i = 0; i < players; i++) {
-            setup.seat("P" + i, PlayerColor.values()[i]);
+            setup.seat("P" + (char) ('a' + i), PlayerColor.values()[i]);
         }
         return new Game(setup.difficulty(Difficulty.EASY).build(), BoardFactory.create(Difficulty.EASY, new Random(1)), random);
     }
@@ -100,14 +100,14 @@ class SmallRulesTest {
         game.start();
         game.roll();
         game.play(game.legalMoves().get(0));
-        String line = "P0 brought all four pieces home and now plays for " + game.partnerOf(first).name();
+        String line = "Pa brought all four pieces home and now plays for " + game.partnerOf(first).name();
         assertTrue(game.recentLog().contains(line), line + " is not in " + game.recentLog());
     }
 
     @Test
     void theReasonNamesThePlayer() {
         Game game = game(GameConfig.builder(), 2, random);
-        assertEquals("P1 needs a six to leave the castle",
+        assertEquals("Pb needs a six to leave the castle",
                 game.rules().noMoveReason(game.players().get(1), new DiceRoll(3)));
     }
 

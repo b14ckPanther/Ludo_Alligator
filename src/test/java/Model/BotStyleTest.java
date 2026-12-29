@@ -221,7 +221,7 @@ class BotStyleTest {
             Random random = new Random(i);
             GameConfig.Builder config = GameConfig.builder().difficulty(Difficulty.EASY);
             for (int seat = 0; seat < 4; seat++) {
-                config.seat("P" + seat, PlayerColor.values()[seat], true, four[(seat + i) % 4]);
+                config.seat("P" + (char) ('a' + seat), PlayerColor.values()[seat], true, four[(seat + i) % 4]);
             }
             Game played = new Game(config.build(), BoardFactory.create(Difficulty.EASY, random), random);
             ComputerPlayer computer = new ComputerPlayer(random);

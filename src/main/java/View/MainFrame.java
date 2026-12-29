@@ -599,6 +599,7 @@ public final class MainFrame extends JFrame implements BoardLight, DesktopWindow
         if (previous != null) {
             previous.onHide();
             stage.remove(previous);
+            ClickGuard.over(getLayeredPane());
         }
         current = next;
         stage.add(next, BorderLayout.CENTER);

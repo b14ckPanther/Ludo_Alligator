@@ -34,9 +34,11 @@ import java.util.function.BiFunction;
 public final class PasswordScreen extends AuthScreen {
     /** How long the green shield is shown before the next screen comes, in milliseconds. */
     public static final int SAVED_MILLIS = 650;
+    /** More than a password may have, so one that is too long is refused with a reason and never cut in silence. */
+    static final int TYPED = 128;
 
-    private final IconField first = IconField.secret(Icon.KEY, "New password").named("New password");
-    private final IconField repeat = IconField.secret(Icon.LOCK, "Type it again").named("New password again");
+    private final IconField first = IconField.secret(Icon.KEY, "New password").named("New password").limit(TYPED, () -> { });
+    private final IconField repeat = IconField.secret(Icon.LOCK, "Type it again").named("New password again").limit(TYPED, () -> { });
     private final StrengthBar strength = new StrengthBar();
     private final Rules rules = new Rules();
     private final Note message = new Note(Theme.ui(600, 14f));

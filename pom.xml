@@ -206,6 +206,8 @@
             <param>Model.HuntRing</param>
             <param>Model.Alligator</param>
             <param>Model.HuntStage</param>
+            <param>Model.PlayerName</param>
+            <param>Model.QuestionRules</param>
           </targetClasses>
           <targetTests>
             <param>Model.BoardFactoryTest</param>
@@ -244,6 +246,8 @@
             <param>Model.HuntDetailsTest</param>
             <param>Model.PowerDetailsTest</param>
             <param>Model.SmallRulesTest</param>
+            <param>Model.PlayerNameTest</param>
+            <param>Model.QuestionRulesTest</param>
           </targetTests>
           <!-- they play hundreds of games, too slow to repeat for every change; the normal tests run them -->
           <excludedGroups><param>many-games</param></excludedGroups>

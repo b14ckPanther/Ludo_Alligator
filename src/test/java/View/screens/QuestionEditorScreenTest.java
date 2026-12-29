@@ -199,4 +199,15 @@ class QuestionEditorScreenTest {
         assertEquals(3, back);
         assertTrue(saved.isEmpty());
     }
+
+    @Test
+    void everyFieldStopsAtItsLongestLengthAndSaysSo() {
+        QuestionEditorScreen screen = screen(null);
+        fill(screen, "t".repeat(99), "q".repeat(999), "a".repeat(99), "b", "c", "d");
+        assertEquals(40, Find.field(screen, "Topic").getText().length());
+        assertEquals(160, Find.field(screen, "Question text").getText().length());
+        assertEquals(80, Find.field(screen, "Answer A").getText().length());
+        assertEquals("Answer A can have at most 80 characters", message(screen));
+        assertTrue(box(screen, "Answer A").hasError());
+    }
 }

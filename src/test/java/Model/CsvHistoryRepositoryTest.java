@@ -148,4 +148,15 @@ class CsvHistoryRepositoryTest {
         java.nio.file.Files.write(csv, out.toByteArray());
         assertEquals(2, new CsvHistoryRepository(csv).findAll().size());
     }
+
+    @Test
+    void twoOpenGamesAddToTheSameHistory(@org.junit.jupiter.api.io.TempDir java.nio.file.Path folder) {
+        java.nio.file.Path csv = folder.resolve("history.csv");
+        CsvHistoryRepository one = new CsvHistoryRepository(csv);
+        CsvHistoryRepository two = new CsvHistoryRepository(csv);
+        assertEquals(1, one.save(record()).id());
+        assertEquals(2, two.save(record()).id());
+        assertEquals(3, one.save(record()).id());
+        assertEquals(3, two.findAll().size());
+    }
 }

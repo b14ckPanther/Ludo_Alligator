@@ -51,7 +51,7 @@ public final class QuestionListScreen extends NightScreen {
     private final List<Question> all;
     private final Deleter deleter;
     private final Consumer<Question> editor;
-    private final IconField search = IconField.text(Icon.SEARCH, "Search the text or topic").named("Search questions");
+    private final IconField search = IconField.text(Icon.SEARCH, "Search the text or topic").named("Search questions").limit(60, () -> { });
     private final Segmented<Optional<QuestionLevel>> filter;
     private final QuestionRows list = new QuestionRows();
     private final JScrollPane scroll = Text.scroll(list);
