@@ -8,6 +8,8 @@ import java.awt.Transparency;
 import java.awt.geom.AffineTransform;
 import java.awt.image.BufferedImage;
 import java.awt.image.VolatileImage;
+import java.util.Arrays;
+import java.util.List;
 import java.util.function.Consumer;
 
 /**
@@ -22,6 +24,8 @@ public final class StillFrame {
     private double sharp;
     /** The picture has the {@link OldLook}. */
     private boolean old;
+    /** What was seen on the picture when it was drawn. */
+    private Object seen;
     /** The same picture kept on the graphics card, for {@link #paintOnCard}. */
     private VolatileImage onCard;
 
@@ -102,6 +106,19 @@ public final class StillFrame {
         Graphics2D g = (Graphics2D) g0.create();
         g.drawImage(picture, AffineTransform.getScaleInstance(1 / scale, 1 / scale), null);
         g.dispose();
+    }
+
+    /**
+     * Like {@link #paint}, for a part that changes now and then: it is drawn again when {@code now}, everything
+     * that can be seen on it, is not equal to the last one.
+     */
+    public void paint(Graphics g0, int w, int h, Object now, Consumer<Graphics2D> painter) {
+        List<Object> all = Arrays.asList(now, Settings.language(), Settings.textSize());
+        if (!all.equals(seen)) {
+            clear();
+            seen = all;
+        }
+        paint(g0, w, h, painter);
     }
 
     /** Forgets the picture, so the next paint draws it again. */

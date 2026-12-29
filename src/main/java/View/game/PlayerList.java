@@ -6,6 +6,7 @@ import View.ui.DamascusCard;
 import View.ui.Icons;
 import View.ui.Icons.Icon;
 import View.ui.OldLook;
+import View.ui.StillFrame;
 import View.ui.Theme;
 import View.ui.Words;
 
@@ -18,6 +19,7 @@ import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.geom.Line2D;
 import java.awt.geom.RoundRectangle2D;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
 
@@ -25,6 +27,7 @@ import java.util.function.Supplier;
 final class PlayerList extends JComponent {
     private final Game game;
     private final Supplier<Player> shown;
+    private final StillFrame still = new StillFrame();
 
     /** The list asks for the player whose turn is shown each time it is drawn. */
     PlayerList(Game game, Supplier<Player> shown) {
@@ -58,6 +61,14 @@ final class PlayerList extends JComponent {
 
     @Override
     protected void paintComponent(Graphics g0) {
+        List<Object> now = new ArrayList<>(List.of(shown.get().color(), game.teams().areOn()));
+        for (Player p : inOrder()) {
+            now.add(List.of(p.color(), p.name(), p.isComputer(), p.hasFinished(), p.rank(), game.finishedCount(p)));
+        }
+        still.paint(g0, getWidth(), getHeight(), now, this::paintPlayers);
+    }
+
+    private void paintPlayers(Graphics2D g0) {
         Graphics2D g = Theme.quality(g0);
         Words.turn(g, getWidth());
         int w = getWidth();

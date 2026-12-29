@@ -1,6 +1,7 @@
 package View.game;
 
 import View.ui.DamascusCard;
+import View.ui.StillFrame;
 import View.ui.Theme;
 import View.ui.Words;
 
@@ -12,10 +13,12 @@ import java.awt.Graphics2D;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
+import java.util.List;
 
 /** The last game events, newest on top (SRS 3.1.1: log of recent events). */
 final class GameLog extends JComponent {
     private final Deque<String> lines = new ArrayDeque<>();
+    private final StillFrame still = new StillFrame();
 
     GameLog() {
         setPreferredSize(new Dimension(360, 200));
@@ -31,6 +34,10 @@ final class GameLog extends JComponent {
 
     @Override
     protected void paintComponent(Graphics g0) {
+        still.paint(g0, getWidth(), getHeight(), List.copyOf(lines), this::paintLines);
+    }
+
+    private void paintLines(Graphics2D g0) {
         Graphics2D g = Theme.quality(g0);
         Words.turn(g, getWidth());
         int w = getWidth();

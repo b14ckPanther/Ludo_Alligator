@@ -3,6 +3,7 @@ package View.game;
 import Model.Piece;
 import Model.PlayerColor;
 import Model.Square;
+import View.ui.DrawnOnce;
 import View.ui.OldLook;
 import View.ui.Theme;
 import View.ui.Words;
@@ -10,9 +11,14 @@ import View.ui.Words;
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Graphics2D;
+import java.awt.Shape;
 import java.awt.geom.Point2D;
+import java.awt.geom.Rectangle2D;
 import java.awt.geom.RoundRectangle2D;
+import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Draws the help for the player on top of the board: the rings round the
@@ -21,6 +27,9 @@ import java.util.List;
  */
 final class HintPainter {
     private final BoardView view;
+    /** The rings of the Double Blocks, and the light and the ring of every piece that can move. */
+    private final Map<Square, DrawnOnce> blocks = new HashMap<>();
+    private final Map<Piece, DrawnOnce[]> beats = new IdentityHashMap<>();
 
     HintPainter(BoardView view) {
         this.view = view;
@@ -75,22 +84,46 @@ final class HintPainter {
         if (!view.table.showsBlocks()) {
             return;
         }
+        Map<Square, List<Piece>> standing = view.piecesOnTrack();
+        if (standing.values().stream().allMatch(here -> here.size() < 2)) {
+            blocks.clear();
+            return;
+        }
         double cell = view.cell();
         for (Square square : view.board.track()) {
-            List<Piece> here = view.piecesOn(square);
+            List<Piece> here = standing.getOrDefault(square, List.of());
+            if (here.size() < 2) {
+                continue;
+            }
             for (PlayerColor color : PlayerColor.values()) {
                 if (here.stream().filter(p -> p.color() == color).count() >= 2) {
-                    double pad = 0.02;
-                    g.setColor(Theme.playerDeep(color));
-                    g.setStroke(new BasicStroke((float) (cell * 0.09)));
-                    g.draw(view.lay(new RoundRectangle2D.Double(square.col() + pad, square.row() + pad,
-                            1 - pad * 2, 1 - pad * 2, 0.3, 0.3)));
+                    paintBlock(g, square, color, cell);
                 }
             }
             if (here.size() == 2 && view.table.arePartners(here.get(0).color(), here.get(1).color())) {
                 paintTeamBlock(g, square.col() + 0.5, square.row() + 0.5);
             }
         }
+    }
+
+    private void paintBlock(Graphics2D g, Square square, PlayerColor color, double cell) {
+        double pad = 0.02;
+        Shape ring = view.lay(new RoundRectangle2D.Double(square.col() + pad, square.row() + pad,
+                1 - pad * 2, 1 - pad * 2, 0.3, 0.3));
+        BasicStroke thick = new BasicStroke((float) (cell * 0.09));
+        Color deep = Theme.playerDeep(color);
+        Rectangle2D area = around(ring, thick);
+        blocks.computeIfAbsent(square, s -> new DrawnOnce()).paint(g, view.atRest(), List.of(area, deep), area, 1, p -> {
+            p.setColor(deep);
+            p.setStroke(thick);
+            p.draw(ring);
+        });
+    }
+
+    private static Rectangle2D around(Shape line, BasicStroke stroke) {
+        Rectangle2D b = line.getBounds2D();
+        double w = stroke.getLineWidth();
+        return new Rectangle2D.Double(b.getX() - w, b.getY() - w, b.getWidth() + w * 2, b.getHeight() + w * 2);
     }
 
     /** One piece of each partner is a Double Block of the team: a golden ring goes round both. */
@@ -113,6 +146,7 @@ final class HintPainter {
      */
     void paintHighlights(Graphics2D g) {
         if (view.movable.isEmpty() || view.walking() != null) {
+            beats.clear();
             return;
         }
         double cell = view.cell();
@@ -120,13 +154,30 @@ final class HintPainter {
         double beat = 0.5 + 0.5 * Math.sin(t * 5);
         for (Piece piece : view.movable.keySet()) {
             Point2D.Double p = view.pointOf(piece);
-            double r = (0.42 + 0.06 * beat) * view.scaleOf(piece);
             Color c = Theme.player(piece.color());
-            g.setColor(Theme.alpha(c, 0.25f + 0.2f * (float) beat));
-            g.fill(view.disc(p.x, p.y, r * 1.25));
-            g.setColor(Theme.alpha(Color.WHITE, 0.95f));
-            g.setStroke(new BasicStroke((float) (cell * 0.06)));
-            g.draw(view.disc(p.x, p.y, r));
+            // drawn once at its middle size; the beat stretches it by a few pixels
+            double r = 0.45 * view.scaleOf(piece);
+            double stretch = (0.42 + 0.06 * beat) / 0.45;
+            Point2D.Double middle = view.at(p.x, p.y);
+            Graphics2D beating = (Graphics2D) g.create();
+            beating.translate(middle.x, middle.y);
+            beating.scale(stretch, stretch);
+            beating.translate(-middle.x, -middle.y);
+            Shape light = view.disc(p.x, p.y, r * 1.25);
+            Shape ring = view.disc(p.x, p.y, r);
+            BasicStroke thin = new BasicStroke((float) (cell * 0.06));
+            DrawnOnce[] drawn = beats.computeIfAbsent(piece, k -> new DrawnOnce[]{new DrawnOnce(), new DrawnOnce()});
+            Rectangle2D area = around(light, thin);
+            drawn[0].paint(beating, view.atRest(), List.of(area, c), area, 0.25 + 0.2 * beat, once -> {
+                once.setColor(c);
+                once.fill(light);
+            });
+            drawn[1].paint(beating, view.atRest(), area, area, 0.95, once -> {
+                once.setColor(Color.WHITE);
+                once.setStroke(thin);
+                once.draw(ring);
+            });
+            beating.dispose();
         }
 
         Piece hovered = view.hovered;
