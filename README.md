@@ -5,7 +5,7 @@
 **A Ludo game for 2 to 4 players on one computer, written in Java 17 and Swing.**<br>
 Three levels, three tables, anime scenes with voices, a question bank from the course, and an alligator that wakes up.
 
-[Play this page](#this-picture-is-a-game-you-can-play) · [Fight it here](#three-questions-against-the-alligator) · [Run it](#run-it) · [The Hunt](#the-hunt-everybody-against-one) · [The code, live](#watch-the-code-while-it-runs) · [How to play](#how-to-play) · [How it's built](#how-its-built) · [Tests](#tests-and-tests-for-the-tests) · [Team](#team)
+[Play this page](#this-picture-is-a-game-you-can-play) · [Fight it here](#three-questions-against-the-alligator) · [Run it](#run-it) · [What your computer needs](#what-your-computer-needs) · [The Hunt](#the-hunt-everybody-against-one) · [The code, live](#watch-the-code-while-it-runs) · [How to play](#how-to-play) · [How it's built](#how-its-built) · [Tests](#tests-and-tests-for-the-tests) · [Team](#team)
 
 <sub>Software Engineering and Quality Assurance in Information Systems, University of Haifa</sub>
 
@@ -176,8 +176,7 @@ java -jar Ludo_Alligator.jar
 
 From the source code: `./run.sh` on macOS and Linux, `run.bat` on Windows.
 
-<details>
-<summary><b>What your computer needs, and what to do if something is odd</b></summary>
+### What your computer needs
 
 | | Minimum | Better |
 |---|---|---|
@@ -188,8 +187,19 @@ From the source code: `./run.sh` on macOS and Linux, `run.bat` on Windows.
 | Screen | 1280 × 720 | 1920 × 1080 or a Retina screen |
 | Disk | 500 MB (the jar is about 405 MB, most of it films) | |
 
+**A weaker computer? The game sets itself up.** Graphics is on **Auto** from the first start: the game measures how fast the main menu is
+really drawn, and remembers the answer for the next time. You can change it in **Options → Graphics**:
+
+| Graphics | What you see |
+|---|---|
+| **Auto** (from the start) | Everything. If the computer is too slow, only the big backgrounds stand still; the scenes, the films and the game stay the same |
+| **High** | Always everything, without measuring |
+| **Low** | The least work: no moving backgrounds, scenes, sparks or frosted glass, and short animations |
+
+<details>
+<summary><b>If something is odd</b></summary>
+
 - **Fullscreen** on every start. **F11** (Control-Command-F on macOS) or **Options → Display** changes to a window.
-- **Slow computer?** The game notices by itself in the main menu and lets the big backgrounds stand still. **Options → Graphics → Low** does even less.
 - **The trailer** plays on Windows, Apple Silicon Macs and Linux with video codecs. Hold **Space** to skip it. Where it can't play, the game
   goes straight to the loading screen; `java -Dludo.intro=false -jar Ludo_Alligator.jar` does the same.
 - **macOS** may say the jar is from an unidentified developer: right-click it, choose **Open** and confirm once.
@@ -545,6 +555,8 @@ dist/           the runnable jar, made by the build scripts (not in git)
 | **Nour Alden Mousa** | Green | [b14ckPanther](https://github.com/b14ckPanther) |
 | **Lama Zbedat** | Yellow | [lzbedat3](https://github.com/lzbedat3) |
 | **Sleeman Eketeh** | Blue | [sleemangh2-code](https://github.com/sleemangh2-code) |
+
+## AI assistance
 
 This project was developed with the help of **Claude Code** (Anthropic), an AI coding agent. We used it as a tool alongside our own work on design, code, tests and
 documentation; every change was reviewed and approved by a team member through a pull request before it was merged. The boards, pieces and guardians were made
