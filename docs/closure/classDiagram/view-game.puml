@@ -50,9 +50,25 @@ class "FinishLayout" as FinishLayout {
   {field} their color in the middle of the
   {field} board.
 }
+class "GameKeys" as GameKeys {
+  {field} The keys of the game (SRS 3.1.1):
+  {field} which key does what.
+}
 class "GameLog" as GameLog {
   {field} The last game events, newest on top
   {field} (SRS 3.1.1: log of recent events).
+}
+class "GamePowers" as GamePowers {
+  {field} The powers of the guardians on the
+  {field} screen: the button, choosing a piece
+  {field} for a power, and what each power looks
+  {field} like.
+}
+class "GameScenes" as GameScenes {
+  {field} The scenes that lie over the whole
+  {field} window: the flight, the films, the
+  {field} captures, the lines, the guardians,
+  {field} the teams and the last duel.
 }
 interface "GameScreen.Actions" as GameScreen_Actions {
 }
@@ -60,6 +76,12 @@ class "GameScreen" as GameScreen {
   {field} The screen of a running game: the
   {field} board on the left and a side panel on
   {field} the right.
+}
+class "GameSide" as GameSide {
+  {field} The side panel of a game: the time,
+  {field} the speed of the computers, whose turn
+  {field} it is, the dice, the players and the
+  {field} log.
 }
 class "Hint" as Hint {
   {field} The short rule above the dice, from
@@ -87,6 +109,11 @@ class "MoveAnimator" as MoveAnimator {
 class "PauseMenu" as PauseMenu {
   {field} The pause menu over the board
   {field} (P-CTL-2): Resume and Quit.
+}
+class "PictureSaver" as PictureSaver {
+  {field} "Save as a picture" in the pause menu:
+  {field} a picture of the board with the whole
+  {field} game in it.
 }
 class "Piece3D" as Piece3D {
   {field} Small software renderer for the round
@@ -207,6 +234,21 @@ DamascusBoard o-- FilmCamera
 DamascusBoard o-- Xray
 DamascusBoard o-- WeatherLayer
 DamascusBoard o-- Projection
+GameKeys o-- GameScreen
+GamePowers <--> GameScreen
+GamePowers o-- BoardView
+GamePowers o-- GameSide
+GamePowers o-- PowerLayer
+GamePowers o-- PowerButton
+GameScenes o-- BoardView
+GameScenes o-- CaptureCutIn
+GameScenes o-- FilmScene
+GameScenes o-- Flight
+GameScenes o-- DuelScene
+GameScenes o-- TeamScene
+GameScenes o-- LineCutIn
+GameScenes o-- Guardian
+GameScenes o-- GuardianWatch
 GameScreen +-- GameScreen_Actions
 Screen <|-- GameScreen
 GameListener <|.. GameScreen
@@ -215,21 +257,13 @@ GameScreen o-- BoardLight
 GameScreen o-- Sequencer
 GameScreen o-- BoardView
 GameScreen o-- DiceView
-GameScreen o-- TurnCard
-GameScreen o-- PlayerList
-GameScreen o-- GameLog
+GameScreen o-- GameSide
+GameScreen o-- GameScenes
+GameScreen o-- PictureSaver
 GameScreen o-- QuestionDialog
 GameScreen o-- SurpriseCard
 GameScreen o-- StartRollCard
 GameScreen o-- RecapCard
-GameScreen o-- CaptureCutIn
-GameScreen o-- FilmScene
-GameScreen o-- Flight
-GameScreen o-- DuelScene
-GameScreen o-- TeamScene
-GameScreen o-- LineCutIn
-GameScreen o-- Guardian
-GameScreen o-- GuardianWatch
 GameScreen o-- PauseMenu
 GameScreen o-- FilmLayer
 GameScreen o-- ThrowLayer
@@ -237,23 +271,27 @@ GameScreen o-- LookSwitch
 GameScreen o-- TurnTimer
 GameScreen o-- Countdown
 GameScreen o-- TipCard
-GameScreen o-- PowerLayer
-GameScreen o-- PowerButton
 GameScreen o-- GameMusic
 GameScreen o-- Xray
+GameSide o-- DiceView
+GameSide o-- TurnCard
+GameSide o-- PlayerList
+GameSide o-- GameLog
 MoveAnimator o-- BoardEffects
 MoveAnimator o-- PiecePainter
+PictureSaver o-- BoardView
+PictureSaver o-- PauseMenu
 TurnCard o-- TurnTimer
 TurnCard o-- PowerButton
-GameScreen ..> BoardKey
+GameSide ..> BoardKey
 DamascusBoard ..> DamascusArt
 DiceView ..> DamascusArt
 BoardView ..> FinishLayout
 MoveAnimator ..> FinishLayout
-GameScreen ..> Hint
-GameScreen ..> IconLabel
+GameSide ..> Hint
+GameSide ..> IconLabel
 DamascusArt ..> PieceMark
 PlayerList ..> PieceMark
-GameScreen ..> SidePanel
+GameSide ..> SidePanel
 HintPainter ..> SquareGuide
 @enduml

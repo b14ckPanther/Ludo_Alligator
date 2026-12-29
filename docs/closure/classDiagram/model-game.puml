@@ -176,9 +176,9 @@ class "GameConfig.Builder" as GameConfig_Builder <<Builder>> {
   + build() : GameConfig
   + difficulty(Difficulty) : GameConfig.Builder
   + powers(boolean) : GameConfig.Builder
+  + seat(String, PlayerColor) : GameConfig.Builder
   + seat(String, PlayerColor, boolean, BotStyle) : GameConfig.Builder
   + seat(String, PlayerColor, boolean) : GameConfig.Builder
-  + seat(String, PlayerColor) : GameConfig.Builder
   + team() : GameConfig.Builder
   + teams(boolean) : GameConfig.Builder
 }

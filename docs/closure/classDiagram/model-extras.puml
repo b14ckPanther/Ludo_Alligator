@@ -46,8 +46,8 @@ class "CleverStrategy" as CleverStrategy {
 }
 class "ComputerPlayer" as ComputerPlayer {
   - random : Random
-  + answer(Question) : int
   + answer(Question, BotStyle) : int
+  + answer(Question) : int
   + chooseAlligatorMove(Hunt) : AlligatorMove
   + chooseBite(Hunt) : Piece
   + chooseMove(Game, List<Move>) : Move
@@ -198,8 +198,8 @@ class "ThreeMinutes" as ThreeMinutes {
   + {static} betrayal(QuestionDeck, PlayerColor) : Hunt
   + {static} duel(QuestionDeck) : Game
   + {static} fury(QuestionDeck) : Hunt
-  + {static} game(QuestionDeck) : Game
   + {static} game(QuestionDeck, PlayerColor) : Game
+  + {static} game(QuestionDeck) : Game
   + {static} hunt(QuestionDeck) : Hunt
   + {static} played(QuestionDeck) : ThreeMinutes.Played
   + {static} power(QuestionDeck, Power) : Game
