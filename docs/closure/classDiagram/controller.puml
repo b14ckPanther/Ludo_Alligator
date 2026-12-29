@@ -43,8 +43,8 @@ class "AppController" as AppController {
   + showResults(Game) : void
   + showSetup() : void
   + startGame(GameConfig) : void
-  ~ startHunt(GameConfig, Alligator) : void
   ~ startHunt(GameConfig) : void
+  ~ startHunt(GameConfig, Alligator) : void
 }
 class "AutoSave" as AutoSave {
   - store : SavedGameStore

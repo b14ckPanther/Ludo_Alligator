@@ -34,6 +34,9 @@ class "BoardFactory" as BoardFactory <<Factory>> {
 }
 class "BoostDiceStrategy" as BoostDiceStrategy {
 }
+class "CommonPasswords" as CommonPasswords {
+  + {static} contains(char[]) : boolean
+}
 class "DiceRoll" as DiceRoll <<record>> {
   - step : int
   - multiplier : int
@@ -331,6 +334,14 @@ class "SetupException" as SetupException {
   - seat : int
   + field() : SetupException.Field
   + seat() : int
+}
+class "SignInTries" as SignInTries <<record>> {
+  - wrong : int
+  - lockedUntil : long
+  ~ isLocked(long) : boolean
+  ~ left() : int
+  ~ notLongerThanALock(long) : SignInTries
+  ~ oneMore(long) : SignInTries
 }
 class "Square" as Square {
   - row : int

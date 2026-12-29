@@ -10,12 +10,15 @@ class "AdminAccount" as AdminAccount <<record>> {
   - mustChangePassword : boolean
   + checkPassword(char[]) : boolean
   + {static} createDefault() : AdminAccount
+  ~ isOutdated() : boolean
   + {static} withPassword(String, char[], boolean) : AdminAccount
 }
 class "AdminAccountStore" as AdminAccountStore {
   - file : Path
   + load() : AdminAccount
+  ~ loadTries() : SignInTries
   + save(AdminAccount) : void
+  ~ save(AdminAccount, SignInTries) : void
 }
 class "AdminAuth.Result" as AdminAuth_Result <<record>> {
   - status : AdminAuth.Status
@@ -34,8 +37,8 @@ enum "AdminAuth.Status" as AdminAuth_Status {
 class "AdminAuth" as AdminAuth {
   - store : AdminAccountStore
   - clock : LongSupplier
-  - failures : int
-  - lockedUntil : long
+  - keepsTries : boolean
+  - tries : SignInTries
   + changePassword(char[], char[]) : String
   ~ {static} checkNewPassword(char[], char[]) : String
   + signIn(String, char[]) : AdminAuth.Result
@@ -240,13 +243,17 @@ class "Game" as Game #EEEEEE
 enum "PlayerColor" as PlayerColor #EEEEEE
 enum "Powers.State" as Powers_State #EEEEEE
 enum "QuestionLevel" as QuestionLevel #EEEEEE
+class "SignInTries" as SignInTries #EEEEEE
 enum "SquareType" as SquareType #EEEEEE
 enum "TurnPhase" as TurnPhase #EEEEEE
 AdminAccountStore ..> AdminAccount
+AdminAccountStore ..> SignInTries
 AdminAuth_Result o-- AdminAuth_Status
 AdminAuth +-- AdminAuth_Result
 AdminAuth +-- AdminAuth_Status
 AdminAuth o-- AdminAccountStore
+AdminAuth o-- SignInTries
+AdminAuth ..> AdminAccount
 HistoryRepository <|.. CsvHistoryRepository
 CsvHistoryRepository o-- GameRecord
 CsvHistoryRepository ..> PlayerColor
