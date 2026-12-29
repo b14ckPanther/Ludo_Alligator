@@ -11,8 +11,8 @@ import java.security.SecureRandom;
  * stored, only a random salt and the hash made from both.
  */
 public final class PasswordHasher {
-    /** SEC-2 asks for at least 100,000. */
-    public static final int ITERATIONS = 120_000;
+    /** SEC-2 asks for at least 100,000. Today 600,000 is the advice for this kind of hash. */
+    public static final int ITERATIONS = 600_000;
     private static final int SALT_BYTES = 16;
     private static final int HASH_BITS = 256;
     private static final SecureRandom RANDOM = new SecureRandom();
