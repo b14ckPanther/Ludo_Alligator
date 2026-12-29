@@ -7,6 +7,10 @@ class "AppIcon" as AppIcon {
   {field} captain picture in images/app-
   {field} icon.png.
 }
+class "ClickGuard" as ClickGuard {
+  {field} Takes the clicks for a moment after
+  {field} the screen changed.
+}
 class "ControlsCard" as ControlsCard {
   {field} Everything the mouse and the keyboard
   {field} can do, on one card.
@@ -95,5 +99,6 @@ MainFrame o-- StillPicture
 KeyCard <|-- ShowMenu
 MainFrame ..> AppIcon
 SplashScreen ..> AppIcon
+MainFrame ..> ClickGuard
 MainFrame ..> PictureDrop
 @enduml

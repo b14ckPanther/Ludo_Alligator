@@ -89,6 +89,12 @@ class "LeaveDialog" as LeaveDialog {
   {field} closes, from the Exit button, the
   {field} window's close button or Cmd+Q.
 }
+class "Limit" as Limit {
+  {field} Stops a text field from taking more
+  {field} than it may, while it is typed or
+  {field} pasted: what fits goes in, the rest is
+  {field} left out.
+}
 class "LockEmblem" as LockEmblem {
   {field} The round emblem above the admin
   {field} cards: a padlock (sign-in), a shield
@@ -245,6 +251,8 @@ PowerArt ..> DamascusCard
 Anim ..> FrameClock
 LeaveDialog ..> Glass
 OptionsCard ..> Glass
+IconArea ..> Limit
+IconField ..> Limit
 DamascusCard ..> OldLook
 GameButton ..> OldLook
 Anim ..> Quality

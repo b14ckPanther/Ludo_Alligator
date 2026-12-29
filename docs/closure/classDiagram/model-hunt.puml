@@ -5,6 +5,7 @@ title Model: the Hunt, everybody against the alligator
 class "Alligator" as Alligator <<record>> {
   - name : String
   - computer : boolean
+  + {static} check(String, List<GameConfig.Seat>) : void
 }
 enum "AlligatorMove" as AlligatorMove {
   BITE
@@ -175,6 +176,7 @@ class "Question" as Question #EEEEEE
 class "QuestionDeck" as QuestionDeck #EEEEEE
 enum "QuestionLevel" as QuestionLevel #EEEEEE
 class "Square" as Square #EEEEEE
+Alligator ..> GameConfig_Seat
 Hunt o-- HuntRing
 Hunt o-- Player
 Hunt o-- QuestionDeck
