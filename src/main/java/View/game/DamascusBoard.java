@@ -31,7 +31,6 @@ import java.awt.geom.RoundRectangle2D;
 import java.awt.image.BufferedImage;
 import java.awt.image.DataBufferInt;
 import java.util.Collection;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
@@ -50,7 +49,7 @@ final class DamascusBoard {
     private static final Color NIGHT = new Color(0x070404);
     private static final Color FLAME = new Color(0xFFA64A);
     /** One grain of the golden dust, in every strength. */
-    private static final GlowAtlas GRAIN = GlowAtlas.of(glowPicture(new Color(0xFFD27A), 64));
+    private static final GlowAtlas GRAIN = GlowAtlas.of(SoftLight.picture(new Color(0xFFD27A), 64));
     /** The room the side panel needs on the right, in pixels. */
     private static final int SIDE = 418;
     /** Flames that flicker on every table: x, y and radius in the picture, from 0 to 1. */
@@ -64,8 +63,8 @@ final class DamascusBoard {
     private static final double FOOT = 0.785;
     private static final int GLEAMS = 9;
 
-    private final StandingPieces standing = new StandingPieces();
     private final BoardView view;
+    private final BoardPieces pieces;
     private final Settings.Board look;
     private final double[][] flames;
     private final Camera camera = new Camera();
@@ -86,7 +85,6 @@ final class DamascusBoard {
     private BufferedImage glass;
     /** The room this glass was made from. */
     private BufferedImage glassOf;
-    private final Map<PlayerColor, BufferedImage> glassPieces = new HashMap<>();
     /** What falls over the board; null in a normal game. */
     private WeatherLayer weather;
     /** True while something else is shown first and the weather must wait. */
@@ -111,17 +109,14 @@ final class DamascusBoard {
     private double left;
     private double top;
     private double wide;
-    private final Map<Color, BufferedImage> glows = new HashMap<>();
-    private final Map<PlayerColor, BufferedImage> scaled = new HashMap<>();
-    private int scaledFor;
     private final DrawnOnce[] edges = {new DrawnOnce(), new DrawnOnce(), new DrawnOnce()};
-    private BufferedImage shadow;
     /** The last hit: place on the board and time. Anime lines shoot out from it. */
     private Point2D.Double hitAt;
     private double hitTime = -10;
 
     DamascusBoard(BoardView view, Settings.Board look) {
         this.view = view;
+        pieces = new BoardPieces(view, () -> projection);
         this.look = look;
         this.flames = switch (look) {
             case COURTYARD -> COURTYARD_FLAMES;
@@ -571,7 +566,7 @@ final class DamascusBoard {
                 double[] f = flames[i];
                 double beat = 0.55 + 0.2 * Math.sin(t * 2.1 + i * 2) + 0.15 * Math.sin(t * 7.3 + i * 5) + 0.1 * Math.sin(t * 13.7 + i);
                 double r = f[2] * wide * (0.92 + 0.12 * beat);
-                glow(g, FLAME, left + f[0] * wide - o.x, top + f[1] * wide / 1.6 - o.y, r, r, 0.42 * beat);
+                SoftLight.paint(g, FLAME, left + f[0] * wide - o.x, top + f[1] * wide / 1.6 - o.y, r, r, 0.42 * beat);
             }
             paintGleam(g, t, o);
             if (weather != null) {
@@ -619,7 +614,7 @@ final class DamascusBoard {
         Color c = Theme.mix(Theme.player(color), Color.WHITE, 0.25f);
         Point2D.Double mid = projection.at(x + 3, y + 3);
         double cell = projection.cell(x + 3, y + 3);
-        glow(g, c, mid.x, mid.y, cell * 5.2, cell * 3.6, 0.20 + 0.16 * beat);
+        SoftLight.paint(g, c, mid.x, mid.y, cell * 5.2, cell * 3.6, 0.20 + 0.16 * beat);
         for (int i = 0; i < 3; i++) {
             double grow = 0.02 + i * 0.09;
             double seen = (0.95 - i * 0.32) * (0.45 + 0.55 * beat);
@@ -635,82 +630,13 @@ final class DamascusBoard {
         }
     }
 
-    void paintPieces(Graphics2D g, PiecePainter pieces) {
-        if (glass == null || xray == null || !xray.isSeen() || xray.isWhole()) {
-            paintPieces(g, pieces, isGlass());
-            return;
-        }
-        for (boolean asGlass : new boolean[]{false, true}) {
-            Graphics2D side = (Graphics2D) g.create();
-            side.clip(xray.half(view.getWidth(), view.getHeight(), asGlass));
-            paintPieces(side, pieces, asGlass);
-            side.dispose();
-        }
+    void paintPieces(Graphics2D g, PiecePainter painter) {
+        pieces.paint(g, painter, isNear(), glass == null ? null : xray);
     }
 
-    private void paintPieces(Graphics2D g, PiecePainter pieces, boolean asGlass) {
-        double scale = g.getTransform().getScaleX();
-        pieces.paint(g, (gp, piece, x, y, d, alpha, lift) -> {
-            if (alpha <= 0) {
-                return;
-            }
-            double cell = d / PiecePainter.PIECE_SIZE;
-            boolean thrown = piece == view.walking() && view.spin() != 0;
-            BufferedImage picture = asGlass ? glassPieces.computeIfAbsent(piece.color(), c -> GlassLook.piece(sprite(c, scale)))
-                    : isNear() ? DamascusArt.piece(piece.color()) : sprite(piece.color(), scale);
-            if (thrown || alpha < 1 || lift != 0) {
-                paintPiece(gp, picture, x, y, d, alpha, lift, thrown ? view.spin() : 0);
-                return;
-            }
-            double w = cell * SPRITE;
-            Rectangle2D area = new Rectangle2D.Double(x - w / 2, y - w * FOOT, w, w);
-            area.add(shadowOf(x, y, cell, 1));
-            standing.paint(gp, piece, List.of(picture, x, y, d), area, p -> paintPiece(p, picture, x, y, d, 1, 0, 0));
-        });
-    }
-
-    /** One piece and its shadow; {@code spin} is not 0 while it is thrown. */
-    private void paintPiece(Graphics2D g, BufferedImage picture, double x, double y, double d, float alpha, double lift,
-                            double spin) {
-        Composite old = g.getComposite();
-        double cell = d / PiecePainter.PIECE_SIZE;
-        double near = 1 / (1 + lift / d * 0.8);
-        if (shadow == null) {
-            shadow = glowPicture(new Color(3, 1, 2), 96);
-        }
-        Rectangle2D dark = shadowOf(x, y, cell, near);
-        g.setComposite(AlphaComposite.SrcOver.derive((float) (Math.min(1, alpha) * (0.45 + 0.5 * near))));
-        drawLight(g, shadow, dark.getCenterX(), dark.getCenterY(), dark.getWidth(), dark.getHeight());
-        g.setComposite(AlphaComposite.SrcOver.derive(Math.min(1, alpha)));
-        // a thrown piece flies towards the camera
-        double w = cell * SPRITE * (spin != 0 ? 1 + Math.min(1.1, lift / d * 0.28) : 1);
-        AffineTransform at = new AffineTransform();
-        if (spin != 0) {
-            // a thrown piece turns round its own middle
-            at.rotate(spin * Math.PI * 2, x, y - lift - w * 0.32);
-        }
-        at.concatenate(new AffineTransform(w / picture.getWidth(), 0, 0, w / picture.getWidth(),
-                x - w / 2, y - lift - w * FOOT));
-        g.drawImage(picture, at, null);
-        g.setComposite(old);
-    }
-
-    /** The place of the shadow of a piece; it gets wider and weaker when the piece is high. */
-    private static Rectangle2D shadowOf(double x, double y, double cell, double near) {
-        double wide = cell * (0.62 + 0.25 * (1 - near)) * 2.1;
-        return new Rectangle2D.Double(x + cell * 0.22 - wide / 2, y + cell * 0.02 - wide / 4, wide, wide / 2);
-    }
-
-    /** The picture of a piece, near the size it has in the middle of the board, so small pieces stay smooth. */
-    private BufferedImage sprite(PlayerColor color, double scale) {
-        int size = (int) Math.round(projection.cell(view.n / 2.0, view.n * 0.8) * SPRITE * view.getGraphicsConfiguration()
-                .getDefaultTransform().getScaleX());
-        if (size != scaledFor) {
-            scaled.clear();
-            glassPieces.clear();
-            scaledFor = size;
-        }
-        return scaled.computeIfAbsent(color, c -> smaller(DamascusArt.piece(c), size));
+    /** The piece under the mouse. */
+    Piece pieceAt(int x, int y, Collection<Piece> all) {
+        return pieces.pieceAt(x, y, all);
     }
 
     /** Halves the picture until it is near the size, then scales the rest: smoother than one big step. */
@@ -727,24 +653,6 @@ final class DamascusBoard {
             now = out;
         }
         return now;
-    }
-
-    /** The piece under the mouse. Pieces stand up, so their body counts and not only their foot. */
-    Piece pieceAt(int x, int y, Collection<Piece> all) {
-        Piece best = null;
-        double nearest = Double.NEGATIVE_INFINITY;
-        for (Piece piece : all) {
-            Point2D.Double on = view.pointOf(piece);
-            Point2D.Double p = projection.at(on.x, on.y);
-            double cell = projection.cell(on.x, on.y) * view.scaleOf(piece);
-            boolean body = Math.abs(x - p.x) < cell * 0.40 && y < p.y + cell * 0.28 && y > p.y - cell * 1.5;
-            // of two pieces that overlap, the one in front
-            if (body && on.y > nearest) {
-                nearest = on.y;
-                best = piece;
-            }
-        }
-        return best;
     }
 
     /** Dust in the light, and the lines and the dark edges of a big moment. */
@@ -779,7 +687,7 @@ final class DamascusBoard {
     /** Sharp lines that shoot out from the hit, as in a fight scene. A picture that grows, so it costs next to nothing. */
     private void paintSpeedLines(Graphics2D g, double k) {
         Point2D.Double c = projection.at(hitAt.x, hitAt.y);
-        BufferedImage lines = CaptureCutIn.rays();
+        BufferedImage lines = CutInPictures.rays();
         double s = Math.hypot(view.getWidth(), view.getHeight()) / lines.getWidth()
                 * (0.75 + 1.1 * Anim.Ease.OUT_CUBIC.apply(k));
         Composite old = g.getComposite();
@@ -790,43 +698,11 @@ final class DamascusBoard {
 
     // ------------------------------------------------------------------ soft light
 
-    /** Soft light as a stretched picture: much cheaper than a gradient in every frame. */
-    private void glow(Graphics2D g, Color color, double x, double y, double rx, double ry, double alpha) {
-        if (alpha <= 0.01) {
-            return;
-        }
-        BufferedImage picture = glows.computeIfAbsent(color, c -> glowPicture(c, 128));
-        Composite old = g.getComposite();
-        g.setComposite(AlphaComposite.SrcOver.derive((float) Math.min(1, alpha)));
-        drawLight(g, picture, x, y, rx * 2, ry * 2);
-        g.setComposite(old);
-    }
-
     /** Makes the light of every castle, so the first turn does not wait for it. */
     void warm(Graphics2D g) {
         for (PlayerColor color : PlayerColor.values()) {
-            glow(g, Theme.mix(Theme.player(color), Color.WHITE, 0.25f), 0, 0, 40, 30, 0.5);
+            SoftLight.paint(g, Theme.mix(Theme.player(color), Color.WHITE, 0.25f), 0, 0, 40, 30, 0.5);
         }
     }
 
-    private static void drawAt(Graphics2D g, BufferedImage picture, double x, double y, double w, double h) {
-        g.drawImage(picture, new AffineTransform(w / picture.getWidth(), 0, 0, h / picture.getHeight(), x - w / 2, y - h / 2), null);
-    }
-
-    /** The same for a soft light or shadow. */
-    private static void drawLight(Graphics2D g, BufferedImage picture, double x, double y, double w, double h) {
-        Object before = GlowAtlas.asItIs(g);
-        drawAt(g, picture, x, y, w, h);
-        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, before);
-    }
-
-    private static BufferedImage glowPicture(Color c, int size) {
-        BufferedImage img = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB_PRE);
-        Graphics2D g = img.createGraphics();
-        g.setPaint(new RadialGradientPaint(new Point2D.Double(size / 2.0, size / 2.0), size / 2f, new float[]{0f, 0.35f, 1f},
-                new Color[]{Theme.alpha(c, 1f), Theme.alpha(c, 0.42f), Theme.alpha(c, 0f)}));
-        g.fillRect(0, 0, size, size);
-        g.dispose();
-        return img;
-    }
 }

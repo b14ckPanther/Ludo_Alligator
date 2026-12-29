@@ -28,7 +28,6 @@ import java.awt.geom.Ellipse2D;
 import java.awt.Shape;
 import java.awt.geom.Point2D;
 import java.awt.geom.Rectangle2D;
-import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.IdentityHashMap;
 import java.util.List;
@@ -78,12 +77,7 @@ public final class BoardView extends JComponent {
     /** How far the pieces have dropped into their places at the start, from 0 to 1. */
     double drop = 1;
 
-    /**
-     * Where each piece is drawn right now. During an animation this is
-     * behind the model: the model already has the new position, the screen
-     * still walks the piece there square by square.
-     */
-    private final Map<Piece, Integer> shown = new IdentityHashMap<>();
+    private final PiecePlaces places;
     /** The square under the mouse, which gets a tip. */
     Square tipSquare;
     private Consumer<Piece> onPick = p -> { };
@@ -123,9 +117,7 @@ public final class BoardView extends JComponent {
         this.n = board.size();
         this.off = (n - 15) / 2;
         setOpaque(false);
-        for (Piece piece : table.pieces()) {
-            shown.put(piece, piece.position());
-        }
+        places = new PiecePlaces(this);
         damascus = new DamascusBoard(this, Settings.board());
         hints = new HintPainter(this);
         pieces = new PiecePainter(this);
@@ -225,13 +217,18 @@ public final class BoardView extends JComponent {
             xray.update(dt);
             onXray.run();
         }
-        boolean quick = moves.walking() != null || effects.busy(t) || pieces.squashing(t) || old == null && damascus.busy()
-                || layer != null && layer.isBusy() || xray != null && xray.isBusy();
+        boolean quick = isBusy(t);
         pulse.setQuick(quick);
         if (!quick && !lively() && movable.isEmpty()) {
             pulse.stop();
         }
         repaint();
+    }
+
+    /** Something moves that needs every frame. */
+    private boolean isBusy(double t) {
+        return moves.walking() != null || effects.busy(t) || pieces.squashing(t) || old == null && damascus.busy()
+                || layer != null && layer.isBusy() || xray != null && xray.isBusy();
     }
 
     void hideToast() {
@@ -351,7 +348,7 @@ public final class BoardView extends JComponent {
     /** The piece drawn at this pixel, or null. */
     private Piece pieceAt(int x, int y) {
         layoutBoard();
-        return old != null ? old.pieceAt(x, y, shown.keySet()) : damascus.pieceAt(x, y, shown.keySet());
+        return old != null ? old.pieceAt(x, y, places.pieces()) : damascus.pieceAt(x, y, places.pieces());
     }
 
     /** Sets how fast the next moves are shown (1 = normal, 0.5 = twice as fast). */
@@ -452,6 +449,11 @@ public final class BoardView extends JComponent {
         return moves.walking();
     }
 
+    /** Where the moving piece is on its way, or null. */
+    Point2D.Double walkAt() {
+        return moves.walkAt();
+    }
+
     /** How high the moving piece is in the air, in squares. */
     double hop() {
         return moves.hop();
@@ -464,7 +466,7 @@ public final class BoardView extends JComponent {
 
     /** Puts a piece on this route index on the screen. */
     void show(Piece piece, int at) {
-        shown.put(piece, at);
+        places.show(piece, at);
     }
 
     /** The size of one square in pixels. */
@@ -485,7 +487,6 @@ public final class BoardView extends JComponent {
         onFilm.run();
     }
 
-    /** Paints the courtyard over the whole screen, behind the board and the side panel. */
     /** Where the whole picture of the board lies in a window of this size. */
     Rectangle2D.Double pictureIn(int w, int h) {
         return damascus.pictureIn(w, h);
@@ -500,6 +501,7 @@ public final class BoardView extends JComponent {
         damascus.followCamera(g);
     }
 
+    /** Paints the courtyard over the whole screen, behind the board and the side panel. */
     void paintRoom(Graphics2D g, int w, int h) {
         if (old != null) {
             old.paintRoom(g, w, h);
@@ -589,12 +591,6 @@ public final class BoardView extends JComponent {
         moves.skipFilm();
     }
 
-    /** True if the other pieces of this color are all home. */
-    boolean isLastHome(Piece piece) {
-        return table.pieces().stream().allMatch(p -> p == piece || p.color() != piece.color()
-                || shown.get(p) == board.finishIndex());
-    }
-
     Point2D.Double onStage(Point2D.Double at) {
         return damascus.onStage(at);
     }
@@ -636,128 +632,37 @@ public final class BoardView extends JComponent {
 
     /** Turns a point 90 degrees clockwise around the board center, once per turn. */
     Point2D.Double rot(double x, double y, int turns) {
-        for (int i = 0; i < turns; i++) {
-            double nx = n - y;
-            double ny = x;
-            x = nx;
-            y = ny;
-        }
-        return new Point2D.Double(x, y);
+        return places.rot(x, y, turns);
     }
 
-    /** The 4 places for pieces inside a castle. Written for Red and turned for the others. */
+    /** One of the 4 places for pieces inside a castle. */
     Point2D.Double castleSlot(PlayerColor color, int slot) {
-        double[][] slots = {{1.9, 1.9}, {4.1, 1.9}, {1.9, 4.1}, {4.1, 4.1}};
-        return rot(off + slots[slot][0], off + slots[slot][1], color.quadrant());
+        return places.castleSlot(color, slot);
     }
 
-    /** Center of a route square (the finish uses the middle of the color's triangle). */
+    /** Center of a route square. */
     Point2D.Double routePoint(Piece piece, int index) {
-        if (index == board.finishIndex()) {
-            return finishSpot(piece);
-        }
-        Square sq = table.square(piece, index);
-        return new Point2D.Double(sq.col() + 0.5, sq.row() + 0.5);
+        return places.routePoint(piece, index);
     }
 
-    /**
-     * Where a finished piece is drawn, inside the color's triangle in the
-     * middle: its place among the pieces of its color that are there (see
-     * {@link FinishLayout}), so they stand side by side and never on each other.
-     */
-    Point2D.Double finishSpot(Piece piece) {
-        int[] place = finishPlace(piece);
-        return FinishLayout.spot(piece.color(), place[0], place[1], n);
-    }
-
-    /**
-     * Which place a piece takes in the finish and how many share it: the
-     * pieces of its color that are there (or arriving, like this one) in the
-     * order of their numbers.
-     */
-    private int[] finishPlace(Piece piece) {
-        Piece walking = walking();
-        int index = 0;
-        int count = 1;
-        for (Piece other : table.pieces()) {
-            if (other == piece || other.color() != piece.color() || shown.get(other) != board.finishIndex()
-                    || other == walking) {
-                continue;
-            }
-            count++;
-            if (other.number() < piece.number()) {
-                index++;
-            }
-        }
-        return new int[]{index, count};
-    }
-
-    /**
-     * Where a piece is drawn. If more than one piece is on the same square
-     * they are moved a little apart in a circle so all of them can be seen.
-     */
+    /** Where a piece is drawn. */
     Point2D.Double pointOf(Piece piece) {
-        if (piece == moves.walking() && moves.walkAt() != null) {
-            return moves.walkAt();
-        }
-        int at = shown.get(piece);
-        if (at == Piece.IN_CASTLE) {
-            return castleSlot(piece.color(), piece.number());
-        }
-        if (at == board.finishIndex()) {
-            return finishSpot(piece);
-        }
-        Square square = table.square(piece, at);
-        List<Piece> here = piecesOn(square);
-        double cx = square.col() + 0.5;
-        double cy = square.row() + 0.5;
-        if (here.size() <= 1) {
-            return new Point2D.Double(cx, cy);
-        }
-        int i = here.indexOf(piece);
-        double a = -Math.PI / 4 + i * 2 * Math.PI / here.size();
-        return new Point2D.Double(cx + Math.cos(a) * 0.2, cy + Math.sin(a) * 0.2);
+        return places.pointOf(piece);
     }
 
-    /** Pieces on a shared square are drawn smaller, finished ones even smaller. */
+    /** How big a piece is drawn: smaller where it shares its place. */
     double scaleOf(Piece piece) {
-        if (piece == walking()) {
-            return 1;
-        }
-        int at = shown.get(piece);
-        if (at == Piece.IN_CASTLE) {
-            return 1;
-        }
-        if (at == board.finishIndex()) {
-            return FinishLayout.scale(finishPlace(piece)[1]);
-        }
-        return piecesOn(table.square(piece, at)).size() > 1 ? 0.72 : 1;
+        return places.scaleOf(piece);
     }
 
-    /** Pieces drawn on a square right now (not the one that is moving). */
-    List<Piece> piecesOn(Square square) {
-        Piece walking = walking();
-        List<Piece> result = new ArrayList<>();
-        for (Piece piece : table.pieces()) {
-            int at = shown.get(piece);
-            if (piece != walking && at >= 0 && at < board.finishIndex() && table.square(piece, at) == square) {
-                result.add(piece);
-            }
-        }
-        return result;
-    }
-
-    /** The same for the whole track in one go: the squares that have pieces, with their pieces. */
+    /** The squares of the track that have pieces, with their pieces. */
     Map<Square, List<Piece>> piecesOnTrack() {
-        Piece walking = walking();
-        Map<Square, List<Piece>> result = new IdentityHashMap<>();
-        for (Piece piece : table.pieces()) {
-            int at = shown.get(piece);
-            if (piece != walking && at >= 0 && at < board.finishIndex()) {
-                result.computeIfAbsent(table.square(piece, at), s -> new ArrayList<>()).add(piece);
-            }
-        }
-        return result;
+        return places.piecesOnTrack();
+    }
+
+    /** True if the other pieces of this color are all home. */
+    boolean isLastHome(Piece piece) {
+        return places.isLastHome(piece);
     }
 
     // ------------------------------------------------------------------ painting
