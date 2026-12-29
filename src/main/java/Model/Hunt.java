@@ -8,7 +8,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Random;
 import java.util.Set;
-import java.util.TreeSet;
 import java.util.function.Consumer;
 
 /**
@@ -40,19 +39,15 @@ public final class Hunt {
     /** The sides of the board: top, right, bottom, left. */
     public static final int SIDES = 4;
     private static final int SECOND_PIECE = 4;
-    private static final int BROKEN = 6;
     /** The life when a player is the alligator, for teams of one to four. Measured, so that both sides can win. */
     static final int[] LIFE_OF_A_PLAYER = {5, 12, 22, 30};
 
-    private final Board board;
-    private final List<Square> ring;
+    private final HuntRing ground;
     private final List<Player> players;
     private final QuestionDeck deck;
     private final Random random;
     private final List<HuntListener> listeners = new ArrayList<>();
     private final List<Piece> eaten = new ArrayList<>();
-    private final Set<Integer> flooded = new TreeSet<>();
-    private final Set<Integer> broken = new TreeSet<>();
     private int fullLife;
     private int life;
     private int side;
@@ -91,13 +86,12 @@ public final class Hunt {
         }
         this.deck = deck;
         this.random = random;
-        board = BoardFactory.create(Difficulty.EASY, random);
-        ring = board.rings().get(0);
+        ground = new HuntRing(random);
         players = team.stream().map(s -> new Player(s.name(), s.color(), s.computer())).toList();
         for (Player player : players) {
-            int start = startOf(player.color());
+            int start = ground.startOf(player.color());
             pieces(player).get(0).moveTo(start);
-            pieces(player).get(1).moveTo(wrap(start + SECOND_PIECE));
+            pieces(player).get(1).moveTo(ground.wrap(start + SECOND_PIECE));
         }
         fullLife = 3 + 3 * players.size();
         life = fullLife;
@@ -113,7 +107,7 @@ public final class Hunt {
         while (HuntStage.of(hunt.life - 1, hunt.fullLife) == HuntStage.WOUNDED) {
             hunt.life--;
         }
-        hunt.flood();
+        hunt.ground.flood();
         return hunt;
     }
 
@@ -121,7 +115,7 @@ public final class Hunt {
     static Hunt furious(List<GameConfig.Seat> team, QuestionDeck deck, Random random) {
         Hunt hunt = halfWay(team, deck, random);
         hunt.life--;
-        hunt.breakSquares();
+        hunt.ground.breakSquares(hunt::isTaken);
         return hunt;
     }
 
@@ -132,7 +126,7 @@ public final class Hunt {
         Player player = hunt.players.stream().filter(p -> p.color() == color).findFirst().orElseThrow();
         hunt.threatened = pieces(player).get(1);
         while (hunt.isSafe(hunt.threatened.position())) {
-            hunt.threatened.moveTo(hunt.wrap(hunt.threatened.position() + 1));
+            hunt.threatened.moveTo(hunt.ground.wrap(hunt.threatened.position() + 1));
         }
         hunt.side = hunt.sideOf(hunt.threatened.position());
         hunt.turn = hunt.players.indexOf(player);
@@ -184,12 +178,12 @@ public final class Hunt {
     // ------------------------------------------------------------------ what the screen asks
 
     public Board board() {
-        return board;
+        return ground.board();
     }
 
     /** The squares of the ring, clockwise. */
     public List<Square> ring() {
-        return ring;
+        return ground.squares();
     }
 
     public List<Player> players() {
@@ -272,15 +266,7 @@ public final class Hunt {
 
     /** The side of the board this square of the ring belongs to. */
     public int sideOf(int square) {
-        Square s = ring.get(square);
-        int arm = board.size() / 2 - 1;
-        if (s.row() < arm) {
-            return 0;
-        }
-        if (s.col() > board.size() - 1 - arm) {
-            return 1;
-        }
-        return s.row() > board.size() - 1 - arm ? 2 : 3;
+        return ground.sideOf(square);
     }
 
     public int die() {
@@ -311,16 +297,16 @@ public final class Hunt {
     }
 
     public Set<Integer> flooded() {
-        return Collections.unmodifiableSet(flooded);
+        return ground.flooded();
     }
 
     public Set<Integer> broken() {
-        return Collections.unmodifiableSet(broken);
+        return ground.broken();
     }
 
     /** The alligator can't eat a piece here. */
     public boolean isSafe(int square) {
-        return ring.get(square).isProtected() && !flooded.contains(square);
+        return ground.isSafe(square);
     }
 
     public boolean isAlive(Piece piece) {
@@ -341,15 +327,7 @@ public final class Hunt {
 
     /** Where the piece goes with the rolled number, square by square. Broken squares are jumped over and not counted. */
     public List<Integer> path(Piece piece) {
-        List<Integer> path = new ArrayList<>(List.of(piece.position()));
-        int at = piece.position();
-        for (int left = die; left > 0; left--) {
-            do {
-                at = wrap(at + 1);
-            } while (broken.contains(at));
-            path.add(at);
-        }
-        return path;
+        return ground.path(piece.position(), die);
     }
 
     // ------------------------------------------------------------------ playing
@@ -357,12 +335,12 @@ public final class Hunt {
     public void start() {
         if (!started) {
             started = true;
-            if (!flooded.isEmpty()) {
-                Set<Integer> squares = Set.copyOf(flooded);
+            if (!flooded().isEmpty()) {
+                Set<Integer> squares = Set.copyOf(flooded());
                 fire(l -> l.stageChanged(HuntStage.WOUNDED, squares));
             }
-            if (!broken.isEmpty()) {
-                Set<Integer> squares = Set.copyOf(broken);
+            if (!broken().isEmpty()) {
+                Set<Integer> squares = Set.copyOf(broken());
                 fire(l -> l.stageChanged(HuntStage.FURIOUS, squares));
             }
             turnBegan = now();
@@ -601,7 +579,7 @@ public final class Hunt {
     private void rescue(Player player) {
         Piece piece = eaten.stream().filter(p -> p.color() == player.color()).findFirst().orElse(eaten.get(0));
         eaten.remove(piece);
-        int start = startOf(piece.color());
+        int start = ground.startOf(piece.color());
         piece.moveTo(start);
         fire(l -> l.rescued(piece, start));
     }
@@ -676,45 +654,14 @@ public final class Hunt {
 
     private void changeBoard(HuntStage before) {
         if (before == HuntStage.CALM) {
-            flood();
-            Set<Integer> squares = Set.copyOf(flooded);
+            ground.flood();
+            Set<Integer> squares = Set.copyOf(flooded());
             fire(l -> l.stageChanged(HuntStage.WOUNDED, squares));
         }
         if (stage() == HuntStage.FURIOUS) {
-            breakSquares();
-            Set<Integer> squares = Set.copyOf(broken);
+            ground.breakSquares(this::isTaken);
+            Set<Integer> squares = Set.copyOf(broken());
             fire(l -> l.stageChanged(HuntStage.FURIOUS, squares));
-        }
-    }
-
-    /** Two of the four stars go under water, each with the squares next to it. */
-    private void flood() {
-        List<Integer> stars = new ArrayList<>();
-        for (int i = 0; i < ring.size(); i++) {
-            if (ring.get(i).type() == SquareType.SAFE) {
-                stars.add(i);
-            }
-        }
-        Collections.shuffle(stars, random);
-        for (int star : stars.subList(0, stars.size() / 2)) {
-            for (int next = -1; next <= 1; next++) {
-                flooded.add(wrap(star + next));
-            }
-        }
-    }
-
-    /** Only plain squares break, never two in a row and never under somebody. */
-    private void breakSquares() {
-        List<Integer> all = new ArrayList<>();
-        for (int i = 0; i < ring.size(); i++) {
-            all.add(i);
-        }
-        Collections.shuffle(all, random);
-        for (int square : all) {
-            if (broken.size() < BROKEN && ring.get(square).type() == SquareType.NORMAL && !isTaken(square) && !flooded.contains(square)
-                    && !broken.contains(wrap(square - 1)) && !broken.contains(wrap(square + 1))) {
-                broken.add(square);
-            }
         }
     }
 
@@ -753,16 +700,8 @@ public final class Hunt {
         return players.stream().anyMatch(p -> alive(p).stream().anyMatch(q -> q.position() == square));
     }
 
-    private int startOf(PlayerColor color) {
-        return ring.indexOf(board.route(color).get(0));
-    }
-
     private static int wrapSide(int number) {
         return Math.floorMod(number, SIDES);
-    }
-
-    private int wrap(int square) {
-        return Math.floorMod(square, ring.size());
     }
 
     private void require(HuntPhase expected) {
