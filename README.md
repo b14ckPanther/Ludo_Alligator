@@ -5,7 +5,7 @@
 **A Ludo game for 2 to 4 players on one computer, written in Java 17 and Swing.**<br>
 Three levels, three tables, anime scenes with voices, a question bank from the course, and an alligator that wakes up.
 
-[See the game](#the-game-in-nine-seconds) · [Fight it here](#three-questions-against-the-alligator) · [Run it](#run-it) · [What your computer needs](#what-your-computer-needs) · [The Hunt](#the-hunt-everybody-against-one) · [The code, live](#watch-the-code-while-it-runs) · [How to play](#how-to-play) · [How it's built](#how-its-built) · [Tests](#tests-and-tests-for-the-tests) · [Team](#team)
+[See the game](#the-game-in-nine-seconds) · [Run it](#run-it) · [What your computer needs](#what-your-computer-needs) · [The Hunt](#the-hunt-everybody-against-one) · [The code, live](#watch-the-code-while-it-runs) · [How to play](#how-to-play) · [How it's built](#how-its-built) · [Tests](#tests-and-tests-for-the-tests) · [Team](#team)
 
 <sub>Software Engineering and Quality Assurance in Information Systems, University of Haifa</sub>
 
@@ -22,131 +22,7 @@ next chapter. It keeps the rules of the game: after two sixes in a row, the next
 
 <img src="docs/readme/path-2.svg" alt="The red piece rolls a six" width="100%" />
 
-## Three questions against the alligator
-
-<img src="docs/readme/bite.svg" alt="The view out of the mouth of the alligator. The jaws close." width="100%" />
-
-In the Hunt, all players stand together against the alligator. A right answer wounds it, a wrong one lets it bite. The closer you are, the harder the
-question and the bigger the wound. Against one player its life is 6, and that's what
-these three rounds are worth: 1 + 2 + 3. No program, no download. **Click your answer.**
-
-### Round 1: it's far away. Easy, worth 1 hit
-
-You fixed a bug. What stops it from coming back?
-
-<details>
-<summary><b>A.</b> A comment that says it's fixed</summary>
-
-> **Snap.** It bites. One of your pieces is gone. Close this answer and try another one.
-
-</details>
-<details>
-<summary><b>B.</b> A test that fails without the fix</summary>
-
-> **One hit.** It turns its head and starts to walk.
-
-### Round 2: it lies on the next side. Medium, worth 2 hits
-
-One `if`, no `else`. How many tests do you need, at least, to go both ways?
-
-<details>
-<summary><b>A.</b> 1</summary>
-
-> **Snap.** It bites. One of your pieces is gone. Close this answer and try another one.
-
-</details>
-<details>
-<summary><b>B.</b> 2</summary>
-
-> **Two hits.** One test goes into the `if`, the other one passes by. Now it's angry, and it comes to your side.
-
-### Round 3: you stand on its side. Hard, worth 3 hits
-
-Every line is covered and every test is green. What do you still not know?
-
-<details>
-<summary><b>A.</b> Which lines the tests ran</summary>
-
-> **Snap.** It bites. One of your pieces is gone. Close this answer and try another one.
-
-</details>
-<details>
-<summary><b>B.</b> How many tests there are</summary>
-
-> **Snap.** It bites. One of your pieces is gone. Close this answer and try another one.
-
-</details>
-<details>
-<summary><b>C.</b> If a test would notice a wrong line</summary>
-
-> **Three hits. The alligator is down.**
->
-> A line can run without anybody looking at its result. That's why we change our own rules on purpose, 1,665 times, and count how often a test complains: 1,592 times, 96%.
-
-<img src="docs/readme/final-fight.webp" alt="The four men in front of the chained alligator" width="100%" />
-
-You won. In the real Hunt it walks, dives, breaks the board and climbs out of the window.
-
-</details>
-<details>
-<summary><b>D.</b> If the code compiles</summary>
-
-> **Snap.** It bites. One of your pieces is gone. Close this answer and try another one.
-
-</details>
-
-</details>
-<details>
-<summary><b>C.</b> 3</summary>
-
-> **Snap.** It bites. One of your pieces is gone. Close this answer and try another one.
-
-</details>
-<details>
-<summary><b>D.</b> 4</summary>
-
-> **Snap.** It bites. One of your pieces is gone. Close this answer and try another one.
-
-</details>
-
-</details>
-<details>
-<summary><b>C.</b> A new branch</summary>
-
-> **Snap.** It bites. One of your pieces is gone. Close this answer and try another one.
-
-</details>
-<details>
-<summary><b>D.</b> A longer password</summary>
-
-> **Snap.** It bites. One of your pieces is gone. Close this answer and try another one.
-
-</details>
-
-<img src="docs/readme/path-3.svg" alt="The red piece rolls a five" width="100%" />
-
-## Three tables, three levels
-
-Four pieces in your castle. A six brings one out, then once round the board, and all four home before anybody else. Land on an
-opponent, and it goes back to its castle.
-
-<table>
-<tr>
-<td width="33%"><img src="docs/readme/courtyard.webp" alt="The Courtyard table at night" width="100%"><br><b>Courtyard</b><br>Night, and lanterns of colored glass</td>
-<td width="33%"><img src="docs/readme/bab-al-hara.webp" alt="The Bab al-Hara table at sunset" width="100%"><br><b>Bab al-Hara</b><br>Sunset, and somebody behind the table</td>
-<td width="33%"><img src="docs/readme/coffeehouse.webp" alt="The Coffeehouse table with brass and lamps" width="100%"><br><b>Coffeehouse</b><br>Brass, smoke and lamps</td>
-</tr>
-</table>
-
-| | Easy | Medium | Hard |
-|---|---|---|---|
-| **Board** | 52 squares, 1 ring | 116 squares, 2 rings | 188 squares, 3 rings |
-| **Safe squares** | 4 | 8 | 12 |
-| **Dice** | step die | step die and Boost die (1–3) | step die and UltraBoost die (1–6) |
-| **A move is** | the step die | step × (Boost − 1) | step × (UltraBoost − 1) |
-| **Questions, surprises** | none | 6 and 2 | 9 and 3 |
-
-### Run it
+## Run it
 
 You need **Java 17 or newer**. Download `Ludo_Alligator.jar` from the
 [Releases page](https://github.com/b14ckPanther/Ludo_Alligator/releases/latest) and double-click it, or:
@@ -157,7 +33,7 @@ java -jar Ludo_Alligator.jar
 
 From the source code: `./run.sh` on macOS and Linux, `run.bat` on Windows.
 
-### What your computer needs
+## What your computer needs
 
 | | Minimum | Better |
 |---|---|---|
@@ -190,6 +66,29 @@ really drawn, and remembers the answer for the next time. You can change it in *
 
 </details>
 
+<img src="docs/readme/path-3.svg" alt="The red piece rolls a five" width="100%" />
+
+## Three tables, three levels
+
+Four pieces in your castle. A six brings one out, then once round the board, and all four home before anybody else. Land on an
+opponent, and it goes back to its castle.
+
+<table>
+<tr>
+<td width="33%"><img src="docs/readme/courtyard.webp" alt="The Courtyard table at night" width="100%"><br><b>Courtyard</b><br>Night, and lanterns of colored glass</td>
+<td width="33%"><img src="docs/readme/bab-al-hara.webp" alt="The Bab al-Hara table at sunset" width="100%"><br><b>Bab al-Hara</b><br>Sunset, and somebody behind the table</td>
+<td width="33%"><img src="docs/readme/coffeehouse.webp" alt="The Coffeehouse table with brass and lamps" width="100%"><br><b>Coffeehouse</b><br>Brass, smoke and lamps</td>
+</tr>
+</table>
+
+| | Easy | Medium | Hard |
+|---|---|---|---|
+| **Board** | 52 squares, 1 ring | 116 squares, 2 rings | 188 squares, 3 rings |
+| **Safe squares** | 4 | 8 | 12 |
+| **Dice** | step die | step die and Boost die (1–3) | step die and UltraBoost die (1–6) |
+| **A move is** | the step die | step × (Boost − 1) | step × (UltraBoost − 1) |
+| **Questions, surprises** | none | 6 and 2 | 9 and 3 |
+
 <img src="docs/readme/path-4.svg" alt="The red piece rolls a six" width="100%" />
 
 ## Every color has a guardian
@@ -212,6 +111,8 @@ the runner and the clever one.
 <img src="docs/readme/path-5.svg" alt="The red piece rolls a six" width="100%" />
 
 ## The Hunt: everybody against one
+
+<img src="docs/readme/bite.svg" alt="The view out of the mouth of the alligator. The jaws close." width="100%" />
 
 <img src="docs/readme/hunt.webp" alt="The Hunt: four men in front of the alligator" width="100%" />
 
