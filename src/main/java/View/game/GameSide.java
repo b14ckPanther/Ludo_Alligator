@@ -47,6 +47,7 @@ final class GameSide {
     private final JLabel rollResult = Text.label(" ", Theme.ui(600, 14f), Theme.CHALK);
     private final JLabel clockLabel = Text.label("00:00", Theme.mono(600, 20f), Theme.CHALK);
     private final Timer clockTimer;
+    private final Supplier<Player> shown;
     private final TurnCard turnCard;
     private final PlayerList players;
     private final GameLog feed = new GameLog();
@@ -61,6 +62,7 @@ final class GameSide {
      * @param speedChanged runs when another computer speed was chosen
      */
     GameSide(Game game, Supplier<Player> shown, Runnable speedChanged) {
+        this.shown = shown;
         this.game = game;
         this.speedChanged = speedChanged;
         turnCard = new TurnCard(shown);
@@ -224,6 +226,14 @@ final class GameSide {
 
     GameButton rollButton() {
         return rollButton;
+    }
+
+    /** The button and the dice can be pressed or not, in the color of the player on the turn card. */
+    void arm(boolean on) {
+        Color color = Theme.player(shown.get().color());
+        rollButton.setEnabled(on);
+        rollButton.accent(color);
+        dice.arm(on, color);
     }
 
     TurnCard turnCard() {

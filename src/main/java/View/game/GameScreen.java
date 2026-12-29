@@ -5,7 +5,6 @@ import Model.DiceRoll;
 import Model.Game;
 import Model.GameListener;
 import Model.Move;
-import Model.MultiplierDie;
 import Model.Piece;
 import Model.Player;
 import Model.PlayerColor;
@@ -14,10 +13,8 @@ import Model.PowerUse;
 import Model.Powers;
 import Model.Question;
 import Model.Surprise;
-import Model.StartRoll;
 import Model.Trace;
 import Model.TurnPhase;
-import View.MainFrame;
 import View.Screen;
 import View.ui.Anim;
 import View.ui.OldLook;
@@ -25,21 +22,12 @@ import View.ui.Settings;
 import View.ui.Sfx;
 import View.ui.Theme;
 
-import javax.swing.BorderFactory;
 import javax.swing.JComponent;
-import javax.swing.JLayeredPane;
-import javax.swing.JPanel;
-import javax.swing.SwingUtilities;
 import java.awt.BorderLayout;
-import java.awt.Component;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
-import java.awt.Point;
-import java.awt.event.MouseEvent;
-import java.awt.event.InputEvent;
 import java.awt.image.BufferedImage;
 import java.io.File;
-import java.util.List;
 
 /**
  * The screen of a running game: the board on the left and a side panel on
@@ -88,34 +76,27 @@ public final class GameScreen extends Screen implements GameListener, Playable {
     private final BoardView boardView;
     /** 1 on a person's turn; smaller (faster) on a computer's turn. */
     private double pace = 1;
-    private final DiceView.Hand hand;
     private final GameSide side;
     private final GameScenes scenes;
     private final GamePowers powers;
     private final PictureSaver saver;
-    private final QuestionDialog questionDialog;
-    private final SurpriseCard surpriseCard = new SurpriseCard();
-    private final StartRollCard startRollCard = new StartRollCard();
-    private final RecapCard recapCard = new RecapCard();
-    /** True while "Who starts first" is paused; the game itself has not started yet then. */
-    private boolean startRollPaused;
+    private final GameCards cards;
+    private final GameStart start;
     private final PauseMenu pauseMenu;
     /** The close pictures of the film camera; null when it is turned off. */
     private final FilmLayer filmLayer;
-    /** The dice while they are in the hand of the player or fly over the board. */
-    private final ThrowLayer throwLayer;
-    /** The key L: the look of iteration 3, and back. */
-    private final LookSwitch looks = new LookSwitch(this, new OldStage());
+    private final GameDice dice;
+    private final GameHints hints;
+    private final GameMoves moves;
+    /** The x-ray, and the look of iteration 3. */
+    private final GameLooks looks;
     /** The time for each roll and each choice in Blitz, whatever the option says. */
     private static final int BLITZ_SECONDS = 10;
     private final TurnTimer turnTimer;
     /** The last seconds of a turn in Blitz. */
     private final Countdown countdown;
     private final TipCard tips = new TipCard();
-    /** With the X-ray the computers wait longer, so what they did can be read. */
-    private static final double XRAY_PACE = 3;
     private final GameMusic music;
-    private Xray xray;
     /** The player shown on the turn card. It changes only after the animations before it are done. */
     private Player shown;
 
@@ -131,86 +112,37 @@ public final class GameScreen extends Screen implements GameListener, Playable {
         this.countdown = new Countdown(boardView::wallIn);
         this.side = new GameSide(game, () -> shown, this::speedChanged);
         side.turnCard().setTimer(turnTimer);
+        this.dice = new GameDice(this, game, boardView, side);
+        this.hints = new GameHints(game);
         this.powers = new GamePowers(this, game, boardView, side, actions::usePower);
         this.music = new GameMusic(game);
         game.addListener(this);
 
         GameKeys keys = new GameKeys(this);
         JComponent panel = side.build(keys, actions::pause);
-        JPanel base = basePanel(panel);
         filmLayer = Settings.on(Settings.Flag.FILM_CAMERA) ? new FilmLayer(boardView, panel, boardView::skipFilm) : null;
         if (filmLayer != null) {
             boardView.setFilm(filmLayer::moved);
         }
-        questionDialog = new QuestionDialog(actions::answer);
-        startRollCard.onRoll(actions::rollForStart);
-        // the picture of the board fills the whole window, so the backdrop is not painted under it
-        startRollCard.behind(base::paint);
+        GameStage stage = new GameStage(boardView, panel, filmLayer);
+        cards = new GameCards(game, boardView, tips, actions::answer);
+        moves = new GameMoves(this, game, side, music, filmLayer != null);
+        looks = new GameLooks(this, side, dice, tips, filmLayer != null);
         scenes = new GameScenes(game, boardView, new DuelScene(duelAnswers(), this::isPaused), looks::isOld, side::isSilent);
-        throwLayer = new ThrowLayer(boardView);
         pauseMenu = new PauseMenu(game::isStarted, actions::resume, actions::quit);
+        start = new GameStart(this, game, frame, pauseMenu, stage::paintGame);
+        start.onRoll(actions::rollForStart);
         saver = new PictureSaver(this, game, boardView, pauseMenu);
-        add(layers(base), BorderLayout.CENTER);
+        cards.addTo(stage, start);
+        scenes.addTo(stage, stage::paintGame, stage::paintSeen);
+        stage.addOnBoard(dice.layer(), countdown);
+        stage.addOnTop(tips, pauseMenu, looks.layer());
+        add(stage, BorderLayout.CENTER);
 
-        hand = new ThrowingHand();
         side.dice().onRoll(this::onRollPressed);
-        side.dice().canBeThrown(hand);
-        side.dice().setMultiplier(game.difficulty().diceStrategy().multiplier());
         side.rollButton().onClick(this::onRollPressed);
         boardView.onPick(this::onPiecePicked);
         keys.bindAll();
-    }
-
-    /** The room with the board and the side panel. */
-    private JPanel basePanel(JComponent panel) {
-        JPanel base = new JPanel(new BorderLayout()) {
-            @Override
-            protected void paintComponent(Graphics g) {
-                Graphics2D room = (Graphics2D) g.create();
-                boardView.paintRoom(room, getWidth(), getHeight());
-                room.dispose();
-            }
-        };
-        base.setOpaque(false);
-        // the board goes to the edges of the window; only the side panel keeps its distance
-        base.setBorder(BorderFactory.createEmptyBorder());
-        base.add(boardView, BorderLayout.CENTER);
-        panel.setBorder(BorderFactory.createEmptyBorder(MainFrame.titleBarInset() + 10, 0, 18, 18));
-        base.add(panel, BorderLayout.EAST);
-        return base;
-    }
-
-    /** Everything that lies over the board and the side panel, the pause menu over all of it. */
-    private JLayeredPane layers(JPanel base) {
-        JLayeredPane layers = new JLayeredPane() {
-            @Override
-            public void doLayout() {
-                for (Component c : getComponents()) {
-                    c.setBounds(0, 0, getWidth(), getHeight());
-                }
-            }
-        };
-        layers.add(base, JLayeredPane.DEFAULT_LAYER);
-        layers.add(questionDialog, JLayeredPane.MODAL_LAYER);
-        layers.add(surpriseCard, JLayeredPane.MODAL_LAYER);
-        layers.add(startRollCard, JLayeredPane.MODAL_LAYER);
-        layers.add(recapCard, JLayeredPane.MODAL_LAYER);
-        scenes.addTo(layers, base::paint, g -> {
-            if (filmLayer != null && filmLayer.isVisible()) {
-                filmLayer.paintNow(g);
-            } else {
-                base.paint(g);
-            }
-        });
-        if (filmLayer != null) {
-            layers.add(filmLayer, Integer.valueOf(JLayeredPane.DEFAULT_LAYER + 1));
-        }
-        layers.add(throwLayer, Integer.valueOf(JLayeredPane.DEFAULT_LAYER + 2));
-        layers.add(countdown, Integer.valueOf(JLayeredPane.DEFAULT_LAYER + 1));
-        layers.add(tips, Integer.valueOf(JLayeredPane.MODAL_LAYER + 1));
-        layers.add(pauseMenu, JLayeredPane.POPUP_LAYER);
-        layers.add(looks, JLayeredPane.DRAG_LAYER);
-        return layers;
     }
 
     private DuelScene.Answers duelAnswers() {
@@ -225,30 +157,6 @@ public final class GameScreen extends Screen implements GameListener, Playable {
                 actions.duelTimeUp();
             }
         };
-    }
-
-    /** The mouse takes the dice from the side panel and throws them on the board. */
-    private final class ThrowingHand implements DiceView.Hand {
-        @Override
-        public void grab(Point at, double size) {
-            tips.close();
-            throwLayer.take(over(at), size, game.nextRollIsBonus() ? MultiplierDie.ULTRA_BOOST
-                    : game.difficulty().diceStrategy().multiplier());
-        }
-
-        @Override
-        public void drag(Point at) {
-            throwLayer.move(over(at));
-        }
-
-        @Override
-        public void release(Point at) {
-            letGo(over(at));
-        }
-
-        private Point over(Point at) {
-            return SwingUtilities.convertPoint(side.dice(), at, throwLayer);
-        }
     }
 
     void savePicture(File chosen, BufferedImage board) {
@@ -267,70 +175,6 @@ public final class GameScreen extends Screen implements GameListener, Playable {
         return sequencer;
     }
 
-    /** X: the board turns to glass and shows the classes that run. X again turns it back. */
-    private void onXray() {
-        if (isPaused() || scenes.isFlying() || startRollCard.isOpen() || looks.isOld()) {
-            return;
-        }
-        if (xray == null) {
-            xray = new Xray(boardView::wake);
-            XrayList list = new XrayList(xray);
-            side.addXray(list);
-            boardView.setXray(xray, list::update);
-        }
-        xray.turn(!xray.isOn());
-        side.showInfo(xray.isOn());
-        Sfx.get().play(Sfx.Sound.SAFE, 0.6f, xray.isOn() ? 0.75f : 0.6f);
-        boardView.repaint();
-    }
-
-    /** L: the lecturer is coming. The same game with the look of iteration 3, and L again brings today's back. */
-    void onOldLook() {
-        // powers, teams, the duel and the tour are newer than that, so they have no old look
-        boolean known = !powers.areOn() && !game.teams().areOn() && (!tour || showsOldLook);
-        if (known && game.isStarted() && !isPaused() && !scenes.isFlying() && !startRollCard.isOpen()
-                && !recapCard.isOpen() && !scenes.isDuel()) {
-            looks.turn();
-        }
-    }
-
-    private final class OldStage implements LookSwitch.Stage {
-        @Override
-        public Runnable ahead(double scale) {
-            return boardView.oldAhead(getWidth(), getHeight(), scale);
-        }
-
-        @Override
-        public void look(boolean old) {
-            if (old && xray != null && xray.isOn()) {
-                xray.turn(false);
-                side.showInfo(false);
-            }
-            if (!throwLayer.isThrown()) {
-                putDiceBack();
-            }
-            side.dice().canBeThrown(old ? null : hand);
-            tips.rest(old);
-            boardView.hideToast();
-            boardView.setOld(old);
-            OldLook.fonts(GameScreen.this, old);
-        }
-
-        /** A scene is skipped first, and dice in the air land first. */
-        @Override
-        public boolean isFree() {
-            boolean scene = scenes.isInGame();
-            if (scene) {
-                rollOrGoOn();
-            }
-            boolean close = filmLayer != null && !boardView.film().atRest();
-            if (close) {
-                boardView.skipFilm();
-            }
-            return !scene && !close && !throwLayer.isThrown() && !throwLayer.isFlying();
-        }
-    }
-
     @Override
     public void paint(Graphics g) {
         if (looks.isOld()) {
@@ -340,22 +184,22 @@ public final class GameScreen extends Screen implements GameListener, Playable {
         }
     }
 
-    /** Space or Enter: skips the open scene, closes the open card, or rolls the side.dice(). */
+    /** Space or Enter: skips the open scene, closes the open card, or rolls the dice. */
     void rollOrGoOn() {
         if (isPaused() || scenes.skip()) {
             return;
         }
         if (filmLayer != null && boardView.film().isClose()) {
             boardView.skipFilm();
-        } else if (startRollCard.isOpen()) {
-            startRollCard.roll();
-        } else if (recapCard.isOpen()) {
-            recapCard.close();
-        } else if (questionDialog.isShowingResult()) {
-            questionDialog.pressContinue();
-        } else if (surpriseCard.isOpen()) {
-            surpriseCard.close();
-        } else if (boardView.chosen() != null) {
+        } else if (start.isOpen()) {
+            start.roll();
+        } else if (!cards.goOn()) {
+            pickOrRoll();
+        }
+    }
+
+    private void pickOrRoll() {
+        if (boardView.chosen() != null) {
             onPiecePicked(boardView.chosen());
         } else {
             onRollPressed();
@@ -374,8 +218,8 @@ public final class GameScreen extends Screen implements GameListener, Playable {
         }
         if (scenes.isDuel()) {
             scenes.pressDuel(number, false);
-        } else if (questionDialog.isAsking()) {
-            questionDialog.choose(number);
+        } else if (cards.isAsking()) {
+            cards.choose(number);
         } else if (number < game.piecesEach()) {
             onPiecePicked(game.movedBy(game.currentPlayer()).pieces().get(number));
         }
@@ -384,7 +228,7 @@ public final class GameScreen extends Screen implements GameListener, Playable {
     /** A-D: only an answer, never a piece. */
     void answer(int number) {
         if (!game.isPaused()) {
-            questionDialog.choose(number);
+            cards.choose(number);
         }
     }
 
@@ -447,30 +291,11 @@ public final class GameScreen extends Screen implements GameListener, Playable {
         }
     }
 
-    /** The hand let go of the dice: over the side panel they go back to their place, else it is a roll. */
-    private void letGo(Point at) {
-        if (!throwLayer.isHolding()) {
-            return;
-        }
-        if (at.x >= boardView.getX() && at.x < boardView.getX() + boardView.getWidth()) {
-            throwLayer.letGo(at);
-            onRollPressed();
-        }
-        if (!throwLayer.isFlying()) {
-            putDiceBack(); // nobody can roll now
-        }
-    }
-
-    private void putDiceBack() {
-        throwLayer.drop();
-        side.dice().putBack();
-    }
-
     /** A saved game goes on: first what happened last. Nobody starts now, so the opening line stays out. */
     public void showRecap() {
         scenes.leaveOutOpening();
         if (!game.recentLog().isEmpty()) {
-            sequencer.add(done -> recapCard.open(game, done));
+            sequencer.add(done -> cards.openRecap(done));
         }
     }
 
@@ -482,70 +307,58 @@ public final class GameScreen extends Screen implements GameListener, Playable {
         powers.stopAiming();
         powers.show(shown, !game.isPaused() && !game.currentPlayer().isComputer());
         if (game.isPaused()) {
-            // the controls come back on Resume
-            setRollEnabled(false);
-            boardView.clearMovable();
-            return;
-        }
-        if (game.inDuel()) {
+            stopControls(); // they come back on Resume
+        } else if (game.inDuel()) {
             // both players answer on the scene; it is nobody's turn
-            setRollEnabled(false);
-            boardView.clearMovable();
+            stopControls();
             setHint("Last duel");
-            return;
-        }
-        if (game.currentPlayer().isComputer() && game.phase() != TurnPhase.GAME_OVER) {
+        } else if (game.currentPlayer().isComputer() && game.phase() != TurnPhase.GAME_OVER) {
             // US-19: the controller plays this turn; the person waits and watches
-            setRollEnabled(false);
-            boardView.clearMovable();
+            stopControls();
             setHint(game.currentPlayer().name() + " (computer) is playing...");
-            side.turnCard().repaint();
-            side.players().repaint();
-            return;
+            repaintPlayers();
+        } else {
+            showTurn();
         }
-        boolean canRoll = game.phase() == TurnPhase.ROLL;
-        if (canRoll) {
-            // the surprise extra roll uses the UltraBoost die on every level
-            side.dice().setMultiplier(game.nextRollIsBonus() ? MultiplierDie.ULTRA_BOOST
-                    : game.difficulty().diceStrategy().multiplier());
+    }
+
+    private void stopControls() {
+        setRollEnabled(false);
+        boardView.clearMovable();
+    }
+
+    private void repaintPlayers() {
+        side.turnCard().repaint();
+        side.players().repaint();
+    }
+
+    /** A person can act: the button, the glowing pieces, the hint and the time. */
+    private void showTurn() {
+        TurnPhase phase = game.phase();
+        if (phase == TurnPhase.ROLL) {
+            side.dice().setMultiplier(dice.nextMultiplier());
         }
-        setRollEnabled(canRoll);
-        if (canRoll && game.currentPlayer() == shown && game.lastRoll() != null && game.lastRoll().isSix()
-                && !game.nextRollIsBonus()) {
+        setRollEnabled(phase == TurnPhase.ROLL);
+        if (phase == TurnPhase.ROLL && game.currentPlayer() == shown && game.lastRoll() != null
+                && game.lastRoll().isSix() && !game.nextRollIsBonus()) {
             // the six was used: say what it gives now instead of keeping "Six! ... or bring a piece out"
             side.showResult("You rolled a six: roll again", Theme.GOLD);
         }
-        if (game.phase() == TurnPhase.CHOOSE_MOVE) {
+        if (phase == TurnPhase.CHOOSE_MOVE) {
             boardView.setMovable(game.legalMoves());
-        } else if (game.phase() == TurnPhase.CHOOSE_PUSH_TARGET) {
+        } else if (phase == TurnPhase.CHOOSE_PUSH_TARGET) {
             // the opponent pieces that can be pushed back glow; the click picks one
             boardView.setMovable(game.pushTargets().stream()
                     .map(p -> new Move(p, p.position(), p.position())).toList());
         } else {
             boardView.clearMovable();
         }
-        // with teams a player with all pieces home plays for the partner
-        String partner = game.isHelping(game.currentPlayer()) ? game.movedBy(game.currentPlayer()).name() : null;
-        setHint(switch (game.phase()) {
-            case ROLL -> game.nextRollIsBonus() ? "Surprise: roll the UltraBoost dice (Space)" : partner != null
-                    ? "Roll for " + partner + " (Space)" : "Roll the dice (Space)";
-            case CHOOSE_MOVE -> partner != null ? "Pick a glowing piece of " + partner : game.isBlitz() ? "Pick a glowing piece (1-2 or arrows)" : "Pick a glowing piece (1-4 or arrows)";
-            case ANSWER_QUESTION -> "Answer the question (1-4 or A-D)";
-            case CHOOSE_PUSH_TARGET -> "Pick a piece to push back (arrows, Enter)";
-            case GAME_OVER -> "Game over";
-        });
-        if (game.phase() != TurnPhase.ANSWER_QUESTION && game.phase() != TurnPhase.GAME_OVER) {
+        setHint(hints.text());
+        if (phase != TurnPhase.ANSWER_QUESTION && phase != TurnPhase.GAME_OVER) {
             turnTimer.go();
         }
-        tips.first(powers.isReady() ? TipCard.Tip.POWER : switch (game.phase()) {
-            case ROLL -> game.nextRollIsBonus() ? null : TipCard.Tip.ROLL;
-            case CHOOSE_MOVE -> TipCard.Tip.MOVE;
-            case ANSWER_QUESTION -> TipCard.Tip.QUESTION;
-            case CHOOSE_PUSH_TARGET -> TipCard.Tip.PUSH;
-            case GAME_OVER -> null;
-        });
-        side.turnCard().repaint();
-        side.players().repaint();
+        tips.first(powers.isReady() ? TipCard.Tip.POWER : hints.tip());
+        repaintPlayers();
     }
 
     /** The game waits for something new, so the player gets the whole time again. */
@@ -570,62 +383,14 @@ public final class GameScreen extends Screen implements GameListener, Playable {
     }
 
     void setRollEnabled(boolean enabled) {
-        if (!enabled && throwLayer.isHolding()) {
-            putDiceBack(); // the time is up, or somebody paused
-        }
-        side.rollButton().setEnabled(enabled);
-        side.rollButton().accent(Theme.player(shown.color()));
-        side.dice().arm(enabled, Theme.player(shown.color()));
+        dice.setEnabled(enabled);
     }
 
     boolean isPaused() {
-        return game.isPaused() || startRollPaused;
+        return game.isPaused() || start.isPaused();
     }
 
     // ------------------------------------------------------------------ who starts first
-
-    /** The first new game on a board begins with a flight over it. False if there is none. */
-    public boolean flyIn(Runnable done) {
-        return scenes.flyIn(done);
-    }
-
-    /** With teams the four men face each other first, two against two; else {@code done} runs at once. */
-    public void presentTeams(Runnable done) {
-        scenes.presentTeams(done);
-    }
-
-    /** Opens "Who starts first" over the board. */
-    public void openStartRoll(StartRoll start) {
-        setRollEnabled(false);
-        // the board rests behind the card: it is painted once, as a picture
-        boardView.setAmbient(false);
-        startRollCard.open(start, game.players());
-        frame.updateBackdrop();
-    }
-
-    public void awaitStartRoll(Player player) {
-        startRollCard.await(player);
-    }
-
-    public void playStartRoll(Player player, int number, Runnable done) {
-        startRollCard.play(player, number, startPace(player), done);
-    }
-
-    public void showStartTie(List<Player> tied) {
-        startRollCard.showTie(tied);
-    }
-
-    public void showStarter(Player winner) {
-        startRollCard.showWinner(winner);
-    }
-
-    public void closeStartRoll(Runnable done) {
-        startRollCard.close(() -> {
-            boardView.setAmbient(true);
-            frame.updateBackdrop();
-            done.run();
-        });
-    }
 
     /** "Who starts first" lies over everything with its own picture of the board. */
     @Override
@@ -633,25 +398,18 @@ public final class GameScreen extends Screen implements GameListener, Playable {
         return true;
     }
 
-    /** Opens or closes the pause menu before the game has started. */
-    public void pauseStartRoll(boolean paused) {
-        startRollPaused = paused;
-        scenes.skipStart();
-        if (paused) {
-            pauseMenu.open();
-        } else {
-            pauseMenu.close();
-        }
+    /** How fast this player's rolls and turns are shown: computers at the chosen computer speed. */
+    double paceOf(Player player) {
+        return side.paceOf(player);
     }
 
-    /** Computer players roll for the start at the chosen computer speed too. */
-    public double startPace(Player player) {
-        return side.paceOf(player);
+    /** Everything before the first turn. */
+    public GameStart start() {
+        return start;
     }
 
     // ------------------------------------------------------------------ the three-minute tour
 
-    private static final int THROW_MILLIS = 1200;
     /** How long {@link #showWeather} takes. */
     public static final int WEATHER_MILLIS = (int) (WeatherLayer.showSeconds() * 1000);
 
@@ -674,21 +432,17 @@ public final class GameScreen extends Screen implements GameListener, Playable {
 
     @Override
     public boolean isResting() {
-        return !isPaused() && sequencer.isIdle() && !looks.isBusy() && !throwLayer.isHolding();
+        return !isPaused() && sequencer.isIdle() && !looks.isBusy() && !dice.isHeld();
     }
 
     @Override
     public boolean cardWaits() {
-        return !isPaused() && (questionDialog.isShowingResult() || surpriseCard.isOpen());
+        return !isPaused() && cards.waits();
     }
 
     @Override
     public void closeCard() {
-        if (questionDialog.isShowingResult()) {
-            questionDialog.pressContinue();
-        } else {
-            surpriseCard.closeByItself();
-        }
+        cards.closeByItself();
     }
 
     @Override
@@ -703,7 +457,7 @@ public final class GameScreen extends Screen implements GameListener, Playable {
 
     @Override
     public void pressAnswer(int answer) {
-        questionDialog.choose(answer);
+        cards.choose(answer);
     }
 
     /** Uses the power of the player, like P and a click on the first piece it can be used on. */
@@ -718,13 +472,25 @@ public final class GameScreen extends Screen implements GameListener, Playable {
 
     /** Turns the x-ray on or off, like X. */
     public void pressXray() {
-        onXray();
+        if (!isPaused() && !scenes.isFlying() && !start.isOpen()) {
+            looks.turnXray();
+        }
     }
 
     /** Goes to the look of iteration 3 or back, like L. The show may do it, though it is a tour. */
     public void pressOldLook() {
         showsOldLook = true;
         onOldLook();
+    }
+
+    /** L: the lecturer is coming. */
+    void onOldLook() {
+        // powers, teams, the duel and the tour are newer than that, so they have no old look
+        boolean known = !powers.areOn() && !game.teams().areOn() && (!tour || showsOldLook);
+        if (known && game.isStarted() && !isPaused() && !scenes.isFlying() && !start.isOpen()
+                && !cards.isRecapOpen() && !scenes.isDuel()) {
+            looks.turnOld();
+        }
     }
 
     public boolean isOldLook() {
@@ -741,18 +507,9 @@ public final class GameScreen extends Screen implements GameListener, Playable {
         boardView.showWeather();
     }
 
-    /** The mouse takes the dice, shakes them and throws them on the board, with the events of a real one. */
+    /** The mouse takes the dice, shakes them and throws them on the board. */
     public void throwDice() {
-        Point from = new Point(side.dice().getWidth() / 2, side.dice().getHeight() / 2);
-        Point to = SwingUtilities.convertPoint(boardView, boardView.getWidth() / 2, boardView.getHeight() / 2, side.dice());
-        mouse(MouseEvent.MOUSE_PRESSED, from);
-        Anim.run(THROW_MILLIS, Anim.Ease.LINEAR, t -> mouse(MouseEvent.MOUSE_DRAGGED, HandPath.at(from, to, t)),
-                () -> mouse(MouseEvent.MOUSE_RELEASED, HandPath.at(from, to, 1)));
-    }
-
-    private void mouse(int what, Point at) {
-        side.dice().dispatchEvent(new MouseEvent(side.dice(), what, System.currentTimeMillis(), InputEvent.BUTTON1_DOWN_MASK, at.x, at.y,
-                1, false, MouseEvent.BUTTON1));
+        dice.throwByItself();
     }
 
     /** Somebody reads the controls: like the pause, but a film that runs goes on. */
@@ -805,15 +562,11 @@ public final class GameScreen extends Screen implements GameListener, Playable {
     public void onHide() {
         side.runClock(false);
         Sfx.get().score(null);
-        if (xray != null) {
-            xray.close();
-        }
+        looks.closeXray();
         turnTimer.renew();
         boardView.setAmbient(false);
-        questionDialog.close();
-        surpriseCard.setVisible(false);
-        startRollCard.drop();
-        recapCard.drop();
+        cards.drop();
+        start.drop();
         tips.close();
         scenes.close();
         boardView.hold(false);
@@ -822,7 +575,7 @@ public final class GameScreen extends Screen implements GameListener, Playable {
         }
         pauseMenu.close();
         side.dice().arm(false, Theme.CHALK);
-        putDiceBack();
+        dice.putBack();
         looks.close();
         game.removeListener(this);
         sequencer.clear();
@@ -867,30 +620,14 @@ public final class GameScreen extends Screen implements GameListener, Playable {
         sequencer.add(done -> {
             setRollEnabled(false);
             side.clearResult();
-            side.dice().setMultiplier(roll.kind());
-            Runnable rolled = () -> showRolled(player, roll, castle, gift, done);
-            if (throwLayer.isThrown()) {
-                throwLayer.fly(roll, () -> {
-                    side.dice().show(roll);
-                    rolled.run();
-                });
-            } else {
-                side.dice().play(roll, pace, rolled);
-            }
+            dice.play(roll, pace, () -> {
+                side.showResult(roll);
+                if (roll.isSix()) {
+                    boardView.lookAtCastle(castle);
+                }
+                moves.showRolled(player, roll, gift, powers.areOn(), done);
+            });
         });
-    }
-
-    /** The dice lie still: what they mean, and the scene of a six. One scene is enough for one six. */
-    private void showRolled(Player player, DiceRoll roll, PlayerColor castle, boolean gift, Runnable done) {
-        side.showResult(roll);
-        if (roll.isSix()) {
-            boardView.lookAtCastle(castle);
-        }
-        // with powers a guardian comes when it brings one, and at no other six
-        boolean firstSix = !gift && scenes.takesFirstSix(player, roll.isSix());
-        boolean guarded = !powers.areOn() && roll.isSix() && !firstSix && scenes.guardianComes(player);
-        Anim.delay((int) ((roll.isSix() ? 380 : 220) * pace), firstSix ? () -> scenes.speak(player, LineCutIn.Line.SIX, done)
-                : guarded ? () -> scenes.playGuardian(player.color(), done) : done);
     }
 
     /** A roll with no move: say so before the next player's turn starts (usability test). */
@@ -910,35 +647,9 @@ public final class GameScreen extends Screen implements GameListener, Playable {
         boolean safe = to >= 0 && to < game.board().finishIndex() && game.squareOf(piece).isProtected();
         if (powers.takesThrow(piece)) {
             sequencer.add(powers.throwBack(piece, to));
-            return;
+        } else {
+            sequencer.add(done -> moves.move(piece, from, to, safe, done));
         }
-        sequencer.add(done -> walk(piece, from, to, () -> {
-            side.players().repaint();
-            if (to == game.board().finishIndex()) {
-                boardView.toast(nameOf(piece.color()) + " brought a piece home", Theme.player(piece.color()));
-                music.pieceHome();
-            }
-            if (safe && Guardian.on()) {
-                boardView.guard(piece, to);
-            }
-            done.run();
-        }));
-    }
-
-    /** With the film camera a move ends when the whole board is seen again, but before a capture it stays close. */
-    private void walk(Piece piece, int from, int to, Runnable done) {
-        if (filmLayer == null) {
-            boardView.animateMove(piece, from, to, done);
-            return;
-        }
-        // later: whether a capture follows is only known after this event
-        SwingUtilities.invokeLater(() -> boardView.animateMove(piece, from, to, () -> {
-            if (boardView.film().isClose()) {
-                done.run();
-            } else {
-                boardView.whenStill(done);
-            }
-        }));
     }
 
     /** The first six of a player: the guardian comes and brings the power. */
@@ -1004,30 +715,7 @@ public final class GameScreen extends Screen implements GameListener, Playable {
     @Override
     public void captured(Piece attacker, Piece victim) {
         Trace.here();
-        boolean scene = scenes.hasCapture(attacker.color());
-        boolean slow = scene && scenes.isNextCaptureSlow();
-        if (filmLayer != null && !slow) {
-            boardView.expectCapture(attacker);
-        }
-        if (scene) {
-            scenes.countCapture(attacker.color());
-            sequencer.add(done -> scenes.playCapture(attacker.color(), victim.color(), slow, done));
-        }
-        sequencer.add(done -> {
-            music.captured();
-            boardView.toast(nameOf(attacker.color()) + " captured " + nameOf(victim.color()) + "!",
-                    Theme.player(attacker.color()));
-            boardView.animateCapture(attacker, victim, done);
-        });
-    }
-
-    private String nameOf(PlayerColor color) {
-        for (Player p : game.players()) {
-            if (p.color() == color) {
-                return p.name();
-            }
-        }
-        return color.displayName();
+        moves.capture(attacker, victim);
     }
 
     /** Opens the question card once the move onto the question square was shown (P-QUE-3). */
@@ -1035,11 +723,7 @@ public final class GameScreen extends Screen implements GameListener, Playable {
     public void questionAsked(Player player, Piece piece, Question question) {
         Trace.here();
         sequencer.add(done -> {
-            boardView.hideTip();
-            questionDialog.ask(player, question);
-            if (game.isPaused()) {
-                questionDialog.pause(); // paused during the move animation: the 45 s wait for Resume
-            }
+            cards.ask(player, question);
             done.run();
         });
     }
@@ -1048,19 +732,7 @@ public final class GameScreen extends Screen implements GameListener, Playable {
     @Override
     public void surpriseOpened(Player player, Piece piece, Surprise surprise) {
         Trace.here();
-        sequencer.add(done -> {
-            boardView.hideTip();
-            surpriseCard.open(player, surprise, pace, () -> {
-                tips.close();
-                done.run();
-            });
-            if (!player.isComputer()) {
-                tips.first(TipCard.Tip.SURPRISE);
-            }
-            if (player.isComputer()) {
-                whenPlaying((int) (2600 * pace), surpriseCard::closeByItself);
-            }
-        });
+        sequencer.add(done -> cards.open(player, surprise, pace, done));
         if (scenes.takesHunt(surprise)) {
             sequencer.add(done -> scenes.playFilm(FilmScene.Film.PURSUIT, done));
         }
@@ -1091,14 +763,14 @@ public final class GameScreen extends Screen implements GameListener, Playable {
         if (paused) {
             turnTimer.hold();
             countdown.show(0);
-            questionDialog.pause();
+            cards.pause();
             pauseMenu.open();
             setRollEnabled(false);
             boardView.clearMovable();
             setHint("Paused (Esc to resume)");
         } else {
             pauseMenu.close();
-            questionDialog.resume();
+            cards.resume();
             sequencer.whenIdle(this::showPhase);
         }
     }
@@ -1110,17 +782,12 @@ public final class GameScreen extends Screen implements GameListener, Playable {
     @Override
     public void questionAnswered(Player player, Question question, int chosen, boolean correct) {
         Trace.here();
-        sequencer.add(done -> {
-            questionDialog.showResult(question, chosen, correct, done);
-            if (player.isComputer()) {
-                whenPlaying((int) (1800 * pace), questionDialog::pressContinue);
-            }
-        });
+        sequencer.add(done -> cards.showResult(player, question, chosen, correct, pace, done));
     }
 
     /** A computer player's answer, shown on the question card (US-19). */
     public void computerAnswer(int chosen) {
-        questionDialog.computerChoose(chosen);
+        cards.computerChoose(chosen);
     }
 
     /** The last duel begins: the board stands still until it is decided. */
@@ -1148,17 +815,6 @@ public final class GameScreen extends Screen implements GameListener, Playable {
         scenes.computerInDuel(player, millis, chosen);
     }
 
-    /** Runs the action after the delay, but waits while the game is paused. */
-    private void whenPlaying(int millis, Runnable action) {
-        Anim.delay(millis, () -> {
-            if (game.isPaused()) {
-                whenPlaying(300, action);
-            } else {
-                action.run();
-            }
-        });
-    }
-
     @Override
     public void log(String message) {
         sequencer.add(done -> {
@@ -1174,7 +830,7 @@ public final class GameScreen extends Screen implements GameListener, Playable {
 
     /** How fast the current turn is shown: 1 = normal, smaller = faster. */
     public double pace() {
-        return xray != null && xray.isOn() ? Math.max(pace, XRAY_PACE) : pace;
+        return looks.paceWithXray(pace);
     }
 
     /** The same without the X-ray, which only makes the computers wait longer. */
