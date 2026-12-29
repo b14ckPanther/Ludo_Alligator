@@ -702,6 +702,7 @@ Password strength: {w} | חוזק הסיסמה: {w} | قوة كلمة المرو
 nothing typed | לא הוקלד כלום | لم يُكتب شيء
 Strength | חוזק | القوة
 Too short | קצרה מדי | قصيرة جدا
+Too easy | קלה מדי | سهلة جدا
 Weak | חלשה | ضعيفة
 Fair | סבירה | مقبولة
 Good | טובה | جيدة
@@ -713,6 +714,7 @@ Typed the same twice | הוקלדה זהה פעמיים | مكتوبة مرتي�
 The new password must be different from the current one | הסיסמה החדשה חייבת להיות שונה מהנוכחית | يجب أن تختلف كلمة المرور الجديدة عن الحالية
 The password needs at least {n} characters | הסיסמה צריכה לפחות {n} תווים | تحتاج كلمة المرور إلى {n} أحرف على الأقل
 The password needs at least one letter and one digit | הסיסמה צריכה לפחות אות אחת וספרה אחת | تحتاج كلمة المرور إلى حرف ورقم على الأقل
+Too easy to guess. Choose another one | קל מדי לנחש אותה. בחרו סיסמה אחרת | من السهل تخمينها. اختر كلمة مرور أخرى
 The two passwords are not the same | שתי הסיסמאות לא זהות | كلمتا المرور غير متطابقتين
 Admin area | אזור הניהול | منطقة الإدارة
 You are signed out after  | ההתנתקות תוך  | يتم الخروج بعد 

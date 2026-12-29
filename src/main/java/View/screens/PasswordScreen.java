@@ -86,7 +86,8 @@ public final class PasswordScreen extends AuthScreen {
         message.say(Note.Kind.PLAIN, "");
         strength.show(check);
         rules.show(check);
-        emblem.fill(check.met() / 4.0);
+        // the shield is only full for a password that can be saved
+        emblem.fill(check.allMet() ? 1 : Math.min(3, check.met()) / 4.0);
     }
 
     private void submit() {
