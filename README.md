@@ -37,7 +37,7 @@ From the source code: `./run.sh` on macOS and Linux, `run.bat` on Windows.
 | Processor | 2 cores, 1.6 GHz | 4 cores, 2.5 GHz |
 | Memory | 8 GB RAM; the game itself takes about 1 to 1.3 GB | 16 GB RAM |
 | Screen | 1280 × 720 | 1920 × 1080 or a Retina screen |
-| Disk | 500 MB (the jar is about 405 MB, most of it films) | |
+| Disk | 500 MB (the jar is about 412 MB, most of it films) | |
 
 **A weaker computer? The game sets itself up.** Graphics is on **Auto** from the first start: the game measures how fast the main menu is
 really drawn, and remembers the answer for the next time. You can change it in **Options → Graphics**:
@@ -211,7 +211,7 @@ The whole game can be played with the mouse only, or without a mouse.
 8 characters, with a letter and a digit, and not one that is easy to guess, like `password1`). After 5 wrong tries the sign-in is locked for 30 seconds,
 also when the game is closed and opened again. A session ends after 10 minutes without a key or click.
 
-The admin searches, adds, edits and deletes questions. The bank always keeps at least 30 questions and at least one of every level, so a delete that would
+The admin searches, adds, edits and deletes questions. The bank always keeps at least 30 questions and at least 10 of every level, so a delete that would
 break this is refused and the row says why.
 
 | File in `data/` | What is in it |
@@ -296,9 +296,9 @@ dist/           the runnable jar, made by the build scripts (not in git)
 
 ## Tests, and tests for the tests
 
-| **1,095** | **99%** | **1,000** | **0** |
+| **1,164** | **99%** | **1,000** | **0** |
 |:---:|:---:|:---:|:---:|
-| unit tests in 172 classes | of 1,681 mistakes we put into the rules were noticed | whole games in one go, none broke | open SpotBugs findings |
+| unit tests in 177 classes | of 1,746 mistakes we put into the rules were noticed | whole games in one go, none broke | open SpotBugs findings |
 
 - **`mvn test`** runs the unit tests, **`mvn verify`** also checks the coverage: at least 92% of the lines and 88% of the branches of the Model.
 - **Mutation tests** with PIT change the rules on purpose and check that a test notices. The limit is 95%.
@@ -318,14 +318,14 @@ dist/           the runnable jar, made by the build scripts (not in git)
 |---|---|
 | `BoardFactoryTest` | Easy, Medium and Hard boards: size, rings, special squares, routes |
 | `DiceRollTest`, `DiceStrategyTest` | step, Boost and UltraBoost dice, moves of step × (N − 1), dice per level |
-| `QuestionTest` | valid questions, and which field is wrong when not |
+| `QuestionTest`, `QuestionRulesTest` | valid questions, and which field is wrong when not; longest texts, the same question twice, 10 of every level |
 | `QuestionDeckTest` | random question of the right level, no repeat until a level is used up |
 | `QuestionSearchTest` | search by text or topic and the level filter |
 | `SqliteQuestionRepositoryTest` | the SQLite table and its checks, encrypted cells, a changed cell refused, moving the old file in, add, edit, delete and the 30-question minimum |
 | `EncryptedQuestionRepositoryTest` | the encrypted file of earlier versions, read once to move its questions into the database |
 | `DefaultQuestionsTest` | the 40 questions: at least 13 per level, no repeats, every course topic |
 | `AdminSessionTest` | 10-minute session and the question bank proxy |
-| `GameConfigTest` | game setup rules; all players may be computers |
+| `GameConfigTest`, `PlayerNameTest`, `LimitTest` | game setup rules; all players may be computers; what a name may be, also while it is typed or pasted |
 | `AllComputersTest` | games with only computer players end on every level |
 | `GamePauseTest` | pause, resume and the stopped clock |
 | `GameSimulationTest` | 100 games per level all end with a full ranking; wrong-phase actions change nothing |
