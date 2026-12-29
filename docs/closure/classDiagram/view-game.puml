@@ -1,7 +1,7 @@
 @startuml
 ' Made from the compiled classes: every class of this part is here.
 !include style.puml
-title View.game: the game screen, the board and the scenes
+title View.game: the game screen and the board
 left to right direction
 class "BoardEffects" as BoardEffects {
   {field} The short effects over the board:
@@ -14,6 +14,10 @@ class "BoardKey" as BoardKey {
   {field} explains the special squares of the
   {field} board being played.
 }
+interface "BoardLayer" as BoardLayer {
+  {field} Something a mode draws on the board
+  {field} besides the pieces.
+}
 interface "BoardLight" as BoardLight {
   {field} What the game screen needs from the
   {field} window: the light behind the board.
@@ -24,9 +28,10 @@ class "BoardView" as BoardView {
 class "Camera" as Camera {
   {field} The camera over the Damascus board.
 }
-class "CaptureCutIn" as CaptureCutIn {
-  {field} The anime scene of a capture on the
-  {field} Damascus board.
+class "CardPicture" as CardPicture {
+  {field} A picture that changes often, kept in
+  {field} the memory of the graphics card too:
+  {field} from there it is stretched fast.
 }
 class "DamascusArt" as DamascusArt {
   {field} The pictures of the Damascus board.
@@ -38,13 +43,6 @@ class "DamascusBoard" as DamascusBoard {
 }
 class "DiceView" as DiceView {
   {field} The die on the side panel.
-}
-class "FilmScene" as FilmScene {
-  {field} A short film over the whole game
-  {field} screen: the alligator hunts the
-  {field} quarter after a bad surprise, and the
-  {field} four heroes beat it when the game is
-  {field} over.
 }
 class "FinishLayout" as FinishLayout {
   {field} Where the pieces that reached the
@@ -63,6 +61,10 @@ class "GameScreen" as GameScreen {
   {field} board on the left and a side panel on
   {field} the right.
 }
+class "Hint" as Hint {
+  {field} The short rule above the dice, from
+  {field} right to left.
+}
 class "HintPainter" as HintPainter {
   {field} Draws the help for the player on top
   {field} of the board: the rings round the
@@ -74,11 +76,6 @@ class "HintPainter" as HintPainter {
 class "IconLabel" as IconLabel {
   {field} A small icon next to a label (the
   {field} clock).
-}
-class "LineCutIn" as LineCutIn {
-  {field} A short anime scene with one player
-  {field} who says a line: at the first turn, at
-  {field} the first six and at the end.
 }
 class "MoveAnimator" as MoveAnimator {
   {field} Plays the moves on the board: a piece
@@ -109,8 +106,17 @@ class "PiecePainter" as PiecePainter {
   {field} the pieces that can move and the
   {field} squash when a piece lands.
 }
+interface "Playable" as Playable {
+  {field} A screen that can be played by
+  {field} somebody else than the mouse, with the
+  {field} same checks as for a click.
+}
 class "PlayerList" as PlayerList {
   {field} List of the players in turn order.
+}
+class "PowerButton" as PowerButton {
+  {field} The guardian on the turn card of a
+  {field} player who still has the power.
 }
 class "Projection" as Projection {
   {field} Turns places on the board (in squares:
@@ -134,6 +140,11 @@ class "SquareGuide" as SquareGuide {
   {field} What every kind of square does, in one
   {field} sentence (P-CTL-3).
 }
+class "StandingPieces" as StandingPieces {
+  {field} The pieces that stand still, kept side
+  {field} by side in one picture on the graphics
+  {field} card.
+}
 class "StartRollCard" as StartRollCard {
   {field} "Who starts first?" over the board: a
   {field} card with a die for every player.
@@ -142,23 +153,64 @@ class "SurpriseCard" as SurpriseCard {
   {field} The surprise card over the board
   {field} (P-SUR-1).
 }
+interface "Table" as Table {
+  {field} What the board view needs to know
+  {field} about the game that is played on it.
+}
+class "TipCard" as TipCard {
+  {field} A short tip over the board the first
+  {field} time a person has to do something.
+}
 class "TurnCard" as TurnCard {
   {field} Shows whose turn it is, with the
   {field} player's name and color (P-DIC-1).
 }
+class "TurnTimer" as TurnTimer {
+  {field} The time a player has for each roll
+  {field} and each choice, if the option is on.
+}
+class "CaptureCutIn" as CaptureCutIn #EEEEEE
+class "Countdown" as Countdown #EEEEEE
+class "DuelScene" as DuelScene #EEEEEE
+class "FilmCamera" as FilmCamera #EEEEEE
+class "FilmLayer" as FilmLayer #EEEEEE
+class "FilmScene" as FilmScene #EEEEEE
+class "Flight" as Flight #EEEEEE
 interface "GameListener" as GameListener #EEEEEE
+class "GameMusic" as GameMusic #EEEEEE
+class "Guardian" as Guardian #EEEEEE
+class "GuardianWatch" as GuardianWatch #EEEEEE
+class "LineCutIn" as LineCutIn #EEEEEE
+class "LookSwitch" as LookSwitch #EEEEEE
+class "OldBoard" as OldBoard #EEEEEE
+class "PowerLayer" as PowerLayer #EEEEEE
+class "RecapCard" as RecapCard #EEEEEE
 abstract class "Screen" as Screen #EEEEEE
+class "TeamScene" as TeamScene #EEEEEE
+class "ThrowLayer" as ThrowLayer #EEEEEE
+class "WeatherLayer" as WeatherLayer #EEEEEE
+class "Xray" as Xray #EEEEEE
 BoardEffects <--> BoardView
+BoardView o-- Table
+BoardView o-- BoardLayer
 BoardView o-- Projection
 BoardView <--> DamascusBoard
+BoardView <--> OldBoard
 BoardView <--> HintPainter
 BoardView <--> PiecePainter
 BoardView <--> MoveAnimator
+BoardView o-- FilmCamera
+BoardView o-- Xray
+DamascusBoard o-- StandingPieces
 DamascusBoard o-- Camera
+DamascusBoard o-- FilmCamera
+DamascusBoard o-- Xray
+DamascusBoard o-- WeatherLayer
 DamascusBoard o-- Projection
 GameScreen +-- GameScreen_Actions
 Screen <|-- GameScreen
 GameListener <|.. GameScreen
+Playable <|.. GameScreen
 GameScreen o-- BoardLight
 GameScreen o-- Sequencer
 GameScreen o-- BoardView
@@ -169,17 +221,36 @@ GameScreen o-- GameLog
 GameScreen o-- QuestionDialog
 GameScreen o-- SurpriseCard
 GameScreen o-- StartRollCard
+GameScreen o-- RecapCard
 GameScreen o-- CaptureCutIn
 GameScreen o-- FilmScene
+GameScreen o-- Flight
+GameScreen o-- DuelScene
+GameScreen o-- TeamScene
 GameScreen o-- LineCutIn
+GameScreen o-- Guardian
+GameScreen o-- GuardianWatch
 GameScreen o-- PauseMenu
+GameScreen o-- FilmLayer
+GameScreen o-- ThrowLayer
+GameScreen o-- LookSwitch
+GameScreen o-- TurnTimer
+GameScreen o-- Countdown
+GameScreen o-- TipCard
+GameScreen o-- PowerLayer
+GameScreen o-- PowerButton
+GameScreen o-- GameMusic
+GameScreen o-- Xray
 MoveAnimator o-- BoardEffects
 MoveAnimator o-- PiecePainter
+TurnCard o-- TurnTimer
+TurnCard o-- PowerButton
 GameScreen ..> BoardKey
 DamascusBoard ..> DamascusArt
 DiceView ..> DamascusArt
 BoardView ..> FinishLayout
 MoveAnimator ..> FinishLayout
+GameScreen ..> Hint
 GameScreen ..> IconLabel
 DamascusArt ..> PieceMark
 PlayerList ..> PieceMark

@@ -71,6 +71,8 @@ class "DataFiles" as DataFiles {
   ~ {static} isWritable(Path) : boolean
   + {static} questionsDatabase() : Path
   + {static} questionsFile() : Path
+  + {static} savedGameFile() : Path
+  + {static} scarsFile() : Path
 }
 class "DefaultQuestions" as DefaultQuestions {
   ~ {static} all() : List<Question>
@@ -92,6 +94,10 @@ class "GameRecord" as GameRecord <<record>> {
   + hasColors() : boolean
   + {static} of(Game, LocalDateTime) : GameRecord
   + withId(int) : GameRecord
+}
+class "HiddenGame" as HiddenGame {
+  + {static} find(int[]) : Optional<SavedGame>
+  + {static} hide(SavedGame, int[]) : void
 }
 interface "HistoryRepository" as HistoryRepository <<Repository>> {
   + findAll() : List<GameRecord>
@@ -130,8 +136,11 @@ class "QuestionDeck" as QuestionDeck {
   - bank : Supplier<List<Question>>
   - random : Random
   - asked : Map<QuestionLevel, Set<Integer>>
+  ~ asked() : Map<QuestionLevel, Set<Integer>>
   + askedCount(QuestionLevel) : int
   + draw(QuestionLevel) : Optional<Question>
+  ~ find(int, QuestionLevel) : Optional<Question>
+  ~ setAsked(Map<QuestionLevel, Set<Integer>>) : void
 }
 enum "QuestionException.Field" as QuestionException_Field {
   LEVEL
@@ -156,6 +165,60 @@ interface "QuestionRepository" as QuestionRepository <<Repository>> {
 class "QuestionSearch" as QuestionSearch {
   + {static} filter(List<Question>, Optional<QuestionLevel>, String) : List<Question>
 }
+class "SavedGame.Duel" as SavedGame_Duel <<record>> {
+  - on : boolean
+  - over : boolean
+  - out : Set<PlayerColor>
+  - goesOn : int
+}
+class "SavedGame.Powers" as SavedGame_Powers <<record>> {
+  - states : Map<PlayerColor, Powers.State>
+  - shielded : int
+}
+class "SavedGame.Seat" as SavedGame_Seat <<record>> {
+  - name : String
+  - color : PlayerColor
+  - computer : boolean
+  - rank : int
+  - skipsTurn : boolean
+  - pieces : List<Integer>
+  - style : BotStyle
+}
+class "SavedGame.Special" as SavedGame_Special <<record>> {
+  - row : int
+  - col : int
+  - type : SquareType
+  - level : QuestionLevel
+}
+class "SavedGame" as SavedGame <<record>> {
+  - difficulty : Difficulty
+  - playedMillis : long
+  - seats : List<SavedGame.Seat>
+  - specials : List<SavedGame.Special>
+  - current : int
+  - phase : TurnPhase
+  - sixesInRow : int
+  - bonusRolls : int
+  - extraRoll : boolean
+  - lastRoll : DiceRoll
+  - lastRollWasBonus : boolean
+  - question : int
+  - questionBy : int
+  - asked : Map<QuestionLevel, Set<Integer>>
+  - log : List<String>
+  - powers : SavedGame.Powers
+  - duel : SavedGame.Duel
+  - teams : boolean
+  + isBlitz() : boolean
+}
+class "SavedGameStore" as SavedGameStore {
+  - file : Path
+  + delete() : void
+  + load() : Optional<SavedGame>
+  ~ {static} read(String) : SavedGame
+  + save(SavedGame) : void
+  ~ {static} write(SavedGame) : String
+}
 class "SessionException" as SessionException {
 }
 class "SessionQuestionRepository" as SessionQuestionRepository <<Proxy>> {
@@ -170,10 +233,15 @@ class "SqliteQuestionRepository" as SqliteQuestionRepository {
   - key : SecretKey
   + createIfMissing() : void
 }
+enum "BotStyle" as BotStyle #EEEEEE
+class "DiceRoll" as DiceRoll #EEEEEE
 enum "Difficulty" as Difficulty #EEEEEE
 class "Game" as Game #EEEEEE
 enum "PlayerColor" as PlayerColor #EEEEEE
+enum "Powers.State" as Powers_State #EEEEEE
 enum "QuestionLevel" as QuestionLevel #EEEEEE
+enum "SquareType" as SquareType #EEEEEE
+enum "TurnPhase" as TurnPhase #EEEEEE
 AdminAccountStore ..> AdminAccount
 AdminAuth_Result o-- AdminAuth_Status
 AdminAuth +-- AdminAuth_Result
@@ -190,6 +258,7 @@ EncryptedQuestionRepository ..> Question
 GameRecord o-- Difficulty
 GameRecord o-- PlayerColor
 GameRecord ..> Game
+HiddenGame ..> SavedGame
 HistoryRepository ..> GameRecord
 Question o-- QuestionLevel
 QuestionDeck o-- Question
@@ -199,6 +268,25 @@ QuestionRepository ..> QuestionLevel
 QuestionRepository ..> Question
 QuestionSearch ..> Question
 QuestionSearch ..> QuestionLevel
+SavedGame_Duel o-- PlayerColor
+SavedGame +-- SavedGame_Duel
+SavedGame_Powers o-- PlayerColor
+SavedGame_Powers o-- Powers_State
+SavedGame +-- SavedGame_Powers
+SavedGame_Seat o-- PlayerColor
+SavedGame_Seat o-- BotStyle
+SavedGame +-- SavedGame_Seat
+SavedGame_Special o-- SquareType
+SavedGame_Special o-- QuestionLevel
+SavedGame +-- SavedGame_Special
+SavedGame o-- Difficulty
+SavedGame o-- TurnPhase
+SavedGame o-- DiceRoll
+SavedGame o-- QuestionLevel
+SavedGameStore ..> SavedGame_Duel
+SavedGameStore ..> SavedGame
+SavedGameStore ..> SavedGame_Powers
+SavedGameStore ..> DiceRoll
 QuestionRepository <|.. SessionQuestionRepository
 SessionQuestionRepository o-- QuestionRepository
 SessionQuestionRepository o-- AdminSession

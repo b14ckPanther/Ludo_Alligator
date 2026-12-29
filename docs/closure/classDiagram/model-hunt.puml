@@ -1,0 +1,189 @@
+@startuml
+' Made from the compiled classes: every class of this part is here.
+!include style.puml
+title Model: the Hunt, everybody against the alligator
+class "Alligator" as Alligator <<record>> {
+  - name : String
+  - computer : boolean
+}
+enum "AlligatorMove" as AlligatorMove {
+  BITE
+  WALK_ON
+  WALK_BACK
+  DIVE
+  STAY
+}
+class "Hunt" as Hunt {
+  - board : Board
+  - ring : List<Square>
+  - players : List<Player>
+  - deck : QuestionDeck
+  - random : Random
+  - listeners : List<HuntListener>
+  - eaten : List<Piece>
+  - flooded : Set<Integer>
+  - broken : Set<Integer>
+  - fullLife : int
+  - life : int
+  - side : int
+  - turn : int
+  - die : int
+  - question : Question
+  - phase : HuntPhase
+  - started : boolean
+  - lostOne : boolean
+  - betrayalAllowed : boolean
+  - doomed : List<Piece>
+  - threatened : Piece
+  - traitors : List<Player>
+  - alligator : Alligator
+  - alligatorsTurn : boolean
+  - choices : int
+  - wrongAnswers : int
+  - under : boolean
+  - cameUp : boolean
+  - clock : boolean
+  - turnBegan : Hunt.Moment
+  - undo : Hunt.Moment
+  + acceptLoss() : void
+  + addListener(HuntListener) : void
+  + alligator() : Alligator
+  + alligatorMoves() : Set<AlligatorMove>
+  + allowBetrayal() : void
+  + allowTurningBack() : void
+  + answer(int) : void
+  + betray(Piece) : void
+  + betrayable() : List<Piece>
+  + bitePiece(Piece) : void
+  + biteable() : List<Piece>
+  ~ {static} biting(List<GameConfig.Seat>, PlayerColor, QuestionDeck, Random) : Hunt
+  + board() : Board
+  + broken() : Set<Integer>
+  + canTurnBack() : boolean
+  + choices() : int
+  + comeUp(int) : void
+  + currentPlayer() : Player
+  + die() : int
+  + dive() : void
+  + flooded() : Set<Integer>
+  + fullLife() : int
+  ~ {static} furious(List<GameConfig.Seat>, QuestionDeck, Random) : Hunt
+  ~ {static} halfWay(List<GameConfig.Seat>, QuestionDeck, Random) : Hunt
+  + hasClock() : boolean
+  + isAlive(Piece) : boolean
+  + isAlligatorsTurn() : boolean
+  + isBetrayalAllowed() : boolean
+  + isSafe(int) : boolean
+  + isStarted() : boolean
+  + isUnder() : boolean
+  + levelAt(int) : QuestionLevel
+  + life() : int
+  + movable() : List<Piece>
+  + move(Piece) : void
+  + ownerOf(Piece) : Player
+  + path(Piece) : List<Integer>
+  + phase() : HuntPhase
+  + {static} pieces(Player) : List<Piece>
+  + playedBy(Alligator) : void
+  + players() : List<Player>
+  + preyOn(int) : int
+  + question() : Question
+  + removeListener(HuntListener) : void
+  + ring() : List<Square>
+  + roll() : void
+  + side() : int
+  + sideOf(int) : int
+  + stage() : HuntStage
+  + start() : void
+  + stay() : void
+  + takeBite() : void
+  + threatened() : Piece
+  + traitors() : List<Player>
+  + turnBack() : void
+  + walkOneSide(boolean) : void
+}
+interface "HuntListener" as HuntListener {
+  + alligatorTurn(Alligator, int) : void
+  + answered(Player, Question, int, boolean) : void
+  + betrayed(Piece, Piece) : void
+  + dived() : void
+  + eaten(Piece, int) : void
+  + ended(boolean, boolean) : void
+  + phaseChanged(HuntPhase) : void
+  + pieceMoved(Piece, List<Integer>) : void
+  + questionAsked(Player, Question) : void
+  + rescued(Piece, int) : void
+  + rolled(Player, int) : void
+  + stageChanged(HuntStage, Set<Integer>) : void
+  + surfaced(int) : void
+  + turnStarted(Player) : void
+  + turnedBack() : void
+  + walked(int, int) : void
+  + wounded(Player, int, int) : void
+}
+enum "HuntPhase" as HuntPhase {
+  ROLL
+  MOVE
+  ANSWER
+  BETRAY
+  ALLIGATOR
+  LAST_CHANCE
+  OVER
+}
+enum "HuntStage" as HuntStage {
+  CALM
+  WOUNDED
+  FURIOUS
+  + {static} of(int, int) : HuntStage
+}
+class "Scar" as Scar <<record>> {
+  - name : String
+  - color : PlayerColor
+  - hits : int
+}
+class "ScarStore" as ScarStore {
+  - file : Path
+  + load() : List<Scar>
+  + save(List<Scar>) : void
+}
+class "Wounds" as Wounds {
+  - scars : Map<PlayerColor, Scar>
+  + {static} deepest(Collection<Scar>) : Scar
+  + scars() : List<Scar>
+}
+class "Board" as Board #EEEEEE
+class "GameConfig.Seat" as GameConfig_Seat #EEEEEE
+class "Piece" as Piece #EEEEEE
+class "Player" as Player #EEEEEE
+enum "PlayerColor" as PlayerColor #EEEEEE
+class "Question" as Question #EEEEEE
+class "QuestionDeck" as QuestionDeck #EEEEEE
+enum "QuestionLevel" as QuestionLevel #EEEEEE
+class "Square" as Square #EEEEEE
+Hunt o-- Board
+Hunt o-- Square
+Hunt o-- Player
+Hunt o-- QuestionDeck
+Hunt o-- HuntListener
+Hunt o-- Piece
+Hunt o-- Question
+Hunt o-- HuntPhase
+Hunt o-- Alligator
+Hunt ..> AlligatorMove
+Hunt ..> QuestionLevel
+Hunt ..> GameConfig_Seat
+Hunt ..> PlayerColor
+Hunt ..> HuntStage
+HuntListener ..> Alligator
+HuntListener ..> Player
+HuntListener ..> Question
+HuntListener ..> Piece
+HuntListener ..> HuntPhase
+HuntListener ..> HuntStage
+Scar o-- PlayerColor
+ScarStore ..> Scar
+HuntListener <|.. Wounds
+Wounds o-- PlayerColor
+Wounds o-- Scar
+Wounds ..> Player
+@enduml

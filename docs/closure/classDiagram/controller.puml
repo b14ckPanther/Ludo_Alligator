@@ -19,17 +19,41 @@ class "AppController" as AppController {
   - random : Random
   - history : HistoryRepository
   - questions : SqliteQuestionRepository
+  - savedGames : SavedGameStore
+  - autoSave : AutoSave
   - admin : AdminController
+  - scars : ScarStore
+  - wounds : Wounds
+  - tour : TourController
+  - show : ShowController
+  - leaveGame : Runnable
+  - story : GameStory
   - lastConfig : GameConfig
+  - lastTeam : GameConfig
+  - lastAlligator : Alligator
   + exit() : void
+  ~ openPicture(File) : void
+  ~ {static} places(Game) : List<ResultsScreen.Place>
   + playAgain() : void
   ~ {static} results(Game, HistoryRepository, Runnable, Runnable) : ResultsScreen
   + showGuide() : void
   + showHistory() : void
   + showHome() : void
+  + showHuntSetup() : void
   + showResults(Game) : void
   + showSetup() : void
   + startGame(GameConfig) : void
+  ~ startHunt(GameConfig) : void
+  ~ startHunt(GameConfig, Alligator) : void
+}
+class "AutoSave" as AutoSave {
+  - store : SavedGameStore
+  - writer : ExecutorService
+  - waiting : AtomicReference<SavedGame>
+  - game : Game
+  - last : Future<?>
+  ~ follow(Game) : void
+  ~ leave() : void
 }
 class "GameController" as GameController {
   - game : Game
@@ -40,12 +64,71 @@ class "GameController" as GameController {
   - startRoll : StartRollController
   - showScheduled : boolean
   - computerBusy : boolean
+  - stopped : boolean
   + attach(GameScreen) : void
+  + goOn() : void
   + start(Random) : void
+  ~ stop() : void
+}
+class "HuntController" as HuntController {
+  - hunt : Hunt
+  - computer : ComputerPlayer
+  - home : Runnable
+  - again : Runnable
+  - screen : HuntScreen
+  - paused : boolean
+  - showScheduled : boolean
+  - computerBusy : boolean
+  + acceptLoss() : void
+  + again() : void
+  + alligator(AlligatorMove) : void
+  + answer(int) : void
+  ~ attach(HuntScreen) : void
+  ~ begin(Runnable) : void
+  ~ begin() : void
+  + betray(Piece) : void
+  + bite(Piece) : void
+  + comeUp(int) : void
+  ~ leave() : void
+  + pause() : void
+  + pick(Piece) : void
+  + quit() : void
+  + resume() : void
+  + roll() : void
+  + takeBite() : void
+  + turnBack() : void
 }
 class "Main" as Main {
   + {static} main(String[]) : void
   ~ {static} report(Throwable) : void
+}
+class "ShowController" as ShowController {
+  - window : BoardLight
+  - show : BiConsumer<Screen, Runnable>
+  - decks : Supplier<QuestionDeck>
+  - home : Runnable
+  - computer : ComputerPlayer
+  - leave : Runnable
+  - look : Timer
+  - screen : Playable
+  - game : Game
+  - hunt : Hunt
+  - begun : boolean
+  - waitsFor : Object
+  - since : long
+  - betrayals : int
+  - powers : int
+  - acts : List<ShowController.Act>
+  - until : long
+  - pace : double
+  - onlyRoll : boolean
+  - jump : int
+  ~ game() : Game
+  ~ hunt() : Hunt
+  ~ hurry(double) : void
+  ~ open(ShowMenu.Extra) : void
+  ~ open(ShowMenu.Moment) : void
+  ~ stop() : void
 }
 class "StartRollController" as StartRollController {
   - game : Game
@@ -61,10 +144,45 @@ class "StartRollController" as StartRollController {
   ~ roll() : void
   ~ stop() : void
 }
+enum "TourController.Wait" as TourController_Wait {
+  WATCH
+  PLAY
+  - step : int
+  - question : int
+  - card : int
+}
+class "TourController" as TourController {
+  - window : BoardLight
+  - show : BiConsumer<Screen, Runnable>
+  - decks : Supplier<QuestionDeck>
+  - home : Runnable
+  - computer : ComputerPlayer
+  - look : Timer
+  - wait : TourController.Wait
+  - screen : Playable
+  - game : Game
+  - hunt : Hunt
+  - leave : Runnable
+  - waitsFor : Object
+  - since : long
+  - answered : int
+  - somebodyIsHome : boolean
+  ~ open() : void
+  ~ start(TourController.Wait) : void
+  ~ stop() : void
+}
 interface "GameListener" as GameListener #EEEEEE
 interface "GameScreen.Actions" as GameScreen_Actions #EEEEEE
+interface "HuntListener" as HuntListener #EEEEEE
+AppController o-- AutoSave
 AppController o-- AdminController
+AppController o-- TourController
+AppController o-- ShowController
+AppController ..> GameController
+GameListener <|.. AutoSave
 GameScreen_Actions <|.. GameController
 GameListener <|.. GameController
 GameController o-- StartRollController
+HuntListener <|.. HuntController
+TourController +-- TourController_Wait
 @enduml

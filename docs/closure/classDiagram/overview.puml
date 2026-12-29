@@ -3,12 +3,12 @@
 !include style.puml
 title Ludo, group Alligator: the packages (MVC)
 skinparam packageStyle rectangle
-rectangle "**Controller**\nMain, AppController, GameController,\nStartRollController, AdminController" as C
+rectangle "**Controller**\na normal game, the Hunt, the tour,\nthe admin area, saving a game" as C
 rectangle "**View**\nthe window, the trailer, the loading screen" as V
-rectangle "**View.game**\nthe game screen, the board, the scenes" as VG
-rectangle "**View.screens**\nmenu, setup, results, guide, history, admin" as VS
+rectangle "**View.game**\nthe game screens, the board, the scenes" as VG
+rectangle "**View.screens**\nmenu, setup, results, manga, guide, history, admin" as VS
 rectangle "**View.ui**\nbuttons, icons, sound, clock, options" as VU
-rectangle "**Model**\nrules, players, dice, questions, saved data\nno Swing code" as M
+rectangle "**Model**\nrules, players, dice, the Hunt, questions, saved data\nno Swing code" as M
 C ..> M
 C ..> V
 C ..> VG
@@ -27,7 +27,7 @@ VS ..> VG
 VS ..> VU
 VU ..> M
 legend bottom
-185 classes, one page for each part
+303 classes, one page for each part
 |= Sign |= Meaning |
 | grey box | a class from another page |
 | line with <U+25C7> | has it as a field |

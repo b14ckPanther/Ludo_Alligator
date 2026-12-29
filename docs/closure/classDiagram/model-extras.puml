@@ -1,0 +1,347 @@
+@startuml
+' Made from the compiled classes: every class of this part is here.
+!include style.puml
+title Model: computer players, powers, teams and a thousand games
+class "AttackerStrategy" as AttackerStrategy {
+}
+class "BoardSight" as BoardSight {
+  - game : Game
+  - move : Move
+  - me : Player
+  - route : List<Square>
+  ~ chanceOf(int) : double
+  ~ finishes() : boolean
+  ~ inDangerAfter() : boolean
+  ~ inDangerBefore() : boolean
+  ~ isSafeAfter() : boolean
+  ~ isSafeAt(int) : boolean
+  ~ mine() : List<Piece>
+  ~ progress(int) : double
+  ~ progressOf(Piece) : double
+  ~ riskAfter(Piece) : double
+  ~ riskBefore(Piece) : double
+  ~ running() : long
+  ~ steps() : double
+  ~ target() : Square
+  ~ threatAfter() : double
+  ~ victim() : Piece
+}
+enum "BotStyle" as BotStyle {
+  NORMAL
+  ATTACKER
+  CAREFUL
+  RUNNER
+  CLEVER
+  - displayName : String
+  - description : String
+  - strategy : MoveStrategy
+  + description() : String
+  + displayName() : String
+  + next(int) : BotStyle
+  ~ strategy() : MoveStrategy
+}
+class "CarefulStrategy" as CarefulStrategy {
+}
+class "CleverStrategy" as CleverStrategy {
+}
+class "ComputerPlayer" as ComputerPlayer {
+  - random : Random
+  + answer(Question) : int
+  + answer(Question, BotStyle) : int
+  + chooseAlligatorMove(Hunt) : AlligatorMove
+  + chooseBite(Hunt) : Piece
+  + chooseMove(Game, List<Move>) : Move
+  + choosePiece(Hunt) : Piece
+  + choosePower(Game) : Optional<PowerUse>
+  + choosePushTarget(List<Piece>) : Piece
+  + chooseSide(Hunt) : int
+  + duelMillis(boolean) : int
+  ~ {static} inDanger(Game, PlayerColor, Square) : boolean
+  ~ score(Game, Move) : double
+}
+class "GameStory.Answer" as GameStory_Answer <<record>> {
+  - name : String
+  - color : PlayerColor
+  - level : QuestionLevel
+}
+class "GameStory.Capture" as GameStory_Capture <<record>> {
+  - by : String
+  - byColor : PlayerColor
+  - of : String
+  - ofColor : PlayerColor
+  - stepsLeft : int
+}
+class "GameStory.FirstSix" as GameStory_FirstSix <<record>> {
+  - name : String
+  - color : PlayerColor
+  - minute : int
+}
+class "GameStory" as GameStory {
+  - game : Game
+  - whole : boolean
+  - firstSix : GameStory.FirstSix
+  - capture : GameStory.Capture
+  - answer : GameStory.Answer
+  - attacker : Piece
+  - captures : int
+  - asked : int
+  - right : int
+  + answer() : Optional<GameStory.Answer>
+  + asked() : int
+  + capture() : Optional<GameStory.Capture>
+  + captures() : int
+  + firstSix() : Optional<GameStory.FirstSix>
+  + isWhole() : boolean
+  + right() : int
+}
+class "LastDuel" as LastDuel {
+  - deck : QuestionDeck
+  - out : Set<PlayerColor>
+  - over : boolean
+  - players : List<Player>
+  - question : Question
+  - goesOn : int
+  ~ begins(Game) : boolean
+  + canAnswer(Player) : boolean
+  ~ end(int) : void
+  ~ fill(Game, SavedGame.Duel, int) : void
+  ~ goesOnWithout(Player) : boolean
+  + isOn() : boolean
+  + isOver() : boolean
+  + players() : List<Player>
+  + question() : Question
+  ~ snapshot() : SavedGame.Duel
+  ~ takeGoesOn() : int
+}
+interface "MoveStrategy" as MoveStrategy {
+  + fear() : double
+  + knows(QuestionLevel) : double
+  + power(Game, List<PowerUse>) : Optional<PowerUse>
+  + score(Game, Move) : double
+}
+class "NormalStrategy" as NormalStrategy {
+}
+enum "Power" as Power {
+  REBIRTH
+  SHIELD
+  TRICK
+  BITE
+  - color : PlayerColor
+  - title : String
+  - text : String
+  + color() : PlayerColor
+  + {static} of(PlayerColor) : Power
+  + text() : String
+  + title() : String
+}
+class "PowerSense" as PowerSense {
+  - game : Game
+  - strategy : MoveStrategy
+  ~ bite(List<PowerUse>) : Optional<PowerUse>
+  ~ shield(List<PowerUse>) : Optional<PowerUse>
+  ~ trick(PowerUse) : Optional<PowerUse>
+}
+class "PowerUse" as PowerUse <<record>> {
+  - power : Power
+  - piece : Piece
+}
+enum "Powers.State" as Powers_State {
+  WAITING
+  READY
+  USED
+}
+class "Powers" as Powers {
+  - states : Map<PlayerColor, Powers.State>
+  - shielded : Piece
+  + areOn() : boolean
+  ~ fill(Game, SavedGame.Powers) : void
+  ~ {static} half(int) : int
+  ~ protects(Piece) : boolean
+  ~ rebirth(Game, Piece) : boolean
+  ~ rolled(Game, Player, DiceRoll) : void
+  + shielded() : Piece
+  ~ snapshot() : SavedGame.Powers
+  + stateOf(PlayerColor) : Powers.State
+  ~ turnStarts(Game, Player) : void
+  ~ use(Game, PowerUse) : void
+  ~ uses(Game) : List<PowerUse>
+}
+class "RunnerStrategy" as RunnerStrategy {
+}
+class "Teams" as Teams {
+  - on : boolean
+  + areOn() : boolean
+  + {static} opposite(PlayerColor) : PlayerColor
+  + partnerOf(Player, List<Player>) : Player
+  + together(PlayerColor, PlayerColor) : boolean
+}
+class "ThousandGames" as ThousandGames {
+  - games : List<ThousandGames.OneGame>
+  + broken() : int
+  + finish() : void
+  + finished() : int
+  + game(int) : Game
+  + isDone() : boolean
+  + size() : int
+  + step(int) : void
+  + stuck() : int
+  + winner(int) : PlayerColor
+  + winners() : List<PlayerColor>
+  + wins(PlayerColor) : int
+}
+class "ThreeMinutes.Played" as ThreeMinutes_Played <<record>> {
+  - game : Game
+  - story : GameStory
+  - seconds : long
+}
+class "ThreeMinutes" as ThreeMinutes {
+  + {static} betrayal(QuestionDeck, PlayerColor) : Hunt
+  + {static} duel(QuestionDeck) : Game
+  + {static} fury(QuestionDeck) : Hunt
+  + {static} game(QuestionDeck) : Game
+  + {static} game(QuestionDeck, PlayerColor) : Game
+  + {static} hunt(QuestionDeck) : Hunt
+  + {static} played(QuestionDeck) : ThreeMinutes.Played
+  + {static} power(QuestionDeck, Power) : Game
+  + {static} teams(QuestionDeck) : Game
+  + {static} turningBack(QuestionDeck) : Hunt
+}
+class "Trace.Call" as Trace_Call <<record>> {
+  - part : Trace.Part
+  - type : String
+  - method : String
+}
+enum "Trace.Part" as Trace_Part {
+  CONTROLLER
+  MODEL
+  VIEW
+}
+class "Trace.Step" as Trace_Step <<record>> {
+  - call : Trace.Call
+  - callers : List<Trace.Call>
+  - event : boolean
+  - strategy : boolean
+}
+interface "Trace.Watcher" as Trace_Watcher {
+  + begins() : void
+  + ran(Trace.Step) : void
+}
+class "Trace" as Trace {
+  + {static} begin() : void
+  + {static} here() : void
+  ~ {static} method(String) : String
+  + {static} watch(Trace.Watcher) : void
+  + {static} watcher() : Trace.Watcher
+}
+enum "AlligatorMove" as AlligatorMove #EEEEEE
+class "DiceRoll" as DiceRoll #EEEEEE
+class "Game" as Game #EEEEEE
+class "GameConfig.Seat" as GameConfig_Seat #EEEEEE
+interface "GameListener" as GameListener #EEEEEE
+class "Hunt" as Hunt #EEEEEE
+class "Move" as Move #EEEEEE
+class "Piece" as Piece #EEEEEE
+class "Player" as Player #EEEEEE
+enum "PlayerColor" as PlayerColor #EEEEEE
+class "Question" as Question #EEEEEE
+class "QuestionDeck" as QuestionDeck #EEEEEE
+enum "QuestionLevel" as QuestionLevel #EEEEEE
+class "SavedGame.Duel" as SavedGame_Duel #EEEEEE
+class "SavedGame.Powers" as SavedGame_Powers #EEEEEE
+class "Square" as Square #EEEEEE
+MoveStrategy <|.. AttackerStrategy
+AttackerStrategy ..> Game
+AttackerStrategy ..> Move
+BoardSight o-- Game
+BoardSight o-- Move
+BoardSight o-- Player
+BoardSight o-- Square
+BoardSight ..> PlayerColor
+BoardSight ..> Piece
+BotStyle o-- MoveStrategy
+MoveStrategy <|.. CarefulStrategy
+CarefulStrategy ..> Game
+CarefulStrategy ..> Move
+MoveStrategy <|.. CleverStrategy
+CleverStrategy ..> QuestionLevel
+CleverStrategy ..> Game
+CleverStrategy ..> Move
+ComputerPlayer ..> Question
+ComputerPlayer ..> BotStyle
+ComputerPlayer ..> AlligatorMove
+ComputerPlayer ..> Hunt
+ComputerPlayer ..> Piece
+ComputerPlayer ..> Move
+ComputerPlayer ..> Game
+ComputerPlayer ..> PowerUse
+ComputerPlayer ..> PlayerColor
+ComputerPlayer ..> Square
+GameStory_Answer o-- PlayerColor
+GameStory_Answer o-- QuestionLevel
+GameStory +-- GameStory_Answer
+GameStory_Capture o-- PlayerColor
+GameStory +-- GameStory_Capture
+GameStory_FirstSix o-- PlayerColor
+GameStory +-- GameStory_FirstSix
+GameListener <|.. GameStory
+GameStory o-- Game
+GameStory o-- Piece
+GameStory ..> PlayerColor
+GameStory ..> Player
+GameStory ..> Question
+GameStory ..> DiceRoll
+LastDuel o-- QuestionDeck
+LastDuel o-- PlayerColor
+LastDuel o-- Player
+LastDuel o-- Question
+LastDuel ..> Game
+LastDuel ..> SavedGame_Duel
+MoveStrategy ..> QuestionLevel
+MoveStrategy ..> PowerUse
+MoveStrategy ..> Game
+MoveStrategy ..> Move
+MoveStrategy <|.. NormalStrategy
+NormalStrategy ..> Game
+NormalStrategy ..> Move
+Power o-- PlayerColor
+PowerSense o-- Game
+PowerSense o-- MoveStrategy
+PowerSense ..> Move
+PowerSense ..> PowerUse
+PowerSense ..> BoardSight
+PowerSense ..> Piece
+PowerUse o-- Power
+PowerUse o-- Piece
+Powers +-- Powers_State
+Powers o-- PlayerColor
+Powers o-- Piece
+Powers ..> Game
+Powers ..> SavedGame_Powers
+Powers ..> PowerUse
+Powers ..> Power
+Powers ..> Player
+Powers ..> DiceRoll
+MoveStrategy <|.. RunnerStrategy
+RunnerStrategy ..> Game
+RunnerStrategy ..> Move
+Teams ..> PlayerColor
+Teams ..> Player
+ThousandGames ..> Game
+ThousandGames ..> PlayerColor
+ThreeMinutes_Played o-- Game
+ThreeMinutes_Played o-- GameStory
+ThreeMinutes +-- ThreeMinutes_Played
+ThreeMinutes ..> Hunt
+ThreeMinutes ..> QuestionDeck
+ThreeMinutes ..> PlayerColor
+ThreeMinutes ..> Game
+ThreeMinutes ..> Power
+ThreeMinutes ..> GameConfig_Seat
+Trace_Call o-- Trace_Part
+Trace +-- Trace_Call
+Trace +-- Trace_Part
+Trace_Step o-- Trace_Call
+Trace +-- Trace_Step
+Trace_Watcher ..> Trace_Step
+Trace +-- Trace_Watcher
+@enduml
