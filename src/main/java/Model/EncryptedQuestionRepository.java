@@ -49,6 +49,7 @@ public final class EncryptedQuestionRepository implements QuestionRepository {
     @Override
     public synchronized Question save(Question question) {
         List<Question> all = new ArrayList<>(findAll());
+        QuestionRules.check(all, question);
         Question saved;
         if (question.id() <= 0) {
             int next = all.stream().mapToInt(Question::id).max().orElse(0) + 1;

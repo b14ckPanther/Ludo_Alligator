@@ -244,7 +244,7 @@ public final class AdminHomeScreen extends NightScreen {
             g.setFont(Theme.ui(state == BankStatus.LevelState.FINE ? 500 : 700, 12.5f));
             g.setColor(switch (state) {
                 case EMPTY -> Theme.DANGER;
-                case LAST_ONE -> Theme.GOLD;
+                case LOW -> Theme.GOLD;
                 case FINE -> Theme.CHALK_DIM;
             });
             FontMetrics fm = g.getFontMetrics();

@@ -17,7 +17,7 @@ import java.util.Map;
 record BankStatus(Map<QuestionLevel, Integer> counts, int minimum) {
 
     /** How a level stands against the rule that no level may be empty. */
-    enum LevelState { EMPTY, LAST_ONE, FINE }
+    enum LevelState { EMPTY, LOW, FINE }
 
     /** The bank with the minimum of the question file. */
     static BankStatus of(Map<QuestionLevel, Integer> counts) {
@@ -77,14 +77,15 @@ record BankStatus(Map<QuestionLevel, Integer> counts, int minimum) {
 
     LevelState state(QuestionLevel level) {
         int count = count(level);
-        return count == 0 ? LevelState.EMPTY : count == 1 ? LevelState.LAST_ONE : LevelState.FINE;
+        return count == 0 ? LevelState.EMPTY : count <= QuestionRepository.MIN_PER_LEVEL ? LevelState.LOW : LevelState.FINE;
     }
 
     /** The line under a level's bar. */
     String levelNote(QuestionLevel level) {
         return switch (state(level)) {
             case EMPTY -> "Empty. Add a question.";
-            case LAST_ONE -> "Only one left";
+            case LOW -> count(level) == QuestionRepository.MIN_PER_LEVEL ? "At the minimum of " + QuestionRepository.MIN_PER_LEVEL
+                    : "Needs " + (QuestionRepository.MIN_PER_LEVEL - count(level)) + " more";
             case FINE -> percent(level) + "% of the bank";
         };
     }

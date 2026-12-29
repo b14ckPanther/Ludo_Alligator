@@ -81,11 +81,12 @@ class BankStatusTest {
     }
 
     @Test
-    void theLastQuestionOfALevelIsPointedOut() {
+    void aLevelWithTooFewQuestionsIsPointedOut() {
         BankStatus bank = bank(20, 19, 1);
-        assertEquals(BankStatus.LevelState.LAST_ONE, bank.state(QuestionLevel.HARD));
-        assertEquals("Only one left", bank.levelNote(QuestionLevel.HARD));
+        assertEquals(BankStatus.LevelState.LOW, bank.state(QuestionLevel.HARD));
+        assertEquals("Needs 9 more", bank.levelNote(QuestionLevel.HARD));
         assertEquals(BankStatus.LevelState.FINE, bank.state(QuestionLevel.EASY));
+        assertEquals("At the minimum of 10", bank(20, 10, 11).levelNote(QuestionLevel.MEDIUM));
     }
 
     @Test
