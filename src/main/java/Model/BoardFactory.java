@@ -95,6 +95,24 @@ public final class BoardFactory {
             ringCells.add(edgeOfGrid(n, t));
         }
         ringCells.add(crossTrack(offset));
+        board.setTrack(layTrack(board, ringCells));
+
+        // 2. Red's route in grid cells, then the same route turned for each color
+        List<int[]> redRoute = redRoute(difficulty, ringCells, offset, center);
+        for (PlayerColor color : PlayerColor.values()) {
+            List<Square> route = layRoute(board, color, redRoute);
+            route.get(0).mark(SquareType.START, color);
+            for (int t = 0; t < rings; t++) {
+                int[] arrow = rotate(arrowCell(t, rings, center), n, color.quadrant());
+                board.at(arrow[0], arrow[1]).mark(SquareType.ARROW, color);
+            }
+            board.setRoute(color, route);
+        }
+        return board;
+    }
+
+    /** Puts the squares of all rings on the board, one ring after the other. */
+    private static List<Square> layTrack(Board board, List<List<int[]>> ringCells) {
         List<Square> track = new ArrayList<>();
         for (int t = 0; t < ringCells.size(); t++) {
             List<Square> ring = new ArrayList<>();
@@ -106,37 +124,29 @@ public final class BoardFactory {
             board.addRing(ring);
             track.addAll(ring);
         }
-        board.setTrack(track);
+        return track;
+    }
 
-        // 2. Red's route in grid cells, then the same route turned for each color
-        List<int[]> redRoute = redRoute(difficulty, ringCells, offset, center);
-        for (PlayerColor color : PlayerColor.values()) {
-            int turns = color.quadrant();
-            List<Square> route = new ArrayList<>();
-            for (int i = 0; i < redRoute.size(); i++) {
-                int[] cell = rotate(redRoute.get(i), n, turns);
-                int fromEnd = redRoute.size() - 1 - i;
-                Square square;
-                if (fromEnd == 0) {
-                    square = new Square(cell[0], cell[1], -1);
-                    square.mark(SquareType.FINISH, color);
-                } else if (fromEnd <= HOME_SQUARES) {
-                    square = new Square(cell[0], cell[1], -1);
-                    square.mark(SquareType.HOME, color);
-                    board.put(square);
-                } else {
-                    square = board.at(cell[0], cell[1]);
-                }
-                route.add(square);
+    /** The route of this color: squares of the track, then its own home squares and its finish. */
+    private static List<Square> layRoute(Board board, PlayerColor color, List<int[]> redRoute) {
+        List<Square> route = new ArrayList<>();
+        for (int i = 0; i < redRoute.size(); i++) {
+            int[] cell = rotate(redRoute.get(i), board.size(), color.quadrant());
+            int fromEnd = redRoute.size() - 1 - i;
+            Square square;
+            if (fromEnd == 0) {
+                square = new Square(cell[0], cell[1], -1);
+                square.mark(SquareType.FINISH, color);
+            } else if (fromEnd <= HOME_SQUARES) {
+                square = new Square(cell[0], cell[1], -1);
+                square.mark(SquareType.HOME, color);
+                board.put(square);
+            } else {
+                square = board.at(cell[0], cell[1]);
             }
-            route.get(0).mark(SquareType.START, color);
-            for (int t = 0; t < rings; t++) {
-                int[] arrow = rotate(arrowCell(t, rings, center), n, turns);
-                board.at(arrow[0], arrow[1]).mark(SquareType.ARROW, color);
-            }
-            board.setRoute(color, route);
+            route.add(square);
         }
-        return board;
+        return route;
     }
 
     /** Red's whole route: track squares ring by ring, then 5 home squares and the finish. */
