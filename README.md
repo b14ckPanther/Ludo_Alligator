@@ -1,146 +1,63 @@
-<img src="docs/readme/hero.webp" alt="Ludo, by group Alligator. The eye of the alligator over the gate opens, four men walk out into the night. Four men, one board, one night." width="100%" />
+<img src="docs/readme/hero.svg" alt="Ludo, by group Alligator. The eye of the alligator over the gate opens, four men walk out into the night. Four men, one board, one night." width="100%" />
 
 <div align="center">
 
 **A Ludo game for 2 to 4 players on one computer, written in Java 17 and Swing.**<br>
 Three levels, three tables, anime scenes with voices, a question bank from the course, and an alligator that wakes up.
 
-[Play this page](#this-picture-is-a-game-you-can-play) · [Fight it here](#three-questions-against-the-alligator) · [Run it](#run-it) · [The Hunt](#the-hunt-everybody-against-one) · [The code, live](#watch-the-code-while-it-runs) · [How to play](#how-to-play) · [How it's built](#how-its-built) · [Tests](#tests-and-tests-for-the-tests) · [Team](#team)
+[See the game](#the-game-in-nine-seconds) · [Run it](#run-it) · [What your computer needs](#what-your-computer-needs) · [The Hunt](#the-hunt-everybody-against-one) · [The code, live](#watch-the-code-while-it-runs) · [How to play](#how-to-play) · [How it's built](#how-its-built) · [Tests](#tests-and-tests-for-the-tests) · [Team](#team)
 
 <sub>Software Engineering and Quality Assurance in Information Systems, University of Haifa</sub>
 
 </div>
 
-This page is a Ludo board. The red piece needs a six to leave its castle, then 56 steps to get home, and every roll takes it to the
-next chapter. It keeps the rules of the game: after two sixes in a row, the next roll is never a six.
+## The game in nine seconds
 
-<img src="docs/readme/path-1.svg" alt="The red piece rolls a six and leaves its castle" width="100%" />
+<img src="docs/readme/ludo.webp" alt="The trailer, the main menu, who starts, the three tables and the podium" width="100%" />
 
-## This picture is a game you can play
+## Run it
 
-**The picture below is a saved game.** Not a picture of one: the whole game is hidden in its colors. The last bit of every color
-carries a bit of the game, and no color changes by more than one step of 255, so nobody can see it.
+You need **Java 17 or newer**. Download `Ludo_Alligator.jar` from the
+[Releases page](https://github.com/b14ckPanther/Ludo_Alligator/releases/latest) and double-click it, or:
 
-<a href="docs/readme/play-me.png?raw=true"><img src="docs/readme/play-me.png" alt="The Easy board. Every player has three pieces home and one piece left. It is Aya's turn." width="100%" /></a>
+```
+java -jar Ludo_Alligator.jar
+```
 
-**You are Aya, the red one.** Everybody has one piece left, and everybody needs one exact number:
+From the source code: `./run.sh` on macOS and Linux, `run.bat` on Windows.
 
-| Aya (you) | Nour | Lama | Sleeman |
-|:---:|:---:|:---:|:---:|
-| **3** | 5 | 2 | 4 |
+## What your computer needs
 
-1. Click the picture and save it. Send it as a file: an app that squeezes pictures destroys the game inside.
-2. [Start the game](#run-it) and drop the picture on the main menu, or press **Ctrl+O** (**Cmd+O** on a Mac).
-3. Roll.
+| | Minimum | Better |
+|---|---|---|
+| Operating system | Windows 10, macOS 12 or a 64-bit Linux desktop | Windows 11, macOS 14 or newer |
+| Java | 17 (JRE or JDK) | 21 |
+| Processor | 2 cores, 1.6 GHz | 4 cores, 2.5 GHz |
+| Memory | 8 GB RAM; the game itself takes about 1 to 1.3 GB | 16 GB RAM |
+| Screen | 1280 × 720 | 1920 × 1080 or a Retina screen |
+| Disk | 500 MB (the jar is about 405 MB, most of it films) | |
 
-We let the code finish this game 20,000 times. Aya came in first in 34% of them. Go and be one of those.
+**A weaker computer? The game sets itself up.** Graphics is on **Auto** from the first start: the game measures how fast the main menu is
+really drawn, and remembers the answer for the next time. You can change it in **Options → Graphics**:
 
-You can make your own: pause any game and choose **Save as a picture**.
-
-<img src="docs/readme/path-2.svg" alt="The red piece rolls a six" width="100%" />
-
-## Three questions against the alligator
-
-<img src="docs/readme/bite.webp" alt="The view out of the mouth of the alligator. The jaws close." width="100%" />
-
-In the Hunt, all players stand together against the alligator. A right answer wounds it, a wrong one lets it bite. The closer you are, the harder the
-question and the bigger the wound. Against one player its life is 6, and that's what
-these three rounds are worth: 1 + 2 + 3. No program, no download. **Click your answer.**
-
-### Round 1: it's far away. Easy, worth 1 hit
-
-You fixed a bug. What stops it from coming back?
+| Graphics | What you see |
+|---|---|
+| **Auto** (from the start) | Everything. If the computer is too slow, only the big backgrounds stand still; the scenes, the films and the game stay the same |
+| **High** | Always everything, without measuring |
+| **Low** | The least work: no moving backgrounds, scenes, sparks or frosted glass, and short animations |
 
 <details>
-<summary><b>A.</b> A comment that says it's fixed</summary>
+<summary><b>If something is odd</b></summary>
 
-> **Snap.** It bites. One of your pieces is gone. Close this answer and try another one.
-
-</details>
-<details>
-<summary><b>B.</b> A test that fails without the fix</summary>
-
-> **One hit.** It turns its head and starts to walk.
-
-### Round 2: it lies on the next side. Medium, worth 2 hits
-
-One `if`, no `else`. How many tests do you need, at least, to go both ways?
-
-<details>
-<summary><b>A.</b> 1</summary>
-
-> **Snap.** It bites. One of your pieces is gone. Close this answer and try another one.
+- **Fullscreen** on every start. **F11** (Control-Command-F on macOS) or **Options → Display** changes to a window.
+- **The trailer** plays on Windows, Apple Silicon Macs and Linux with video codecs. Hold **Space** to skip it. Where it can't play, the game
+  goes straight to the loading screen; `java -Dludo.intro=false -jar Ludo_Alligator.jar` does the same.
+- **macOS** may say the jar is from an unidentified developer: right-click it, choose **Open** and confirm once.
+- **No sound:** `java -Dsound=off -jar Ludo_Alligator.jar`.
+- The game keeps its files in a `data` folder next to the jar, or in `Ludo_Alligator/data` in your home folder if it can't write there. If it can't
+  start, it says why in a window and in `data/error.log`.
 
 </details>
-<details>
-<summary><b>B.</b> 2</summary>
-
-> **Two hits.** One test goes into the `if`, the other one passes by. Now it's angry, and it comes to your side.
-
-### Round 3: you stand on its side. Hard, worth 3 hits
-
-Every line is covered and every test is green. What do you still not know?
-
-<details>
-<summary><b>A.</b> Which lines the tests ran</summary>
-
-> **Snap.** It bites. One of your pieces is gone. Close this answer and try another one.
-
-</details>
-<details>
-<summary><b>B.</b> How many tests there are</summary>
-
-> **Snap.** It bites. One of your pieces is gone. Close this answer and try another one.
-
-</details>
-<details>
-<summary><b>C.</b> If a test would notice a wrong line</summary>
-
-> **Three hits. The alligator is down.**
->
-> A line can run without anybody looking at its result. That's why we change our own rules on purpose, 1,665 times, and count how often a test complains: 1,592 times, 96%.
-
-<img src="docs/readme/final-fight.webp" alt="The four men in front of the chained alligator" width="100%" />
-
-You won. In the real Hunt it walks, dives, breaks the board and climbs out of the window.
-
-</details>
-<details>
-<summary><b>D.</b> If the code compiles</summary>
-
-> **Snap.** It bites. One of your pieces is gone. Close this answer and try another one.
-
-</details>
-
-</details>
-<details>
-<summary><b>C.</b> 3</summary>
-
-> **Snap.** It bites. One of your pieces is gone. Close this answer and try another one.
-
-</details>
-<details>
-<summary><b>D.</b> 4</summary>
-
-> **Snap.** It bites. One of your pieces is gone. Close this answer and try another one.
-
-</details>
-
-</details>
-<details>
-<summary><b>C.</b> A new branch</summary>
-
-> **Snap.** It bites. One of your pieces is gone. Close this answer and try another one.
-
-</details>
-<details>
-<summary><b>D.</b> A longer password</summary>
-
-> **Snap.** It bites. One of your pieces is gone. Close this answer and try another one.
-
-</details>
-
-<img src="docs/readme/path-3.svg" alt="The red piece rolls a five" width="100%" />
 
 ## Three tables, three levels
 
@@ -163,47 +80,9 @@ opponent, and it goes back to its castle.
 | **A move is** | the step die | step × (Boost − 1) | step × (UltraBoost − 1) |
 | **Questions, surprises** | none | 6 and 2 | 9 and 3 |
 
-<img src="docs/readme/ludo.gif" alt="The trailer, the main menu, who starts, the three tables and the podium" width="100%" />
-
-### Run it
-
-You need **Java 17 or newer**. Download `Ludo_Alligator.jar` from the
-[Releases page](https://github.com/b14ckPanther/Ludo_Alligator/releases/latest) and double-click it, or:
-
-```
-java -jar Ludo_Alligator.jar
-```
-
-From the source code: `./run.sh` on macOS and Linux, `run.bat` on Windows.
-
-<details>
-<summary><b>What your computer needs, and what to do if something is odd</b></summary>
-
-| | Minimum | Better |
-|---|---|---|
-| Operating system | Windows 10, macOS 12 or a 64-bit Linux desktop | Windows 11, macOS 14 or newer |
-| Java | 17 (JRE or JDK) | 21 |
-| Processor | 2 cores, 1.6 GHz | 4 cores, 2.5 GHz |
-| Memory | 8 GB RAM; the game itself takes about 1 to 1.3 GB | 16 GB RAM |
-| Screen | 1280 × 720 | 1920 × 1080 or a Retina screen |
-| Disk | 500 MB (the jar is about 405 MB, most of it films) | |
-
-- **Fullscreen** on every start. **F11** (Control-Command-F on macOS) or **Options → Display** changes to a window.
-- **Slow computer?** The game notices by itself in the main menu and lets the big backgrounds stand still. **Options → Graphics → Low** does even less.
-- **The trailer** plays on Windows, Apple Silicon Macs and Linux with video codecs. Hold **Space** to skip it. Where it can't play, the game
-  goes straight to the loading screen; `java -Dludo.intro=false -jar Ludo_Alligator.jar` does the same.
-- **macOS** may say the jar is from an unidentified developer: right-click it, choose **Open** and confirm once.
-- **No sound:** `java -Dsound=off -jar Ludo_Alligator.jar`.
-- The game keeps its files in a `data` folder next to the jar, or in `Ludo_Alligator/data` in your home folder if it can't write there. If it can't
-  start, it says why in a window and in `data/error.log`.
-
-</details>
-
-<img src="docs/readme/path-4.svg" alt="The red piece rolls a six" width="100%" />
-
 ## Every color has a guardian
 
-<img src="docs/readme/guardians.webp" alt="Red, the phoenix: a captured piece loses only half of its way. Green, the dragon: nobody can capture the piece you choose. Yellow, the fox: roll again if you don't like the number. Blue, the shark: a piece in front of you loses half of its way." width="100%" />
+<img src="docs/readme/guardians.svg" alt="Red, the phoenix: a captured piece loses only half of its way. Green, the dragon: nobody can capture the piece you choose. Yellow, the fox: roll again if you don't like the number. Blue, the shark: a piece in front of you loses half of its way." width="100%" />
 
 Every color has its own man, its own voice and its own guardian. Turn on **Powers** in a new game, and your first six brings you the power of
 your guardian. You can use it once. More ways to play, all of them switches on the same screen, all of them off until you want them:
@@ -218,9 +97,9 @@ your guardian. You can use it once. More ways to play, all of them switches on t
 **Blitz** is a short game: two pieces each and ten seconds a turn. The **computer players** have five characters: normal, the attacker, the careful one,
 the runner and the clever one.
 
-<img src="docs/readme/path-5.svg" alt="The red piece rolls a six" width="100%" />
-
 ## The Hunt: everybody against one
+
+<img src="docs/readme/bite.svg" alt="The view out of the mouth of the alligator. The jaws close." width="100%" />
 
 <img src="docs/readme/hunt.webp" alt="The Hunt: four men in front of the alligator" width="100%" />
 
@@ -234,8 +113,6 @@ A whole second game. One to four players, two pieces each, one alligator that li
 - **It doesn't stay in the window.** No picture here. See for yourself.
 
 <img src="docs/readme/clock.webp" alt="A big clock over the board: turn back time" width="100%" />
-
-<img src="docs/readme/path-6.svg" alt="The red piece rolls a five" width="100%" />
 
 ## Watch the code while it runs
 
@@ -266,8 +143,6 @@ You can watch it in the game: **Ctrl+J** (**Cmd+J** on a Mac), then **T**. And a
 <td width="50%"><h3>Your game becomes a manga</h3>When the game is over, press <b>Manga page</b>.<br><br>The game remembers your first six, the capture that hurt the most, the hardest question you got right and who won. It draws them as a page that you can save.<br><br>Nothing on it is made up. This one is from a game of 28/12/2026, played in Hebrew. The page speaks the language of your game.</td>
 </tr>
 </table>
-
-<img src="docs/readme/path-7.svg" alt="The red piece rolls a six" width="100%" />
 
 ## How to play
 
@@ -346,8 +221,6 @@ break this is refused and the row says why.
 
 </details>
 
-<img src="docs/readme/path-8.svg" alt="The red piece rolls a six" width="100%" />
-
 ## How it's built
 
 **MVC, one package per layer.** `Model` holds the rules and knows nothing about windows, `View` shows them, `Controller` connects the two. A game can be played to
@@ -417,8 +290,6 @@ dist/           the runnable jar, made by the build scripts (not in git)
 - With Maven: `mvn package` (the jar is written to `target/Ludo_Alligator.jar`, with JavaFX for the system that builds it)
 
 </details>
-
-<img src="docs/readme/path-9.svg" alt="The red piece rolls a five" width="100%" />
 
 ## Tests, and tests for the tests
 
@@ -501,8 +372,6 @@ dist/           the runnable jar, made by the build scripts (not in git)
 
 </details>
 
-<img src="docs/readme/path-10.svg" alt="The red piece rolls a six" width="100%" />
-
 ## Documents
 
 | Iteration | Documents |
@@ -535,8 +404,6 @@ dist/           the runnable jar, made by the build scripts (not in git)
 
 </details>
 
-<img src="docs/readme/path-11.svg" alt="The red piece rolls a five and is home" width="100%" />
-
 ## Team
 
 | | | |
@@ -546,8 +413,10 @@ dist/           the runnable jar, made by the build scripts (not in git)
 | **Lama Zbedat** | Yellow | [lzbedat3](https://github.com/lzbedat3) |
 | **Sleeman Eketeh** | Blue | [sleemangh2-code](https://github.com/sleemangh2-code) |
 
+## AI assistance
+
 This project was developed with the help of **Claude Code** (Anthropic), an AI coding agent. We used it as a tool alongside our own work on design, code, tests and
 documentation; every change was reviewed and approved by a team member through a pull request before it was merged. The boards, pieces and guardians were made
 with Blender, the films and voices with ElevenLabs.
 
-<img src="docs/readme/end.webp" alt="The alligator sleeps in front of the gate, next to four lanterns: red, green, yellow and blue. You made it home. The quarter sleeps, the board is still on the table." width="100%" />
+<img src="docs/readme/end.svg" alt="The alligator sleeps in front of the gate, next to four lanterns: red, green, yellow and blue. You made it home. The quarter sleeps, the board is still on the table." width="100%" />
