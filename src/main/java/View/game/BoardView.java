@@ -65,6 +65,8 @@ public final class BoardView extends JComponent {
     private double cell;
     /** From squares to pixels. The board is seen at an angle. */
     private Projection projection = Projection.flat(0, 0, 1);
+    /** How the screen lies when no camera moves and nothing shakes. */
+    private AffineTransform rest = new AffineTransform();
     /** The picture of the board and everything on it. */
     private final DamascusBoard damascus;
     /** The board of iteration 3 while it is seen instead, else null. */
@@ -617,6 +619,11 @@ public final class BoardView extends JComponent {
         return projection.cell(gx, gy);
     }
 
+    /** How the screen lies when no camera moves and nothing shakes. */
+    AffineTransform atRest() {
+        return rest;
+    }
+
     /** A shape in squares, as it lies on the board. */
     Shape lay(Shape shape) {
         return projection.lay(shape);
@@ -740,6 +747,19 @@ public final class BoardView extends JComponent {
         return result;
     }
 
+    /** The same for the whole track in one go: the squares that have pieces, with their pieces. */
+    Map<Square, List<Piece>> piecesOnTrack() {
+        Piece walking = walking();
+        Map<Square, List<Piece>> result = new IdentityHashMap<>();
+        for (Piece piece : table.pieces()) {
+            int at = shown.get(piece);
+            if (piece != walking && at >= 0 && at < board.finishIndex()) {
+                result.computeIfAbsent(table.square(piece, at), s -> new ArrayList<>()).add(piece);
+            }
+        }
+        return result;
+    }
+
     // ------------------------------------------------------------------ painting
 
     /** Draws the board once more, with everything the first turn needs, before it is seen. */
@@ -757,6 +777,7 @@ public final class BoardView extends JComponent {
     protected void paintComponent(Graphics g0) {
         Graphics2D g = Theme.quality(g0);
         AffineTransform flat = g.getTransform();
+        rest = flat;
         layoutBoard();
         if (old != null) {
             paintOld(g);

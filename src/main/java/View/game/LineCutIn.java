@@ -92,7 +92,7 @@ final class LineCutIn extends JComponent {
     static void prepare() {
         for (Line line : Line.values()) {
             for (String word : line.words) {
-                CaptureCutIn.word(word);
+                CaptureCutIn.keepWord(word);
             }
         }
         Sfx.get().loadClips(clips());
@@ -130,6 +130,7 @@ final class LineCutIn extends JComponent {
         after = done;
         time = 0;
         slammed = false;
+        CaptureCutIn.open("attack", who);
         behind = CaptureCutIn.pictureOf(this, under);
         setOpaque(behind != null);
         setVisible(true);
@@ -167,6 +168,7 @@ final class LineCutIn extends JComponent {
         Sfx.get().stopClips();
         setVisible(false);
         behind = null;
+        CaptureCutIn.rest();
         Memory.tidy(1000);
     }
 

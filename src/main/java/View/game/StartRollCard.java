@@ -8,6 +8,7 @@ import View.ui.GlowAtlas;
 import View.ui.Kept;
 import View.ui.Quality;
 import View.ui.Sfx;
+import View.ui.SoftShapes;
 import View.ui.StillFrame;
 import View.ui.Theme;
 import View.ui.Words;
@@ -190,6 +191,7 @@ final class StartRollCard extends JComponent {
         // the game doesn't show the gate and the seats of the setup any more
         Kept.letGo("start/");
         Kept.letGo("seat/");
+        GlowAtlas.letGo();
     }
 
     /** "Aya and Nour", "Aya, Nour and Lama". */
@@ -408,8 +410,7 @@ final class StartRollCard extends JComponent {
         double air = flying ? Math.abs(Math.sin(left * Math.PI * 2.5)) * left * h * 0.30 : 0;
         double cy = h * 0.115;
         double shadow = size * (1.02 - 0.5 * air / h);
-        g.setColor(new Color(0, 0, 0, (int) (120 - Math.min(70, air))));
-        g.fill(new Ellipse2D.Double(-shadow / 2, cy + size * 0.36, shadow, size * 0.22));
+        SoftShapes.disc(g, Color.BLACK, (int) (120 - Math.min(70, air)) / 255.0, 0, cy + size * 0.47, shadow / 2, size * 0.11);
         BufferedImage die = DamascusArt.small(flying ? dieName(left, landing) : dieName(0, number == null ? 0 : number));
         double d = size * 1.5 / die.getWidth();
         g.drawImage(die, new AffineTransform(d, 0, 0, d, -size * 0.75, cy - air - size * 0.75), null);

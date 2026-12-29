@@ -97,6 +97,7 @@ final class TeamScene extends JComponent {
         men = players;
         time = 0;
         soundsPlayed = 0;
+        players.forEach(player -> CaptureCutIn.open("attack", player.color()));
         behind = CaptureCutIn.pictureOf(this, under);
         setVisible(true);
         next = () -> {
@@ -156,6 +157,7 @@ final class TeamScene extends JComponent {
         leftHalf.clear();
         rightHalf.clear();
         setVisible(false);
+        CaptureCutIn.rest();
         Memory.tidy(1000);
     }
 

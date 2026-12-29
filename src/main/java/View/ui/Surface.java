@@ -8,10 +8,12 @@ import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.LayoutManager;
 import java.awt.Shape;
+import java.util.Arrays;
 
 /** Rounded see-through panel with a thin border. Used as a card behind content. */
 public class Surface extends JPanel {
     private final int radius;
+    private final StillFrame still = new StillFrame();
     private Color tint;
 
     public Surface(LayoutManager layout, int radius) {
@@ -28,6 +30,10 @@ public class Surface extends JPanel {
 
     @Override
     protected void paintComponent(Graphics g0) {
+        still.paint(g0, getWidth(), getHeight(), Arrays.asList(tint, Quality.low()), this::paintPlate);
+    }
+
+    private void paintPlate(Graphics2D g0) {
         Graphics2D g = Theme.quality(g0);
         int w = getWidth();
         int h = getHeight();

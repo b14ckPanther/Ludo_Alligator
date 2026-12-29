@@ -1,6 +1,7 @@
 package View.game;
 
 import View.ui.Anim;
+import View.ui.SoftShapes;
 import View.ui.Theme;
 import View.ui.Words;
 
@@ -202,8 +203,7 @@ final class BoardEffects {
             Point2D.Double at = view.at(p[0], p[1]);
             double cell = view.cellAt(p[0], p[1]);
             double r = cell * 0.3 * (0.3 + 0.7 * k);
-            g.setColor(Theme.alpha(c, (float) (0.2 * k * k)));
-            g.fill(new Ellipse2D.Double(at.x - r, at.y - cell * 0.3 - r, r * 2, r * 2));
+            SoftShapes.disc(g, c, 0.2 * k * k, at.x, at.y - cell * 0.3, r, r);
         }
     }
 
@@ -249,8 +249,7 @@ final class BoardEffects {
                 }
                 case Spark.DUST -> {
                     double r = cell * s.size * (0.6 + 1.3 * k) / 2;
-                    g.setColor(Theme.alpha(s.color, (float) (0.5 * (1 - k))));
-                    g.fill(new Ellipse2D.Double(x - r, y - r, r * 2, r * 2));
+                    SoftShapes.disc(g, s.color, 0.5 * (1 - k), x, y, r, r);
                 }
                 default -> {
                     double e = Anim.Ease.OUT_CUBIC.apply(k);

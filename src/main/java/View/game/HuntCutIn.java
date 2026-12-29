@@ -95,7 +95,7 @@ final class HuntCutIn extends JComponent {
     /** Makes the words and reads the voices, so the first scene starts at once. Slow: not on the Swing thread. */
     static void prepare() {
         for (PlayerColor color : PlayerColor.values()) {
-            CaptureCutIn.word(line(color));
+            CaptureCutIn.keepWord(line(color));
         }
         Sfx.get().loadClips(clips());
     }
@@ -134,6 +134,8 @@ final class HuntCutIn extends JComponent {
         time = 0;
         soundsPlayed = 0;
         movie = new Movie(scene.picturesPath());
+        CaptureCutIn.open("attack", who);
+        CaptureCutIn.open("shock", who);
         behind = CaptureCutIn.pictureOf(this, under);
         setOpaque(behind != null);
         setVisible(true);
@@ -168,6 +170,7 @@ final class HuntCutIn extends JComponent {
         Sfx.get().stopClips();
         setVisible(false);
         behind = null;
+        CaptureCutIn.rest();
         Memory.tidy(1000);
     }
 

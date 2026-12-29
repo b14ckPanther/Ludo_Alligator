@@ -43,6 +43,7 @@ import java.util.List;
 import java.awt.geom.AffineTransform;
 import java.awt.image.BufferedImage;
 import java.awt.LinearGradientPaint;
+import java.awt.RenderingHints;
 
 /**
  * First screen of the game. From here the player starts a new game (P-SET-1),
@@ -475,6 +476,8 @@ public final class HomeScreen extends Screen {
                     gl.setPaint(new LinearGradientPaint(at, 0, at + 110, 40, new float[]{0f, 0.5f, 1f},
                             new Color[]{new Color(255, 255, 255, 0), new Color(255, 255, 255, 150),
                                 new Color(255, 255, 255, 0)}));
+                    // the sides of this box lie on whole pixels, so it needs no smooth edges
+                    gl.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
                     gl.fillRect((int) at - 40, 0, 240, getHeight());
                 }
                 gl.dispose();

@@ -95,7 +95,7 @@ final class FilmScene extends JComponent {
         movie = new Movie(film.picturesPath());
         Thread sound = new Thread(() -> {
             Sfx.get().loadClips(List.of(film.clip()));
-            film.lines().forEach(line -> CaptureCutIn.word(line.text()));
+            film.lines().forEach(line -> CaptureCutIn.keepWord(line.text()));
         }, "film-sound");
         sound.setDaemon(true);
         sound.start();

@@ -3,6 +3,7 @@ package View.ui;
 import java.awt.AlphaComposite;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
+import java.awt.geom.AffineTransform;
 import java.awt.image.BufferedImage;
 import java.util.IdentityHashMap;
 import java.util.Map;
@@ -58,7 +59,41 @@ public final class GlowAtlas {
         if (x2 <= x1 || y2 <= y1) {
             return;
         }
+        Object before = asItIs(g);
         g.drawImage(atlas, x1, y1, x2, y2, sx, sy, sx + cell, sy + cell, null);
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, before);
+    }
+
+    /** Lets go of the lights of the screens that were left. A light that is used again is made again at once. */
+    public static synchronized void letGo() {
+        MADE.clear();
+    }
+
+    /** Like {@link #draw}, but exactly at this place and in this size, for small lights that move slowly. */
+    public void drawExactly(Graphics2D g, double x, double y, double w, double h, double alpha) {
+        int level = (int) Math.round(Math.max(0, Math.min(1, alpha)) * (LEVELS - 1));
+        if (level <= 0 || w <= 0 || h <= 0) {
+            return;
+        }
+        int sx = (level % GRID) * cell;
+        int sy = (level / GRID) * cell;
+        AffineTransform still = g.getTransform();
+        Object before = asItIs(g);
+        g.translate(x, y);
+        g.scale(w / cell, h / cell);
+        g.drawImage(atlas, 0, 0, cell, cell, sx, sy, sx + cell, sy + cell, null);
+        g.setTransform(still);
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, before);
+    }
+
+    /**
+     * Lights are soft already, so {@code g} copies them without smoothing them again: nobody sees a difference, and
+     * on a Mac the graphics card then gets all of them in one go. Returns the setting to put back afterwards.
+     */
+    public static Object asItIs(Graphics2D g) {
+        Object before = g.getRenderingHint(RenderingHints.KEY_INTERPOLATION);
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+        return before == null ? RenderingHints.VALUE_INTERPOLATION_BILINEAR : before;
     }
 
     /**

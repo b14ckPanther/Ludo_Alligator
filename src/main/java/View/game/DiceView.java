@@ -1,5 +1,6 @@
 package View.game;
 
+import View.ui.DrawnOnce;
 import View.ui.OldLook;
 import View.ui.Quality;
 import Model.DiceRoll;
@@ -9,6 +10,7 @@ import Model.Trace;
 import View.ui.Anim;
 import View.ui.PowerArt;
 import View.ui.Sfx;
+import View.ui.SoftShapes;
 import View.ui.Theme;
 import View.ui.Words;
 
@@ -32,6 +34,7 @@ import java.awt.geom.Ellipse2D;
 import java.awt.geom.Point2D;
 import java.awt.geom.RoundRectangle2D;
 import java.awt.image.BufferedImage;
+import java.util.List;
 import java.util.Random;
 
 /**
@@ -63,6 +66,8 @@ public final class DiceView extends JComponent {
     private boolean blank = true;
     private double tumble;
     private double settle = 1;
+    /** The light behind the dice while they can be thrown. */
+    private final DrawnOnce light = new DrawnOnce();
     private boolean armed;
     /** The die is not here: it flies through the window. */
     private boolean gone;
@@ -264,8 +269,12 @@ public final class DiceView extends JComponent {
 
         if (armed) {
             double pulse = 0.5 + 0.5 * Math.sin(System.nanoTime() / 1e9 * 4);
-            g.setColor(Theme.alpha(armColor, (float) (0.10 + 0.12 * pulse + (hover ? 0.1 : 0))));
-            g.fill(new RoundRectangle2D.Double(x - 14, y - 14, total + 28, size + 28, size * 0.5, size * 0.5));
+            RoundRectangle2D round = new RoundRectangle2D.Double(x - 14, y - 14, total + 28, size + 28, size * 0.5, size * 0.5);
+            Color color = armColor;
+            light.paint(g, g.getTransform(), List.of(round, color.getRGB()), round, 0.10 + 0.12 * pulse + (hover ? 0.1 : 0), p -> {
+                p.setColor(color);
+                p.fill(round);
+            });
         }
         if (guest != null) {
             // the fox sits next to the dice while it tricks them
@@ -311,8 +320,7 @@ public final class DiceView extends JComponent {
         double w = size * 1.72;
         double jump = Math.abs(Math.sin(tumble * Math.PI * 2.5)) * tumble * size * 0.45;
         double s = size * (1.1 - jump / size * 0.5);
-        g.setColor(new Color(0, 0, 0, 100));
-        g.fill(new Ellipse2D.Double(cx - s * 0.5, cy + size * 0.36, s, size * 0.2));
+        SoftShapes.disc(g, Color.BLACK, 100 / 255.0, cx, cy + size * 0.46, s * 0.5, size * 0.1);
         g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
         g.drawImage(picture, new AffineTransform(w / picture.getWidth(), 0, 0, w / picture.getWidth(),
                 cx - w / 2, cy - jump - w / 2), null);

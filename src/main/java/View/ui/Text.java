@@ -194,11 +194,18 @@ public final class Text {
         bar.setUI(new BasicScrollBarUI() {
             @Override protected void paintTrack(Graphics g, javax.swing.JComponent c, Rectangle r) { }
 
+            private final StillFrame thumb = new StillFrame();
+
             @Override protected void paintThumb(Graphics g0, javax.swing.JComponent c, Rectangle r) {
-                Graphics2D g = Theme.quality(g0);
-                g.setColor(isThumbRollover() ? Theme.alpha(Theme.CHALK, 0.4f) : Theme.alpha(Theme.CHALK, 0.18f));
-                g.fill(new RoundRectangle2D.Double(r.x + 2, r.y + 2, r.width - 4, r.height - 4, 6, 6));
-                g.dispose();
+                Graphics gr = g0.create();
+                gr.translate(r.x, r.y);
+                thumb.paint(gr, r.width, r.height, isThumbRollover(), still -> {
+                    Graphics2D g = Theme.quality(still);
+                    g.setColor(isThumbRollover() ? Theme.alpha(Theme.CHALK, 0.4f) : Theme.alpha(Theme.CHALK, 0.18f));
+                    g.fill(new RoundRectangle2D.Double(2, 2, r.width - 4, r.height - 4, 6, 6));
+                    g.dispose();
+                });
+                gr.dispose();
             }
 
             // a long list still has a thumb that can be seen and grabbed
