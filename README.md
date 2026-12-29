@@ -1,297 +1,395 @@
+<img src="docs/readme/hero.webp" alt="Ludo, by group Alligator. The eye of the alligator over the gate opens, four men walk out into the night. Four men, one board, one night." width="100%" />
+
 <div align="center">
 
-<img src="docs/readme/title.svg" alt="Ludo – Group Alligator. Four men, one board, one night in old Damascus." width="100%" />
+**A Ludo game for 2 to 4 players on one computer, written in Java 17 and Swing.**<br>
+Three levels, three tables, anime scenes with voices, a question bank from the course, and an alligator that wakes up.
 
-A desktop Ludo game for 2 to 4 players on one computer, in Java 17 and Swing. It takes place in old Damascus:
-three tables, anime scenes with voices, a question bank from the course, surprises and computer players.
+[Play this page](#this-picture-is-a-game-you-can-play) · [Fight it here](#three-questions-against-the-alligator) · [Run it](#run-it) · [The Hunt](#the-hunt-everybody-against-one) · [The code, live](#watch-the-code-while-it-runs) · [How to play](#how-to-play) · [How it's built](#how-its-built) · [Tests](#tests-and-tests-for-the-tests) · [Team](#team)
 
-[Run it](#run-it) · [How to play](#how-to-play) · [Gallery](#gallery) · [How it's built](#how-its-built) · [Testing](#testing) · [Team](#team)
-
-[![Jar check](https://github.com/b14ckPanther/Ludo_Alligator/actions/workflows/jar-check.yml/badge.svg)](https://github.com/b14ckPanther/Ludo_Alligator/actions/workflows/jar-check.yml)
-
-![Java](https://img.shields.io/badge/Java-17-06171B?style=flat-square)
-![Swing](https://img.shields.io/badge/UI-Swing-06171B?style=flat-square)
-![JavaFX](https://img.shields.io/badge/JavaFX-21_(intro_video)-06171B?style=flat-square)
-![JUnit](https://img.shields.io/badge/JUnit_5-478_tests-1DB36B?style=flat-square)
-![Platforms](https://img.shields.io/badge/runs_on-Windows_·_macOS_·_Linux-FFC94A?style=flat-square)
-
-Course project for *Software Engineering and Quality Assurance in Information Systems*, University of Haifa.
+<sub>Software Engineering and Quality Assurance in Information Systems, University of Haifa</sub>
 
 </div>
 
----
+This page is a Ludo board. The red piece needs a six to leave its castle, then 56 steps to get home, and every roll takes it to the
+next chapter. It keeps the rules of the game: after two sixes in a row, the next roll is never a six.
 
-## The game
+<img src="docs/readme/path-1.svg" alt="The red piece rolls a six and leaves its castle" width="100%" />
 
-You start with four pieces in your castle. Roll a six to bring one out, go round the board and bring all four
-home before anyone else. Land on an opponent and it goes back to its castle.
+## This picture is a game you can play
 
-Every launch opens with a short trailer (hold **Space** to skip it), then the loading screen, then the main menu.
-From there you pick the players, people or computers, and one of three boards:
+**The picture below is a saved game.** Not a picture of one: the whole game is hidden in its colors. The last bit of every color
+carries a bit of the game, and no color changes by more than one step of 255, so nobody can see it.
 
-| | Easy | Medium | Hard |
-|---|---|---|---|
-| Board | 52 squares, 1 ring | 116 squares, 2 rings | 188 squares, 3 rings |
-| Safe squares | 4 | 8 | 12 |
-| Dice | step die | step die + Boost die (1–3) | step die + UltraBoost die (1–6) |
-| A move is | the step die | step × (Boost − 1) | step × (UltraBoost − 1) |
-| Questions and surprises | none | 6 questions, 2 surprises | 9 questions, 3 surprises |
+<a href="docs/readme/play-me.png?raw=true"><img src="docs/readme/play-me.png" alt="The Easy board. Every player has three pieces home and one piece left. It is Aya's turn." width="100%" /></a>
 
-**Status:** the game is complete: all three levels, three tables, questions, surprises, Double Blocks,
-computer players, sound, the intro trailer, game history and the admin area for the question bank.
+**You are Aya, the red one.** Everybody has one piece left, and everybody needs one exact number:
 
-## Gallery
+| Aya (you) | Nour | Lama | Sleeman |
+|:---:|:---:|:---:|:---:|
+| **3** | 5 | 2 | 4 |
 
-<img src="docs/readme/ludo.gif" alt="The trailer, the main menu, who starts, the three tables and the podium" width="100%" />
+1. Click the picture and save it. Send it as a file: an app that squeezes pictures destroys the game inside.
+2. [Start the game](#run-it) and drop the picture on the main menu, or press **Ctrl+O** (**Cmd+O** on a Mac).
+3. Roll.
+
+We let the code finish this game 20,000 times. Aya came in first in 34% of them. Go and be one of those.
+
+You can make your own: pause any game and choose **Save as a picture**.
+
+<img src="docs/readme/path-2.svg" alt="The red piece rolls a six" width="100%" />
+
+## Three questions against the alligator
+
+<img src="docs/readme/bite.webp" alt="The view out of the mouth of the alligator. The jaws close." width="100%" />
+
+In the Hunt, all players stand together against the alligator. A right answer wounds it, a wrong one lets it bite. The closer you are, the harder the
+question and the bigger the wound. Against one player its life is 6, and that's what
+these three rounds are worth: 1 + 2 + 3. No program, no download. **Click your answer.**
+
+### Round 1: it's far away. Easy, worth 1 hit
+
+You fixed a bug. What stops it from coming back?
+
+<details>
+<summary><b>A.</b> A comment that says it's fixed</summary>
+
+> **Snap.** It bites. One of your pieces is gone. Close this answer and try another one.
+
+</details>
+<details>
+<summary><b>B.</b> A test that fails without the fix</summary>
+
+> **One hit.** It turns its head and starts to walk.
+
+### Round 2: it lies on the next side. Medium, worth 2 hits
+
+One `if`, no `else`. How many tests do you need, at least, to go both ways?
+
+<details>
+<summary><b>A.</b> 1</summary>
+
+> **Snap.** It bites. One of your pieces is gone. Close this answer and try another one.
+
+</details>
+<details>
+<summary><b>B.</b> 2</summary>
+
+> **Two hits.** One test goes into the `if`, the other one passes by. Now it's angry, and it comes to your side.
+
+### Round 3: you stand on its side. Hard, worth 3 hits
+
+Every line is covered and every test is green. What do you still not know?
+
+<details>
+<summary><b>A.</b> Which lines the tests ran</summary>
+
+> **Snap.** It bites. One of your pieces is gone. Close this answer and try another one.
+
+</details>
+<details>
+<summary><b>B.</b> How many tests there are</summary>
+
+> **Snap.** It bites. One of your pieces is gone. Close this answer and try another one.
+
+</details>
+<details>
+<summary><b>C.</b> If a test would notice a wrong line</summary>
+
+> **Three hits. The alligator is down.**
+>
+> A line can run without anybody looking at its result. That's why we change our own rules on purpose, 1,665 times, and count how often a test complains: 1,592 times, 96%.
+
+<img src="docs/readme/final-fight.webp" alt="The four men in front of the chained alligator" width="100%" />
+
+You won. In the real Hunt it walks, dives, breaks the board and climbs out of the window.
+
+</details>
+<details>
+<summary><b>D.</b> If the code compiles</summary>
+
+> **Snap.** It bites. One of your pieces is gone. Close this answer and try another one.
+
+</details>
+
+</details>
+<details>
+<summary><b>C.</b> 3</summary>
+
+> **Snap.** It bites. One of your pieces is gone. Close this answer and try another one.
+
+</details>
+<details>
+<summary><b>D.</b> 4</summary>
+
+> **Snap.** It bites. One of your pieces is gone. Close this answer and try another one.
+
+</details>
+
+</details>
+<details>
+<summary><b>C.</b> A new branch</summary>
+
+> **Snap.** It bites. One of your pieces is gone. Close this answer and try another one.
+
+</details>
+<details>
+<summary><b>D.</b> A longer password</summary>
+
+> **Snap.** It bites. One of your pieces is gone. Close this answer and try another one.
+
+</details>
+
+<img src="docs/readme/path-3.svg" alt="The red piece rolls a five" width="100%" />
+
+## Three tables, three levels
+
+Four pieces in your castle. A six brings one out, then once round the board, and all four home before anybody else. Land on an
+opponent, and it goes back to its castle.
 
 <table>
 <tr>
-<td width="50%"><img src="docs/readme/home.webp" alt="The main menu: four men walk through the gate of an old Damascus quarter" width="100%"><br><b>Home.</b> Four men, one board, one night in the old city.</td>
-<td width="50%"><img src="docs/readme/setup.webp" alt="The setup screen with four seat cards, three levels and three tables" width="100%"><br><b>New game.</b> A seat per player, then the level and the table.</td>
-</tr>
-<tr>
-<td><img src="docs/readme/who-starts.webp" alt="Four cards with a die each; Sleeman rolled the highest number" width="100%"><br><b>Who starts.</b> Everyone rolls, the highest number begins.</td>
-<td><img src="docs/readme/capture.webp" alt="A capture scene in a band over the board" width="100%"><br><b>Captures.</b> The attacker talks and their piece breaks the other one.</td>
-</tr>
-<tr>
-<td><img src="docs/readme/courtyard.webp" alt="The Courtyard table at night with glass lanterns" width="100%"><br><b>Courtyard.</b> An old courtyard at night, with lanterns of colored glass.</td>
-<td><img src="docs/readme/bab-al-hara.webp" alt="The Bab al-Hara table at sunset with the alligator behind it" width="100%"><br><b>Bab al-Hara.</b> Sunset at the gate of the quarter, and the alligator is awake.</td>
-</tr>
-<tr>
-<td><img src="docs/readme/coffeehouse.webp" alt="The Coffeehouse table with brass pots and lamps" width="100%"><br><b>Coffeehouse.</b> Brass, smoke and lamps on a Hard board.</td>
-<td><img src="docs/readme/question.webp" alt="A question card over a Medium board" width="100%"><br><b>Questions.</b> Land on a ? square and answer within 45 seconds.</td>
-</tr>
-<tr>
-<td><img src="docs/readme/loading.webp" alt="The alligator with open jaws in the loading film" width="100%"><br><b>Loading.</b> A short film while the pictures, sounds and questions load.</td>
-<td><img src="docs/readme/final-fight.webp" alt="The four men in front of the chained alligator" width="100%"><br><b>The final fight.</b> Four men save the quarter before the podium is shown.</td>
-</tr>
-<tr>
-<td><img src="docs/readme/results.webp" alt="The podium with the winner in the light" width="100%"><br><b>Results.</b> The podium, the game time, and the game saved to the history.</td>
-<td><img src="docs/readme/guide.webp" alt="How to play, chapter one" width="100%"><br><b>How to play.</b> Eight short chapters, each with a moving picture.</td>
-</tr>
-<tr>
-<td><img src="docs/readme/history.webp" alt="The list of saved games with four tiles on top" width="100%"><br><b>Game history.</b> Every finished game, with the podium and the length.</td>
-<td><img src="docs/readme/questions.webp" alt="The question bank with search and a level filter" width="100%"><br><b>Question bank.</b> The admin searches, adds, edits and deletes questions.</td>
+<td width="33%"><img src="docs/readme/courtyard.webp" alt="The Courtyard table at night" width="100%"><br><b>Courtyard</b><br>Night, and lanterns of colored glass</td>
+<td width="33%"><img src="docs/readme/bab-al-hara.webp" alt="The Bab al-Hara table at sunset" width="100%"><br><b>Bab al-Hara</b><br>Sunset, and somebody behind the table</td>
+<td width="33%"><img src="docs/readme/coffeehouse.webp" alt="The Coffeehouse table with brass and lamps" width="100%"><br><b>Coffeehouse</b><br>Brass, smoke and lamps</td>
 </tr>
 </table>
 
-## Run it
+| | Easy | Medium | Hard |
+|---|---|---|---|
+| **Board** | 52 squares, 1 ring | 116 squares, 2 rings | 188 squares, 3 rings |
+| **Safe squares** | 4 | 8 | 12 |
+| **Dice** | step die | step die and Boost die (1–3) | step die and UltraBoost die (1–6) |
+| **A move is** | the step die | step × (Boost − 1) | step × (UltraBoost − 1) |
+| **Questions, surprises** | none | 6 and 2 | 9 and 3 |
 
-You need **Java 17 or newer** (`java -version` to check). Download `Ludo_Alligator.jar` from the
-[Releases page](https://github.com/b14ckPanther/Ludo_Alligator/releases/latest) and **double-click it**, or from a terminal:
+<img src="docs/readme/ludo.gif" alt="The trailer, the main menu, who starts, the three tables and the podium" width="100%" />
+
+### Run it
+
+You need **Java 17 or newer**. Download `Ludo_Alligator.jar` from the
+[Releases page](https://github.com/b14ckPanther/Ludo_Alligator/releases/latest) and double-click it, or:
 
 ```
 java -jar Ludo_Alligator.jar
 ```
 
-From the source code: `./run.sh` on macOS and Linux, `run.bat` on Windows. They build the jar in `dist/` if it is
-missing; after pulling new code, build it again with `./build.sh` or `build.bat`.
+From the source code: `./run.sh` on macOS and Linux, `run.bat` on Windows.
 
-| | Minimum | Recommended |
+<details>
+<summary><b>What your computer needs, and what to do if something is odd</b></summary>
+
+| | Minimum | Better |
 |---|---|---|
 | Operating system | Windows 10, macOS 12 or a 64-bit Linux desktop | Windows 11, macOS 14 or newer |
-| Java | Java 17 (JRE or JDK) | Java 21 |
+| Java | 17 (JRE or JDK) | 21 |
 | Processor | 2 cores, 1.6 GHz | 4 cores, 2.5 GHz |
-| Memory | 4 GB RAM | 8 GB RAM |
-| Screen | 1280 × 720 (the window is at least 1120 × 700) | 1920 × 1080 or a Retina screen |
-| Disk | 150 MB free for the jar and the `data` folder (the jar is about 103 MB) | |
-| Sound | optional; without a sound device the game stays silent | speakers or headphones |
+| Memory | 8 GB RAM; the game itself takes about 1 to 1.3 GB | 16 GB RAM |
+| Screen | 1280 × 720 | 1920 × 1080 or a Retina screen |
+| Disk | 500 MB (the jar is about 405 MB, most of it films) | |
 
-Good to know:
+- **Fullscreen** on every start. **F11** (Control-Command-F on macOS) or **Options → Display** changes to a window.
+- **Slow computer?** The game notices by itself in the main menu and lets the big backgrounds stand still. **Options → Graphics → Low** does even less.
+- **The trailer** plays on Windows, Apple Silicon Macs and Linux with video codecs. Hold **Space** to skip it. Where it can't play, the game
+  goes straight to the loading screen; `java -Dludo.intro=false -jar Ludo_Alligator.jar` does the same.
+- **macOS** may say the jar is from an unidentified developer: right-click it, choose **Open** and confirm once.
+- **No sound:** `java -Dsound=off -jar Ludo_Alligator.jar`.
+- The game keeps its files in a `data` folder next to the jar, or in `Ludo_Alligator/data` in your home folder if it can't write there. If it can't
+  start, it says why in a window and in `data/error.log`.
 
-- **Fullscreen** on every start. **Options → Display** or **F11** (Control-Command-F on macOS) switches to a
-  window for that run; the next start is fullscreen again.
-- **Slower computer?** The game notices by itself in the first seconds of the main menu and lets the big
-  backgrounds stand still. For even less, choose **Options → Graphics → Low**.
-- **The trailer** plays on Windows, Apple Silicon Macs and Linux with video codecs installed. Anywhere it can't
-  play, or with `java -Dludo.intro=false -jar Ludo_Alligator.jar`, the game goes straight to the loading screen.
-- **macOS** may say a downloaded jar is from an unidentified developer: right-click it, choose **Open** and
-  confirm once.
-- The game keeps its files in a **`data` folder next to the jar**; if it can't write there, it uses
-  `Ludo_Alligator/data` in your home folder. If the game can't start, it says why in a message window and in
-  `data/error.log`. See the [double-click test](docs/iteration2/jar-double-click.md).
+</details>
+
+<img src="docs/readme/path-4.svg" alt="The red piece rolls a six" width="100%" />
+
+## Every color has a guardian
+
+<img src="docs/readme/guardians.webp" alt="Red, the phoenix: a captured piece loses only half of its way. Green, the dragon: nobody can capture the piece you choose. Yellow, the fox: roll again if you don't like the number. Blue, the shark: a piece in front of you loses half of its way." width="100%" />
+
+Every color has its own man, its own voice and its own guardian. Turn on **Powers** in a new game, and your first six brings you the power of
+your guardian. You can use it once. More ways to play, all of them switches on the same screen, all of them off until you want them:
+
+<table>
+<tr>
+<td width="50%"><img src="docs/readme/teams.webp" alt="Two against two" width="100%"><br><b>Teams</b><br>Red and Yellow against Green and Blue. Whoever is done plays for the partner.</td>
+<td width="50%"><img src="docs/readme/duel.webp" alt="The last duel" width="100%"><br><b>The last duel</b><br>With Blitz or Powers: two players with one piece left get the same hard question. The first right answer rolls again.</td>
+</tr>
+</table>
+
+**Blitz** is a short game: two pieces each and ten seconds a turn. The **computer players** have five characters: normal, the attacker, the careful one,
+the runner and the clever one.
+
+<img src="docs/readme/path-5.svg" alt="The red piece rolls a six" width="100%" />
+
+## The Hunt: everybody against one
+
+<img src="docs/readme/hunt.webp" alt="The Hunt: four men in front of the alligator" width="100%" />
+
+A whole second game. One to four players, two pieces each, one alligator that lies on one side of the board.
+
+- **It gets worse.** Wounded, it brings water over the squares. Furious, it breaks them, puts out the lanterns and walks until it finds you.
+- **You can betray a friend.** Just before the bite you may push somebody else's piece into it. Once.
+- **You can turn back time.** After a bite the team can undo the whole turn. Once.
+- **You can be the alligator.** Bite, walk or dive, and watch the bite from inside the mouth.
+- **It remembers.** The wounds of your last hunt are still there in the next one.
+- **It doesn't stay in the window.** No picture here. See for yourself.
+
+<img src="docs/readme/clock.webp" alt="A big clock over the board: turn back time" width="100%" />
+
+<img src="docs/readme/path-6.svg" alt="The red piece rolls a five" width="100%" />
+
+## Watch the code while it runs
+
+Press **X** in a normal game and the board turns to glass. You see which classes work at that moment and who calls whom. Nothing is prepared: every line is
+read from the call stack of the running program. This is a real capture:
+
+<img src="docs/readme/calls.svg" alt="Nine calls: GameController.pick, Game.play, Piece.moveTo, GameScreen.pieceMoved, BoardView.animateMove, GameScreen.captured, AutoSave.phaseChanged, CaptureCutIn.play, BoardView.animateCapture" width="100%" />
+
+<img src="docs/readme/xray.webp" alt="The X-ray in the game" width="100%" />
+
+Then we let the same rules play **a thousand games**. Every square is one whole game, in the color of its winner:
+
+<img src="docs/readme/thousand.svg" alt="A thousand games: red won 275, green 261, yellow 257 and blue 207. None broke and none got stuck." width="100%" />
+
+You can watch it in the game: **Ctrl+J** (**Cmd+J** on a Mac), then **T**. And a few things nobody expects from a Ludo game:
+
+<table>
+<tr>
+<td width="33%"><img src="docs/readme/throw.webp" alt="A die in the air over the board" width="100%"><br><b>Throw the dice</b><br>Take them with the mouse and throw them on the board.</td>
+<td width="33%"><img src="docs/readme/old-look.webp" alt="The board of today turns to dust" width="100%"><br><b>Go back in time</b><br>Press L, and the same game has the look of iteration 3.</td>
+<td width="33%"><img src="docs/readme/storm.webp" alt="A thunderstorm over the board" width="100%"><br><b>Weather</b><br>Rain, thunder, snow or a sandstorm over the table.</td>
+</tr>
+</table>
+
+<table>
+<tr>
+<td width="50%"><img src="docs/readme/manga.webp" alt="A page of manga drawn from a real game" width="100%"></td>
+<td width="50%"><h3>Your game becomes a manga</h3>When the game is over, press <b>Manga page</b>.<br><br>The game remembers your first six, the capture that hurt the most, the hardest question you got right and who won. It draws them as a page that you can save.<br><br>Nothing on it is made up. This one is from a game of 28/12/2026, played in Hebrew. The page speaks the language of your game.</td>
+</tr>
+</table>
+
+<img src="docs/readme/path-7.svg" alt="The red piece rolls a six" width="100%" />
 
 ## How to play
 
-1. **Play** on the Home screen opens the setup. New players can read **How to play** first: a short
-   tutorial in eight chapters, each with a moving picture (arrow keys or 1–8 turn the page).
-2. Choose 2, 3 or 4 players, then a name (1–16 characters, all different) and a color for each, and the board.
-   Each player can be a **Person** or the **Computer**. The computer rolls, moves, answers questions and
-   picks a piece to push back on its own; you can pause it like any game. All of them can be computers, to
-   watch a whole game (**All computers** sets every player at once), and **Computer speed** in the game
-   makes their turns Normal, Fast or Turbo. With 2 or 3 players the free seats show **Add player**.
-3. **Start game** (or Enter in a name field). Everyone rolls one die and the highest number starts; tied players roll again. Then turns go clockwise: Red, Green, Yellow, Blue.
+Press **H** anywhere in the game to see all the keys. **How to play** in the main menu explains the game in eight short chapters, and **Three-minute tour**
+shows the best moments.
 
-| Action | Mouse | Keyboard |
-|---|---|---|
-| Choose a button in the menus | point and click | arrow keys or Tab, then Space or Enter |
-| Skip the trailer | | hold Space for 0.7 s |
-| Roll the die | **Roll the dice** button or click the die | Space or Enter |
-| Move a piece | click a glowing piece | 1–4, or the arrow keys and Enter |
-| Push back a piece of an opponent (surprise) | click a glowing piece | arrow keys and Enter |
-| See where a piece will land | hover over a glowing piece | arrow keys |
-| Show the board key | **Board key** button | K |
-| See what a square does | hover over the square | |
-| Answer a question | click an answer | 1–4 or A–D |
-| Close the answer result | **Continue** | Space or Enter |
-| Pause, then Resume or Quit | **Pause** button (top right) | Esc; then Esc to go on, or Q and Y to quit |
-| Sound effects or music on/off | **Sound** / **Music** in the pause menu | arrow keys, then Space or Enter |
-| Fullscreen or window | **Options → Display** on Home | F11 (Control-Command-F on macOS) |
-| Lighter graphics for a slower computer | **Options → Graphics → Low** on Home | |
-| Leave the game | **Exit** on Home, or close the window; **Leave Ludo?** asks first | Enter leaves, Esc stays |
-| Volume of the effects and the music | **Options → Sound** on Home, or the bars in the pause menu | left and right on a bar |
-| How fast computer players play | **Normal** / **Fast** / **Turbo** under the clock | S |
-
-### Rules
-
-**Every board**
-- A piece leaves its castle only on a six. A six also gives another roll, but a third six in a row
-  is cancelled and the turn passes.
-- Pieces move exactly the number rolled and need the exact number to reach the finish.
-- Ending a move on a single opponent piece sends it back to its castle, except on start (#),
-  safe (star) and home squares.
-- The first player with all four pieces home wins. The game ends when only one player is left.
-- Two pieces of one color on a square are a **Double Block** (a thick ring in their color). Other
-  pieces can't land on it or pass it. If no other move is possible, a blocked piece stops on the square
-  before the block. A block on a start square keeps that color's pieces in the castle.
-
-**The three tables**
-
-The game takes place in old Damascus. You choose the table in the setup screen or in **Options → Board**; the
-rules are the same on all three, and each one has a board for Easy, Medium and Hard.
-
-| Table | Where |
+| Key | What it does |
 |---|---|
-| Courtyard | an old courtyard at night, with lanterns of colored glass |
-| Bab al-Hara | sunset at the gate of the quarter, with the alligator behind the table |
-| Coffeehouse | an old coffeehouse full of brass and lamps |
+| **Space** | roll, go on, skip a scene |
+| **1–4** or the arrows and **Enter** | choose a piece |
+| **A–D** or **1–4** | answer a question |
+| **P** · **T** | the power of your guardian · turn back time in the Hunt |
+| **X** · **L** | the X-ray · the look of iteration 3 |
+| **K** · **S** | board key or game log · speed of the computer players |
+| **Esc** | pause and go on |
+| **H** | all the keys |
+| **Ctrl+J** · **Ctrl+O** | show a moment · open a saved picture (**Cmd** on a Mac) |
+| **F11** | fullscreen or window |
 
-**Scenes and films**
+The whole game can be played with the mouse only, or without a mouse.
 
-- A capture plays a short anime scene in a band over the board: the attacker talks, their piece breaks the other
-  one, and the other player can't believe it. A game shows it at most three times, each with another attacker.
-  Every captured piece is thrown through the air into its castle.
-- The player who starts, the next person's first turn, the first six of the game and the winner have a short scene with a voice.
-- The alligator hunts after the first bad surprise of a game, and the four men fight it before the podium.
-- A click or Space skips a scene or a film. With Quality Low or Animations Reduced they stay out, and so does
-  the moving camera.
+<details>
+<summary><b>The rules of every board</b></summary>
 
-**Questions (Medium and Hard)**
-- A move that ends on a question (?) square opens a question of the square's level: green easy,
-  yellow medium, red hard. There are 45 seconds to answer; no answer in time counts as wrong.
-- A right answer moves the piece forward 1, 2 or 3 squares (easy, medium, hard), a wrong one back
-  by the same number. After the answer the card shows the right answer.
-- The question move stops before an opponent block, never goes behind the start square and is
-  skipped if it would pass the finish. It can capture, but it never opens another question.
+- A piece leaves its castle only on a six. A six gives another roll, but a third six in a row is cancelled and the turn passes.
+- Pieces move exactly the number rolled and need the exact number to reach the finish.
+- Ending a move on a single opponent piece sends it back to its castle, except on start (#), safe (star) and home squares.
+- Two pieces of one color on a square are a **Double Block**. Other pieces can't land on it or pass it. If no other move is possible, a blocked piece
+  stops on the square before the block. A block on a start square keeps that color's pieces in the castle.
+- Everyone rolls one die to see who starts; tied players roll again. Then turns go clockwise: Red, Green, Yellow, Blue.
+- The first player with all four pieces home wins. The game ends when only one player is left.
 
-**Surprises (Medium and Hard)**
-- A move that ends on a surprise (gift) square opens one surprise: straight to the finish (10%), push an
-  opponent piece back half a step-die roll (10%, click the glowing piece), back to the castle (10%),
-  3 squares back (30%), lose your next turn (30%) or an extra UltraBoost roll (10%, its sixes don't
-  count toward three sixes).
-- Surprise moves follow the question-move rules: they stop before a block and can capture, but never
-  open another question or surprise.
+</details>
 
-While the game is paused the clock and the question countdown stop. **Quit game** asks once more,
-then goes back to the Home screen; a game that was quit is not saved to the history.
+<details>
+<summary><b>Questions and surprises (Medium and Hard)</b></summary>
 
-### Sound, results and options
+- A **question (?)** square asks a question of its level: green easy, yellow medium, red hard. You have 45 seconds; no answer counts as wrong.
+- A right answer moves the piece forward 1, 2 or 3 squares (easy, medium, hard), a wrong one back by the same number.
+- That move stops before an opponent block, never goes behind the start square and is skipped if it would pass the finish. It can capture, but it never opens
+  another question.
+- A **surprise (gift)** square opens one of six: straight to the finish (10%), push an opponent piece back half a step-die roll (10%), back to the castle (10%),
+  3 squares back (30%), lose your next turn (30%), or an extra UltraBoost roll (10%, its sixes don't count toward three sixes).
+- Surprise moves follow the rules of question moves, and never open another question or surprise.
 
-The dice, captures, questions, right and wrong answers, a piece reaching home and the winner are recorded
-sounds inside the jar, with music for oud and drums; the climbing steps, the question ticks and the clicks are made in
-code. The **Effects** and **Music** bars (under **Options → Sound** on Home and in the pause menu) start at 50%
-and keep their level for the next start. Sound and music can also be turned off in the pause menu, or for a
-whole run with `java -Dsound=off -jar Ludo_Alligator.jar`.
+</details>
 
-When the game ends the Results screen shows every place and the game time. The game is saved to
-`data/history.csv` next to the jar, in the course CSV format; after the course columns come the color of each
-place and whether it was a computer player (`yes`/`no`), and older rows without them are still read.
-**Game history** on the Home screen lists all saved games, newest first: four tiles on top show the games
-played, the average length, the most wins and the fastest game, and each game shows its level, length and
-podium, each place in its player's color and with a robot for computer players. All / Easy / Medium / Hard
-shows one level.
+<details>
+<summary><b>Options, saving and history</b></summary>
 
-**Options** on the Home screen has four tabs: **Sound** (the Effects and Music bars), **Graphics**
-(Quality Auto, High or Low, Animations Full or Reduced), **Board** (Courtyard, Bab al-Hara or Coffeehouse) and **Display** (Fullscreen or Windowed). Auto is
-on from the first start: it counts the frames of the main menu, and on a slow computer the rooms stand still while the
-scenes, the films, sparks and confetti stay. It remembers this for the next start. High is never made lighter. Low
-leaves out the moving room, the frosted glass, the scenes, sparks and confetti. Sound, Graphics and Board are kept for the next start;
-the game always opens fullscreen.
+- **Languages:** English, Hebrew and Arabic. In Hebrew and Arabic the whole screen turns round. The voices stay Japanese, with subtitles.
+- **For everybody:** three text sizes, high contrast, and a shape on every piece (diamond, ring, triangle, square) for people who can't tell the colors apart.
+- **Time:** an optional turn timer of 15, 30 or 60 seconds. When it runs out, the computer plays that one turn for you.
+- **Scenes:** choose which films, scenes and camera moves you want. A click or Space skips every one of them.
+- **Saving:** a running game is saved by itself. **Continue** in the main menu goes on from the same move.
+- **History:** every finished game is saved to `data/history.csv` in the course CSV format, and **Game history** shows them with the podium and the length.
 
-## Admin area
+</details>
 
-**Admin** on the Home screen opens the admin sign-in. The first time, sign in with username
-`admin` and password `admin`; the game then asks for a new password (at least 8 characters,
-with a letter and a digit; each rule is ticked while you type). After 5 wrong tries, sign-in is locked
-for 30 seconds; the dots under the fields show the tries left.
+<details>
+<summary><b>The admin area</b></summary>
 
-- The admin area shows a tile per level with its number of questions, the bank against its minimum of 30
-  and the time left in the session; **Q** opens the questions.
-- The session ends on **Sign out** or after 10 minutes without a key press or click; the sign-in screen then
-  opens again. The question bank can only be read or changed during a session.
-- **Questions** lists the whole bank with the number of questions per level. Search by text or topic, and use
-  All / Easy / Medium / Hard to show one level.
-- **Delete** on a row, then **Yes, delete** to confirm (or **Keep it** to cancel). The bank always keeps at
-  least 30 questions and at least one of every level, so a delete that would break this is refused and the
-  row says why.
-- **New question** opens a form for the level, topic, question text, the four answers and the right answer;
-  **Edit** on a row opens the same form filled in. A question with an empty field or two equal answers is not
-  saved: what you typed stays, the field gets a red border and the line above the button says what is wrong.
-  A saved question is written to the database at once, and the game uses it from the next question it draws.
+**Admin** in the main menu opens the sign-in. The first time, sign in with username `admin` and password `admin`; the game then asks for a new password (at least
+8 characters, with a letter and a digit). After 5 wrong tries the sign-in is locked for 30 seconds, and a session ends after 10 minutes without a key or click.
+
+The admin searches, adds, edits and deletes questions. The bank always keeps at least 30 questions and at least one of every level, so a delete that would
+break this is refused and the row says why.
 
 | File in `data/` | What is in it |
 |---|---|
 | `history.csv` | finished games, in the course CSV format |
-| `questions.db` | the question bank: an SQLite database with a `questions` table (40 questions at the start); the question text and answers are encrypted with AES-256-GCM |
+| `questions.db` | the question bank, an SQLite database with 40 questions at the start; texts and answers are encrypted with AES-256-GCM |
 | `admin.properties` | the admin username and a salted PBKDF2 hash of the password |
+| `saved-game.db` | the game that is waiting for **Continue** |
+| `hunt-scars.properties` | what the alligator remembers |
+
+</details>
+
+<img src="docs/readme/path-8.svg" alt="The red piece rolls a six" width="100%" />
 
 ## How it's built
 
-- **MVC, one package per layer.** `Model` holds the game state and the rules and has no Swing code, `View`
-  holds the window and the screens, and `Controller` connects them. A game can be played to the end without
-  a window, which is how the tests play hundreds of games. `ArchitectureTest` checks these rules on the
-  source code, so a class that breaks them fails the build.
-- **Design patterns (SDP 6.2).** In iteration 2 each of us owned one pattern, explained in the
-  [design patterns document](docs/iteration2/iteration2_dp_Alligator.pdf): Factory (Aya), Strategy (Nour),
-  Observer (Lama) and Proxy (Sleeman). In iteration 3 the Hard board only needed a new board size in the
-  Factory and a new Strategy, surprises and computer turns reach the screens through the same Observer, and
-  the sound player is a Singleton.
+**MVC, one package per layer.** `Model` holds the rules and knows nothing about windows, `View` shows them, `Controller` connects the two. A game can be played to
+the end without a window: that's how the thousand games run. `ArchitectureTest` reads the source code and fails the build if a class breaks these rules.
 
-  | Pattern | Where |
-  |---|---|
-  | Observer | `GameListener`: the screens listen to `Game` |
-  | Strategy | `DiceStrategy`: `StandardDiceStrategy`, `BoostDiceStrategy` and `UltraBoostDiceStrategy`, one way of rolling per level |
-  | Factory | `BoardFactory`: builds the board for a level |
-  | Builder | `GameConfig.Builder`: checks the setup before a game starts |
-  | Command | `Move`: each move is an object the game carries out |
-  | Repository | `QuestionRepository` / `SqliteQuestionRepository`: the question bank; `HistoryRepository` / `CsvHistoryRepository`: saved games |
-  | Proxy | `SessionQuestionRepository`: checks the admin session before every question bank call |
-  | Singleton | `Sfx`: one sound player for the whole game |
+```mermaid
+flowchart LR
+    C["<b>Controller</b><br>a click becomes a move"] -->|calls| M["<b>Model</b><br>rules, dice, board, questions"]
+    C -->|opens screens| V["<b>View</b><br>board, scenes, sound"]
+    M -.->|"events (Observer)"| V
+    M -.->|"events (Observer)"| C
+    M --> D[("SQLite and CSV")]
+```
 
-- **The trailer, kept apart.** `View.IntroVideo` is the only class that uses JavaFX: a `JFXPanel` over the
-  game window plays `video/intro.mp4` at its own 720p, and `FilmScreen` makes it as big as the window in the last
-  step, so it keeps 24 frames a second on slower computers too. `SkipHint` waits for a 0.7 s Space hold (key
-  repeats on Linux count as one hold). If JavaFX can't start, the video is missing or the codec is not supported,
-  the game skips it and writes the reason to stderr. JavaFX for Windows, Linux and Apple Silicon is in
-  `lib/javafx` and packed into the one jar.
-- **No lag after loading.** Fonts, pictures, sounds and questions start loading the moment the game is launched,
-  while the trailer plays. The main menu is built and drawn under the loading screen, which then fades away
-  over it. The trailer, the loading screen and the game share one window, so the screen goes fullscreen once.
-- **Questions in a real database.** The bank is an SQLite database, `data/questions.db`, with one row per
-  question (id, level, topic, question, four answers, right answer) and checks in the table itself, so a wrong
-  level or a missing answer can't be saved. Every save is one transaction. On the first start an older
-  `questions.dat` is moved in, so questions added by the admin are kept.
-- **Data kept safe.** The question text, the answers and the right answer are encrypted cell by cell
-  (AES-256-GCM, each cell tied to its row and column, so a changed or moved cell is refused); id, level and topic
-  stay plain so SQL can count and sort them. The admin password is stored as a salted PBKDF2 hash.
-- **Speed limits checked on every push.** The [Jar check](.github/workflows/jar-check.yml) workflow runs the
-  committed jar on Windows, macOS and Linux and checks the limits from the SRS: Home within 5 s, History with
-  10,000 games within 2 s and saving a game within 1 s.
+| Pattern | Where |
+|---|---|
+| Observer | `GameListener`: the screens listen to `Game` |
+| Strategy | `DiceStrategy`: one way of rolling per level; `MoveStrategy`: one way of thinking per kind of computer player |
+| Factory | `BoardFactory`: builds the board for a level |
+| Builder | `GameConfig.Builder`: checks the setup before a game starts |
+| Command | `Move`: each move is an object the game carries out |
+| Repository | `QuestionRepository` / `SqliteQuestionRepository`: the question bank; `HistoryRepository` / `CsvHistoryRepository`: saved games |
+| Proxy | `SessionQuestionRepository`: checks the admin session before every question bank call |
+| Singleton | `Sfx`: one sound player for the whole game |
 
-The [class diagram](docs/closure/classDiagram_Alligator.pdf) shows every class of the final game, one page for each
-part. The one from [iteration 3](docs/iteration3/classDiagram_Alligator.svg) shows what was new then.
+In iteration 2 each of us owned one pattern: Factory (Aya), Strategy (Nour), Observer (Lama) and Proxy (Sleeman). The
+[design patterns document](docs/iteration2/iteration2_dp_Alligator.pdf) explains them, and the [class diagram](docs/closure/classDiagram_Alligator.pdf) shows every class.
 
-### Project structure
+<details>
+<summary><b>Four decisions we would make again</b></summary>
+
+- **The trailer is kept apart.** `View.IntroVideo` is the only class that uses JavaFX. If it can't start, the game skips the trailer and goes on.
+- **No waiting after loading.** Pictures, sounds and questions load while the trailer plays, and the main menu is drawn under the loading screen.
+- **Questions live in a real database.** Every save is one transaction, and the table itself refuses a wrong level or a missing answer. Each encrypted cell is
+  tied to its row and column, so a changed or moved cell is noticed.
+- **Draw it once.** On a Mac every small light was a job of its own for the graphics card, thousands a second. Now they go together. In our measurements a Hard game with four
+  computer players went from 72–96% of one processor core to 45–53%, with the same picture.
+
+</details>
+
+<details>
+<summary><b>The folders, and how to build it</b></summary>
 
 ```
 src/main/java/
@@ -314,35 +412,30 @@ docs/           the documents of each iteration, and the pictures in this README
 dist/           the runnable jar, made by the build scripts (not in git)
 ```
 
-### Building
-
-- macOS / Linux: `./build.sh`
+- macOS and Linux: `./build.sh`
 - Windows: `build.bat`
 - With Maven: `mvn package` (the jar is written to `target/Ludo_Alligator.jar`, with JavaFX for the system that builds it)
 
-## Testing
+</details>
 
-- **521 unit tests in 80 classes** with JUnit 5.11 in `src/test/java`: run `mvn test` (needs Maven and JDK 17+).
-  The Jar check workflow also runs them on Windows, macOS and Linux.
-- **[Requirements and their tests](docs/requirements-tests.md):** every requirement of the SRS and how it is checked; a test keeps the table up to date.
-- **[Changes to the SRS](docs/srs-changes.md):** what is different in the final game, and why.
-- **More quality checks,** run by the [Quality](.github/workflows/quality.yml) and
-  [Security scan](.github/workflows/codeql.yml) workflows on every pull request:
-  - test coverage with JaCoCo; the build fails if the Model goes under 92% of its lines or 88% of its branches (`mvn verify`)
-  - static analysis with SpotBugs (`mvn compile spotbugs:check`); the findings we left out, and why, are in `ci/spotbugs-exclude.xml`
-  - mutation tests of the game rules with PIT: at least 95% of the small changes to the rules have to be noticed by a test
-    (`mvn test-compile org.pitest:pitest-maven:mutationCoverage`)
-  - whole games played in the real window, watching for errors and growing memory (`ci/PlayThroughTest.java`)
-  - the main menu on a computer without a graphics card: at least 45 frames a second with Auto (`ci/MenuSpeedTest.java`)
-  - the whole game with the mouse only, and every click answered within 0.2 seconds (`ci/MouseTest.java`)
-  - GitHub's CodeQL security scan
-- **Acceptance tests:** [iteration 1](docs/iteration1/acceptance-test.md) (US-1 to US-6) and
-  [iteration 2](docs/iteration2/acceptance-test.md) (US-7 to US-12); iteration 3 (US-13 to US-20)
-  is in section 6.6 of the [iteration 3 report](docs/iteration3/iteration3_report_Alligator.pdf).
-- **[Jar test on Windows and macOS](docs/iteration1/jar-test-windows-macos.md):** now run on every push by the
-  [Jar check](.github/workflows/jar-check.yml) workflow on Windows, macOS and Linux.
-- **[Tests document](docs/iteration3/iteration3_tests_Alligator.pdf):** white-box and black-box tests, and the
-  results of each student's JUnit class.
+<img src="docs/readme/path-9.svg" alt="The red piece rolls a five" width="100%" />
+
+## Tests, and tests for the tests
+
+| **1,050** | **96%** | **1,000** | **0** |
+|:---:|:---:|:---:|:---:|
+| unit tests in 166 classes | of 1,665 mistakes we put into the rules were noticed | whole games in one go, none broke | open SpotBugs findings |
+
+- **`mvn test`** runs the unit tests, **`mvn verify`** also checks the coverage: at least 92% of the lines and 88% of the branches of the Model.
+- **Mutation tests** with PIT change the rules on purpose and check that a test notices. The limit is 95%.
+- **Whole games in the real window** look for errors and growing memory (`ci/PlayThroughTest.java`).
+- **The whole game with the mouse only**, every click answered within 0.2 seconds (`ci/MouseTest.java`).
+- **A computer without a graphics card** still gets at least 45 frames a second in the main menu (`ci/MenuSpeedTest.java`).
+- **Thousands of damaged files** are fed to the game, and it never stops because of one (`DamagedFilesTest`).
+- The workflows [Jar check](.github/workflows/jar-check.yml), [Quality](.github/workflows/quality.yml) and [Security scan](.github/workflows/codeql.yml) are set up for
+  every pull request.
+
+[Every requirement and its test](docs/requirements-tests.md) · [What changed since the SRS](docs/srs-changes.md) · [Tests document](docs/iteration3/iteration3_tests_Alligator.pdf)
 
 <details>
 <summary><b>What the unit tests check</b></summary>
@@ -398,8 +491,17 @@ dist/           the runnable jar, made by the build scripts (not in git)
 | `FinishLayoutTest` | pieces in the finish stand side by side inside their triangle |
 | `PerformanceTest` | 10,000 games and 1,000 questions read and saved within the SRS limits |
 | `ArchitectureTest` | the MVC rules: Model uses no View, Controller, Swing or AWT; View never calls the Controller; the game screens don't know the question bank; every class is in one of the three packages |
+| `HuntTest`, `HuntTeamTest`, `HuntEventsTest`, `AlligatorPlayerTest` | the Hunt: wounds, bites, the stages of the board, a player as the alligator |
+| `BetrayalTest`, `TurnBackTest`, `ScarStoreTest` | pushing a friend into the bite, undoing a turn, the scars that stay |
+| `PowersTest`, `TeamsTest`, `BlitzTest`, `LastDuelTest`, `BotStyleTest` | the extras of a normal game, and that a game without them follows the normal rules |
+| `SavedGameTest`, `AutoSaveTest`, `HiddenGameTest`, `GamePictureTest`, `PictureGameTest` | going on with a saved game, and the game inside a picture |
+| `TraceTest`, `XrayTest`, `ThousandGamesTest`, `GameStoryTest`, `MangaScreenTest` | the X-ray, the thousand games and the manga page |
+| `WordsTest`, `ContrastTest`, `OptionsFitTest`, `ArrowKeysTest` | three languages, contrast, text sizes, the game without a mouse |
+| `RequirementsTableTest` | the table of requirements names tests that really exist |
 
 </details>
+
+<img src="docs/readme/path-10.svg" alt="The red piece rolls a six" width="100%" />
 
 ## Documents
 
@@ -410,23 +512,42 @@ dist/           the runnable jar, made by the build scripts (not in git)
 | 2 | [system report](docs/iteration2/iteration2_report_Alligator.pdf) · [design patterns](docs/iteration2/iteration2_dp_Alligator.pdf) · [scrum report](docs/iteration2/iteration2_scrumReport_Alligator.xlsx) · [acceptance test](docs/iteration2/acceptance-test.md) · [double-click test](docs/iteration2/jar-double-click.md) · [class diagram](docs/iteration2/classDiagram_Alligator.png) |
 | 1 | [system report](docs/iteration1/iteration1_report_Alligator.pdf) · [scrum report](docs/iteration1/iteration1_scrumReport_Alligator.xlsx) · [acceptance test](docs/iteration1/acceptance-test.md) · [Windows / macOS jar test](docs/iteration1/jar-test-windows-macos.md) · [class diagram](docs/iteration1/classDiagram_Alligator.png) |
 
+<details>
+<summary><b>More pictures</b></summary>
+
+<table>
+<tr>
+<td width="33%"><img src="docs/readme/home.webp" alt="The main menu" width="100%"><br>The main menu</td>
+<td width="33%"><img src="docs/readme/setup.webp" alt="A new game" width="100%"><br>A new game</td>
+<td width="33%"><img src="docs/readme/who-starts.webp" alt="Who starts" width="100%"><br>Who starts</td>
+</tr>
+<tr>
+<td width="33%"><img src="docs/readme/capture.webp" alt="A capture" width="100%"><br>A capture</td>
+<td width="33%"><img src="docs/readme/question.webp" alt="A question" width="100%"><br>A question</td>
+<td width="33%"><img src="docs/readme/results.webp" alt="The podium" width="100%"><br>The podium</td>
+</tr>
+<tr>
+<td width="33%"><img src="docs/readme/guide.webp" alt="How to play, in eight chapters" width="100%"><br>How to play, in eight chapters</td>
+<td width="33%"><img src="docs/readme/history.webp" alt="Game history" width="100%"><br>Game history</td>
+<td width="33%"><img src="docs/readme/questions.webp" alt="The question bank" width="100%"><br>The question bank</td>
+</tr>
+</table>
+
+</details>
+
+<img src="docs/readme/path-11.svg" alt="The red piece rolls a five and is home" width="100%" />
+
 ## Team
 
-| Name | GitHub |
-|------|--------|
-| Nour Alden Mousa | b14ckPanther |
-| Lama Zbedat | lzbedat3 |
-| Aya Khalaila | Ayakhalaila |
-| Sleeman Eketeh | sleemangh2-code |
+| | | |
+|---|---|---|
+| **Aya Khalaila** | Red | [Ayakhalaila](https://github.com/Ayakhalaila) |
+| **Nour Alden Mousa** | Green | [b14ckPanther](https://github.com/b14ckPanther) |
+| **Lama Zbedat** | Yellow | [lzbedat3](https://github.com/lzbedat3) |
+| **Sleeman Eketeh** | Blue | [sleemangh2-code](https://github.com/sleemangh2-code) |
 
-## AI assistance
+This project was developed with the help of **Claude Code** (Anthropic), an AI coding agent. We used it as a tool alongside our own work on design, code, tests and
+documentation; every change was reviewed and approved by a team member through a pull request before it was merged. The boards, pieces and guardians were made
+with Blender, the films and voices with ElevenLabs.
 
-This project was developed with the help of **Claude Code** (Anthropic), an AI coding agent.
-We used it as a tool alongside our own work on design, code, tests and documentation; every
-change was reviewed and approved by a team member through a pull request before it was merged.
-
----
-
-<div align="center">
-<sub>University of Haifa · Software Engineering and Quality Assurance in Information Systems · 2026</sub>
-</div>
+<img src="docs/readme/end.webp" alt="The alligator sleeps in front of the gate, next to four lanterns: red, green, yellow and blue. You made it home. The quarter sleeps, the board is still on the table." width="100%" />
