@@ -682,7 +682,7 @@ public final class Game {
      * @throws IllegalArgumentException if the saved values don't fit together
      */
     public static Game restore(SavedGame saved, QuestionDeck deck, Random random) {
-        GameConfig.Builder config = GameConfig.builder().difficulty(saved.difficulty()).powers(saved.powers() != null)
+        GameConfig.Builder config = GameConfig.builder().saved().difficulty(saved.difficulty()).powers(saved.powers() != null)
                 .blitz(saved.isBlitz()).teams(saved.teams());
         saved.seats().forEach(s -> config.seat(s.name(), s.color(), s.computer(), s.style()));
         Game game = new Game(config.build(), BoardFactory.restore(saved.difficulty(), saved.specials()), random);

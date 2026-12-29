@@ -5,6 +5,7 @@ import java.util.Collections;
 import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 /**
@@ -15,7 +16,7 @@ import java.util.Set;
 public final class GameConfig {
     public static final int MIN_PLAYERS = 2;
     public static final int MAX_PLAYERS = 4;
-    public static final int MAX_NAME_LENGTH = 16;
+    public static final int MAX_NAME_LENGTH = PlayerName.MAX_LENGTH;
 
     /** One player row of the setup screen. {@code computer} is true for a computer player. */
     public record Seat(String name, PlayerColor color, boolean computer, BotStyle style) {
@@ -80,6 +81,7 @@ public final class GameConfig {
         private boolean powers;
         private boolean blitz;
         private boolean teams;
+        private boolean saved;
         private final List<Seat> seats = new ArrayList<>();
 
         public Builder difficulty(Difficulty difficulty) {
@@ -105,6 +107,12 @@ public final class GameConfig {
             return this;
         }
 
+        /** The players come from a saved game, so a name of an earlier version is fine as it is. */
+        public Builder saved() {
+            saved = true;
+            return this;
+        }
+
         /** The players are one team, as in The Hunt, so one player is enough. */
         public Builder team() {
             fewest = 1;
@@ -123,7 +131,7 @@ public final class GameConfig {
 
         /** Adds a computer player with a character; for a person it doesn't matter. */
         public Builder seat(String name, PlayerColor color, boolean computer, BotStyle style) {
-            seats.add(new Seat(name == null ? "" : name.strip(), color, computer, style));
+            seats.add(new Seat(PlayerName.clean(name), color, computer, style));
             return this;
         }
 
@@ -154,11 +162,11 @@ public final class GameConfig {
                 if (seat.name().isEmpty()) {
                     throw new SetupException("Every player needs a name", SetupException.Field.NAME, i);
                 }
-                if (seat.name().length() > MAX_NAME_LENGTH) {
-                    throw new SetupException("A name can have at most " + MAX_NAME_LENGTH + " characters",
-                            SetupException.Field.NAME, i);
+                String problem = saved && seat.name().length() <= MAX_NAME_LENGTH ? null : PlayerName.problem(seat.name());
+                if (problem != null) {
+                    throw new SetupException(problem, SetupException.Field.NAME, i);
                 }
-                if (!names.add(seat.name().toLowerCase())) {
+                if (!names.add(seat.name().toLowerCase(Locale.ROOT))) {
                     throw new SetupException("Two players can't have the same name", SetupException.Field.NAME, i);
                 }
                 if (seat.color() == null) {

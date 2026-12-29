@@ -15,7 +15,7 @@ class AllComputersTest {
     private static Game playAlone(Difficulty difficulty, int players, long seed) {
         GameConfig.Builder setup = GameConfig.builder().difficulty(difficulty);
         for (int i = 0; i < players; i++) {
-            setup.seat("CPU " + (i + 1), PlayerColor.values()[i], true);
+            setup.seat("Player " + (i + 1), PlayerColor.values()[i], true);
         }
         Random random = new Random(seed);
         Game game = new Game(setup.build(), BoardFactory.create(difficulty, random), random);

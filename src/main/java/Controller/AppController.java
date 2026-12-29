@@ -147,7 +147,7 @@ public final class AppController {
     }
 
     private void goOn(SavedGame saved, Game game) {
-        GameConfig.Builder again = GameConfig.builder().difficulty(saved.difficulty()).powers(saved.powers() != null)
+        GameConfig.Builder again = GameConfig.builder().saved().difficulty(saved.difficulty()).powers(saved.powers() != null)
                 .blitz(saved.isBlitz()).teams(saved.teams());
         saved.seats().forEach(s -> again.seat(s.name(), s.color(), s.computer(), s.style()));
         lastConfig = again.build();
