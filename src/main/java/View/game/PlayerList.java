@@ -82,53 +82,62 @@ final class PlayerList extends JComponent {
 
         int y = 40;
         for (Player p : inOrder()) {
-            boolean current = p == shown.get();
             if (game.teams().areOn()) {
                 paintTeam(g, y, w, (y - 40) / 40);
             }
-            if (current) {
-                g.setColor(Theme.alpha(Theme.player(p.color()), 0.14f));
-                g.fill(DamascusCard.plate(8, y + 1, w - 16, 37, 8));
-            }
-            DamascusArt.medallion(g, p.color(), 28, y + 19.5, 15);
-            if (!OldLook.on()) {
-                PieceMark.paint(g, p.color(), 39, y + 30, 6.5); // the sign on the pieces of this player
-            }
-            if (current && !OldLook.on()) {
-                g.setColor(Theme.player(p.color()));
-                g.fill(new RoundRectangle2D.Double(8, y + 10, 3, 19, 3, 3));
-            }
-            if (!OldLook.on()) {
-                paintWay(g, p, y, w);
-            }
-            g.setFont(Theme.ui(current ? 700 : 600, 15f));
-            g.setColor(p.hasFinished() ? Theme.CHALK_DIM : Theme.CHALK);
-            Words.drawAsIs(g, p.name(), 52, y + 23);
-            if (p.isComputer()) {
-                // computer players get a small robot after the name (US-19)
-                double bx = 52 + Words.width(g.getFontMetrics(), p.name()) + 8;
-                Icons.draw(g, Icon.BOT, bx, y + 11, 15, Theme.CHALK_FAINT);
-            }
-            if (p.hasFinished()) {
-                g.setFont(Theme.display(900, 13f));
-                g.setColor(Theme.GOLD);
-                Words.draw(g, "#" + p.rank(), w - 120, y + 24);
-            }
-            long home = game.finishedCount(p);
-            for (int i = 0; i < game.piecesEach(); i++) {
-                double dotX = w - 26 - (game.piecesEach() - 1 - i) * 17;
-                if (i < home) {
-                    g.setColor(Theme.player(p.color()));
-                    g.fill(DamascusCard.star(dotX, y + 18, 8));
-                } else {
-                    g.setColor(Theme.alpha(DamascusCard.BRASS, 0.55f));
-                    g.setStroke(new BasicStroke(1.1f));
-                    g.draw(DamascusCard.star(dotX, y + 18, 6.5));
-                }
-            }
+            paintRow(g, p, y, w);
             y += 40;
         }
         g.dispose();
+    }
+
+    private void paintRow(Graphics2D g, Player p, int y, int w) {
+        boolean current = p == shown.get();
+        if (current) {
+            g.setColor(Theme.alpha(Theme.player(p.color()), 0.14f));
+            g.fill(DamascusCard.plate(8, y + 1, w - 16, 37, 8));
+        }
+        DamascusArt.medallion(g, p.color(), 28, y + 19.5, 15);
+        if (!OldLook.on()) {
+            PieceMark.paint(g, p.color(), 39, y + 30, 6.5); // the sign on the pieces of this player
+        }
+        if (current && !OldLook.on()) {
+            g.setColor(Theme.player(p.color()));
+            g.fill(new RoundRectangle2D.Double(8, y + 10, 3, 19, 3, 3));
+        }
+        if (!OldLook.on()) {
+            paintWay(g, p, y, w);
+        }
+        g.setFont(Theme.ui(current ? 700 : 600, 15f));
+        g.setColor(p.hasFinished() ? Theme.CHALK_DIM : Theme.CHALK);
+        Words.drawAsIs(g, p.name(), 52, y + 23);
+        if (p.isComputer()) {
+            // computer players get a small robot after the name (US-19)
+            double bx = 52 + Words.width(g.getFontMetrics(), p.name()) + 8;
+            Icons.draw(g, Icon.BOT, bx, y + 11, 15, Theme.CHALK_FAINT);
+        }
+        if (p.hasFinished()) {
+            g.setFont(Theme.display(900, 13f));
+            g.setColor(Theme.GOLD);
+            Words.draw(g, "#" + p.rank(), w - 120, y + 24);
+        }
+        paintHome(g, p, y, w);
+    }
+
+    /** A star for every piece: full when it is home. */
+    private void paintHome(Graphics2D g, Player p, int y, int w) {
+        long home = game.finishedCount(p);
+        for (int i = 0; i < game.piecesEach(); i++) {
+            double dotX = w - 26 - (game.piecesEach() - 1 - i) * 17;
+            if (i < home) {
+                g.setColor(Theme.player(p.color()));
+                g.fill(DamascusCard.star(dotX, y + 18, 8));
+            } else {
+                g.setColor(Theme.alpha(DamascusCard.BRASS, 0.55f));
+                g.setStroke(new BasicStroke(1.1f));
+                g.draw(DamascusCard.star(dotX, y + 18, 6.5));
+            }
+        }
     }
 
     /** How far the player is: one part of the bar for every piece that is home. */
