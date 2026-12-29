@@ -173,24 +173,11 @@ public final class SplashScreen extends JComponent {
             }
             if (splash.builtAt < 0 && loaded && seen >= BUILD_AFTER_MILLIS) {
                 label = "Opening the game";
-                try {
-                    buildGame.run();
-                } catch (RuntimeException | Error error) {
-                    keyboard.removeKeyEventDispatcher(keys); // the message about it needs the keys
-                    throw error;
-                } finally {
-                    splash.builtAt = System.currentTimeMillis();
-                }
-            } else if (splash.builtAt >= 0 && splash.fadeFrom < 0
-                    && splash.canGoOn() && seen >= MIN_MILLIS
-                    && (splash.skipped || splash.film.isOver() || seen >= MAX_MILLIS)) {
+                splash.build(buildGame, () -> keyboard.removeKeyEventDispatcher(keys));
+            } else if (splash.mayFade(seen)) {
                 label = "Ready";
-                splash.fadeFrom = now;
-                if (!splash.film.isOver()) {
-                    Sfx.get().fadeClips();
-                }
+                splash.fade(now);
                 host.setOpaque(false);
-                splash.frames.setDelay(16);
             } else if (splash.fadeFrom >= 0 && now - splash.fadeFrom >= FADE_MILLIS) {
                 steps.stop();
                 splash.frames.stop();
@@ -201,6 +188,32 @@ public final class SplashScreen extends JComponent {
             }
         });
         steps.start();
+    }
+
+    /** Makes the game under this screen. The message about a failure needs the keys, so {@code giveKeys} runs then. */
+    private void build(Runnable buildGame, Runnable giveKeys) {
+        try {
+            buildGame.run();
+        } catch (RuntimeException | Error error) {
+            giveKeys.run();
+            throw error;
+        } finally {
+            builtAt = System.currentTimeMillis();
+        }
+    }
+
+    /** The game is ready, and the film is over, was skipped or has taken long enough. */
+    private boolean mayFade(long seen) {
+        return builtAt >= 0 && fadeFrom < 0 && canGoOn() && seen >= MIN_MILLIS
+                && (skipped || film.isOver() || seen >= MAX_MILLIS);
+    }
+
+    private void fade(long now) {
+        fadeFrom = now;
+        if (!film.isOver()) {
+            Sfx.get().fadeClips();
+        }
+        frames.setDelay(16);
     }
 
     /** What the screen itself loads: every font weight, the pictures, and the sounds. */
