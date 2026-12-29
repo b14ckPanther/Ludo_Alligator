@@ -168,14 +168,16 @@ class "GameConfig.Builder" as GameConfig_Builder <<Builder>> {
   - powers : boolean
   - blitz : boolean
   - teams : boolean
+  - saved : boolean
   - seats : List<GameConfig.Seat>
   + blitz(boolean) : GameConfig.Builder
   + build() : GameConfig
   + difficulty(Difficulty) : GameConfig.Builder
   + powers(boolean) : GameConfig.Builder
-  + seat(String, PlayerColor) : GameConfig.Builder
-  + seat(String, PlayerColor, boolean, BotStyle) : GameConfig.Builder
+  + saved() : GameConfig.Builder
   + seat(String, PlayerColor, boolean) : GameConfig.Builder
+  + seat(String, PlayerColor, boolean, BotStyle) : GameConfig.Builder
+  + seat(String, PlayerColor) : GameConfig.Builder
   + team() : GameConfig.Builder
   + teams(boolean) : GameConfig.Builder
 }
@@ -253,8 +255,8 @@ class "MoveRules" as MoveRules {
   ~ findLegalMoves(Player, DiceRoll) : List<Move>
   ~ hasOpponentBlock(Square, PlayerColor) : boolean
   ~ isFinished(Piece) : boolean
-  ~ noMoveReason(Player, DiceRoll) : String
   ~ noMoveReason(String, Player, DiceRoll) : String
+  ~ noMoveReason(Player, DiceRoll) : String
   ~ piecesOn(Square) : List<Piece>
   ~ shiftTarget(Piece, int) : int
   ~ squareOf(Piece) : Square
@@ -313,6 +315,11 @@ enum "PlayerColor" as PlayerColor {
   - displayName : String
   + displayName() : String
   + quadrant() : int
+}
+class "PlayerName" as PlayerName {
+  + {static} clean(String) : String
+  + {static} problem(String) : String
+  + {static} takes(CharSequence, char, CharSequence) : boolean
 }
 enum "QuestionLevel" as QuestionLevel {
   EASY
@@ -532,4 +539,5 @@ TurnState o-- Question
 DiceStrategy <|.. UltraBoostDiceStrategy
 UltraBoostDiceStrategy ..> MultiplierDie
 UltraBoostDiceStrategy ..> DiceRoll
+GameConfig ..> PlayerName
 @enduml

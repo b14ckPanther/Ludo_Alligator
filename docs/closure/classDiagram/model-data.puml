@@ -58,6 +58,7 @@ class "CsvHistoryRepository" as CsvHistoryRepository {
   - file : Path
   - records : List<GameRecord>
   - lastId : int
+  - known : long
   ~ {static} decode(List<String>) : GameRecord
   ~ {static} encode(GameRecord) : String
   + file() : Path
@@ -164,6 +165,10 @@ interface "QuestionRepository" as QuestionRepository <<Repository>> {
   + {static} deleteProblem(List<Question>, int) : String
   + findAll() : List<Question>
   + save(Question) : Question
+  + {static} tooFew(QuestionLevel) : String
+}
+class "QuestionRules" as QuestionRules {
+  ~ {static} check(List<Question>, Question) : void
 }
 class "QuestionSearch" as QuestionSearch {
   + {static} filter(List<Question>, Optional<QuestionLevel>, String) : List<Question>
@@ -273,6 +278,7 @@ QuestionDeck o-- QuestionLevel
 QuestionException +-- QuestionException_Field
 QuestionRepository ..> QuestionLevel
 QuestionRepository ..> Question
+QuestionRules ..> Question
 QuestionSearch ..> Question
 QuestionSearch ..> QuestionLevel
 SavedGame_Duel o-- PlayerColor
