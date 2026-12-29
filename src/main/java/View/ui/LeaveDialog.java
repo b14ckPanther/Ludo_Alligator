@@ -32,9 +32,12 @@ public final class LeaveDialog extends JComponent {
     private static final int CARD_WIDTH = 440;
     static final String TITLE = "Leave Ludo?";
 
-    private final GameButton leave = new GameButton("Leave", Icon.LOGOUT, GameButton.Variant.DANGER).size(46, 15f);
-    private final GameButton stay = new GameButton("Stay", Icon.BACK, GameButton.Variant.SECONDARY).size(46, 15f);
-    private final javax.swing.JTextArea text;
+    private GameButton leave;
+    private GameButton stay;
+    private javax.swing.JTextArea text;
+    /** The language and the text size the card was made with. */
+    private Settings.Language writtenIn;
+    private Settings.TextSize builtWith;
     private Runnable onLeave;
     private Component focusBefore;
 
@@ -73,6 +76,17 @@ public final class LeaveDialog extends JComponent {
         addMouseMotionListener(new MouseAdapter() { });
         registerKeyboardAction(e -> close(), KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0),
                 WHEN_ANCESTOR_OF_FOCUSED_COMPONENT);
+        build();
+    }
+
+    /** Makes the card. The window is kept while the game runs, so it is made again after a change in Options. */
+    private void build() {
+        removeAll();
+        writtenIn = Settings.language();
+        builtWith = Settings.textSize();
+        leave = new GameButton("Leave", Icon.LOGOUT, GameButton.Variant.DANGER).size(46, 15f);
+        stay = new GameButton("Stay", Icon.BACK, GameButton.Variant.SECONDARY).size(46, 15f);
+        getAccessibleContext().setAccessibleName(Words.say(TITLE));
 
         JPanel card = new JPanel() {
             @Override
@@ -124,6 +138,9 @@ public final class LeaveDialog extends JComponent {
 
     /** Asks the question. {@code leave} runs if the player picks Leave. */
     public void open(String warning, Runnable leave) {
+        if (writtenIn != Settings.language() || builtWith != Settings.textSize()) {
+            build();
+        }
         onLeave = leave;
         text.setText(message(warning));
         getAccessibleContext().setAccessibleDescription(Words.say(message(warning)));
@@ -172,7 +189,6 @@ public final class LeaveDialog extends JComponent {
             accessibleContext = new AccessibleJComponent() {
                 @Override public AccessibleRole getAccessibleRole() { return AccessibleRole.ALERT; }
             };
-            accessibleContext.setAccessibleName(Words.say(TITLE));
         }
         return accessibleContext;
     }
