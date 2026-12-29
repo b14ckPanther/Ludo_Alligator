@@ -43,6 +43,8 @@ public final class CsvHistoryRepository implements HistoryRepository {
     private final Path file;
     private final List<GameRecord> records = new ArrayList<>();
     private int lastId;
+    /** How long the file was when it was read or written last; another copy of the game may add to it. */
+    private long known = -1;
 
     public CsvHistoryRepository(Path file) {
         this.file = file;
@@ -57,6 +59,10 @@ public final class CsvHistoryRepository implements HistoryRepository {
         if (!Files.exists(file)) {
             return;
         }
+        long length = file.toFile().length();
+        if (length == known) {
+            return;
+        }
         List<String> lines;
         try {
             // not readAllLines: one letter in another encoding (a file saved again by Excel) would lose every game
@@ -65,6 +71,8 @@ public final class CsvHistoryRepository implements HistoryRepository {
             // can't read it at all: start with an empty history, saving will report the problem
             return;
         }
+        known = length;
+        records.clear();
         for (int i = 1; i < lines.size(); i++) {
             if (lines.get(i).isBlank()) {
                 continue;
@@ -81,6 +89,7 @@ public final class CsvHistoryRepository implements HistoryRepository {
 
     @Override
     public synchronized List<GameRecord> findAll() {
+        load();
         return records.stream()
                 .sorted(Comparator.comparing(GameRecord::endedAt).thenComparing(GameRecord::id).reversed())
                 .toList();
@@ -88,6 +97,7 @@ public final class CsvHistoryRepository implements HistoryRepository {
 
     @Override
     public synchronized GameRecord save(GameRecord record) {
+        load();
         GameRecord numbered = record.withId(lastId + 1);
         StringBuilder out = new StringBuilder();
         try {
@@ -108,6 +118,7 @@ public final class CsvHistoryRepository implements HistoryRepository {
         }
         records.add(numbered);
         lastId = numbered.id();
+        known = file.toFile().length();
         return numbered;
     }
 
