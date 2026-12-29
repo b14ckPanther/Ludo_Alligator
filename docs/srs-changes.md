@@ -32,8 +32,13 @@ Everything that is not listed here is still as written. The requirement IDs did 
 | A-AUT-2 | A new password that is easy to guess, like `password1`, is refused |
 | A-AUT-2 | A password can have at most 64 characters |
 | A-AUT-3 | The 30 seconds also count when the game is closed and opened again |
+| 2.6, saving a game | It was left for a future version. Now a running game is saved by itself, and Continue on the Home screen goes on from the same move |
+| 2.6, Hebrew interface | It was left for a future version. Now the game is in English, Hebrew and Arabic |
+| 3.1.1, setup | Extras for a normal game: powers, Blitz, teams of two, a turn timer and five characters for the computer players. All of them are off at first, and then the rules are the ones in the SRS |
+| 3.1.1, new screen | The Hunt: a second game, where everybody plays against one alligator |
+| 3.1.1, Options | Three text sizes and high contrast |
 
 ## Not changed
 
-Online play, player profiles, saving a game in the middle, more than one administrator, a Hebrew interface and
-importing questions from files are still left for a future version (2.6).
+Online play, player profiles, more than one administrator and importing questions from files are still left for a
+future version (2.6).
