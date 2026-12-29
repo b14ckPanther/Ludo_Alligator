@@ -83,8 +83,8 @@ Every numbered requirement of the SRS and how it is checked: 78 in total, 74 aut
 | ID | Requirement | Checked | Test |
 |---|---|---|---|
 | A-AUT-1 | Sign-in before the admin area | automatic | `AdminControllerTest.aWrongPasswordStaysOnSignIn`<br>`AdminControllerTest.theRightPasswordOpensTheAdminAreaAndSignOutLeavesIt` |
-| A-AUT-2 | The default password must be changed | automatic | `AdminControllerTest.theDefaultPasswordMustBeChangedFirst`<br>`AdminAuthTest.newPasswordRules` |
-| A-AUT-3 | Locked for 30 seconds after 5 tries | automatic | `AdminAuthTest.lockedForThirtySecondsAfterFiveWrongTries`<br>`AdminAuthTest.messageNeverSaysWhichFieldWasWrong` |
+| A-AUT-2 | The default password must be changed | automatic | `AdminControllerTest.theDefaultPasswordMustBeChangedFirst`<br>`AdminAuthTest.newPasswordRules`<br>`SafeSignInTest.passwordsEverybodyTriesFirstAreRefused` |
+| A-AUT-3 | Locked for 30 seconds after 5 tries | automatic | `AdminAuthTest.lockedForThirtySecondsAfterFiveWrongTries`<br>`AdminAuthTest.messageNeverSaysWhichFieldWasWrong`<br>`SafeSignInTest.theLockGoesOnAfterANewStartAndEndsInTime` |
 | A-AUT-4 | The session ends after 10 minutes | automatic | `AdminSessionTest.endsAfterTenMinutesWithoutActivity`<br>`AdminSessionTest.signOutEndsAtOnce` |
 | A-AUT-5 | Nothing in the bank without a session | automatic | `AdminSessionTest.proxyRefusesEverythingWithoutASession` |
 | A-QM-1 | All questions and the count per level | automatic | `QuestionListScreenTest.showsEveryQuestionAndTheCountOfEachLevel` |
