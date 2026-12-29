@@ -77,7 +77,7 @@ final class BetrayalCutIn extends JComponent {
         }
         Thread maker = new Thread(() -> {
             picture(color);
-            CaptureCutIn.word(line(color));
+            CaptureCutIn.keepWord(line(color));
             Sfx.get().loadClips(List.of(voice(color)));
         }, "betrayal-scene");
         maker.setDaemon(true);
@@ -136,6 +136,7 @@ final class BetrayalCutIn extends JComponent {
         Sfx.get().stopClips();
         setVisible(false);
         behind = null;
+        CaptureCutIn.rest();
         Memory.tidy(1000);
     }
 

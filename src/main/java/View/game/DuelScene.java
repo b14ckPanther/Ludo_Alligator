@@ -157,6 +157,7 @@ final class DuelScene extends JComponent {
                 wrong.put(player, -1); // which answer it was is not saved
             }
         }
+        CaptureCutIn.open("attack", left.color(), right.color());
         behind = CaptureCutIn.pictureOf(this, under);
         setVisible(true);
         if (quick || !Quality.scenes()) {
@@ -391,6 +392,7 @@ final class DuelScene extends JComponent {
         card.clear();
         setCursor(Cursor.getDefaultCursor());
         setVisible(false);
+        CaptureCutIn.rest();
         Memory.tidy(1000);
     }
 

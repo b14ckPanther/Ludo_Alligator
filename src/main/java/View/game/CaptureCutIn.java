@@ -1,5 +1,6 @@
 package View.game;
 
+import View.ui.Rolled;
 import View.ui.Words;
 import Model.PlayerColor;
 import Model.Trace;
@@ -38,9 +39,11 @@ import java.util.Map;
 import java.util.Properties;
 import java.util.Random;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 /**
  * The anime scene of a capture on the Damascus board. A slanted
@@ -82,7 +85,10 @@ final class CaptureCutIn extends JComponent {
         };
     }
 
+    /** The pictures of the scene that is on; between two scenes only the {@link #WAITING} ones are kept. */
     private static final Map<String, BufferedImage> PICTURES = new ConcurrentHashMap<>();
+    /** Words and lines that wait for the next scene. */
+    private static final Map<String, Rolled> WAITING = new ConcurrentHashMap<>();
 
     private PlayerColor attacker;
     private PlayerColor victim;
@@ -133,12 +139,10 @@ final class CaptureCutIn extends JComponent {
                 if (game != GAME.get()) {
                     return; // the game was left already
                 }
-                face(color, "attack");
-                face(color, "shock");
                 for (String word : taunt(color)) {
-                    word(word);
+                    keepWord(word);
                 }
-                word(shock(color));
+                keepWord(shock(color));
             }
             smash("back");
             for (PlayerColor color : colors) {
@@ -161,7 +165,24 @@ final class CaptureCutIn extends JComponent {
     static void letGo(int game) {
         if (GAME.compareAndSet(game, game + 1)) {
             PICTURES.clear();
+            WAITING.clear();
             SMASHES.clear();
+        }
+    }
+
+    /**
+     * A scene is over: its big pictures go. The next scene opens its words again in no time, and
+     * {@link #open} reads its faces.
+     */
+    static void rest() {
+        PICTURES.clear();
+        SMASHES.keySet().removeIf(key -> key.startsWith("break-"));
+    }
+
+    /** Reads the faces a scene is about to show, beside the Swing thread, so its first picture doesn't wait. */
+    static void open(String mood, PlayerColor... colors) {
+        for (PlayerColor color : colors) {
+            CompletableFuture.runAsync(() -> face(color, mood));
         }
     }
 
@@ -229,6 +250,8 @@ final class CaptureCutIn extends JComponent {
         time = 0;
         soundsPlayed = 0;
         prepareBreak(victim);
+        open("attack", attacker);
+        open("shock", victim);
         keepBehind();
         setVisible(true);
         running = Anim.run((int) (seconds * 1000), Anim.Ease.LINEAR, t -> {
@@ -281,6 +304,7 @@ final class CaptureCutIn extends JComponent {
         Sfx.get().stopClips();
         setVisible(false);
         behind = null;
+        rest();
         Memory.tidy(1000); // the pieces have landed by then
     }
 
@@ -701,65 +725,90 @@ final class CaptureCutIn extends JComponent {
     /** Words in manga letters, in the language of the player: white, with a thick black edge, leaning into the action. */
     static BufferedImage word(String english) {
         String text = Words.plain(english);
-        return PICTURES.computeIfAbsent("word " + text, key -> {
-            Font font = Theme.manga(WORD_SIZE).deriveFont(AffineTransform.getShearInstance(-0.16, 0));
-            TextLayout layout = new TextLayout(text, font, new FontRenderContext(null, true, true));
-            Shape letters = layout.getOutline(null);
-            var box = letters.getBounds2D();
-            BufferedImage out = new BufferedImage((int) box.getWidth() + 2 * WORD_EDGE, (int) box.getHeight() + 2 * WORD_EDGE,
-                    BufferedImage.TYPE_INT_ARGB_PRE);
-            Graphics2D g = Theme.quality(out.createGraphics());
-            g.translate(WORD_EDGE - box.getX(), WORD_EDGE - box.getY());
-            g.setColor(Color.BLACK);
-            g.setStroke(new BasicStroke(WORD_SIZE * 0.13f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-            g.draw(letters);
-            g.setColor(Color.WHITE);
-            g.fill(letters);
-            g.dispose();
-            return out;
+        return drawn("word " + text, () -> write(text));
+    }
+
+    /** Makes the picture of these words for a later scene. */
+    static void keepWord(String english) {
+        String text = Words.plain(english);
+        WAITING.computeIfAbsent("word " + text, key -> new Rolled(write(text)));
+    }
+
+    /** A drawn picture of this scene. It is drawn once in a game and waits in little memory for the next scene. */
+    private static BufferedImage drawn(String name, Supplier<BufferedImage> maker) {
+        return PICTURES.computeIfAbsent(name, key -> {
+            Rolled waiting = WAITING.get(key);
+            if (waiting != null) {
+                return waiting.open();
+            }
+            BufferedImage made = maker.get();
+            WAITING.put(key, new Rolled(made));
+            return made;
         });
+    }
+
+    private static BufferedImage write(String text) {
+        Font font = Theme.manga(WORD_SIZE).deriveFont(AffineTransform.getShearInstance(-0.16, 0));
+        TextLayout layout = new TextLayout(text, font, new FontRenderContext(null, true, true));
+        Shape letters = layout.getOutline(null);
+        var box = letters.getBounds2D();
+        BufferedImage out = new BufferedImage((int) box.getWidth() + 2 * WORD_EDGE, (int) box.getHeight() + 2 * WORD_EDGE,
+                BufferedImage.TYPE_INT_ARGB_PRE);
+        Graphics2D g = Theme.quality(out.createGraphics());
+        g.translate(WORD_EDGE - box.getX(), WORD_EDGE - box.getY());
+        g.setColor(Color.BLACK);
+        g.setStroke(new BasicStroke(WORD_SIZE * 0.13f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g.draw(letters);
+        g.setColor(Color.WHITE);
+        g.fill(letters);
+        g.dispose();
+        return out;
     }
 
     /** Speed lines that point at the middle. */
     static BufferedImage rays() {
-        return PICTURES.computeIfAbsent("rays", key -> {
-            BufferedImage out = new BufferedImage(1600, 1000, BufferedImage.TYPE_INT_ARGB_PRE);
-            Graphics2D g = Theme.quality(out.createGraphics());
-            g.setColor(Color.WHITE);
-            Random r = new Random(5);
-            int count = 96;
-            for (int i = 0; i < count; i++) {
-                double a = (i + r.nextDouble()) / count * Math.PI * 2;
-                double from = 1 + r.nextDouble() * 0.55;
-                double thin = 0.002 + r.nextDouble() * 0.008;
-                g.fill(shape(800 + Math.cos(a) * 620 * from, 500 + Math.sin(a) * 390 * from,
-                        800 + Math.cos(a - thin) * 1700, 500 + Math.sin(a - thin) * 1700,
-                        800 + Math.cos(a + thin) * 1700, 500 + Math.sin(a + thin) * 1700));
-            }
-            g.dispose();
-            return out;
-        });
+        return drawn("rays", CaptureCutIn::drawRays);
+    }
+
+    private static BufferedImage drawRays() {
+        BufferedImage out = new BufferedImage(1600, 1000, BufferedImage.TYPE_INT_ARGB_PRE);
+        Graphics2D g = Theme.quality(out.createGraphics());
+        g.setColor(Color.WHITE);
+        Random r = new Random(5);
+        int count = 96;
+        for (int i = 0; i < count; i++) {
+            double a = (i + r.nextDouble()) / count * Math.PI * 2;
+            double from = 1 + r.nextDouble() * 0.55;
+            double thin = 0.002 + r.nextDouble() * 0.008;
+            g.fill(shape(800 + Math.cos(a) * 620 * from, 500 + Math.sin(a) * 390 * from,
+                    800 + Math.cos(a - thin) * 1700, 500 + Math.sin(a - thin) * 1700,
+                    800 + Math.cos(a + thin) * 1700, 500 + Math.sin(a + thin) * 1700));
+        }
+        g.dispose();
+        return out;
     }
 
     /** Long thin lines on a clear picture. It goes on at its right side as it starts at its left. */
     private static BufferedImage streaks() {
-        return PICTURES.computeIfAbsent("streaks", key -> {
-            BufferedImage out = new BufferedImage(1600, 460, BufferedImage.TYPE_INT_ARGB_PRE);
-            Graphics2D g = Theme.quality(out.createGraphics());
-            Random r = new Random(11);
-            for (int i = 0; i < 70; i++) {
-                double y = r.nextDouble() * 460;
-                double x = r.nextDouble() * 1600;
-                double length = 250 + r.nextDouble() * 900;
-                double thick = 0.6 + r.nextDouble() * 2.6;
-                g.setColor(Theme.alpha(Color.WHITE, 0.10f + 0.5f * r.nextFloat() * r.nextFloat()));
-                for (int side = -1; side <= 0; side++) {
-                    g.fill(shape(x + side * 1600, y, x + side * 1600 + length, y - thick, x + side * 1600 + length, y + thick));
-                }
+        return drawn("streaks", CaptureCutIn::drawStreaks);
+    }
+
+    private static BufferedImage drawStreaks() {
+        BufferedImage out = new BufferedImage(1600, 460, BufferedImage.TYPE_INT_ARGB_PRE);
+        Graphics2D g = Theme.quality(out.createGraphics());
+        Random r = new Random(11);
+        for (int i = 0; i < 70; i++) {
+            double y = r.nextDouble() * 460;
+            double x = r.nextDouble() * 1600;
+            double length = 250 + r.nextDouble() * 900;
+            double thick = 0.6 + r.nextDouble() * 2.6;
+            g.setColor(Theme.alpha(Color.WHITE, 0.10f + 0.5f * r.nextFloat() * r.nextFloat()));
+            for (int side = -1; side <= 0; side++) {
+                g.fill(shape(x + side * 1600, y, x + side * 1600 + length, y - thick, x + side * 1600 + length, y + thick));
             }
-            g.dispose();
-            return out;
-        });
+        }
+        g.dispose();
+        return out;
     }
 
     /** The names of all the sounds the scene can play, for the test that looks for them. */
