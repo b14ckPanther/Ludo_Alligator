@@ -5,11 +5,17 @@
 **A Ludo game for 2 to 4 players on one computer, written in Java 17 and Swing.**<br>
 Three levels, three tables, anime scenes with voices, a question bank from the course, and an alligator that wakes up.
 
-[See the game](#the-game-in-nine-seconds) · [Run it](#run-it) · [What your computer needs](#what-your-computer-needs) · [The Hunt](#the-hunt-everybody-against-one) · [The code, live](#watch-the-code-while-it-runs) · [How to play](#how-to-play) · [How it's built](#how-its-built) · [Tests](#tests-and-tests-for-the-tests) · [Team](#team)
+[Trailer](#the-trailer) · [See the game](#the-game-in-nine-seconds) · [Run it](#run-it) · [What your computer needs](#what-your-computer-needs) · [The Hunt](#the-hunt-everybody-against-one) · [The code, live](#watch-the-code-while-it-runs) · [How to play](#how-to-play) · [How it's built](#how-its-built) · [Tests](#tests-and-tests-for-the-tests) · [Team](#team)
 
 <sub>Software Engineering and Quality Assurance in Information Systems, University of Haifa</sub>
 
 </div>
+
+## The trailer
+
+<a href="https://www.youtube.com/watch?v=5ipQC2yy6Ok"><img src="docs/readme/trailer.webp" alt="Do not wake him. The eye of the alligator opens and its pupil turns into a mouth. Click to watch the trailer on YouTube" width="100%" /></a>
+
+<div align="center"><sub>98 seconds, on YouTube. Sound on, lights off. Not for the easily scared: it has sudden scares and flashing pictures.</sub></div>
 
 ## The game in nine seconds
 
