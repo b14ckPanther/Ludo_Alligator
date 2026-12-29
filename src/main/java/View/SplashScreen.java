@@ -11,6 +11,7 @@ import javax.swing.Timer;
 import java.awt.AlphaComposite;
 import java.awt.Color;
 import java.awt.FontMetrics;
+import java.awt.RenderingHints;
 import java.awt.GradientPaint;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
@@ -251,6 +252,8 @@ public final class SplashScreen extends JComponent {
             g.scale(k, k);
             g.translate(-w * 0.5, -h * 0.4);
         }
+        // these boxes lie on whole pixels, so they need no smooth edges
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
         g.setColor(NIGHT);
         g.fillRect(0, 0, w, h);
         film.paint(g, w, h);
@@ -258,6 +261,7 @@ public final class SplashScreen extends JComponent {
             // dark below, so the letters can be read over the film
             g.setPaint(new GradientPaint(0, h * 0.62f, Theme.alpha(NIGHT, 0f), 0, h, Theme.alpha(NIGHT, 0.92f)));
             g.fillRect(0, (int) (h * 0.62), w, h - (int) (h * 0.62));
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             paintBar(g, w, h);
         }
         g.dispose();

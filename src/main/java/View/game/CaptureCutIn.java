@@ -7,6 +7,7 @@ import View.ui.Anim;
 import View.ui.Memory;
 import View.ui.Settings;
 import View.ui.Sfx;
+import View.ui.SoftShapes;
 import View.ui.Theme;
 
 import javax.imageio.ImageIO;
@@ -419,11 +420,9 @@ final class CaptureCutIn extends JComponent {
 
     /** The white lines above and below the band. */
     static void paintEdges(Graphics2D g, double w, double h, double half) {
-        g.setColor(Color.WHITE);
-        g.fill(shape(0, edge(0, w, h, -half) - h * 0.004, w, edge(w, w, h, -half) - h * 0.004,
-                w, edge(w, w, h, -half) + h * 0.002, 0, edge(0, w, h, -half) + h * 0.002));
-        g.fill(shape(0, edge(0, w, h, half) - h * 0.002, w, edge(w, w, h, half) - h * 0.002,
-                w, edge(w, w, h, half) + h * 0.004, 0, edge(0, w, h, half) + h * 0.004));
+        double lean = edge(w, w, h, 0) - edge(0, w, h, 0);
+        SoftShapes.whiteBar(g, 0, edge(0, w, h, -half) - h * 0.004, w, lean, 0, h * 0.006);
+        SoftShapes.whiteBar(g, 0, edge(0, w, h, half) - h * 0.002, w, lean, 0, h * 0.006);
     }
 
     /** The height of a line that leans like the band, off by some pixels from the middle. */
@@ -452,10 +451,8 @@ final class CaptureCutIn extends JComponent {
                 middle - picture.getHeight() * s * eyes(color, picture)), null);
         g.setClip(old);
         double line = h * 0.004;
-        g.setColor(Color.WHITE);
         for (double x : new double[]{left, right}) {
-            g.fill(shape(x + lean - line, edge(x, w, h, -half), x + lean + line, edge(x, w, h, -half),
-                    x - lean + line, edge(x, w, h, half), x - lean - line, edge(x, w, h, half)));
+            SoftShapes.whiteBar(g, x + lean - line, edge(x, w, h, -half), -lean * 2, half * 2, line * 2, 0);
         }
     }
 
