@@ -1,11 +1,11 @@
-<img src="docs/readme/hero.webp" alt="Ludo, by group Alligator. The eye of the alligator over the gate opens, four men walk out into the night. Four men, one board, one night." width="100%" />
+<img src="docs/readme/hero.svg" alt="Ludo, by group Alligator. The eye of the alligator over the gate opens, four men walk out into the night. Four men, one board, one night." width="100%" />
 
 <div align="center">
 
 **A Ludo game for 2 to 4 players on one computer, written in Java 17 and Swing.**<br>
 Three levels, three tables, anime scenes with voices, a question bank from the course, and an alligator that wakes up.
 
-[Play this page](#this-picture-is-a-game-you-can-play) · [Fight it here](#three-questions-against-the-alligator) · [Run it](#run-it) · [What your computer needs](#what-your-computer-needs) · [The Hunt](#the-hunt-everybody-against-one) · [The code, live](#watch-the-code-while-it-runs) · [How to play](#how-to-play) · [How it's built](#how-its-built) · [Tests](#tests-and-tests-for-the-tests) · [Team](#team)
+[See the game](#the-game-in-nine-seconds) · [Fight it here](#three-questions-against-the-alligator) · [Run it](#run-it) · [What your computer needs](#what-your-computer-needs) · [The Hunt](#the-hunt-everybody-against-one) · [The code, live](#watch-the-code-while-it-runs) · [How to play](#how-to-play) · [How it's built](#how-its-built) · [Tests](#tests-and-tests-for-the-tests) · [Team](#team)
 
 <sub>Software Engineering and Quality Assurance in Information Systems, University of Haifa</sub>
 
@@ -16,32 +16,15 @@ next chapter. It keeps the rules of the game: after two sixes in a row, the next
 
 <img src="docs/readme/path-1.svg" alt="The red piece rolls a six and leaves its castle" width="100%" />
 
-## This picture is a game you can play
+## The game in nine seconds
 
-**The picture below is a saved game.** Not a picture of one: the whole game is hidden in its colors. The last bit of every color
-carries a bit of the game, and no color changes by more than one step of 255, so nobody can see it.
-
-<a href="docs/readme/play-me.png?raw=true"><img src="docs/readme/play-me.png" alt="The Easy board. Every player has three pieces home and one piece left. It is Aya's turn." width="100%" /></a>
-
-**You are Aya, the red one.** Everybody has one piece left, and everybody needs one exact number:
-
-| Aya (you) | Nour | Lama | Sleeman |
-|:---:|:---:|:---:|:---:|
-| **3** | 5 | 2 | 4 |
-
-1. Click the picture and save it. Send it as a file: an app that squeezes pictures destroys the game inside.
-2. [Start the game](#run-it) and drop the picture on the main menu, or press **Ctrl+O** (**Cmd+O** on a Mac).
-3. Roll.
-
-We let the code finish this game 20,000 times. Aya came in first in 34% of them. Go and be one of those.
-
-You can make your own: pause any game and choose **Save as a picture**.
+<img src="docs/readme/ludo.webp" alt="The trailer, the main menu, who starts, the three tables and the podium" width="100%" />
 
 <img src="docs/readme/path-2.svg" alt="The red piece rolls a six" width="100%" />
 
 ## Three questions against the alligator
 
-<img src="docs/readme/bite.webp" alt="The view out of the mouth of the alligator. The jaws close." width="100%" />
+<img src="docs/readme/bite.svg" alt="The view out of the mouth of the alligator. The jaws close." width="100%" />
 
 In the Hunt, all players stand together against the alligator. A right answer wounds it, a wrong one lets it bite. The closer you are, the harder the
 question and the bigger the wound. Against one player its life is 6, and that's what
@@ -163,8 +146,6 @@ opponent, and it goes back to its castle.
 | **A move is** | the step die | step × (Boost − 1) | step × (UltraBoost − 1) |
 | **Questions, surprises** | none | 6 and 2 | 9 and 3 |
 
-<img src="docs/readme/ludo.gif" alt="The trailer, the main menu, who starts, the three tables and the podium" width="100%" />
-
 ### Run it
 
 You need **Java 17 or newer**. Download `Ludo_Alligator.jar` from the
@@ -213,7 +194,7 @@ really drawn, and remembers the answer for the next time. You can change it in *
 
 ## Every color has a guardian
 
-<img src="docs/readme/guardians.webp" alt="Red, the phoenix: a captured piece loses only half of its way. Green, the dragon: nobody can capture the piece you choose. Yellow, the fox: roll again if you don't like the number. Blue, the shark: a piece in front of you loses half of its way." width="100%" />
+<img src="docs/readme/guardians.svg" alt="Red, the phoenix: a captured piece loses only half of its way. Green, the dragon: nobody can capture the piece you choose. Yellow, the fox: roll again if you don't like the number. Blue, the shark: a piece in front of you loses half of its way." width="100%" />
 
 Every color has its own man, its own voice and its own guardian. Turn on **Powers** in a new game, and your first six brings you the power of
 your guardian. You can use it once. More ways to play, all of them switches on the same screen, all of them off until you want them:
@@ -562,4 +543,4 @@ This project was developed with the help of **Claude Code** (Anthropic), an AI c
 documentation; every change was reviewed and approved by a team member through a pull request before it was merged. The boards, pieces and guardians were made
 with Blender, the films and voices with ElevenLabs.
 
-<img src="docs/readme/end.webp" alt="The alligator sleeps in front of the gate, next to four lanterns: red, green, yellow and blue. You made it home. The quarter sleeps, the board is still on the table." width="100%" />
+<img src="docs/readme/end.svg" alt="The alligator sleeps in front of the gate, next to four lanterns: red, green, yellow and blue. You made it home. The quarter sleeps, the board is still on the table." width="100%" />
