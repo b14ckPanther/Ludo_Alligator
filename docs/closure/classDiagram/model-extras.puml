@@ -198,8 +198,8 @@ class "ThreeMinutes" as ThreeMinutes {
   + {static} betrayal(QuestionDeck, PlayerColor) : Hunt
   + {static} duel(QuestionDeck) : Game
   + {static} fury(QuestionDeck) : Hunt
-  + {static} game(QuestionDeck, PlayerColor) : Game
   + {static} game(QuestionDeck) : Game
+  + {static} game(QuestionDeck, PlayerColor) : Game
   + {static} hunt(QuestionDeck) : Hunt
   + {static} played(QuestionDeck) : ThreeMinutes.Played
   + {static} power(QuestionDeck, Power) : Game

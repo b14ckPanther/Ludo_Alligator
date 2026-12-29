@@ -22,6 +22,12 @@ interface "BoardLight" as BoardLight {
   {field} What the game screen needs from the
   {field} window: the light behind the board.
 }
+class "BoardPieces" as BoardPieces {
+  {field} The pieces on the painted board: they
+  {field} stand up from it, each with its
+  {field} shadow, sharp at every size of the
+  {field} window.
+}
 class "BoardView" as BoardView {
   {field} Draws the board and the pieces.
 }
@@ -32,6 +38,11 @@ class "CardPicture" as CardPicture {
   {field} A picture that changes often, kept in
   {field} the memory of the graphics card too:
   {field} from there it is stretched fast.
+}
+class "CutInPictures" as CutInPictures {
+  {field} The pictures of the anime scenes: the
+  {field} faces, the smashed piece, the words in
+  {field} manga letters and the speed lines.
 }
 class "DamascusArt" as DamascusArt {
   {field} The pictures of the Damascus board.
@@ -50,6 +61,22 @@ class "FinishLayout" as FinishLayout {
   {field} their color in the middle of the
   {field} board.
 }
+class "GameCards" as GameCards {
+  {field} The cards that open over the board
+  {field} during a game: a question, a surprise,
+  {field} and what happened before a saved game.
+}
+class "GameDice" as GameDice {
+  {field} The dice of the player: the button
+  {field} that rolls them, and the hand that
+  {field} takes them and throws them on the
+  {field} board.
+}
+class "GameHints" as GameHints {
+  {field} What a person can do now, in words:
+  {field} the line under the name on the turn
+  {field} card, and the tip that fits.
+}
 class "GameKeys" as GameKeys {
   {field} The keys of the game (SRS 3.1.1):
   {field} which key does what.
@@ -57,6 +84,16 @@ class "GameKeys" as GameKeys {
 class "GameLog" as GameLog {
   {field} The last game events, newest on top
   {field} (SRS 3.1.1: log of recent events).
+}
+class "GameLooks" as GameLooks {
+  {field} The two other ways to see the same
+  {field} game: the X-ray, and the look of
+  {field} iteration 3.
+}
+class "GameMoves" as GameMoves {
+  {field} Shows what a turn does on the board:
+  {field} the meaning of the dice, the way of a
+  {field} piece and a capture.
 }
 class "GamePowers" as GamePowers {
   {field} The powers of the guardians on the
@@ -82,6 +119,16 @@ class "GameSide" as GameSide {
   {field} the speed of the computers, whose turn
   {field} it is, the dice, the players and the
   {field} log.
+}
+class "GameStage" as GameStage {
+  {field} The room with the board and the side
+  {field} panel, and everything that lies over
+  {field} it, each as big as the window.
+}
+class "GameStart" as GameStart {
+  {field} Everything before the first turn: the
+  {field} flight over the board, the teams and
+  {field} "Who starts first".
 }
 class "Hint" as Hint {
   {field} The short rule above the dice, from
@@ -133,6 +180,10 @@ class "PiecePainter" as PiecePainter {
   {field} the pieces that can move and the
   {field} squash when a piece lands.
 }
+class "PiecePlaces" as PiecePlaces {
+  {field} Where the pieces are on the screen, in
+  {field} squares of the board.
+}
 interface "Playable" as Playable {
   {field} A screen that can be played by
   {field} somebody else than the mouse, with the
@@ -162,6 +213,11 @@ class "SidePanel" as SidePanel {
   {field} A panel that always fits the width of
   {field} its scroll area and only scrolls up
   {field} and down.
+}
+class "SoftLight" as SoftLight {
+  {field} Soft light as a stretched picture:
+  {field} much cheaper than a gradient in every
+  {field} frame.
 }
 class "SquareGuide" as SquareGuide {
   {field} What every kind of square does, in one
@@ -218,23 +274,48 @@ class "ThrowLayer" as ThrowLayer #EEEEEE
 class "WeatherLayer" as WeatherLayer #EEEEEE
 class "Xray" as Xray #EEEEEE
 BoardEffects <--> BoardView
+BoardPieces o-- BoardView
+BoardPieces o-- Projection
+BoardPieces o-- StandingPieces
 BoardView o-- Table
 BoardView o-- BoardLayer
 BoardView o-- Projection
 BoardView <--> DamascusBoard
 BoardView <--> OldBoard
+BoardView <--> PiecePlaces
 BoardView <--> HintPainter
 BoardView <--> PiecePainter
 BoardView <--> MoveAnimator
 BoardView o-- FilmCamera
 BoardView o-- Xray
-DamascusBoard o-- StandingPieces
+DamascusBoard o-- BoardPieces
 DamascusBoard o-- Camera
 DamascusBoard o-- FilmCamera
 DamascusBoard o-- Xray
 DamascusBoard o-- WeatherLayer
 DamascusBoard o-- Projection
+GameCards o-- BoardView
+GameCards o-- TipCard
+GameCards o-- QuestionDialog
+GameCards o-- SurpriseCard
+GameCards o-- RecapCard
+GameDice <--> GameScreen
+GameDice o-- BoardView
+GameDice o-- GameSide
+GameDice o-- ThrowLayer
+GameDice o-- DiceView
 GameKeys o-- GameScreen
+GameLooks <--> GameScreen
+GameLooks o-- BoardView
+GameLooks o-- GameSide
+GameLooks o-- GameDice
+GameLooks o-- TipCard
+GameLooks o-- LookSwitch
+GameLooks o-- Xray
+GameMoves <--> GameScreen
+GameMoves o-- BoardView
+GameMoves o-- GameSide
+GameMoves o-- GameMusic
 GamePowers <--> GameScreen
 GamePowers o-- BoardView
 GamePowers o-- GameSide
@@ -256,42 +337,46 @@ Playable <|.. GameScreen
 GameScreen o-- BoardLight
 GameScreen o-- Sequencer
 GameScreen o-- BoardView
-GameScreen o-- DiceView
 GameScreen o-- GameSide
 GameScreen o-- GameScenes
 GameScreen o-- PictureSaver
-GameScreen o-- QuestionDialog
-GameScreen o-- SurpriseCard
-GameScreen o-- StartRollCard
-GameScreen o-- RecapCard
+GameScreen o-- GameCards
+GameScreen <--> GameStart
 GameScreen o-- PauseMenu
 GameScreen o-- FilmLayer
-GameScreen o-- ThrowLayer
-GameScreen o-- LookSwitch
+GameScreen o-- GameHints
 GameScreen o-- TurnTimer
 GameScreen o-- Countdown
 GameScreen o-- TipCard
 GameScreen o-- GameMusic
-GameScreen o-- Xray
 GameSide o-- DiceView
 GameSide o-- TurnCard
 GameSide o-- PlayerList
 GameSide o-- GameLog
+GameStage o-- FilmLayer
+GameStart o-- BoardLight
+GameStart o-- BoardView
+GameStart o-- PauseMenu
+GameStart o-- StartRollCard
 MoveAnimator o-- BoardEffects
 MoveAnimator o-- PiecePainter
 PictureSaver o-- BoardView
 PictureSaver o-- PauseMenu
+PiecePlaces o-- Table
 TurnCard o-- TurnTimer
 TurnCard o-- PowerButton
 GameSide ..> BoardKey
+DamascusBoard ..> CutInPictures
+BoardPieces ..> DamascusArt
 DamascusBoard ..> DamascusArt
-DiceView ..> DamascusArt
-BoardView ..> FinishLayout
 MoveAnimator ..> FinishLayout
+PiecePlaces ..> FinishLayout
 GameSide ..> Hint
 GameSide ..> IconLabel
 DamascusArt ..> PieceMark
 PlayerList ..> PieceMark
 GameSide ..> SidePanel
+BoardPieces ..> SoftLight
+DamascusBoard ..> SoftLight
 HintPainter ..> SquareGuide
 @enduml

@@ -14,15 +14,12 @@ enum "AlligatorMove" as AlligatorMove {
   STAY
 }
 class "Hunt" as Hunt {
-  - board : Board
-  - ring : List<Square>
+  - ground : HuntRing
   - players : List<Player>
   - deck : QuestionDeck
   - random : Random
   - listeners : List<HuntListener>
   - eaten : List<Piece>
-  - flooded : Set<Integer>
-  - broken : Set<Integer>
   - fullLife : int
   - life : int
   - side : int
@@ -130,6 +127,24 @@ enum "HuntPhase" as HuntPhase {
   LAST_CHANCE
   OVER
 }
+class "HuntRing" as HuntRing {
+  - board : Board
+  - squares : List<Square>
+  - random : Random
+  - flooded : Set<Integer>
+  - broken : Set<Integer>
+  ~ board() : Board
+  ~ breakSquares(IntPredicate) : void
+  ~ broken() : Set<Integer>
+  ~ flood() : void
+  ~ flooded() : Set<Integer>
+  ~ isSafe(int) : boolean
+  ~ path(int, int) : List<Integer>
+  ~ sideOf(int) : int
+  ~ squares() : List<Square>
+  ~ startOf(PlayerColor) : int
+  ~ wrap(int) : int
+}
 enum "HuntStage" as HuntStage {
   CALM
   WOUNDED
@@ -160,8 +175,7 @@ class "Question" as Question #EEEEEE
 class "QuestionDeck" as QuestionDeck #EEEEEE
 enum "QuestionLevel" as QuestionLevel #EEEEEE
 class "Square" as Square #EEEEEE
-Hunt o-- Board
-Hunt o-- Square
+Hunt o-- HuntRing
 Hunt o-- Player
 Hunt o-- QuestionDeck
 Hunt o-- HuntListener
@@ -173,13 +187,18 @@ Hunt ..> AlligatorMove
 Hunt ..> QuestionLevel
 Hunt ..> GameConfig_Seat
 Hunt ..> PlayerColor
+Hunt ..> Board
 Hunt ..> HuntStage
+Hunt ..> Square
 HuntListener ..> Alligator
 HuntListener ..> Player
 HuntListener ..> Question
 HuntListener ..> Piece
 HuntListener ..> HuntPhase
 HuntListener ..> HuntStage
+HuntRing o-- Board
+HuntRing o-- Square
+HuntRing ..> PlayerColor
 Scar o-- PlayerColor
 ScarStore ..> Scar
 HuntListener <|.. Wounds
