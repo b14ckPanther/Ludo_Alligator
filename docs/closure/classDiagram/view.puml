@@ -7,14 +7,31 @@ class "AppIcon" as AppIcon {
   {field} captain picture in images/app-
   {field} icon.png.
 }
+class "ControlsCard" as ControlsCard {
+  {field} Everything the mouse and the keyboard
+  {field} can do, on one card.
+}
+interface "DesktopWindow" as DesktopWindow {
+  {field} A game window that can show the
+  {field} desktop around it for a moment, and
+  {field} then covers the screen again.
+}
 class "FilmScreen" as FilmScreen {
   {field} Shows a film that is drawn at its own
   {field} size, made bigger to fill the whole
   {field} screen.
 }
+class "GamePicture" as GamePicture {
+  {field} The picture that is a saved game: the
+  {field} board as it stands, in a frame, and
+  {field} the whole game inside its colors.
+}
 class "IntroVideo" as IntroVideo {
   {field} Plays the trailer (/video/intro.mp4)
   {field} before the game opens.
+}
+abstract class "KeyCard" as KeyCard {
+  {field} A card that lies over any screen.
 }
 class "MacFullScreen" as MacFullScreen {
   {field} The full screen of macOS itself, the
@@ -27,10 +44,20 @@ class "MacFullScreen" as MacFullScreen {
 class "MainFrame" as MainFrame {
   {field} The only window of the game.
 }
+class "PictureDrop" as PictureDrop {
+  {field} Takes a file that is dragged onto the
+  {field} window, and says where to drop it
+  {field} while it is over the game.
+}
 abstract class "Screen" as Screen {
   {field} Base class for a full-window screen
   {field} (Home, Setup, Board, Results,
   {field} History).
+}
+class "ShowMenu" as ShowMenu {
+  {field} The list for whoever presents the
+  {field} game: a number or a letter jumps to
+  {field} that moment.
 }
 class "SkipHint" as SkipHint {
   {field} "HOLD SPACE TO SKIP" over the intro,
@@ -42,13 +69,24 @@ class "SplashScreen" as SplashScreen {
   {field} and the main menu, laid over the game
   {field} window.
 }
+class "StillPicture" as StillPicture {
+  {field} A picture of the game that lies over
+  {field} it while the window changes its size.
+}
 interface "BoardLight" as BoardLight #EEEEEE
+KeyCard <|-- ControlsCard
 FilmScreen o-- SkipHint
 IntroVideo o-- FilmScreen
 IntroVideo o-- SkipHint
 BoardLight <|.. MainFrame
+DesktopWindow <|.. MainFrame
+MainFrame o-- ShowMenu
+MainFrame o-- ControlsCard
 MainFrame o-- Screen
 MainFrame o-- MacFullScreen
+MainFrame o-- StillPicture
+KeyCard <|-- ShowMenu
 MainFrame ..> AppIcon
 SplashScreen ..> AppIcon
+MainFrame ..> PictureDrop
 @enduml

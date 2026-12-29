@@ -16,9 +16,29 @@ class "HomeRoom" as HomeRoom {
 class "HomeScreen" as HomeScreen {
   {field} First screen of the game.
 }
+class "HuntBanner" as HuntBanner {
+  {field} Under the seats of The Hunt, where the
+  {field} levels are in a normal game: the
+  {field} alligator and the rules in four lines.
+}
+class "MangaPage" as MangaPage {
+  {field} Draws the best moments of a finished
+  {field} game as one manga page: black ink on
+  {field} paper, with color only where something
+  {field} happens.
+}
+class "MangaScreen" as MangaScreen {
+  {field} The finished game as a manga page, and
+  {field} a button to keep it as a picture.
+}
 class "MiniBoard" as MiniBoard {
   {field} A small picture of the board of a
   {field} difficulty, for the Setup screen.
+}
+class "PictureScreen" as PictureScreen {
+  {field} A picture was dropped on the game:
+  {field} shows it, and opens the game that is
+  {field} inside it.
 }
 class "ResultsPodium" as ResultsPodium {
   {field} The winner's name and the four men on
@@ -40,6 +60,11 @@ class "SetupBoardPick" as SetupBoardPick {
   {field} Picks the table the game is played on,
   {field} next to Start: a small picture of each
   {field} one.
+}
+class "SetupDuel" as SetupDuel {
+  {field} The Hunt with a player as the
+  {field} alligator: the team stands at the gate
+  {field} in front of it.
 }
 class "SetupJoin" as SetupJoin {
   {field} A free seat on the Setup screen: one
@@ -73,9 +98,34 @@ class "SetupStatus" as SetupStatus {
   {field} screen: who plays on which board, or
   {field} what is wrong with the setup.
 }
+class "SetupStyle" as SetupStyle {
+  {field} The character of a computer seat.
+}
 class "SetupSwatches" as SetupSwatches {
   {field} The four colors a seat on the Setup
   {field} screen can pick from.
+}
+class "SetupSwitch" as SetupSwitch {
+  {field} A switch over the players for
+  {field} something extra, as the powers or
+  {field} Blitz.
+}
+class "StoneEye" as StoneEye {
+  {field} The carved alligator over the gate
+  {field} after a hunt: the cuts of the players
+  {field} who wounded it are in the stone, one
+  {field} eye opens and it says whom it
+  {field} remembers.
+}
+class "ThousandBoards" as ThousandBoards {
+  {field} Draws all the games as small boards.
+}
+class "ThousandScreen" as ThousandScreen {
+  {field} A thousand real games at once.
+}
+class "TourScreen" as TourScreen {
+  {field} The first card of the three-minute
+  {field} tour: play it, or only watch it.
 }
 class "TypedLine" as TypedLine {
   {field} One line of text that appears letter
@@ -83,22 +133,34 @@ class "TypedLine" as TypedLine {
   {field} from the start.
 }
 abstract class "Screen" as Screen #EEEEEE
+DamascusGate o-- StoneEye
 Screen <|-- HomeScreen
 HomeScreen o-- DamascusGate
+MangaPage o-- ResultsScreen
+Screen <|-- MangaScreen
+MangaScreen o-- MangaPage
+Screen <|-- PictureScreen
 ResultsPodium <--> ResultsScreen
 Screen <|-- ResultsScreen
 ResultsScreen o-- TypedLine
 ResultsScreen o-- RisingRow
+SetupDuel <--> SetupScreen
 SetupLevelTile <--> SetupScreen
 Screen <|-- SetupScreen
 SetupScreen o-- SetupBoardPick
 SetupScreen <--> SetupSeat
 SetupScreen <--> SetupStatus
+SetupScreen o-- SetupSwitch
 SetupScreen o-- SetupRoom
 SetupSeat <--> SetupSwatches
+SetupSeat o-- SetupStyle
 SetupSeat o-- SetupJoin
 SetupSeat o-- SetupMan
+Screen <|-- ThousandScreen
+Screen <|-- TourScreen
 HomeScreen ..> HomeRoom
 SetupRoom ..> HomeRoom
+SetupScreen ..> HuntBanner
 SetupLevelTile ..> MiniBoard
+ThousandScreen ..> ThousandBoards
 @enduml

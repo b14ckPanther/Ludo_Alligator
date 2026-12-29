@@ -27,6 +27,10 @@ class "Backdrop" as Backdrop {
   {field} slowly, darker edges and a bit of
   {field} noise.
 }
+class "BotLook" as BotLook {
+  {field} The sign and the color of every
+  {field} computer character.
+}
 class "DamascusCard" as DamascusCard {
   {field} The look of the cards over the
   {field} Damascus board: a plate of dark walnut
@@ -34,16 +38,20 @@ class "DamascusCard" as DamascusCard {
   {field} mother-of-pearl stars like on the old
   {field} boxes of the city.
 }
+class "DrawnOnce" as DrawnOnce {
+  {field} A smooth shape that looks the same in
+  {field} every frame, or only gets weaker and
+  {field} stronger.
+}
 class "Field" as Field {
   {field} Text fields in the game style, with a
   {field} placeholder text and a red border for
   {field} errors.
 }
 class "FrameClock" as FrameClock {
-  {field} The one clock of the animations: 60
-  {field} times a second it calls everything
-  {field} that listens, on the event thread, all
-  {field} in the same go.
+  {field} The one clock of the animations: it
+  {field} calls everything that listens, on the
+  {field} event thread, all in the same go.
 }
 class "GameButton" as GameButton {
   {field} The button used on all screens.
@@ -97,9 +105,19 @@ class "Movie" as Movie {
   {field} A short film made of pictures
   {field} (art/damascus/pack_movie.py).
 }
+class "OldLook" as OldLook {
+  {field} The look the game had when iteration 3
+  {field} was handed in: dark teal, round
+  {field} corners and round pieces.
+}
 class "OptionsCard" as OptionsCard {
   {field} The Options panel, opened from the
   {field} Home screen.
+}
+class "PowerArt" as PowerArt {
+  {field} The pictures of the powers: the small
+  {field} guardian of glass that comes onto the
+  {field} board, and its round sign.
 }
 class "Quality" as Quality {
   {field} What the Graphics option means for the
@@ -109,6 +127,16 @@ class "Reveal" as Reveal {
   {field} Wraps one component and lets it come
   {field} in: it fades in while it slides the
   {field} last few pixels into place.
+}
+class "Rolled" as Rolled {
+  {field} A picture that waits for its next use
+  {field} in little memory: of pixels in a row
+  {field} with the same color only one is kept,
+  {field} and how many there are.
+}
+class "ScreenRate" as ScreenRate {
+  {field} How many pictures a second the screen
+  {field} with the game shows.
 }
 class "SecretField" as SecretField {
   {field} A password field that draws its own
@@ -141,6 +169,10 @@ class "SmoothScroll" as SmoothScroll {
   {field} when the mouse wheel turns, instead of
   {field} jumping there.
 }
+class "SoftShapes" as SoftShapes {
+  {field} Discs and straight lines with smooth
+  {field} edges for things that move.
+}
 class "SpeedCheck" as SpeedCheck {
   {field} Finds out from the times of the frames
   {field} whether this computer can keep up.
@@ -167,10 +199,23 @@ class "Theme" as Theme {
   {field} Colors, fonts and a few drawing
   {field} helpers used by all the screens.
 }
+class "Track" as Track {
+  {field} A piece of music that plays round and
+  {field} round.
+}
+class "Turned" as Turned {
+  {field} A layout from right to left: the real
+  {field} layout does its work, and then every
+  {field} part goes to the other side.
+}
 class "VolumeSlider" as VolumeSlider {
   {field} A volume bar: an icon, a name, a track
   {field} you can click or drag, and the value
   {field} in percent.
+}
+class "Words" as Words {
+  {field} The texts of the game in the language
+  {field} of the player.
 }
 A11yComponent <|-- GameButton
 GameButton o-- Icons
@@ -179,6 +224,7 @@ GameButton o-- StillFrame
 IconArea o-- Icons
 IconField o-- Icons
 LeaveDialog o-- GameButton
+LeaveDialog o-- Settings
 A11yComponent <|-- LockEmblem
 LockEmblem o-- Anim
 OptionsCard o-- VolumeSlider
@@ -187,22 +233,25 @@ OptionsCard o-- Settings
 A11yComponent <|-- Segmented
 Segmented o-- Skin
 Segmented o-- Icons
+Sfx o-- Track
 SmoothScroll o-- Anim
+Surface o-- StillFrame
 A11yComponent <|-- VolumeSlider
 VolumeSlider o-- Icons
+FrameClock ..> AutoGraphics
 OptionsCard ..> AutoGraphics
-Quality ..> AutoGraphics
 Glass ..> DamascusCard
-Segmented ..> DamascusCard
+PowerArt ..> DamascusCard
 Anim ..> FrameClock
 LeaveDialog ..> Glass
 OptionsCard ..> Glass
+DamascusCard ..> OldLook
+GameButton ..> OldLook
 Anim ..> Quality
 Backdrop ..> Quality
+FrameClock ..> ScreenRate
 Field ..> SecretField
 IconField ..> SecretField
-GameButton ..> Sfx
-IconField ..> Sfx
 IconArea ..> Shake
 IconField ..> Shake
 AutoGraphics ..> SpeedCheck
@@ -211,4 +260,8 @@ IconArea ..> Text
 LeaveDialog ..> Text
 Backdrop ..> Theme
 DamascusCard ..> Theme
+IconArea ..> Turned
+IconField ..> Turned
+Field ..> Words
+GameButton ..> Words
 @enduml

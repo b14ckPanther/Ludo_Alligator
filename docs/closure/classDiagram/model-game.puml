@@ -28,17 +28,11 @@ class "BoardFactory" as BoardFactory <<Factory>> {
   + {static} create(Difficulty, Random) : Board
   ~ {static} crossTrack(int) : List<int[]>
   ~ {static} edgeOfGrid(int, int) : List<int[]>
+  ~ {static} restore(Difficulty, List<SavedGame.Special>) : Board
   ~ {static} rotate(int[], int, int) : int[]
+  ~ {static} specials(Board) : List<SavedGame.Special>
 }
 class "BoostDiceStrategy" as BoostDiceStrategy {
-}
-class "ComputerPlayer" as ComputerPlayer {
-  - random : Random
-  + answer(Question) : int
-  + chooseMove(Game, List<Move>) : Move
-  + choosePushTarget(List<Piece>) : Piece
-  ~ inDanger(Game, PlayerColor, Square) : boolean
-  ~ score(Game, Move) : double
 }
 class "DiceRoll" as DiceRoll <<record>> {
   - step : int
@@ -84,6 +78,8 @@ class "Game" as Game {
   - paused : boolean
   - players : List<Player>
   - rules : MoveRules
+  - powers : Powers
+  - teams : Teams
   - listeners : List<GameListener>
   - ranking : List<Player>
   - current : int
@@ -96,46 +92,69 @@ class "Game" as Game {
   - lastRollWasBonus : boolean
   - pushTargets : List<Piece>
   - started : boolean
+  - recentLog : Deque<String>
   - questions : QuestionDeck
   - questionPiece : Piece
+  - duel : LastDuel
   - question : Question
   + addListener(GameListener) : void
+  + allowDuel(QuestionDeck) : void
   + answer(int) : void
+  + answerDuel(Player, int) : void
   + board() : Board
   ~ captureAt(Piece) : void
   + clock() : GameClock
   + currentPlayer() : Player
   + currentQuestion() : Question
   + difficulty() : Difficulty
+  + duel() : LastDuel
+  + duelTimeUp() : void
   ~ endAction() : void
   + finishedCount(Player) : long
   ~ fire(Consumer<GameListener>) : void
+  + goOn() : void
+  + inDuel() : boolean
+  + isBlitz() : boolean
   + isBlockedFor(Square, PlayerColor) : boolean
   + isFinished(Piece) : boolean
+  + isHelping(Player) : boolean
   + isPaused() : boolean
+  + isStarted() : boolean
   + lastRoll() : DiceRoll
   + lastRollWasBonus() : boolean
   + legalMoves() : List<Move>
   ~ log(String) : void
+  + movedBy(Player) : Player
   ~ nextPlayer() : void
   + nextRollIsBonus() : boolean
+  + partnerOf(Player) : Player
   + pause() : void
   + phase() : TurnPhase
+  + piecesEach() : int
   + piecesOn(Square) : List<Piece>
   + play(Move) : void
+  ~ playerOf(PlayerColor) : Player
   + players() : List<Player>
+  + powerUses() : List<PowerUse>
+  + powers() : Powers
   + pushBack(Piece) : void
   + pushTargets() : List<Piece>
   + ranking() : List<Player>
+  + recentLog() : List<String>
   + removeListener(GameListener) : void
+  + {static} restore(SavedGame, QuestionDeck, Random) : Game
   + resume() : void
   + roll() : DiceRoll
   ~ rules() : MoveRules
   ~ setPhase(TurnPhase) : void
+  ~ shift(Piece, int) : void
   + sixesInRow() : int
+  + snapshot() : SavedGame
   + squareOf(Piece) : Square
   + start() : void
   + startWith(Player) : void
+  + teams() : Teams
+  + usePower(PowerUse) : void
   + useQuestions(QuestionDeck) : void
 }
 class "GameClock" as GameClock {
@@ -143,42 +162,67 @@ class "GameClock" as GameClock {
   - startedAt : long
   + elapsedMillis() : long
   + pause() : void
+  ~ setPlayed(long) : void
   + start() : void
 }
 class "GameConfig.Builder" as GameConfig_Builder <<Builder>> {
   - difficulty : Difficulty
+  - fewest : int
+  - powers : boolean
+  - blitz : boolean
+  - teams : boolean
   - seats : List<GameConfig.Seat>
+  + blitz(boolean) : GameConfig.Builder
   + build() : GameConfig
   + difficulty(Difficulty) : GameConfig.Builder
-  + seat(String, PlayerColor) : GameConfig.Builder
+  + powers(boolean) : GameConfig.Builder
+  + seat(String, PlayerColor, boolean, BotStyle) : GameConfig.Builder
   + seat(String, PlayerColor, boolean) : GameConfig.Builder
+  + seat(String, PlayerColor) : GameConfig.Builder
+  + team() : GameConfig.Builder
+  + teams(boolean) : GameConfig.Builder
 }
 class "GameConfig.Seat" as GameConfig_Seat <<record>> {
   - name : String
   - color : PlayerColor
   - computer : boolean
+  - style : BotStyle
 }
 class "GameConfig" as GameConfig {
   - difficulty : Difficulty
   - seats : List<GameConfig.Seat>
+  - powers : boolean
+  - blitz : boolean
+  - teams : boolean
+  + blitz() : boolean
   + {static} builder() : GameConfig.Builder
   + difficulty() : Difficulty
+  + powers() : boolean
   + seats() : List<GameConfig.Seat>
+  + teams() : boolean
 }
 interface "GameListener" as GameListener <<Observer>> {
   + captured(Piece, Piece) : void
+  + duelAnswered(Player, Question, int, boolean) : void
+  + duelEnded(Player, Question) : void
+  + duelStarted(Player, Player, Question) : void
   + gameOver(List<Player>) : void
+  + helpStarted(Player, Player) : void
   + log(String) : void
   + noMove(Player, String) : void
   + pauseChanged(boolean) : void
   + phaseChanged(TurnPhase) : void
   + pieceMoved(Piece, int, int) : void
   + playerFinished(Player, int) : void
+  + powerGained(Player, Power) : void
+  + powerUsed(Player, Power, Piece) : void
   + pushBackRolled(Player, Piece, int, int) : void
   + questionAnswered(Player, Question, int, boolean) : void
   + questionAsked(Player, Piece, Question) : void
   + rolled(Player, DiceRoll) : void
+  + shieldEnded(Piece) : void
   + surpriseOpened(Player, Piece, Surprise) : void
+  + teamWon(Player, Player) : void
   + turnSkipped(Player) : void
   + turnStarted(Player) : void
 }
@@ -191,9 +235,11 @@ class "Move" as Move <<Command>> {
 class "MoveRules" as MoveRules {
   - board : Board
   - players : List<Player>
+  - teams : Teams
   ~ findLegalMoves(Player, DiceRoll) : List<Move>
   ~ hasOpponentBlock(Square, PlayerColor) : boolean
   ~ isFinished(Piece) : boolean
+  ~ noMoveReason(String, Player, DiceRoll) : String
   ~ noMoveReason(Player, DiceRoll) : String
   ~ piecesOn(Square) : List<Piece>
   ~ shiftTarget(Piece, int) : int
@@ -223,6 +269,7 @@ class "Player" as Player {
   - color : PlayerColor
   - pieces : List<Piece>
   - computer : boolean
+  - style : BotStyle
   - rank : int
   - skipNextTurn : boolean
   + color() : PlayerColor
@@ -234,6 +281,7 @@ class "Player" as Player {
   + rank() : int
   ~ setRank(int) : void
   + skipsTurn() : boolean
+  + style() : BotStyle
   ~ turnSkipped() : void
 }
 enum "PlayerColor" as PlayerColor {
@@ -335,23 +383,27 @@ enum "TurnPhase" as TurnPhase {
 }
 class "UltraBoostDiceStrategy" as UltraBoostDiceStrategy {
 }
+enum "BotStyle" as BotStyle #EEEEEE
+class "LastDuel" as LastDuel #EEEEEE
+enum "Power" as Power #EEEEEE
+class "PowerUse" as PowerUse #EEEEEE
+class "Powers" as Powers #EEEEEE
 class "Question" as Question #EEEEEE
 class "QuestionDeck" as QuestionDeck #EEEEEE
+class "SavedGame" as SavedGame #EEEEEE
+class "SavedGame.Seat" as SavedGame_Seat #EEEEEE
+class "SavedGame.Special" as SavedGame_Special #EEEEEE
+class "Teams" as Teams #EEEEEE
 Board o-- Square
 Board o-- PlayerColor
 Board ..> SquareType
 BoardFactory ..> Board
 BoardFactory ..> Difficulty
 BoardFactory ..> Square
+BoardFactory ..> SavedGame_Special
 DiceStrategy <|.. BoostDiceStrategy
 BoostDiceStrategy ..> MultiplierDie
 BoostDiceStrategy ..> DiceRoll
-ComputerPlayer ..> Question
-ComputerPlayer ..> Move
-ComputerPlayer ..> Game
-ComputerPlayer ..> Piece
-ComputerPlayer ..> PlayerColor
-ComputerPlayer ..> Square
 DiceRoll o-- MultiplierDie
 DiceStrategy ..> MultiplierDie
 DiceStrategy ..> DiceRoll
@@ -362,31 +414,41 @@ Game o-- DiceStrategy
 Game o-- GameClock
 Game o-- Player
 Game o-- MoveRules
+Game o-- Powers
+Game o-- Teams
 Game o-- GameListener
 Game o-- TurnPhase
 Game o-- DiceRoll
 Game o-- Move
 Game o-- Piece
 Game o-- QuestionDeck
+Game o-- LastDuel
 Game o-- Question
+Game ..> SavedGame
+Game ..> SavedGame_Seat
 Game ..> Square
 Game ..> PlayerColor
+Game ..> PowerUse
 GameConfig_Builder o-- Difficulty
 GameConfig_Builder o-- GameConfig_Seat
 GameConfig_Builder ..> PlayerColor
+GameConfig_Builder ..> BotStyle
 GameConfig +-- GameConfig_Builder
 GameConfig_Seat o-- PlayerColor
+GameConfig_Seat o-- BotStyle
 GameConfig +-- GameConfig_Seat
 GameConfig o-- Difficulty
 GameListener ..> Piece
 GameListener ..> Player
-GameListener ..> TurnPhase
 GameListener ..> Question
+GameListener ..> TurnPhase
+GameListener ..> Power
 GameListener ..> DiceRoll
 GameListener ..> Surprise
 Move o-- Piece
 MoveRules o-- Board
 MoveRules o-- Player
+MoveRules o-- Teams
 MoveRules ..> Move
 MoveRules ..> DiceRoll
 MoveRules ..> Square
@@ -395,6 +457,7 @@ MoveRules ..> Piece
 Piece o-- PlayerColor
 Player o-- PlayerColor
 Player o-- Piece
+Player o-- BotStyle
 SetupException +-- SetupException_Field
 Square o-- SquareType
 Square o-- PlayerColor

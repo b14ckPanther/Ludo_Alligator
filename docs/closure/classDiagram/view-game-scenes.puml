@@ -1,0 +1,207 @@
+@startuml
+' Made from the compiled classes: every class of this part is here.
+!include style.puml
+title View.game: the scenes, the cameras, the weather and the X-ray
+left to right direction
+class "BulletTime" as BulletTime {
+  {field} The slow moment before the first
+  {field} capture of a game: the camera swings
+  {field} round both pieces while they almost
+  {field} stand still, and the piece that is hit
+  {field} gets cracks.
+}
+class "CaptureCutIn" as CaptureCutIn {
+  {field} The anime scene of a capture on the
+  {field} Damascus board.
+}
+class "Countdown" as Countdown {
+  {field} The last three seconds of a turn in
+  {field} Blitz: 3, 2, 1 on the wall over the
+  {field} board, and the edge of the window
+  {field} turns red.
+}
+class "DieEscape" as DieEscape {
+  {field} The game becomes a smaller window, and
+  {field} then the die is thrown too hard: it
+  {field} breaks through the edge of the window,
+  {field} falls onto the desktop and bounces
+  {field} there, until the alligator puts its
+  {field} head out, takes it and throws it back.
+}
+class "DieThrow" as DieThrow {
+  {field} The way of a die that is thrown over
+  {field} the board by hand, worked out before
+  {field} it flies.
+}
+class "DuelScene" as DuelScene {
+  {field} The last duel over the board: the two
+  {field} men face each other, then both have
+  {field} the same question with their own keys,
+  {field} and the first right answer wins.
+}
+class "Dust" as Dust {
+  {field} One picture turns to dust and blows
+  {field} away, and another one was under it all
+  {field} the time.
+}
+class "FilmCamera" as FilmCamera {
+  {field} The film camera, only when it is
+  {field} turned on in the settings: it follows
+  {field} a piece that walks, and goes close to
+  {field} a capture and to the last piece that
+  {field} comes home.
+}
+class "FilmLayer" as FilmLayer {
+  {field} A close picture of the FilmCamera over
+  {field} the whole window: the side panel
+  {field} slides away and the two dark bars of a
+  {field} film come in.
+}
+class "FilmScene" as FilmScene {
+  {field} A short film over the whole game
+  {field} screen: the alligator rises behind the
+  {field} four players after a bad surprise,
+  {field} they beat it when the game is over,
+  {field} and it takes all of them when The Hunt
+  {field} is lost.
+}
+class "Flight" as Flight {
+  {field} The camera flies through the room and
+  {field} between the pieces, up to where the
+  {field} game is seen from
+  {field} (art/damascus/flight.py).
+}
+class "GameMusic" as GameMusic {
+  {field} The music of a game grows with it: it
+  {field} begins small, and becomes a battle
+  {field} when the fight is on, which is when
+  {field} the first piece is home or after some
+  {field} captures.
+}
+class "GlassLook" as GlassLook {
+  {field} Turns a picture into dark glass: only
+  {field} its edges shine in gold, and a little
+  {field} of the old color is left behind them.
+}
+class "Guardian" as Guardian {
+  {field} Every color has a guardian of glass
+  {field} and gold: Red a phoenix, Blue a shark,
+  {field} Green a dragon and Yellow a fox with
+  {field} nine tails.
+}
+class "GuardianWatch" as GuardianWatch {
+  {field} Decides when a guardian comes.
+}
+class "HandPath" as HandPath {
+  {field} How a hand moves that takes the dice,
+  {field} shakes them and throws them: the show
+  {field} does it without the mouse.
+}
+class "LineCutIn" as LineCutIn {
+  {field} A short anime scene with one player
+  {field} who says a line: at the first turn, at
+  {field} the first six and at the end.
+}
+class "LookSwitch" as LookSwitch {
+  {field} The lecturer is coming: one key turns
+  {field} the screen of a game into the one of
+  {field} iteration 3, and back.
+}
+class "Manga" as Manga {
+  {field} What the big scenes over the board are
+  {field} drawn with: faces, cuts, speed lines
+  {field} and leaning letters.
+}
+class "OldBoard" as OldBoard {
+  {field} The board of iteration 3, seen from
+  {field} above: a cream board on dark teal,
+  {field} with round pieces.
+}
+class "OldDie" as OldDie {
+  {field} The flat dice of iteration 3: a cream
+  {field} die with dots, and a colored one with
+  {field} a number.
+}
+class "PowerLayer" as PowerLayer {
+  {field} What a power shows on the board: the
+  {field} small guardian round the piece for a
+  {field} moment, and the ring of the shield as
+  {field} long as it holds.
+}
+class "RecapCard" as RecapCard {
+  {field} "Previously...": the last things that
+  {field} happened in a game that is continued,
+  {field} how many pieces everyone has home and
+  {field} whose turn it is.
+}
+class "Reel" as Reel {
+  {field} Pictures that are shown one after the
+  {field} other, like a film.
+}
+class "TeamScene" as TeamScene {
+  {field} The two scenes of a game with teams:
+  {field} "Two against two" before the first
+  {field} roll, with two men on each side of the
+  {field} cut, and at the end the two who win
+  {field} together.
+}
+class "ThrowLayer" as ThrowLayer {
+  {field} The dice in the hand of the player:
+  {field} they hang on the mouse, and when it
+  {field} lets go they fly over the board and
+  {field} stop on what the game rolled.
+}
+class "WeatherLayer" as WeatherLayer {
+  {field} What falls and sounds while there is
+  {field} weather over the board.
+}
+class "WeatherLook" as WeatherLook {
+  {field} The light of a weather on the picture
+  {field} of a room: a blue night for rain, grey
+  {field} for snow, orange dust for sand.
+}
+class "Xray" as Xray {
+  {field} The X-ray of the game: the board turns
+  {field} to glass, and on it stand the classes
+  {field} that really run, in the order in which
+  {field} they ran, with a line from the one
+  {field} that called to the one that was
+  {field} called.
+}
+class "XrayList" as XrayList {
+  {field} Beside the board, while the X-ray is
+  {field} on: the calls in the order in which
+  {field} they ran.
+}
+class "AlligatorPainter" as AlligatorPainter #EEEEEE
+interface "BoardLayer" as BoardLayer #EEEEEE
+class "BoardView" as BoardView #EEEEEE
+class "BrokenGlass" as BrokenGlass #EEEEEE
+class "CardPicture" as CardPicture #EEEEEE
+class "EscapePlace" as EscapePlace #EEEEEE
+class "OverDesktop" as OverDesktop #EEEEEE
+class "Projection" as Projection #EEEEEE
+interface "Trace.Watcher" as Trace_Watcher #EEEEEE
+BulletTime o-- Reel
+CaptureCutIn o-- BulletTime
+DieEscape o-- BrokenGlass
+DieEscape o-- AlligatorPainter
+DieEscape o-- EscapePlace
+DieEscape o-- OverDesktop
+FilmLayer o-- BoardView
+Guardian o-- Reel
+Guardian o-- CardPicture
+LookSwitch o-- Dust
+OldBoard o-- Projection
+BoardLayer <|.. PowerLayer
+PowerLayer o-- BoardView
+ThrowLayer o-- BoardView
+ThrowLayer o-- DieThrow
+Trace_Watcher <|.. Xray
+XrayList o-- Xray
+FilmLayer ..> FilmCamera
+CaptureCutIn ..> LineCutIn
+DuelScene ..> Manga
+TeamScene ..> Manga
+WeatherLayer ..> WeatherLook
+@enduml

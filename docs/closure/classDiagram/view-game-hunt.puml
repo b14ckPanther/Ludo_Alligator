@@ -1,0 +1,164 @@
+@startuml
+' Made from the compiled classes: every class of this part is here.
+!include style.puml
+title View.game: the Hunt
+left to right direction
+class "AlligatorCard" as AlligatorCard {
+  {field} The turn of the player who is the
+  {field} alligator: bite, walk, dive or stay.
+}
+class "AlligatorModel" as AlligatorModel {
+  {field} The 3D body of the alligator: points,
+  {field} triangles, its painted skin and the
+  {field} direction of every scale.
+}
+class "AlligatorPainter" as AlligatorPainter {
+  {field} Draws the 3D alligator into a picture:
+  {field} it bends the body along the ring,
+  {field} moves the legs and the jaw, and lights
+  {field} every pixel with the warm light of the
+  {field} windows behind the board.
+}
+class "BetrayalCard" as BetrayalCard {
+  {field} "Betray a friend?" The alligator is
+  {field} about to bite, and the owner of the
+  {field} piece has eight seconds to push a
+  {field} friend's piece into the bite.
+}
+class "BetrayalCutIn" as BetrayalCutIn {
+  {field} The scene of a betrayal in The Hunt:
+  {field} one drawing for each traitor, who
+  {field} looks away and pushes a friend
+  {field} forward.
+}
+class "BreakOut" as BreakOut {
+  {field} The furious alligator breaks the glass
+  {field} of the game and crawls out onto the
+  {field} desktop, until the four players drag
+  {field} it back with the chain.
+}
+class "BrokenGlass" as BrokenGlass {
+  {field} The broken glass of the game: the
+  {field} cracks that go out from one place, and
+  {field} the hole with its sharp edge.
+}
+class "EscapePlace" as EscapePlace <<record>> {
+  {field} Where the escape of the die happens,
+  {field} in pixels: the hole in the glass, the
+  {field} floor on which the die bounces and the
+  {field} place where it stops.
+}
+class "HuntArt" as HuntArt {
+  {field} The pictures of The Hunt.
+}
+class "HuntBar" as HuntBar {
+  {field} The life of the alligator: one part of
+  {field} the bar for every hit it can still
+  {field} take.
+}
+class "HuntCutIn" as HuntCutIn {
+  {field} The two anime scenes of The Hunt, in
+  {field} the band of CaptureCutIn.
+}
+class "HuntEndCard" as HuntEndCard {
+  {field} The end of a hunt: won, lost, or the
+  {field} ending that is only shown when nobody
+  {field} was eaten.
+}
+class "HuntLayer" as HuntLayer {
+  {field} What The Hunt adds to the board: the
+  {field} alligator, water, broken squares, the
+  {field} dark, and the colors that say how hard
+  {field} the question is on every square.
+}
+class "HuntPath" as HuntPath {
+  {field} The way of the alligator: round the
+  {field} board on its frame, always clockwise,
+  {field} and from the frame onto the board when
+  {field} it attacks.
+}
+class "HuntRules" as HuntRules {
+  {field} The rules of The Hunt on one card,
+  {field} before the first turn.
+}
+class "HuntScreen" as HuntScreen {
+  {field} The screen of The Hunt: the board with
+  {field} the alligator on it, and its life, the
+  {field} dice and the team at the side.
+}
+class "HuntTeam" as HuntTeam {
+  {field} The team of The Hunt, with a star for
+  {field} every piece that is still on the
+  {field} board.
+}
+class "JawsCutIn" as JawsCutIn {
+  {field} The player of the alligator looks out
+  {field} of its mouth at the piece it bites.
+}
+class "OverDesktop" as OverDesktop {
+  {field} A see-through window over the desktop
+  {field} for what comes out of the game.
+}
+class "TimeClock" as TimeClock {
+  {field} The clock of The Hunt
+  {field} (art/damascus/clock.py).
+}
+interface "BoardLayer" as BoardLayer #EEEEEE
+interface "BoardLight" as BoardLight #EEEEEE
+class "BoardView" as BoardView #EEEEEE
+class "CardPicture" as CardPicture #EEEEEE
+class "Countdown" as Countdown #EEEEEE
+class "DiceView" as DiceView #EEEEEE
+class "DieEscape" as DieEscape #EEEEEE
+class "FilmScene" as FilmScene #EEEEEE
+class "GameLog" as GameLog #EEEEEE
+interface "HuntListener" as HuntListener #EEEEEE
+class "PauseMenu" as PauseMenu #EEEEEE
+interface "Playable" as Playable #EEEEEE
+class "QuestionDialog" as QuestionDialog #EEEEEE
+abstract class "Screen" as Screen #EEEEEE
+class "Sequencer" as Sequencer #EEEEEE
+class "TipCard" as TipCard #EEEEEE
+class "TurnCard" as TurnCard #EEEEEE
+class "TurnTimer" as TurnTimer #EEEEEE
+AlligatorPainter o-- AlligatorModel
+BetrayalCard o-- TurnTimer
+BetrayalCard o-- BoardView
+BreakOut o-- BrokenGlass
+BreakOut o-- OverDesktop
+BoardLayer <|.. HuntLayer
+HuntLayer o-- BoardView
+HuntLayer o-- AlligatorModel
+HuntLayer o-- AlligatorPainter
+HuntLayer o-- CardPicture
+HuntLayer o-- HuntPath
+Screen <|-- HuntScreen
+HuntListener <|.. HuntScreen
+Playable <|.. HuntScreen
+HuntScreen o-- BoardLight
+HuntScreen o-- Sequencer
+HuntScreen o-- BoardView
+HuntScreen o-- HuntLayer
+HuntScreen o-- DiceView
+HuntScreen o-- HuntBar
+HuntScreen o-- TurnCard
+HuntScreen o-- HuntTeam
+HuntScreen o-- GameLog
+HuntScreen o-- QuestionDialog
+HuntScreen o-- FilmScene
+HuntScreen o-- HuntCutIn
+HuntScreen o-- BetrayalCard
+HuntScreen o-- BetrayalCutIn
+HuntScreen o-- AlligatorCard
+HuntScreen o-- JawsCutIn
+HuntScreen o-- BreakOut
+HuntScreen o-- TimeClock
+HuntScreen o-- DieEscape
+HuntScreen o-- TipCard
+HuntScreen o-- PauseMenu
+HuntScreen o-- HuntEndCard
+HuntScreen o-- HuntRules
+TimeClock o-- Countdown
+AlligatorCard ..> HuntArt
+HuntEndCard ..> HuntArt
+@enduml
