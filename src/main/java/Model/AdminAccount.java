@@ -21,6 +21,11 @@ public record AdminAccount(String username, byte[] salt, byte[] hash, int iterat
                 PasswordHasher.ITERATIONS, mustChange);
     }
 
+    /** True if the hash was made by an earlier version of the game, with fewer rounds. */
+    boolean isOutdated() {
+        return iterations < PasswordHasher.ITERATIONS;
+    }
+
     public boolean checkPassword(char[] password) {
         return PasswordHasher.matches(password, salt, iterations, hash);
     }

@@ -46,8 +46,8 @@ class "CleverStrategy" as CleverStrategy {
 }
 class "ComputerPlayer" as ComputerPlayer {
   - random : Random
-  + answer(Question, BotStyle) : int
   + answer(Question) : int
+  + answer(Question, BotStyle) : int
   + chooseAlligatorMove(Hunt) : AlligatorMove
   + chooseBite(Hunt) : Piece
   + chooseMove(Game, List<Move>) : Move

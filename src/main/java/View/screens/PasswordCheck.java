@@ -1,6 +1,7 @@
 package View.screens;
 
 import Model.AdminAuth;
+import Model.CommonPasswords;
 
 import java.util.Arrays;
 
@@ -13,9 +14,10 @@ import java.util.Arrays;
  * @param letter     has a letter
  * @param digit      has a digit
  * @param same       typed the same way twice
+ * @param tooEasy    one of the passwords everybody tries first
  * @param strength   0 (nothing typed) to 4 (strong)
  */
-record PasswordCheck(boolean longEnough, boolean letter, boolean digit, boolean same, int strength) {
+record PasswordCheck(boolean longEnough, boolean letter, boolean digit, boolean same, boolean tooEasy, int strength) {
 
     static PasswordCheck of(char[] password, char[] repeat) {
         boolean letter = false;
@@ -32,8 +34,9 @@ record PasswordCheck(boolean longEnough, boolean letter, boolean digit, boolean 
         }
         boolean longEnough = password.length >= AdminAuth.MIN_PASSWORD;
         boolean same = password.length > 0 && Arrays.equals(password, repeat);
-        return new PasswordCheck(longEnough, letter, digit, same,
-                strength(password.length, count(lower, upper, digit, other)));
+        boolean tooEasy = longEnough && CommonPasswords.contains(password);
+        return new PasswordCheck(longEnough, letter, digit, same, tooEasy,
+                tooEasy ? 1 : strength(password.length, count(lower, upper, digit, other)));
     }
 
     /** Longer passwords and more kinds of characters (small, capital, digit, sign) are stronger. */
@@ -62,13 +65,16 @@ record PasswordCheck(boolean longEnough, boolean letter, boolean digit, boolean 
     }
 
     boolean allMet() {
-        return met() == 4;
+        return met() == 4 && !tooEasy;
     }
 
     /** The word next to the strength bar. */
     String strengthName() {
         if (strength == 1 && !longEnough) {
             return "Too short";
+        }
+        if (tooEasy) {
+            return "Too easy";
         }
         return switch (strength) {
             case 0 -> "";

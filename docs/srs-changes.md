@@ -26,6 +26,8 @@ Everything that is not listed here is still as written. The requirement IDs did 
 | P-CTL-3 | How to play: a guide with chapters, from the Home screen. The board key in the game is still there |
 | 3.1.1, game | A piece can also be chosen with the arrow keys and Enter |
 | PER-2 | Automatic graphics: on a slow computer the game draws less, so it stays smooth |
+| A-AUT-2 | A new password that is easy to guess, like `password1`, is refused |
+| A-AUT-3 | The 30 seconds also count when the game is closed and opened again |
 
 ## Not changed
 

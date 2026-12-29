@@ -6,8 +6,8 @@ import java.util.function.LongSupplier;
 /**
  * Admin sign-in and password change (A-AUT-1 to A-AUT-3).
  *
- * <p>After 5 wrong tries in a row, sign-in is locked for 30 seconds. The
- * message never says if the username or the password was wrong.
+ * <p>After 5 wrong tries in a row, sign-in is locked for 30 seconds, also
+ * when the game is closed and opened again in between. The message never says if the username or the password was wrong.
  */
 public final class AdminAuth {
     public static final int MAX_ATTEMPTS = 5;
@@ -40,44 +40,75 @@ public final class AdminAuth {
 
     private final AdminAccountStore store;
     private final LongSupplier clock;
-    private int failures;
-    private long lockedUntil;
+    /** The wrong tries are kept in the account file, so a new start of the game doesn't clear them. */
+    private final boolean keepsTries;
+    /** Null until the first sign-in. */
+    private SignInTries tries;
 
     public AdminAuth(AdminAccountStore store) {
-        this(store, System::currentTimeMillis);
+        this(store, System::currentTimeMillis, true);
     }
 
     /** The clock can be replaced in tests, so they don't wait 30 seconds. */
     AdminAuth(AdminAccountStore store, LongSupplier clock) {
+        this(store, clock, false);
+    }
+
+    AdminAuth(AdminAccountStore store, LongSupplier clock, boolean keepsTries) {
         this.store = store;
         this.clock = clock;
+        this.keepsTries = keepsTries;
     }
 
     public Result signIn(String username, char[] password) {
         long now = clock.getAsLong();
-        if (now < lockedUntil) {
-            return new Result(Status.LOCKED, 0, (int) Math.ceil((lockedUntil - now) / 1000.0));
-        }
         AdminAccount account;
         try {
             account = store.load();
+            if (tries == null) {
+                tries = keepsTries ? store.loadTries() : SignInTries.NONE;
+            }
         } catch (IllegalStateException | UncheckedIOException e) {
-            return new Result(Status.UNREADABLE, MAX_ATTEMPTS - failures, 0);
+            return new Result(Status.UNREADABLE, tries == null ? MAX_ATTEMPTS : tries.left(), 0);
+        }
+        tries = tries.notLongerThanALock(now);
+        if (tries.isLocked(now)) {
+            return new Result(Status.LOCKED, 0, (int) Math.ceil((tries.lockedUntil() - now) / 1000.0));
         }
         // the password is checked even if the username is wrong, so both take the same time
-        boolean passwordOk = account.checkPassword(password == null ? new char[0] : password);
+        char[] typed = password == null ? new char[0] : password;
+        boolean passwordOk = account.checkPassword(typed);
         boolean userOk = username != null && username.trim().equalsIgnoreCase(account.username());
         if (userOk && passwordOk) {
-            failures = 0;
+            signedIn(account, typed);
             return new Result(account.mustChangePassword() ? Status.MUST_CHANGE_PASSWORD : Status.SIGNED_IN, 0, 0);
         }
-        failures++;
-        if (failures >= MAX_ATTEMPTS) {
-            failures = 0;
-            lockedUntil = now + LOCK_MILLIS;
-            return new Result(Status.LOCKED, 0, (int) (LOCK_MILLIS / 1000));
+        tries = tries.oneMore(now);
+        if (keepsTries) {
+            keep(account);
         }
-        return new Result(Status.WRONG, MAX_ATTEMPTS - failures, 0);
+        return tries.isLocked(now) ? new Result(Status.LOCKED, 0, (int) (LOCK_MILLIS / 1000))
+                : new Result(Status.WRONG, tries.left(), 0);
+    }
+
+    /** Forgets the wrong tries. A hash of an earlier version is made again, because only now the password is known. */
+    private void signedIn(AdminAccount account, char[] password) {
+        boolean clear = keepsTries && !tries.equals(SignInTries.NONE);
+        tries = SignInTries.NONE;
+        if (account.isOutdated()) {
+            keep(AdminAccount.withPassword(account.username(), password, account.mustChangePassword()));
+        } else if (clear) {
+            keep(account);
+        }
+    }
+
+    private void keep(AdminAccount account) {
+        try {
+            store.save(account, tries);
+        } catch (UncheckedIOException e) {
+            // a folder that can't be written: the tries still count until the game is closed
+            System.err.println("The admin account wasn't saved (" + e.getMessage() + ")");
+        }
     }
 
     /**
@@ -97,7 +128,7 @@ public final class AdminAuth {
         return null;
     }
 
-    /** At least 8 characters with a letter and a digit, typed the same twice. */
+    /** At least 8 characters with a letter and a digit, not one that everybody tries first, typed the same twice. */
     static String checkNewPassword(char[] password, char[] repeat) {
         if (password == null || password.length < MIN_PASSWORD) {
             return "The password needs at least " + MIN_PASSWORD + " characters";
@@ -110,6 +141,9 @@ public final class AdminAuth {
         }
         if (!letter || !digit) {
             return "The password needs at least one letter and one digit";
+        }
+        if (CommonPasswords.contains(password)) {
+            return "Too easy to guess. Choose another one";
         }
         if (!java.util.Arrays.equals(password, repeat)) {
             return "The two passwords are not the same";

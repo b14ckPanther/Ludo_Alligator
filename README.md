@@ -206,7 +206,8 @@ The whole game can be played with the mouse only, or without a mouse.
 <summary><b>The admin area</b></summary>
 
 **Admin** in the main menu opens the sign-in. The first time, sign in with username `admin` and password `admin`; the game then asks for a new password (at least
-8 characters, with a letter and a digit). After 5 wrong tries the sign-in is locked for 30 seconds, and a session ends after 10 minutes without a key or click.
+8 characters, with a letter and a digit, and not one that is easy to guess, like `password1`). After 5 wrong tries the sign-in is locked for 30 seconds,
+also when the game is closed and opened again. A session ends after 10 minutes without a key or click.
 
 The admin searches, adds, edits and deletes questions. The bank always keeps at least 30 questions and at least one of every level, so a delete that would
 break this is refused and the row says why.
@@ -293,9 +294,9 @@ dist/           the runnable jar, made by the build scripts (not in git)
 
 ## Tests, and tests for the tests
 
-| **1,052** | **96%** | **1,000** | **0** |
+| **1,064** | **96%** | **1,000** | **0** |
 |:---:|:---:|:---:|:---:|
-| unit tests in 167 classes | of 1,681 mistakes we put into the rules were noticed | whole games in one go, none broke | open SpotBugs findings |
+| unit tests in 169 classes | of 1,681 mistakes we put into the rules were noticed | whole games in one go, none broke | open SpotBugs findings |
 
 - **`mvn test`** runs the unit tests, **`mvn verify`** also checks the coverage: at least 92% of the lines and 88% of the branches of the Model.
 - **Mutation tests** with PIT change the rules on purpose and check that a test notices. The limit is 95%.
