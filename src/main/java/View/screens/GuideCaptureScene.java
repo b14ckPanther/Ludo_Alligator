@@ -83,6 +83,26 @@ final class GuideCaptureScene extends GuideScene {
         }
         gp.dispose();
 
+        pawns(g, plane, pieces(t), pixels);
+
+        Point2D.Double hit = plane.at(3.5, ROW + 0.5);
+        GuideSigns.burst(g, hit.x, hit.y - 20, 62, Color.WHITE, GuideArt.span(t, HIT, HIT + 0.7));
+
+        paintShield(g, t);
+
+        boolean second = t >= SECOND;
+        tray(g, HUD_X, HUD_Y, BLUE, 3, second ? GuideArt.rolling(t, SECOND, SECOND + 0.7) : GuideArt.rolling(t, 0.3, 1.0),
+                t, GuideArt.span(t, 0.1, 0.4));
+
+        say(g, "BLUE ROLLS 3", BLUE, GuideArt.window(t, 0.2, HIT, 0.2));
+        say(g, "CAPTURED: BACK TO THE CASTLE", YELLOW, GuideArt.window(t, HIT, SECOND, 0.2));
+        say(g, "BLUE ROLLS 3 AGAIN", BLUE, GuideArt.window(t, SECOND, SHARE, 0.2));
+        say(g, "SAFE ON A STAR: BOTH STAY", Theme.GOLD, GuideArt.window(t, SHARE, length(), 0.2));
+
+        paintSafeSquares(g, 0.6 + 0.4 * GuideArt.span(t, SHARE + 1.4, SHARE + 1.9));
+    }
+
+    private List<Pawn> pieces(double t) {
         List<Pawn> all = new ArrayList<>();
         for (int i : new int[]{0, 1, 3}) {
             double[] slot = GuideArt.castleSlot(0, 0, 6, i);
@@ -108,37 +128,26 @@ final class GuideCaptureScene extends GuideScene {
             size = 1 - 0.28 * room;
         }
         all.add(Pawn.hopping(BLUE, blue, size));
-        pawns(g, plane, all, pixels);
+        return all;
+    }
 
-        Point2D.Double hit = plane.at(3.5, ROW + 0.5);
-        GuideSigns.burst(g, hit.x, hit.y - 20, 62, Color.WHITE, GuideArt.span(t, HIT, HIT + 0.7));
-
-        // a shield over the piece on the star
+    /** A shield over the piece on the star. */
+    private void paintShield(Graphics2D g, double t) {
         double shield = GuideArt.pop(t, SHARE + 0.1, 0.45);
-        if (shield > 0) {
-            Point2D.Double star = plane.at(6.5, ROW + 0.5);
-            double y = star.y - 78 + Math.sin(t * 2.2) * 3;
-            Graphics2D gs = (Graphics2D) g.create();
-            gs.translate(star.x, y);
-            gs.scale(shield, shield);
-            GuideSigns.plate(gs, -22, -22, 44, 44, 44);
-            gs.setColor(Theme.alpha(Theme.GOLD, 0.9f));
-            gs.setStroke(new BasicStroke(2f));
-            gs.draw(new Ellipse2D.Double(-21, -21, 42, 42));
-            Icons.draw(gs, Icon.SHIELD, -12, -12, 24, Theme.GOLD);
-            gs.dispose();
+        if (shield <= 0) {
+            return;
         }
-
-        boolean second = t >= SECOND;
-        tray(g, HUD_X, HUD_Y, BLUE, 3, second ? GuideArt.rolling(t, SECOND, SECOND + 0.7) : GuideArt.rolling(t, 0.3, 1.0),
-                t, GuideArt.span(t, 0.1, 0.4));
-
-        say(g, "BLUE ROLLS 3", BLUE, GuideArt.window(t, 0.2, HIT, 0.2));
-        say(g, "CAPTURED: BACK TO THE CASTLE", YELLOW, GuideArt.window(t, HIT, SECOND, 0.2));
-        say(g, "BLUE ROLLS 3 AGAIN", BLUE, GuideArt.window(t, SECOND, SHARE, 0.2));
-        say(g, "SAFE ON A STAR: BOTH STAY", Theme.GOLD, GuideArt.window(t, SHARE, length(), 0.2));
-
-        paintSafeSquares(g, 0.6 + 0.4 * GuideArt.span(t, SHARE + 1.4, SHARE + 1.9));
+        Point2D.Double star = plane.at(6.5, ROW + 0.5);
+        double y = star.y - 78 + Math.sin(t * 2.2) * 3;
+        Graphics2D gs = (Graphics2D) g.create();
+        gs.translate(star.x, y);
+        gs.scale(shield, shield);
+        GuideSigns.plate(gs, -22, -22, 44, 44, 44);
+        gs.setColor(Theme.alpha(Theme.GOLD, 0.9f));
+        gs.setStroke(new BasicStroke(2f));
+        gs.draw(new Ellipse2D.Double(-21, -21, 42, 42));
+        Icons.draw(gs, Icon.SHIELD, -12, -12, 24, Theme.GOLD);
+        gs.dispose();
     }
 
     /** The three kinds of safe squares in one row under the board. */

@@ -132,13 +132,36 @@ public final class SetupScreen extends Screen {
                 n -> hunt || shortCount ? String.valueOf(n) : n + " players", initialCount);
         count.getAccessibleContext().setAccessibleName(Words.say("Number of players"));
         count.onChange(n -> changeCount());
+        // the switches stay as they were in the last game; The Hunt has none
+        GameConfig last = hunt ? null : previous;
         powers = new SetupSwitch("Powers", "On: every player gets one power, once in the game. Off: the normal game",
-                !hunt && previous != null && previous.powers(), () -> seats().forEach(SetupSeat::repaint));
+                last != null && last.powers(), () -> seats().forEach(SetupSeat::repaint));
         blitz = new SetupSwitch("Blitz", "On: a short game, two pieces each and 10 seconds for a turn. Off: the normal game",
-                !hunt && previous != null && previous.blitz(), () -> { });
+                last != null && last.blitz(), () -> { });
         teams = new SetupSwitch("Teams", "On: two against two, Red with Yellow and Green with Blue. Off: the normal game",
-                !hunt && previous != null && previous.teams(), this::teamsChanged);
+                last != null && last.teams(), this::teamsChanged);
 
+        makeSeats(previous, initialCount);
+
+        seatRow = rowOfSeats();
+        tileRow = rowOfTiles();
+
+        start = new GameButton(hunt ? "Start the hunt" : "Start game", Icon.PLAY, GameButton.Variant.PRIMARY).size(60, 18f);
+        start.setPreferredSize(new Dimension(250, 60));
+        start.onClick(this::tryStart);
+        boardPick = new SetupBoardPick(() -> tiles.forEach(SetupLevelTile::repaint));
+        startReveal = new Reveal(start, 0, 0);
+
+        duel = new SetupDuel(this, before);
+        headerReveal = new Reveal(header(onBack), 0, -8);
+
+        JPanel root = root(headerReveal, footer());
+        add(root, BorderLayout.CENTER);
+
+        updateSeats();
+    }
+
+    private void makeSeats(GameConfig previous, int taken) {
         for (int i = 0; i < GameConfig.MAX_PLAYERS; i++) {
             String name = Words.name("Player " + (i + 1));
             PlayerColor color = PlayerColor.values()[i];
@@ -154,45 +177,49 @@ public final class SetupScreen extends Screen {
         }
         freeColors();
         for (int i = 0; i < seats.size(); i++) {
-            seats.get(i).place(i < initialCount);
+            seats.get(i).place(i < taken);
         }
+    }
 
-        seatRow = new JPanel(new GridLayout(1, GameConfig.MAX_PLAYERS, 16, 0));
-        seatRow.setOpaque(false);
+    private JPanel rowOfSeats() {
+        JPanel row = new JPanel(new GridLayout(1, GameConfig.MAX_PLAYERS, 16, 0));
+        row.setOpaque(false);
         for (SetupSeat seat : seats) {
-            seatRow.add(seat);
+            row.add(seat);
         }
+        return row;
+    }
 
-        tileRow = new JPanel(new GridLayout(1, hunt ? 1 : Difficulty.values().length, 16, 0));
-        tileRow.setOpaque(false);
+    /** The boards to choose from, or one picture for The Hunt. */
+    private JPanel rowOfTiles() {
+        JPanel row = new JPanel(new GridLayout(1, hunt ? 1 : Difficulty.values().length, 16, 0));
+        row.setOpaque(false);
         if (hunt) {
-            tileRow.add(new HuntBanner());
+            row.add(new HuntBanner());
         }
         for (Difficulty d : hunt ? new Difficulty[0] : Difficulty.values()) {
             SetupLevelTile tile = new SetupLevelTile(this, tiles, d);
             tiles.add(tile);
-            tileRow.add(tile);
+            row.add(tile);
         }
+        return row;
+    }
 
+    /** The line about the game, the table to pick and Start. */
+    private JPanel footer() {
         JPanel footer = new JPanel(new BorderLayout(18, 0));
         footer.setOpaque(false);
         footer.add(status, BorderLayout.CENTER);
-        start = new GameButton(hunt ? "Start the hunt" : "Start game", Icon.PLAY, GameButton.Variant.PRIMARY).size(60, 18f);
-        start.setPreferredSize(new Dimension(250, 60));
-        start.onClick(this::tryStart);
-        boardPick = new SetupBoardPick(() -> tiles.forEach(SetupLevelTile::repaint));
         JPanel choices = new JPanel(new BorderLayout(18, 0));
         choices.setOpaque(false);
         choices.add(boardPick, BorderLayout.CENTER);
-        startReveal = new Reveal(start, 0, 0);
         choices.add(startReveal, BorderLayout.EAST);
         footer.add(choices, BorderLayout.EAST);
+        return footer;
+    }
 
-        duel = new SetupDuel(this, before);
-        headerReveal = new Reveal(header(onBack), 0, -8);
-        JComponent header = headerReveal;
-
-        // the rows share the height of the window: the seats get what the others leave
+    /** The rows share the height of the window: the seats get what the others leave. */
+    private JPanel root(JComponent header, JPanel footer) {
         JPanel root = new JPanel(null) {
             @Override
             public void doLayout() {
@@ -227,9 +254,7 @@ public final class SetupScreen extends Screen {
         root.add(tileRow);
         root.add(footer);
         Turned.round(root);
-        add(root, BorderLayout.CENTER);
-
-        updateSeats();
+        return root;
     }
 
     /** Seconds since the screen was made. The stands and the dice move with it. */
@@ -398,19 +423,7 @@ public final class SetupScreen extends Screen {
         backWrap.add(back);
         header.add(backWrap, BorderLayout.WEST);
 
-        JPanel titleBox = new JPanel();
-        titleBox.setOpaque(false);
-        titleBox.setLayout(new BoxLayout(titleBox, BoxLayout.Y_AXIS));
-        titleBox.add(Box.createVerticalGlue());
-        JComponent title = Text.label(hunt ? "The Hunt" : "New game", Theme.display(900, 31f), Theme.CHALK);
-        titleWidth = backWrap.getPreferredSize().width + title.getPreferredSize().width + 32;
-        titleBox.add(title);
-        if (Settings.language() != Settings.Language.ARABIC) { // its tall letters leave no room for a second line
-            titleBox.add(Text.label(hunt ? "One team, one to four players, against the alligator."
-                    : "Take your seats, then pick a level and a table.", Theme.ui(500, 15f), Theme.CHALK_DIM));
-        }
-        titleBox.add(Box.createVerticalGlue());
-        header.add(titleBox, BorderLayout.CENTER);
+        header.add(titleBox(backWrap.getPreferredSize().width), BorderLayout.CENTER);
 
         // "All computers": one click to watch a whole game played by the computer (US-19)
         computersWidth = allComputers.getPreferredSize().width;
@@ -435,17 +448,38 @@ public final class SetupScreen extends Screen {
         tools.add(count);
         tools.add(allComputers);
         if (hunt) {
-            alligator.setToolTipText(Words.say("One of you is the alligator, against the whole team"));
-            alligator.onClick(() -> {
-                if (!duel.isVisible()) {
-                    Sfx.get().playClip(GROWL, 1f);
-                }
-                showDuel(!duel.isVisible());
-            });
-            tools.add(alligator);
+            addAlligator();
         }
         header.add(tools, BorderLayout.EAST);
         return header;
+    }
+
+    private JPanel titleBox(int backWidth) {
+        JPanel titleBox = new JPanel();
+        titleBox.setOpaque(false);
+        titleBox.setLayout(new BoxLayout(titleBox, BoxLayout.Y_AXIS));
+        titleBox.add(Box.createVerticalGlue());
+        JComponent title = Text.label(hunt ? "The Hunt" : "New game", Theme.display(900, 31f), Theme.CHALK);
+        titleWidth = backWidth + title.getPreferredSize().width + 32;
+        titleBox.add(title);
+        if (Settings.language() != Settings.Language.ARABIC) { // its tall letters leave no room for a second line
+            titleBox.add(Text.label(hunt ? "One team, one to four players, against the alligator."
+                    : "Take your seats, then pick a level and a table.", Theme.ui(500, 15f), Theme.CHALK_DIM));
+        }
+        titleBox.add(Box.createVerticalGlue());
+        return titleBox;
+    }
+
+    /** The button of The Hunt that makes one of the players the alligator. */
+    private void addAlligator() {
+        alligator.setToolTipText(Words.say("One of you is the alligator, against the whole team"));
+        alligator.onClick(() -> {
+            if (!duel.isVisible()) {
+                Sfx.get().playClip(GROWL, 1f);
+            }
+            showDuel(!duel.isVisible());
+        });
+        tools.add(alligator);
     }
 
     /** The tools never run into the title: first the numbers of players lose their word, then "All computers". */

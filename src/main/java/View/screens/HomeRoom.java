@@ -193,15 +193,7 @@ final class HomeRoom extends JComponent {
         long nowTick = System.nanoTime();
         double k = lastTick == 0 ? 1 : Math.min(3, (nowTick - lastTick) / 1e9 * 30);
         lastTick = nowTick;
-        PointerInfo pointer = MouseInfo.getPointerInfo();
-        if (pointer != null && isShowing()) {
-            Point p = pointer.getLocation();
-            SwingUtilities.convertPointFromScreen(p, this);
-            double tx = Math.max(-1, Math.min(1, (p.x / (double) Math.max(1, getWidth())) * 2 - 1));
-            double ty = Math.max(-1, Math.min(1, (p.y / (double) Math.max(1, getHeight())) * 2 - 1));
-            mouseX += (tx - mouseX) * 0.06 * k;
-            mouseY += (ty - mouseY) * 0.06 * k;
-        }
+        followMouse(k);
         BufferedImage img = room;
         int w = getWidth();
         int h = getHeight();
@@ -225,6 +217,23 @@ final class HomeRoom extends JComponent {
             return;
         }
         // otherwise only the lanterns and the candle change: just around them
+        repaintLights(lightsAt(w, h, iw, ih));
+    }
+
+    private void followMouse(double k) {
+        PointerInfo pointer = MouseInfo.getPointerInfo();
+        if (pointer != null && isShowing()) {
+            Point p = pointer.getLocation();
+            SwingUtilities.convertPointFromScreen(p, this);
+            double tx = Math.max(-1, Math.min(1, (p.x / (double) Math.max(1, getWidth())) * 2 - 1));
+            double ty = Math.max(-1, Math.min(1, (p.y / (double) Math.max(1, getHeight())) * 2 - 1));
+            mouseX += (tx - mouseX) * 0.06 * k;
+            mouseY += (ty - mouseY) * 0.06 * k;
+        }
+    }
+
+    /** The part of the window with the lanterns and the candle, for a picture of iw x ih. */
+    private java.awt.Rectangle lightsAt(int w, int h, double iw, double ih) {
         double ix = (w - iw) / 2 - paintedX;
         double iy = (h - ih) / 2 - paintedY;
         double r = iw * 0.07 + iw * 0.003 + 2;
@@ -237,7 +246,10 @@ final class HomeRoom extends JComponent {
         double c = iw * 0.06 + 2;
         java.awt.Rectangle candle = new java.awt.Rectangle((int) (ix + CANDLE[0] * iw - c), (int) (iy + CANDLE[1] * ih - c),
                 (int) (2 * c) + 2, (int) (2 * c) + 2);
-        lights = lights.union(candle);
+        return lights.union(candle);
+    }
+
+    private void repaintLights(java.awt.Rectangle lights) {
         if (board != null && board.getAsBoolean()) {
             // the board repaints this part together with its own, as one area: two areas
             // would each be painted (and shown) on their own, which costs twice
@@ -329,19 +341,25 @@ final class HomeRoom extends JComponent {
         gl.dispose();
         gi.dispose();
 
-        // darker on the left so the title and buttons are easy to read, and a little darker at
-        // the bottom, under the board. Each shade only changes in one direction, so it is a picture
-        // one pixel high (or wide), made once and stretched over its part: a copy for the graphics
-        // card, where filling with a gradient was worked out again for every frame
+        paintShades(g, w, h);
+        g.dispose();
+    }
+
+    /**
+     * Darker on the left so the title and buttons are easy to read, and a little darker at
+     * the bottom, under the board. Each shade only changes in one direction, so it is a picture
+     * one pixel high (or wide), made once and stretched over its part: a copy for the graphics
+     * card, where filling with a gradient was worked out again for every frame.
+     */
+    private void paintShades(Graphics2D g, int w, int h) {
         int left = (int) Math.ceil(w * 0.48);
         int bottom = (int) (h * 0.6);
         g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
         g.drawImage(shade(true, left), 0, 0, left, h, null);
         g.drawImage(shade(false, h - bottom), 0, bottom, w, h - bottom, null);
-        g.dispose();
     }
 
-    /** The two shades, kept for the size they were made for (see the end of paintRoom). */
+    /** The two shades, kept for the size they were made for (see paintShades). */
     private BufferedImage leftShade;
     private BufferedImage bottomShade;
 

@@ -127,29 +127,34 @@ final class HistoryTile extends A11yComponent {
             String text = now < 0 ? "-" : format.apply(now);
             Words.draw(g, Text.fit(Words.say(text), room, big::stringWidth), (float) x, (float) base);
         } else {
-            // the color dot, the name, and the number of wins after it
-            double dot = 10;
-            g.setColor(nameColor);
-            g.fill(new Ellipse2D.Double(x, base - 8 - dot / 2, dot, dot));
-            g.setColor(Theme.alpha(Color.WHITE, 0.5f));
-            g.draw(new Ellipse2D.Double(x, base - 8 - dot / 2, dot, dot));
-            double nx = x + dot + 8;
-            String wins = format.apply(now);
-            g.setFont(Theme.ui(600, 13f));
-            FontMetrics wfm = g.getFontMetrics();
-            g.setFont(Theme.display(800, 18f));
-            FontMetrics big = g.getFontMetrics();
-            if (Words.width(big, name) + 8 + Words.width(wfm, wins) > w - nx - 14) {
-                wins = HistoryScreen.count(now); // the name first: only the number when room is short
-            }
-            int winsW = Words.width(wfm, wins);
-            String shownName = Text.fit(name, (int) Math.max(20, w - nx - 14 - winsW - 8), big::stringWidth);
-            g.setColor(Theme.CHALK);
-            Words.drawAsIs(g, shownName, (float) nx, (float) base - 2);
-            g.setFont(Theme.ui(600, 13f));
-            g.setColor(Theme.CHALK_DIM);
-            Words.draw(g, wins, (float) (nx + Words.width(big, shownName) + 8), (float) base - 2);
+            paintName(g, x, base, now);
         }
         g.dispose();
+    }
+
+    /** The color dot, the name, and the number of wins after it. */
+    private void paintName(Graphics2D g, double x, double base, long now) {
+        int w = getWidth();
+        double dot = 10;
+        g.setColor(nameColor);
+        g.fill(new Ellipse2D.Double(x, base - 8 - dot / 2, dot, dot));
+        g.setColor(Theme.alpha(Color.WHITE, 0.5f));
+        g.draw(new Ellipse2D.Double(x, base - 8 - dot / 2, dot, dot));
+        double nx = x + dot + 8;
+        String wins = format.apply(now);
+        g.setFont(Theme.ui(600, 13f));
+        FontMetrics wfm = g.getFontMetrics();
+        g.setFont(Theme.display(800, 18f));
+        FontMetrics big = g.getFontMetrics();
+        if (Words.width(big, name) + 8 + Words.width(wfm, wins) > w - nx - 14) {
+            wins = HistoryScreen.count(now); // the name first: only the number when room is short
+        }
+        int winsW = Words.width(wfm, wins);
+        String shownName = Text.fit(name, (int) Math.max(20, w - nx - 14 - winsW - 8), big::stringWidth);
+        g.setColor(Theme.CHALK);
+        Words.drawAsIs(g, shownName, (float) nx, (float) base - 2);
+        g.setFont(Theme.ui(600, 13f));
+        g.setColor(Theme.CHALK_DIM);
+        Words.draw(g, wins, (float) (nx + Words.width(big, shownName) + 8), (float) base - 2);
     }
 }

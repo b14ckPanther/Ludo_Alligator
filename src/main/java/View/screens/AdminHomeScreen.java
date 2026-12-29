@@ -88,13 +88,7 @@ public final class AdminHomeScreen extends NightScreen {
         addRow(sub);
         addGap(20);
 
-        JPanel tiles = new JPanel(new GridLayout(1, 3, 12, 0));
-        tiles.setOpaque(false);
-        for (QuestionLevel level : QuestionLevel.values()) {
-            tiles.add(new LevelTile(level));
-        }
-        tiles.setPreferredSize(new Dimension(ROW_W, 118));
-        addRow(tiles);
+        addRow(levelTiles());
         addGap(10);
         addRow(new BankBar());
         addGap(18);
@@ -115,7 +109,22 @@ public final class AdminHomeScreen extends NightScreen {
         card().setBorder(BorderFactory.createEmptyBorder(EMBLEM_ABOVE + 6, PAD_X, 28, PAD_X));
         card().add(body, BorderLayout.CENTER);
 
-        // Q opens the question bank, like a click on its card
+        openWithQ(questions);
+    }
+
+    /** How many questions there are of every level. */
+    private JPanel levelTiles() {
+        JPanel tiles = new JPanel(new GridLayout(1, 3, 12, 0));
+        tiles.setOpaque(false);
+        for (QuestionLevel level : QuestionLevel.values()) {
+            tiles.add(new LevelTile(level));
+        }
+        tiles.setPreferredSize(new Dimension(ROW_W, 118));
+        return tiles;
+    }
+
+    /** Q opens the question bank, like a click on its card. */
+    private void openWithQ(ActionCard questions) {
         getInputMap(WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke("Q"), "questions");
         getInputMap(WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke("alt Q"), "questions");
         getActionMap().put("questions", new AbstractAction() {
@@ -358,25 +367,9 @@ public final class AdminHomeScreen extends NightScreen {
             g.scale(scale, scale);
             g.translate(-w / 2.0, -h / 2.0);
             Shape shape = DamascusCard.plate(1, 1, w - 2, h - 2, 12);
-            Color ink;
-            Color quiet;
-            if (main) {
-                g.setPaint(new GradientPaint(0, 0, Theme.mix(new Color(0xF3D08A), Color.WHITE, hover * 0.3f), 0, h,
-                        Theme.mix(new Color(0xC98F38), new Color(0xF3D08A), hover * 0.3f)));
-                g.fill(shape);
-                g.setColor(new Color(255, 255, 255, 160));
-                g.draw(DamascusCard.plate(1.5, 1.5, w - 3, h - 3, 12));
-                ink = Theme.INK;
-                quiet = Theme.alpha(Theme.INK, 0.66f);
-            } else {
-                g.setColor(Theme.alpha(Color.WHITE, 0.06f + hover * 0.07f));
-                g.fill(shape);
-                g.setColor(Theme.alpha(DamascusCard.BRASS, 0.5f + hover * 0.4f));
-                g.setStroke(new BasicStroke(1.2f));
-                g.draw(DamascusCard.plate(1.5, 1.5, w - 3, h - 3, 12));
-                ink = Theme.CHALK;
-                quiet = Theme.CHALK_DIM;
-            }
+            paintPlate(g, shape, w, h);
+            Color ink = main ? Theme.INK : Theme.CHALK;
+            Color quiet = main ? Theme.alpha(Theme.INK, 0.66f) : Theme.CHALK_DIM;
             if (showsFocus()) {
                 g.setColor(Theme.alpha(main ? Theme.INK : Theme.CHALK, 0.85f));
                 g.setStroke(new BasicStroke(2f));
@@ -406,6 +399,24 @@ public final class AdminHomeScreen extends NightScreen {
             Icons.draw(g, Icon.ARROW, w - 36 + hover * 3, (h - 15) / 2.0, 15,
                     Theme.alpha(ink, 0.45f + hover * 0.45f));
             g.dispose();
+        }
+
+        /** Brass for the main action, glass for the other one. */
+        private void paintPlate(Graphics2D g, Shape shape, int w, int h) {
+            float hover = hoverAmount();
+            if (main) {
+                g.setPaint(new GradientPaint(0, 0, Theme.mix(new Color(0xF3D08A), Color.WHITE, hover * 0.3f), 0, h,
+                        Theme.mix(new Color(0xC98F38), new Color(0xF3D08A), hover * 0.3f)));
+                g.fill(shape);
+                g.setColor(new Color(255, 255, 255, 160));
+                g.draw(DamascusCard.plate(1.5, 1.5, w - 3, h - 3, 12));
+            } else {
+                g.setColor(Theme.alpha(Color.WHITE, 0.06f + hover * 0.07f));
+                g.fill(shape);
+                g.setColor(Theme.alpha(DamascusCard.BRASS, 0.5f + hover * 0.4f));
+                g.setStroke(new BasicStroke(1.2f));
+                g.draw(DamascusCard.plate(1.5, 1.5, w - 3, h - 3, 12));
+            }
         }
     }
 }

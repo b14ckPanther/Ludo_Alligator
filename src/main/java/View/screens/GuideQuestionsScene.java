@@ -97,21 +97,7 @@ final class GuideQuestionsScene extends GuideScene {
                         : new double[][]{lane(4), lane(3), lane(2)}, (t - MOVE) / 0.35, 0.55);
         pawns(g, plane, List.of(Pawn.hopping(BLUE, piece, 1)), pixels);
 
-        // how far the answer moved the piece
-        double moved = GuideArt.window(t, MOVE, MOVE + 2.2, 0.3);
-        if (moved > 0) {
-            Point2D.Double at = plane.at(piece[0], piece[1]);
-            Graphics2D gm = GuideText.faded(g, moved);
-            Font font = Theme.display(900, 26f);
-            gm.setFont(font);
-            String text = (right ? "+" : GuideText.sign(font, '\u2212', "-")) + "2";
-            double y = at.y - 96 - 14 * GuideArt.span(t, MOVE, MOVE + 2.2);
-            gm.setColor(new Color(0, 0, 0, 120));
-            GuideSigns.centered(gm, text, at.x + 1.5, y + 2.5);
-            gm.setColor(verdict);
-            GuideSigns.centered(gm, text, at.x, y);
-            gm.dispose();
-        }
+        paintMoved(g, t, piece, right);
 
         tray(g, HUD_X, HUD_Y, BLUE, 2, GuideArt.rolling(t, 0.3, 1.0), t, GuideArt.span(t, 0.1, 0.4));
         say(g, "BLUE ROLLS 2", BLUE, GuideArt.window(t, 0.2, 1.3, 0.2));
@@ -119,6 +105,36 @@ final class GuideQuestionsScene extends GuideScene {
         say(g, right ? "RIGHT: 2 SQUARES FORWARD" : "WRONG: 2 SQUARES BACK", verdict,
                 GuideArt.window(t, CLOSE + 0.2, length(), 0.2));
 
+        paintOpenCard(g, t, chosen, right);
+
+        // the mouse goes to an answer and clicks it
+        double[] target = answerBox(chosen);
+        double come = Anim.Ease.IN_OUT_CUBIC.apply(GuideArt.span(t, 2.9, CLICK - 0.2));
+        GuideSigns.pointer(g, Anim.lerp(230, target[0] + 96, come), Anim.lerp(120, target[1] + 22, come),
+                GuideArt.span(t, CLICK, CLICK + 0.3) % 1, GuideArt.window(t, 2.7, CLOSE, 0.25));
+    }
+
+    /** How far the answer moved the piece, over the piece. */
+    private void paintMoved(Graphics2D g, double t, double[] piece, boolean right) {
+        double moved = GuideArt.window(t, MOVE, MOVE + 2.2, 0.3);
+        if (moved <= 0) {
+            return;
+        }
+        Point2D.Double at = plane.at(piece[0], piece[1]);
+        Graphics2D gm = GuideText.faded(g, moved);
+        Font font = Theme.display(900, 26f);
+        gm.setFont(font);
+        String text = (right ? "+" : GuideText.sign(font, '\u2212', "-")) + "2";
+        double y = at.y - 96 - 14 * GuideArt.span(t, MOVE, MOVE + 2.2);
+        gm.setColor(new Color(0, 0, 0, 120));
+        GuideSigns.centered(gm, text, at.x + 1.5, y + 2.5);
+        gm.setColor(right ? Theme.SUCCESS : Theme.DANGER);
+        GuideSigns.centered(gm, text, at.x, y);
+        gm.dispose();
+    }
+
+    /** The card with the question, while it grows, stands there and closes. */
+    private void paintOpenCard(Graphics2D g, double t, int chosen, boolean right) {
         double open = Math.min(GuideArt.pop(t, ASK, 0.45), 1 - GuideArt.span(t, CLOSE, CLOSE + 0.35));
         if (open > 0.01) {
             Graphics2D gc = GuideText.faded(g, open * 1.4);
@@ -128,12 +144,6 @@ final class GuideQuestionsScene extends GuideScene {
             paintCard(gc, t, chosen, right);
             gc.dispose();
         }
-
-        // the mouse goes to an answer and clicks it
-        double[] target = answerBox(chosen);
-        double come = Anim.Ease.IN_OUT_CUBIC.apply(GuideArt.span(t, 2.9, CLICK - 0.2));
-        GuideSigns.pointer(g, Anim.lerp(230, target[0] + 96, come), Anim.lerp(120, target[1] + 22, come),
-                GuideArt.span(t, CLICK, CLICK + 0.3) % 1, GuideArt.window(t, 2.7, CLOSE, 0.25));
     }
 
     /** Top left corner of answer A to D on the card. */
@@ -157,7 +167,19 @@ final class GuideQuestionsScene extends GuideScene {
         g.setColor(Theme.INK);
         GuideSigns.centered(g, "MEDIUM QUESTION", CARD_X + 79, CARD_Y + 33);
 
-        // the clock: 45 seconds, running until the answer is picked
+        paintClock(g, t);
+
+        g.setFont(Theme.drawn(700, 15.5f));
+        g.setColor(Theme.CHALK);
+        Words.draw(g, "How many pieces does each player have?", (float) (CARD_X + 18), (float) (CARD_Y + 72));
+
+        for (int i = 0; i < ANSWERS.length; i++) {
+            paintAnswer(g, t, i, chosen, right);
+        }
+    }
+
+    /** The clock: 45 seconds, running until the answer is picked. */
+    private static void paintClock(Graphics2D g, double t) {
         boolean answered = t >= CLICK + 0.15;
         double left = 45 - Math.max(0, Math.min(t, CLICK + 0.15) - ASK - 0.4) * 1.6;
         double cx = CARD_X + CARD_W - 38;
@@ -169,41 +191,50 @@ final class GuideQuestionsScene extends GuideScene {
         g.draw(new Arc2D.Double(cx - 19, cy - 19, 38, 38, 90, 360 * left / 45, Arc2D.OPEN));
         g.setFont(Theme.drawnMono(600, 13f));
         GuideSigns.centered(g, String.valueOf((int) Math.ceil(left)), cx, cy + 4.5);
+    }
 
-        g.setFont(Theme.drawn(700, 15.5f));
+    private static void paintAnswer(Graphics2D g, double t, int i, int chosen, boolean right) {
+        double[] box = answerBox(i);
+        RoundRectangle2D shape = new RoundRectangle2D.Double(box[0], box[1], 146, 38, 14, 14);
+        boolean answered = t >= CLICK + 0.15;
+        boolean picked = answered && i == chosen;
+        Color mark = answered ? markOf(i, chosen, right) : null;
+        boolean hover = !answered && i == chosen && t > CLICK - 0.5;
+        g.setColor(mark != null && picked ? Theme.alpha(mark, 0.24f) : Theme.alpha(Color.WHITE, hover ? 0.13f : 0.06f));
+        g.fill(shape);
+        g.setColor(mark != null ? mark : Theme.alpha(Color.WHITE, hover ? 0.4f : 0.16f));
+        g.setStroke(new BasicStroke(mark != null ? 1.8f : 1.2f));
+        g.draw(shape);
+        g.setColor(Theme.alpha(Color.WHITE, 0.1f));
+        g.fill(new Ellipse2D.Double(box[0] + 8, box[1] + 8, 22, 22));
+        g.setFont(Theme.drawn(700, 12f));
+        g.setColor(Theme.CHALK_DIM);
+        GuideSigns.centered(g, String.valueOf((char) ('A' + i)), box[0] + 19, box[1] + 23.5);
+        g.setFont(Theme.drawn(600, 14f));
         g.setColor(Theme.CHALK);
-        Words.draw(g, "How many pieces does each player have?", (float) (CARD_X + 18), (float) (CARD_Y + 72));
-
-        for (int i = 0; i < ANSWERS.length; i++) {
-            double[] box = answerBox(i);
-            RoundRectangle2D shape = new RoundRectangle2D.Double(box[0], box[1], 146, 38, 14, 14);
-            boolean picked = answered && i == chosen;
-            boolean shownRight = answered && i == RIGHT;
-            Color mark = picked ? (right ? Theme.SUCCESS : Theme.DANGER) : shownRight ? Theme.SUCCESS : null;
-            boolean hover = !answered && i == chosen && t > CLICK - 0.5;
-            g.setColor(mark != null && picked ? Theme.alpha(mark, 0.24f) : Theme.alpha(Color.WHITE, hover ? 0.13f : 0.06f));
-            g.fill(shape);
-            g.setColor(mark != null ? mark : Theme.alpha(Color.WHITE, hover ? 0.4f : 0.16f));
-            g.setStroke(new BasicStroke(mark != null ? 1.8f : 1.2f));
-            g.draw(shape);
-            g.setColor(Theme.alpha(Color.WHITE, 0.1f));
-            g.fill(new Ellipse2D.Double(box[0] + 8, box[1] + 8, 22, 22));
-            g.setFont(Theme.drawn(700, 12f));
-            g.setColor(Theme.CHALK_DIM);
-            GuideSigns.centered(g, String.valueOf((char) ('A' + i)), box[0] + 19, box[1] + 23.5);
-            g.setFont(Theme.drawn(600, 14f));
-            g.setColor(Theme.CHALK);
-            Words.draw(g, ANSWERS[i], (float) (box[0] + 40), (float) (box[1] + 24));
-            if (mark != null) {
-                if (picked && !right) {
-                    g.setColor(mark);
-                    g.setStroke(new BasicStroke(2.4f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-                    g.draw(new Line2D.Double(box[0] + 120, box[1] + 13, box[0] + 132, box[1] + 25));
-                    g.draw(new Line2D.Double(box[0] + 132, box[1] + 13, box[0] + 120, box[1] + 25));
-                } else {
-                    Icons.draw(g, Icon.CHECK, box[0] + 116, box[1] + 9, 20, mark);
-                }
-            }
+        Words.draw(g, ANSWERS[i], (float) (box[0] + 40), (float) (box[1] + 24));
+        if (mark != null) {
+            paintSign(g, box, mark, picked && !right);
         }
+    }
+
+    /** A cross on the wrong answer that was picked, or a tick. */
+    private static void paintSign(Graphics2D g, double[] box, Color mark, boolean cross) {
+        if (cross) {
+            g.setColor(mark);
+            g.setStroke(new BasicStroke(2.4f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+            g.draw(new Line2D.Double(box[0] + 120, box[1] + 13, box[0] + 132, box[1] + 25));
+            g.draw(new Line2D.Double(box[0] + 132, box[1] + 13, box[0] + 120, box[1] + 25));
+        } else {
+            Icons.draw(g, Icon.CHECK, box[0] + 116, box[1] + 9, 20, mark);
+        }
+    }
+
+    /** The color of an answer once one is picked, or null when it stays as it was. */
+    private static Color markOf(int i, int chosen, boolean right) {
+        if (i == chosen) {
+            return right ? Theme.SUCCESS : Theme.DANGER;
+        }
+        return i == RIGHT ? Theme.SUCCESS : null;
     }
 }

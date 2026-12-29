@@ -60,6 +60,28 @@ final class SetupLevelTile extends A11yComponent {
         this.screen = screen;
         this.tiles = tiles;
         this.level = level;
+        this.facts = facts(level);
+        this.factIcons = new Icon[]{Icon.DICE, Icon.FLAG, Icon.STAR, level.questionsPerLevel() == 0 ? Icon.CLOSE : Icon.QUESTION};
+        this.on = level == screen.difficulty() ? 1 : 0;
+        setFocusable(level.isAvailable());
+        setEnabled(level.isAvailable());
+        setCursor(Cursor.getPredefinedCursor(level.isAvailable() ? Cursor.HAND_CURSOR : Cursor.DEFAULT_CURSOR));
+        getAccessibleContext().setAccessibleName(Words.say(level.displayName() + " difficulty"
+                + (level.isAvailable() ? "" : ", not available yet")));
+        getAccessibleContext().setAccessibleDescription(Words.say(facts[0]) + ", " + Words.say(facts[1]) + ", " + Words.say(facts[2]) + ", " + Words.say(facts[3]));
+        followMouse();
+        followKeys();
+        addFocusListener(new FocusAdapter() {
+            @Override
+            public void focusGained(FocusEvent e) { repaint(); }
+
+            @Override
+            public void focusLost(FocusEvent e) { repaint(); }
+        });
+    }
+
+    /** The four short lines about a level: the dice, the squares, the safe ones and what else is on the board. */
+    private static String[] facts(Difficulty level) {
         int rings = level.ringCount();
         String dice = switch (level) {
             case EASY -> "Step die";
@@ -70,15 +92,10 @@ final class SetupLevelTile extends A11yComponent {
         String safe = level.safeSquares() + " safe squares";
         String extras = level.questionsPerLevel() == 0 ? "No questions, no surprises"
                 : level.questionsPerLevel() * 3 + " questions \u00B7 " + level.surpriseSquares() + " surprises";
-        this.facts = new String[]{dice, squares, safe, extras};
-        this.factIcons = new Icon[]{Icon.DICE, Icon.FLAG, Icon.STAR, level.questionsPerLevel() == 0 ? Icon.CLOSE : Icon.QUESTION};
-        this.on = level == screen.difficulty() ? 1 : 0;
-        setFocusable(level.isAvailable());
-        setEnabled(level.isAvailable());
-        setCursor(Cursor.getPredefinedCursor(level.isAvailable() ? Cursor.HAND_CURSOR : Cursor.DEFAULT_CURSOR));
-        getAccessibleContext().setAccessibleName(Words.say(level.displayName() + " difficulty"
-                + (level.isAvailable() ? "" : ", not available yet")));
-        getAccessibleContext().setAccessibleDescription(Words.say(facts[0]) + ", " + Words.say(facts[1]) + ", " + Words.say(facts[2]) + ", " + Words.say(facts[3]));
+        return new String[]{dice, squares, safe, extras};
+    }
+
+    private void followMouse() {
         addMouseListener(new MouseAdapter() {
             @Override
             public void mouseEntered(MouseEvent e) {
@@ -100,6 +117,9 @@ final class SetupLevelTile extends A11yComponent {
                 choose();
             }
         });
+    }
+
+    private void followKeys() {
         getInputMap().put(KeyStroke.getKeyStroke("SPACE"), "choose");
         getInputMap().put(KeyStroke.getKeyStroke("ENTER"), "choose");
         getInputMap().put(KeyStroke.getKeyStroke("LEFT"), "before");
@@ -121,13 +141,6 @@ final class SetupLevelTile extends A11yComponent {
             public void actionPerformed(ActionEvent e) {
                 step(1);
             }
-        });
-        addFocusListener(new FocusAdapter() {
-            @Override
-            public void focusGained(FocusEvent e) { repaint(); }
-
-            @Override
-            public void focusLost(FocusEvent e) { repaint(); }
         });
     }
 
@@ -290,7 +303,6 @@ final class SetupLevelTile extends A11yComponent {
             gt.translate(x - 16, 0);
             Words.turn(gt, w);
         }
-        double room = w - x - 16;
         gt.setFont(Theme.display(900, ch > 150 ? 21f : 18f));
         FontMetrics fm = gt.getFontMetrics();
         double nameY = ch > 150 ? 40 : 31;
@@ -302,6 +314,15 @@ final class SetupLevelTile extends A11yComponent {
             gt.setColor(i < bars ? accent : Theme.LINE_STRONG);
             gt.fill(new RoundRectangle2D.Double(bx + i * 9, nameY - 15, 6, 16, 3, 3));
         }
+        paintFacts(gt, x, nameY, w - x - 16, ch);
+
+        paintFrame(g, shape, w, ch);
+        paintMark(gt, w);
+        gt.dispose();
+    }
+
+    private void paintFacts(Graphics2D gt, double x, double nameY, double room, int ch) {
+        Color accent = accent();
         double line = Math.max(17, Math.min(23, (ch - nameY - 18) / facts.length));
         double fy = nameY + line + 2;
         for (int i = 0; i < facts.length; i++) {
@@ -317,8 +338,12 @@ final class SetupLevelTile extends A11yComponent {
             Words.draw(gt, facts[i], (float) (x + 22), (float) fy);
             fy += line;
         }
+    }
 
-        g.setColor(on > 0.5 ? accent : hasFocus() ? Theme.alpha(Theme.CHALK, 0.8f) : Theme.alpha(Color.WHITE, 0.16f + hover * 0.14f));
+    /** The line round the tile, and a second one inside for the keyboard. */
+    private void paintFrame(Graphics2D g, RoundRectangle2D shape, int w, int ch) {
+        g.setColor(on > 0.5 ? accent() : hasFocus() ? Theme.alpha(Theme.CHALK, 0.8f)
+                : Theme.alpha(Color.WHITE, 0.16f + hover * 0.14f));
         g.setStroke(new BasicStroke(on > 0.5 ? 2.2f : 1.3f));
         g.draw(shape);
         if (hasFocus() && on > 0.5) {
@@ -326,19 +351,22 @@ final class SetupLevelTile extends A11yComponent {
             g.setStroke(new BasicStroke(1.4f));
             g.draw(new RoundRectangle2D.Double(5, 5, w - 10, ch - 10, 17, 17));
         }
+    }
+
+    /** The tick of the chosen level, or the lock of one that can't be played. */
+    private void paintMark(Graphics2D gt, int w) {
         if (on > 0.02) {
             // the tick of the chosen level grows in
             double size = 26 * Math.min(1, on * 1.15);
             double cx = w - 27;
             double cy = 27;
-            gt.setColor(accent);
+            gt.setColor(accent());
             gt.fill(new Ellipse2D.Double(cx - size / 2, cy - size / 2, size, size));
             Icons.draw(gt, Icon.CHECK, cx - size * 0.33, cy - size * 0.33, size * 0.66,
                     level == Difficulty.MEDIUM ? Theme.INK : Color.WHITE);
         } else if (!level.isAvailable()) {
             Icons.draw(gt, Icon.LOCK, w - 38, 18, 18, Theme.CHALK_FAINT);
         }
-        gt.dispose();
     }
 
     /** A small die for the difficulty tiles. turn tilts it, value is the number of dots (0 = show the text). */

@@ -31,6 +31,8 @@ final class HistoryStrip {
     private static final Color[] MEDALS = {
         new Color(0xFFC94A), new Color(0xD5DEE2), new Color(0xD8925A), new Color(0x5E7A79)
     };
+    private static final double BADGE_W = 72;
+
     private static Font badge() {
         return Theme.spaced(Theme.ui(800, 11f), 0.08f);
     }
@@ -44,7 +46,6 @@ final class HistoryStrip {
     static void paint(Graphics2D g0, GameRecord r, int w, int h, boolean hover, boolean focus) {
         Graphics2D g = (Graphics2D) g0.create();
         Words.turn(g, w);
-        Color levelColor = HistoryScreen.levelColor(r.difficulty());
         PlayerColor winner = r.colors().get(0);
         DamascusCard.tile(g, w, h, winner == null ? Theme.GOLD : Theme.player(winner), hover, focus);
 
@@ -53,13 +54,7 @@ final class HistoryStrip {
         // when: the day big, the time and the game number under it
         double x = 22;
         if (!narrow) {
-            // the man who won it; old rows have no colors, so they get a crown
-            if (winner != null) {
-                DamascusArt.medallion(g, winner, 42, mid, 26);
-            } else {
-                DamascusCard.seal(g, 42, mid, 26, Theme.GOLD);
-                Icons.draw(g, Icon.CROWN, 30, mid - 12, 24, Theme.GOLD);
-            }
+            paintWinner(g, winner, mid);
             x = 82;
         }
         g.setFont(Theme.ui(700, 15f));
@@ -72,29 +67,10 @@ final class HistoryStrip {
         Words.draw(g, HistoryScreen.TIME.format(r.endedAt()) + "  \u00b7  #" + r.id(), (float) x, (float) (mid + 4 + fm.getAscent()));
         x += narrow ? 140 : 160;
 
-        // the level badge in the level's color
-        String levelName = r.difficulty().displayName().toUpperCase(Locale.ROOT);
-        g.setFont(badge());
-        fm = g.getFontMetrics();
-        double badgeW = 72;
-        RoundRectangle2D badge = new RoundRectangle2D.Double(x, mid - 12, badgeW, 24, 24, 24);
-        g.setColor(Theme.alpha(levelColor, 0.20f));
-        g.fill(badge);
-        g.setColor(Theme.alpha(levelColor, 0.55f));
-        g.setStroke(new BasicStroke(1f));
-        g.draw(badge);
-        g.setColor(Theme.mix(levelColor, Color.WHITE, 0.45f));
-        Words.draw(g, levelName, (float) (x + (badgeW - Words.width(fm, levelName)) / 2.0), middle(fm, mid));
-        x += badgeW + 16;
+        paintBadge(g, r, x, mid);
+        x += BADGE_W + 16;
 
-        // the length, with a clock
-        Icons.draw(g, Icon.CLOCK, x, mid - 8, 16, Theme.CHALK_DIM);
-        g.setFont(Theme.mono(700, 14f));
-        fm = g.getFontMetrics();
-        g.setColor(Theme.CHALK);
-        String length = Theme.formatDuration(r.durationSeconds());
-        Words.draw(g, length, (float) (x + 22), middle(fm, mid));
-        x += 22 + Words.width(fm, "0:00:00") + 12;
+        x = paintLength(g, r, x, mid);
         g.setColor(Theme.alpha(Color.WHITE, 0.10f));
         g.draw(new Line2D.Double(x, 16, x, h - 16));
         x += 16;
@@ -109,6 +85,43 @@ final class HistoryStrip {
             x += chipW + gap;
         }
         g.dispose();
+    }
+
+    /** The man who won it; old rows have no colors, so they get a crown. */
+    private static void paintWinner(Graphics2D g, PlayerColor winner, double mid) {
+        if (winner != null) {
+            DamascusArt.medallion(g, winner, 42, mid, 26);
+        } else {
+            DamascusCard.seal(g, 42, mid, 26, Theme.GOLD);
+            Icons.draw(g, Icon.CROWN, 30, mid - 12, 24, Theme.GOLD);
+        }
+    }
+
+    /** The level badge in the level's color. */
+    private static void paintBadge(Graphics2D g, GameRecord r, double x, double mid) {
+        Color levelColor = HistoryScreen.levelColor(r.difficulty());
+        String levelName = r.difficulty().displayName().toUpperCase(Locale.ROOT);
+        g.setFont(badge());
+        FontMetrics fm = g.getFontMetrics();
+        RoundRectangle2D badge = new RoundRectangle2D.Double(x, mid - 12, BADGE_W, 24, 24, 24);
+        g.setColor(Theme.alpha(levelColor, 0.20f));
+        g.fill(badge);
+        g.setColor(Theme.alpha(levelColor, 0.55f));
+        g.setStroke(new BasicStroke(1f));
+        g.draw(badge);
+        g.setColor(Theme.mix(levelColor, Color.WHITE, 0.45f));
+        Words.draw(g, levelName, (float) (x + (BADGE_W - Words.width(fm, levelName)) / 2.0), middle(fm, mid));
+    }
+
+    /** The length with a clock before it. Gives back where the next part begins. */
+    private static double paintLength(Graphics2D g, GameRecord r, double x, double mid) {
+        Icons.draw(g, Icon.CLOCK, x, mid - 8, 16, Theme.CHALK_DIM);
+        g.setFont(Theme.mono(700, 14f));
+        FontMetrics fm = g.getFontMetrics();
+        g.setColor(Theme.CHALK);
+        String length = Theme.formatDuration(r.durationSeconds());
+        Words.draw(g, length, (float) (x + 22), middle(fm, mid));
+        return x + (22 + Words.width(fm, "0:00:00") + 12);
     }
 
     /** One place: the medal with the place (a crown for 1st), the player's color, the name, and a robot for the computer. */

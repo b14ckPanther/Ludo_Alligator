@@ -105,6 +105,11 @@ final class GuideText {
         pictures = new BufferedImage[blocks][2];
         places = new Rectangle[blocks];
         double y = Math.max(22, (h - textHeight(Theme.quality(scratch.createGraphics()), of, width, k)) / 2 + 4);
+        placeBlocks(y);
+    }
+
+    /** Finds the place of every block, one under the other from y down. */
+    private void placeBlocks(double y) {
         double right = x + width + 44;
         tops[0] = y;
         bounds[0] = new Rectangle2D.Double(x - (Words.rightToLeft() ? 24 * k : 4), y - 40 * k - 10,

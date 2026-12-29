@@ -120,23 +120,9 @@ public final class QuestionEditorScreen extends NightScreen {
         card.setFocusTraversalPolicy(new FormOrder());
 
         if (original != null) {
-            topic.setText(original.topic());
-            text.setText(original.text());
-            for (int i = 0; i < Question.ANSWERS; i++) {
-                answers.get(i).setText(original.answers().get(i));
-            }
+            fillIn();
         }
-        // typing in a field takes its red border away
-        topic.onChange(() -> topic.setError(false));
-        text.onChange(() -> text.setError(false));
-        for (IconField answer : answers) {
-            answer.onChange(() -> answer.setError(false));
-        }
-        topic.onEnter(text::requestFocusInWindow);
-        for (int i = 0; i < answers.size() - 1; i++) {
-            answers.get(i).onEnter(answers.get(i + 1)::requestFocusInWindow);
-        }
-        answers.get(answers.size() - 1).onEnter(this::submit);
+        followFields();
         markRight(correct, false);
 
         // Ctrl+S (Cmd+S on a Mac) saves from any field
@@ -147,6 +133,29 @@ public final class QuestionEditorScreen extends NightScreen {
                 submit();
             }
         });
+    }
+
+    /** The question to edit goes into the fields. */
+    private void fillIn() {
+        topic.setText(original.topic());
+        text.setText(original.text());
+        for (int i = 0; i < Question.ANSWERS; i++) {
+            answers.get(i).setText(original.answers().get(i));
+        }
+    }
+
+    /** Typing in a field takes its red border away, and Enter goes to the next field. */
+    private void followFields() {
+        topic.onChange(() -> topic.setError(false));
+        text.onChange(() -> text.setError(false));
+        for (IconField answer : answers) {
+            answer.onChange(() -> answer.setError(false));
+        }
+        topic.onEnter(text::requestFocusInWindow);
+        for (int i = 0; i < answers.size() - 1; i++) {
+            answers.get(i).onEnter(answers.get(i + 1)::requestFocusInWindow);
+        }
+        answers.get(answers.size() - 1).onEnter(this::submit);
     }
 
     /** The key that goes with S to save: Cmd on a Mac, Ctrl elsewhere and where there is no screen to ask. */

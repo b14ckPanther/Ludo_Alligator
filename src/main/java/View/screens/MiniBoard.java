@@ -60,7 +60,6 @@ final class MiniBoard {
     private static BufferedImage draw(Difficulty level) {
         Board board = board(level);
         int n = board.size();
-        int off = (n - 15) / 2;
         double rim = CELL * 0.55;
         int size = (int) Math.ceil(n * CELL + rim * 2) + EDGE * 2;
         BufferedImage img = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
@@ -71,7 +70,28 @@ final class MiniBoard {
         g.fill(new RoundRectangle2D.Double(0, 0, side, side, CELL * 1.6, CELL * 1.6));
         g.translate(rim, rim);
 
-        // the four castles, each with the four places of its pieces
+        paintCastles(g, n);
+
+        // every square of the track and the home columns
+        Map<PlayerColor, double[]> homeSide = new EnumMap<>(PlayerColor.class);
+        double middle = (n - 1) / 2.0;
+        for (Square square : board.squares()) {
+            paintSquare(g, square);
+            if (square.type() == SquareType.HOME) {
+                double[] sum = homeSide.computeIfAbsent(square.owner(), c -> new double[2]);
+                sum[0] += square.col() - middle;
+                sum[1] += square.row() - middle;
+            }
+        }
+
+        paintMiddle(g, (middle + 0.5) * CELL, homeSide);
+        g.dispose();
+        return img;
+    }
+
+    /** The four castles, each with the four places of its pieces. */
+    private static void paintCastles(Graphics2D g, int n) {
+        int off = (n - 15) / 2;
         for (PlayerColor color : PlayerColor.values()) {
             int q = color.quadrant();
             double x = (q == 0 || q == 3 ? off : n - off - 6) * CELL;
@@ -88,28 +108,21 @@ final class MiniBoard {
                 g.fill(new Ellipse2D.Double(px - CELL * 0.55, py - CELL * 0.55, CELL * 1.1, CELL * 1.1));
             }
         }
+    }
 
-        // every square of the track and the home columns
-        Map<PlayerColor, double[]> homeSide = new EnumMap<>(PlayerColor.class);
-        double middle = (n - 1) / 2.0;
-        for (Square square : board.squares()) {
-            g.setColor(fill(square));
-            g.fill(new RoundRectangle2D.Double(square.col() * CELL + 0.7, square.row() * CELL + 0.7, CELL - 1.4,
-                    CELL - 1.4, 3, 3));
-            if (square.type() == SquareType.SAFE) {
-                g.setColor(Theme.GOLD);
-                g.fill(new Ellipse2D.Double(square.col() * CELL + CELL * 0.27, square.row() * CELL + CELL * 0.27,
-                        CELL * 0.46, CELL * 0.46));
-            }
-            if (square.type() == SquareType.HOME) {
-                double[] sum = homeSide.computeIfAbsent(square.owner(), c -> new double[2]);
-                sum[0] += square.col() - middle;
-                sum[1] += square.row() - middle;
-            }
+    private static void paintSquare(Graphics2D g, Square square) {
+        g.setColor(fill(square));
+        g.fill(new RoundRectangle2D.Double(square.col() * CELL + 0.7, square.row() * CELL + 0.7, CELL - 1.4,
+                CELL - 1.4, 3, 3));
+        if (square.type() == SquareType.SAFE) {
+            g.setColor(Theme.GOLD);
+            g.fill(new Ellipse2D.Double(square.col() * CELL + CELL * 0.27, square.row() * CELL + CELL * 0.27,
+                    CELL * 0.46, CELL * 0.46));
         }
+    }
 
-        // the middle: one triangle for each color, on the side of its home column
-        double cx = (middle + 0.5) * CELL;
+    /** The middle: one triangle for each color, on the side of its home column. */
+    private static void paintMiddle(Graphics2D g, double cx, Map<PlayerColor, double[]> homeSide) {
         double half = CELL * 1.5;
         for (Map.Entry<PlayerColor, double[]> e : homeSide.entrySet()) {
             double dx = e.getValue()[0];
@@ -125,8 +138,6 @@ final class MiniBoard {
             g.setColor(Theme.player(e.getKey()));
             g.fill(tri);
         }
-        g.dispose();
-        return img;
     }
 
     private static Color fill(Square square) {
@@ -179,33 +190,44 @@ final class MiniBoard {
 
         // the sides we can see: the ones that face down the screen
         double inner = half * (1 - (double) EDGE * 2 / top.getWidth());
-        Point2D.Double[] corner = new Point2D.Double[4];
-        double[][] at = {{-1, -1}, {1, -1}, {1, 1}, {-1, 1}};
-        for (int i = 0; i < 4; i++) {
-            corner[i] = new Point2D.Double();
-            lay.transform(new Point2D.Double(at[i][0] * inner * 0.97, at[i][1] * inner * 0.97), corner[i]);
-        }
+        Point2D.Double[] corner = corners(lay, inner * 0.97);
         for (int i = 0; i < 4; i++) {
             Point2D.Double a = corner[i];
             Point2D.Double b = corner[(i + 1) % 4];
             if ((a.y + b.y) / 2 <= cy) {
                 continue;
             }
-            Path2D.Double wall = new Path2D.Double();
-            wall.moveTo(a.x, a.y);
-            wall.lineTo(b.x, b.y);
-            wall.lineTo(b.x, b.y + thick);
-            wall.lineTo(a.x, a.y + thick);
-            wall.closePath();
             // the side that looks more to the left gets more light
             double left = (a.x + b.x) / 2 < cx ? 0.22 : 0.42;
             g.setColor(Theme.mix(Theme.SLAB_EDGE, Color.BLACK, (float) left));
-            g.fill(wall);
+            g.fill(wall(a, b, thick));
         }
 
         lay.translate(-half, -half);
         lay.scale(half * 2 / top.getWidth(), half * 2 / top.getHeight());
         g.drawImage(top, lay, null);
         g.dispose();
+    }
+
+    /** Where the four corners of the board are once it is laid down. */
+    private static Point2D.Double[] corners(AffineTransform lay, double half) {
+        Point2D.Double[] corner = new Point2D.Double[4];
+        double[][] at = {{-1, -1}, {1, -1}, {1, 1}, {-1, 1}};
+        for (int i = 0; i < 4; i++) {
+            corner[i] = new Point2D.Double();
+            lay.transform(new Point2D.Double(at[i][0] * half, at[i][1] * half), corner[i]);
+        }
+        return corner;
+    }
+
+    /** One side of the board, from corner a to corner b. */
+    private static Path2D.Double wall(Point2D.Double a, Point2D.Double b, double thick) {
+        Path2D.Double wall = new Path2D.Double();
+        wall.moveTo(a.x, a.y);
+        wall.lineTo(b.x, b.y);
+        wall.lineTo(b.x, b.y + thick);
+        wall.lineTo(a.x, a.y + thick);
+        wall.closePath();
+        return wall;
     }
 }
