@@ -314,13 +314,8 @@ public final class Sfx {
     // ------------------------------------------------------------------ mixer
 
     private void run() {
-        SourceDataLine line;
-        try {
-            AudioFormat format = new AudioFormat(RATE, 16, 2, true, false);
-            line = AudioSystem.getSourceDataLine(format);
-            line.open(format, 4096 * 4);
-            line.start();
-        } catch (Exception | LinkageError e) {
+        SourceDataLine line = openLine();
+        if (line == null) {
             loaded = true;
             return; // no audio device: stay silent
         }
@@ -328,55 +323,89 @@ public final class Sfx {
         recordedSounds();
         ready = true;
         loaded = true;
-        Thread score = new Thread(() -> {
-            Track track = Track.read("music", 0.7f);
-            music = track != null ? track : Track.of(Synth.ambientScore(RATE), RATE);
-        }, "ludo-music");
-        score.setDaemon(true);
-        score.start();
+        readScore();
 
         final int frames = 512;
         byte[] out = new byte[frames * 4];
         float[] mix = new float[frames];
         while (true) {
             Arrays.fill(mix, 0);
-            synchronized (voices) {
-                for (int v = voices.size() - 1; v >= 0; v--) {
-                    if (voices.get(v).mixInto(mix)) {
-                        voices.remove(v);
-                    }
-                }
-            }
-            Track wanted = this.score != null ? this.score : System.nanoTime() < breathUntil ? null : music;
-            if (playing != wanted && (playing == null || musicGain < 0.004f)) {
-                playing = wanted;
-                musicPos = 0;
-            }
-            Track m = playing;
-            if (m != null) {
-                double step = m.rate() / (double) RATE;
-                float target = musicOn && !musicHeld && m == wanted ? MUSIC_VOLUME * musicVolume : 0f;
-                for (int i = 0; i < frames; i++) {
-                    musicGain += (target - musicGain) * 0.00008f; // slow fade in and out
-                    if (musicGain > 0.0005f) {
-                        mix[i] += m.at(musicPos) * musicGain;
-                    }
-                    musicPos += step;
-                    if (musicPos >= m.length()) {
-                        musicPos -= m.length();
-                    }
-                }
-            }
-            for (int i = 0; i < frames; i++) {
-                float s = (float) Math.tanh(mix[i] * 0.9f); // soft limit, no clipping when sounds pile up
-                short v = (short) (s * 30000);
-                int o = i * 4;
-                out[o] = (byte) v;
-                out[o + 1] = (byte) (v >> 8);
-                out[o + 2] = (byte) v;
-                out[o + 3] = (byte) (v >> 8);
-            }
+            mixVoices(mix);
+            mixMusic(mix);
+            toBytes(mix, out);
             line.write(out, 0, out.length);
+        }
+    }
+
+    /** The way to the loudspeakers, or null when there is none. */
+    private static SourceDataLine openLine() {
+        try {
+            AudioFormat format = new AudioFormat(RATE, 16, 2, true, false);
+            SourceDataLine line = AudioSystem.getSourceDataLine(format);
+            line.open(format, 4096 * 4);
+            line.start();
+            return line;
+        } catch (Exception | LinkageError e) {
+            return null;
+        }
+    }
+
+    /** The music is long, so it is read next to the first sounds. */
+    private void readScore() {
+        Thread score = new Thread(() -> {
+            Track track = Track.read("music", 0.7f);
+            music = track != null ? track : Track.of(Synth.ambientScore(RATE), RATE);
+        }, "ludo-music");
+        score.setDaemon(true);
+        score.start();
+    }
+
+    /** Adds everything that is playing, and forgets what has ended. */
+    private void mixVoices(float[] mix) {
+        synchronized (voices) {
+            for (int v = voices.size() - 1; v >= 0; v--) {
+                if (voices.get(v).mixInto(mix)) {
+                    voices.remove(v);
+                }
+            }
+        }
+    }
+
+    /** Adds the music; it goes over to another track only when the old one has died away. */
+    private void mixMusic(float[] mix) {
+        Track wanted = this.score != null ? this.score : System.nanoTime() < breathUntil ? null : music;
+        if (playing != wanted && (playing == null || musicGain < 0.004f)) {
+            playing = wanted;
+            musicPos = 0;
+        }
+        Track m = playing;
+        if (m == null) {
+            return;
+        }
+        double step = m.rate() / (double) RATE;
+        float target = musicOn && !musicHeld && m == wanted ? MUSIC_VOLUME * musicVolume : 0f;
+        for (int i = 0; i < mix.length; i++) {
+            musicGain += (target - musicGain) * 0.00008f; // slow fade in and out
+            if (musicGain > 0.0005f) {
+                mix[i] += m.at(musicPos) * musicGain;
+            }
+            musicPos += step;
+            if (musicPos >= m.length()) {
+                musicPos -= m.length();
+            }
+        }
+    }
+
+    /** The mix as 16-bit numbers, the same on the left and on the right. */
+    private static void toBytes(float[] mix, byte[] out) {
+        for (int i = 0; i < mix.length; i++) {
+            float s = (float) Math.tanh(mix[i] * 0.9f); // soft limit, no clipping when sounds pile up
+            short v = (short) (s * 30000);
+            int o = i * 4;
+            out[o] = (byte) v;
+            out[o + 1] = (byte) (v >> 8);
+            out[o + 2] = (byte) v;
+            out[o + 3] = (byte) (v >> 8);
         }
     }
 

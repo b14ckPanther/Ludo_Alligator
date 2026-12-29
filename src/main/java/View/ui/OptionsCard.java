@@ -120,6 +120,36 @@ public final class OptionsCard extends JComponent {
         registerKeyboardAction(e -> close(), KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0),
                 WHEN_ANCESTOR_OF_FOCUSED_COMPONENT);
 
+        JPanel card = panel();
+
+        JPanel heading = row();
+        heading.add(new Mark(Icon.GEAR, 26));
+        heading.add(Box.createHorizontalStrut(10));
+        heading.add(Text.label("Options", Theme.display(900, 24f), Theme.CHALK));
+        add(card, heading, 14);
+
+        tabs.getAccessibleContext().setAccessibleName(Words.say("Options sections"));
+        tabs.onChange(this::show);
+        add(card, tabs, 18);
+
+        body.setOpaque(false);
+        body.add(soundPage(), Section.SOUND.name());
+        body.add(graphicsPage(), Section.GRAPHICS.name());
+        body.add(fitting(scenesPage()), Section.SCENES.name());
+        body.add(boardPage(), Section.BOARD.name());
+        body.add(gamePage(), Section.GAME.name());
+        body.add(fitting(displayPage()), Section.DISPLAY.name());
+        add(card, body, 18);
+
+        GameButton done = new GameButton("Done", Icon.CHECK, GameButton.Variant.PRIMARY).size(42, 15f)
+                .onClick(this::close);
+        add(card, done, 0);
+        Turned.round(card);
+        add(card);
+    }
+
+    /** The panel of glass that everything lies on. */
+    private static JPanel panel() {
         JPanel card = new JPanel() {
             @Override
             protected void paintComponent(Graphics g0) {
@@ -148,31 +178,7 @@ public final class OptionsCard extends JComponent {
         card.setOpaque(false);
         card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
         card.setBorder(BorderFactory.createEmptyBorder(24, 28, 22, 28));
-
-        JPanel heading = row();
-        heading.add(new Mark(Icon.GEAR, 26));
-        heading.add(Box.createHorizontalStrut(10));
-        heading.add(Text.label("Options", Theme.display(900, 24f), Theme.CHALK));
-        add(card, heading, 14);
-
-        tabs.getAccessibleContext().setAccessibleName(Words.say("Options sections"));
-        tabs.onChange(this::show);
-        add(card, tabs, 18);
-
-        body.setOpaque(false);
-        body.add(soundPage(), Section.SOUND.name());
-        body.add(graphicsPage(), Section.GRAPHICS.name());
-        body.add(fitting(scenesPage()), Section.SCENES.name());
-        body.add(boardPage(), Section.BOARD.name());
-        body.add(gamePage(), Section.GAME.name());
-        body.add(fitting(displayPage()), Section.DISPLAY.name());
-        add(card, body, 18);
-
-        GameButton done = new GameButton("Done", Icon.CHECK, GameButton.Variant.PRIMARY).size(42, 15f)
-                .onClick(this::close);
-        add(card, done, 0);
-        Turned.round(card);
-        add(card);
+        return card;
     }
 
     private JPanel soundPage() {
