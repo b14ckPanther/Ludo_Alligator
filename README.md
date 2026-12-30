@@ -28,6 +28,8 @@ java -jar Ludo_Alligator.jar
 
 From the source code: `./run.sh` on macOS and Linux, `run.bat` on Windows.
 
+**Windows blocks `run.bat`?** Windows 11 can block files that came from the internet. Before you extract the zip, right-click it, choose **Properties**, tick **Unblock** and press OK. Or open a terminal in the folder and type `java -jar dist\Ludo_Alligator.jar`.
+
 ## What your computer needs
 
 | | Minimum | Better |
@@ -296,9 +298,9 @@ dist/           the runnable jar, made by the build scripts (not in git)
 
 ## Tests, and tests for the tests
 
-| **1,164** | **99%** | **1,000** | **0** |
+| **1,166** | **99%** | **1,000** | **0** |
 |:---:|:---:|:---:|:---:|
-| unit tests in 177 classes | of 1,746 mistakes we put into the rules were noticed | whole games in one go, none broke | open SpotBugs findings |
+| unit tests in 178 classes | of 1,746 mistakes we put into the rules were noticed | whole games in one go, none broke | open SpotBugs findings |
 
 - **`mvn test`** runs the unit tests, **`mvn verify`** also checks the coverage: at least 92% of the lines and 88% of the branches of the Model.
 - **Mutation tests** with PIT change the rules on purpose and check that a test notices. The limit is 95%.
