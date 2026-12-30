@@ -25,6 +25,11 @@ class "FilmScreen" as FilmScreen {
   {field} size, made bigger to fill the whole
   {field} screen.
 }
+class "FilmTries" as FilmTries {
+  {field} How often a film that would not start
+  {field} is tried again, and how long to wait
+  {field} before each try.
+}
 class "FrameStage" as FrameStage {
   {field} The content of the window: paints the
   {field} background, then the screen, and the
@@ -88,6 +93,7 @@ KeyCard <|-- ControlsCard
 FilmScreen o-- SkipHint
 IntroVideo o-- FilmScreen
 IntroVideo o-- SkipHint
+IntroVideo o-- FilmTries
 BoardLight <|.. MainFrame
 DesktopWindow <|.. MainFrame
 MainFrame o-- FrameStage

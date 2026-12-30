@@ -255,8 +255,8 @@ class "MoveRules" as MoveRules {
   ~ findLegalMoves(Player, DiceRoll) : List<Move>
   ~ hasOpponentBlock(Square, PlayerColor) : boolean
   ~ isFinished(Piece) : boolean
-  ~ noMoveReason(String, Player, DiceRoll) : String
   ~ noMoveReason(Player, DiceRoll) : String
+  ~ noMoveReason(String, Player, DiceRoll) : String
   ~ piecesOn(Square) : List<Piece>
   ~ shiftTarget(Piece, int) : int
   ~ squareOf(Piece) : Square
