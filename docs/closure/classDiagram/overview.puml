@@ -27,7 +27,7 @@ VS ..> VG
 VS ..> VU
 VU ..> M
 legend bottom
-337 classes, one page for each part
+338 classes, one page for each part
 |= Sign |= Meaning |
 | grey box | a class from another page |
 | line with <U+25C7> | has it as a field |
