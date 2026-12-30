@@ -6,6 +6,11 @@ cd /d "%~dp0"
 set BIN=
 if defined JAVA_HOME set "BIN=%JAVA_HOME%\bin\"
 
+rem Oracle's installer puts java and javac on the PATH but not jar: then ask java where its JDK is
+if not defined BIN (
+  where jar >nul 2>nul || for /f "tokens=1,* delims==" %%a in ('java -XshowSettings:properties -version 2^>^&1 ^| findstr /c:"java.home ="') do for /f "tokens=*" %%h in ("%%b") do set "BIN=%%h\bin\"
+)
+
 if exist build rmdir /s /q build
 mkdir build\classes
 if not exist dist mkdir dist

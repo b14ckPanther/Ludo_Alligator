@@ -1,5 +1,6 @@
 package View;
 
+import javafx.animation.PauseTransition;
 import javafx.application.Platform;
 import javafx.embed.swing.JFXPanel;
 import javafx.scene.Scene;
@@ -8,6 +9,7 @@ import javafx.scene.media.Media;
 import javafx.scene.media.MediaPlayer;
 import javafx.scene.media.MediaView;
 import javafx.scene.paint.Color;
+import javafx.util.Duration;
 
 import javax.swing.JComponent;
 import javax.swing.SwingUtilities;
@@ -29,14 +31,15 @@ import java.util.logging.Logger;
  * <p>This is the only class that uses JavaFX: a JFXPanel laid over the game window, so the
  * screen goes fullscreen once, for the intro, the loading screen and the game together. The
  * panel keeps the size of the film and {@link FilmScreen} makes it as big as the window.
- * If JavaFX can't start, the video is missing or the system can't play it, the intro is
- * skipped and the game goes on to the loading screen - the reason is printed to stderr.
+ * If JavaFX can't start or the video is missing, the intro is skipped and the game goes on to
+ * the loading screen. A video that doesn't start is tried again first ({@link FilmTries}). The
+ * reason is printed to stderr.
  *
  * <p>Holding Space for 0.7 s skips it. A quick tap does not, and neither does the mouse.
  * Start with -Dludo.intro=false to leave it out.
  */
 public final class IntroVideo {
-    /** If the video has not started by then, it is skipped. */
+    /** If a try has not started by then, the video is skipped. */
     private static final int START_LIMIT_MS = 6000;
     /** The hint moves this often, about 60 times a second. */
     private static final int HINT_MS = 16;
@@ -57,6 +60,7 @@ public final class IntroVideo {
 
     // JavaFX thread only
     private MediaPlayer player;
+    private final FilmTries tries = new FilmTries();
     private Path copy;
 
     private IntroVideo(JComponent host, Runnable next) {
@@ -105,6 +109,14 @@ public final class IntroVideo {
         });
         ticker.start();
 
+        watchdog = new Timer(START_LIMIT_MS, e -> {
+            if (!started && !finished.get()) {
+                fail("the video did not start within " + START_LIMIT_MS / 1000 + " s", null);
+            }
+        });
+        watchdog.setRepeats(false);
+        watchdog.start();
+
         Platform.runLater(() -> {
             try {
                 build(panel, video);
@@ -112,13 +124,6 @@ public final class IntroVideo {
                 fail("the video could not be opened", e);
             }
         });
-        watchdog = new Timer(START_LIMIT_MS, e -> {
-            if (!started) {
-                fail("the video did not start within " + START_LIMIT_MS / 1000 + " s", null);
-            }
-        });
-        watchdog.setRepeats(false);
-        watchdog.start();
     }
 
     /** Builds the scene and starts the player. JavaFX thread. */
@@ -129,11 +134,17 @@ public final class IntroVideo {
         try (InputStream in = video.openStream()) {
             Files.copy(in, copy, StandardCopyOption.REPLACE_EXISTING);
         }
+        show(panel);
+    }
+
+    /** Makes a new player for the film and starts it. JavaFX thread. */
+    private void show(JFXPanel panel) {
         Media media = new Media(copy.toUri().toString());
-        media.setOnError(() -> fail("the video could not be read: " + media.getError(), null));
-        player = new MediaPlayer(media);
+        MediaPlayer mine = new MediaPlayer(media);
+        player = mine;
+        media.setOnError(() -> again(mine, "the video could not be read: " + media.getError()));
         player.setVolume("off".equalsIgnoreCase(System.getProperty("sound")) ? 0 : 1);
-        player.setOnError(() -> fail("the video could not be played: " + player.getError(), null));
+        player.setOnError(() -> again(mine, "the video could not be played: " + mine.getError()));
         player.setOnPlaying(() -> {
             if (!started) {
                 SwingUtilities.invokeLater(() -> hint.restart(System.nanoTime()));
@@ -148,11 +159,39 @@ public final class IntroVideo {
 
         view.setFitWidth(FilmScreen.WIDTH);
         view.setFitHeight(FilmScreen.HEIGHT);
-        player.setOnReady(player::play);
+        player.setOnReady(mine::play);
 
         StackPane root = new StackPane(view);
         root.setStyle("-fx-background-color: black;");
         panel.setScene(new Scene(root, Color.BLACK));
+    }
+
+    /** The player stopped with an error: a new one after a short wait, or on to the game. JavaFX thread. */
+    private void again(MediaPlayer broken, String reason) {
+        if (broken != player || finished.get()) {
+            return; // an older player, or the intro is over
+        }
+        int wait = started ? -1 : tries.nextWait(); // a film that already played is not started over
+        if (wait < 0) {
+            fail(reason, null);
+            return;
+        }
+        System.err.println("Intro: try " + (tries.used() + 1) + ", because " + reason);
+        player = null;
+        broken.dispose();
+        SwingUtilities.invokeLater(watchdog::restart);
+        PauseTransition pause = new PauseTransition(Duration.millis(wait));
+        pause.setOnFinished(e -> {
+            if (finished.get()) {
+                return;
+            }
+            try {
+                show(panel);
+            } catch (RuntimeException ex) {
+                fail("the video could not be opened", ex);
+            }
+        });
+        pause.play();
     }
 
     /** The panel with the film. A new frame has to be drawn at the size of the window, by the screen around it. */
