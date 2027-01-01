@@ -298,7 +298,7 @@ dist/           the runnable jar, made by the build scripts (not in git)
 
 ## Tests, and tests for the tests
 
-| **1,166** | **99%** | **1,000** | **0** |
+| **1,167** | **99%** | **1,000** | **0** |
 |:---:|:---:|:---:|:---:|
 | unit tests in 178 classes | of 1,746 mistakes we put into the rules were noticed | whole games in one go, none broke | open SpotBugs findings |
 
