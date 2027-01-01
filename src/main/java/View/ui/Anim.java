@@ -63,6 +63,11 @@ public final class Anim {
         }
     }
 
+    /** The time of this clock in milliseconds: it stands still while the animations are held. */
+    public static double millis() {
+        return now() / 1e6;
+    }
+
     private static long now() {
         return (heldAt != 0 ? heldAt : System.nanoTime()) - lost;
     }

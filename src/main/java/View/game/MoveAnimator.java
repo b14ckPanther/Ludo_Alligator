@@ -40,6 +40,11 @@ final class MoveAnimator {
     /** How fast moves are shown: 1 for a person, less (faster) for a computer player. */
     private double pace = 1;
 
+    /** A step may end one frame late, in milliseconds. What is later than that is made up for in the next steps. */
+    private static final int FRAME = 17;
+    /** When this walk began, by the clock of the animations. */
+    private double walkBegan;
+
     /** A walk shorter than this, in milliseconds, is not followed by the film camera. */
     private static final int FILM_WALK = 480;
     /** Computers faster than this are not filmed. */
@@ -123,7 +128,13 @@ final class MoveAnimator {
             runAlong(piece, from, to, done);
             return;
         }
+        walkBegan = Anim.millis();
         step(piece, from, from, to, perSquare, done);
+    }
+
+    /** How many milliseconds the walk is behind after these steps, or 0 on a computer that keeps up. */
+    private double late(int steps, int ms) {
+        return Math.max(0, Anim.millis() - walkBegan - steps * (ms + FRAME));
     }
 
     /**
@@ -188,11 +199,14 @@ final class MoveAnimator {
         land(piece, to, done);
     }
 
-    private void step(Piece piece, int first, int at, int to, int ms, Runnable done) {
-        if (at >= to) {
+    private void step(Piece piece, int first, int from, int to, int ms, Runnable done) {
+        if (from >= to) {
             arrive(piece, to, done);
             return;
         }
+        // a slow computer: squares it has no time to show are left out, never the last one (PER-2)
+        int at = Math.min(to - 1, from + (int) (late(from - first, ms) / (ms + FRAME)));
+        int left = (int) Math.max(1, ms - late(at - first, ms));
         Sfx.get().step(at - first);
         Point2D.Double a = view.routePoint(piece, at);
         Point2D.Double b = view.routePoint(piece, at + 1);
@@ -203,7 +217,7 @@ final class MoveAnimator {
             }
             view.film().back();
         }
-        jump(piece, a, b, 0.42, ms, () -> {
+        jump(piece, a, b, 0.42, left, () -> {
             view.show(piece, at + 1);
             step(piece, first, at + 1, to, ms, done);
         });

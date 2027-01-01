@@ -12,6 +12,7 @@ import View.ui.Sfx;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -26,6 +27,8 @@ import java.util.Arrays;
 import java.util.Random;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.locks.LockSupport;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -74,6 +77,25 @@ class ResponseTimeTest {
     @EnumSource(Difficulty.class)
     void theLongestRollIsShownWithinThreeSeconds(Difficulty level) throws Exception {
         arrivesInTime(game(level), 0, longestRoll(level));
+    }
+
+    /** The same on a computer that needs a tenth of a second for every picture. */
+    @Test
+    void theLongestRollIsInTimeOnASlowComputer() throws Exception {
+        AtomicBoolean slow = new AtomicBoolean(true);
+        SwingUtilities.invokeLater(() -> keepBusy(slow));
+        try {
+            arrivesInTime(game(Difficulty.HARD), 0, longestRoll(Difficulty.HARD));
+        } finally {
+            slow.set(false);
+        }
+    }
+
+    private static void keepBusy(AtomicBoolean slow) {
+        if (slow.get()) {
+            LockSupport.parkNanos(100_000_000);
+            SwingUtilities.invokeLater(() -> keepBusy(slow));
+        }
     }
 
     /** The surprise that brings a piece from its first squares to the finish. */
